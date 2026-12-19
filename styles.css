@@ -399,19 +399,30 @@ select:focus {
   background: var(--weekend-bg);
 }
 
+.cal-day.is-weekend.is-both-off {
+  background: var(--weekend-bg);
+}
+
 .cal-day.is-holiday {
-  background: var(--holiday-bg);
-  border-color: var(--holiday-border);
+  background: #ea580c;
+  border-color: #c2410c;
+  color: #ffffff;
 }
 
-.cal-day.is-both-off {
-  background: var(--both-off-bg);
-  border-color: var(--both-off-border);
+.cal-day.is-holiday .day-top,
+.cal-day.is-holiday .day-badge.hol {
+  color: #ffffff;
 }
 
+.cal-day.is-holiday .day-badge.hol {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+
+.cal-day.is-both-off,
 .cal-day.is-holiday.is-both-off {
-  background: linear-gradient(135deg, #fff7ed 50%, #ecfdf5 50%);
-  border-color: #10b981;
+  background: #ffffff;
+  border-color: var(--border);
 }
 
 .cal-day.is-today {
@@ -450,8 +461,9 @@ select:focus {
 }
 
 .day-badge.off {
-  background: #10b981;
-  color: #fff;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
 }
 
 .day-badge.hol {
@@ -578,6 +590,28 @@ select:focus {
   border: 1px solid var(--border);
   border-radius: 13px;
   background: #f8fafc;
+}
+
+.shift-row.is-clickable {
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.shift-row.is-clickable:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.shift-row.is-clickable:active {
+  transform: scale(0.99);
+}
+
+.shift-detail-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
 }
 
 .shift-meta {

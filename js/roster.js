@@ -47,18 +47,27 @@
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
     selectedDate: new Date().toISOString().slice(0, 10),
+    selectedShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
-    shifts: []
+    shifts: [],
+    colorInitialized: false
   };
 
   function fmtDate(y, m, d) {
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function to12Hour(timeStr) {
     if (!timeStr) return '';
-    // Already 12-hour format
     if (/am|pm/i.test(timeStr)) return timeStr.trim().toUpperCase();
     const match = timeStr.match(/^(\d{1,2}):(\d{2})$/);
     if (!match) return timeStr;
@@ -125,8 +134,7 @@
 
     state.shifts = await window.DB.listShifts();
     const first = new Date(state.year, state.month, 1);
-    // Monday-first grid: Mon=0 ... Sat=5, Sun=6
-    const startOffset = (first.getDay() + 6) % 7;
+    const startOffset = (first.getDay() + 6) % 7; // Monday-first
     const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
     const monthLabel = first.toLocaleString('en-AU', { month: 'long', year: 'numeric' });
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -150,17 +158,16 @@
       }
     }
 
-    // Monthly summary counts
     let sachetDays = 0;
     let sandhyaDays = 0;
     let bothOffDays = 0;
 
     const cells = [];
-    for (let i = 0; i < startOffset; i++) cells.push('<div></div>');
+    for (let i = 0; i < startOffset; i++) cells.push('<div class="cal-empty"></div>');
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = fmtDate(state.year, state.month, d);
-      const colIndex = (startOffset + d - 1) % 7; // 5=Sat, 6=Sun
+      const colIndex = (startOffset + d - 1) % 7;
       const isWeekend = colIndex === 5 || colIndex === 6;
       const holidayName = AU_PUBLIC_HOLIDAYS[dateStr] || '';
 
@@ -178,7 +185,7 @@
         .slice(0, 5)
         .map((s) => {
           const c = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
-          return `<span class="dot" style="background:${c}" title="${s.person}: ${s.company || s.label}"></span>`;
+          return `<span class="dot" style="background:${c}" title="${escapeHtml(s.person)}: ${escapeHtml(s.company || s.label)}"></span>`;
         })
         .join('');
 
@@ -192,7 +199,7 @@
       ].filter(Boolean).join(' ');
 
       const badge = holidayName
-        ? `<span class="day-badge hol" title="${holidayName}">PH</span>`
+        ? `<span class="day-badge hol" title="${escapeHtml(holidayName)}">PH</span>`
         : bothOff
           ? `<span class="day-badge off" title="Both off">OFF</span>`
           : '';
@@ -215,15 +222,17 @@
       (a, b) => parseToMinutes(a.start_time) - parseToMinutes(b.start_time)
     );
 
+    const activeShift = selectedShifts.find((s) => s.id === state.selectedShiftId) || null;
+
     const savedCompanies = Object.keys(window.DB.getCompanyColors());
     const datalistOptions = [...new Set([...companyLegend.keys(), ...savedCompanies])]
-      .map((name) => `<option value="${name}"></option>`)
+      .map((name) => `<option value="${escapeHtml(name)}"></option>`)
       .join('');
 
     const legendItems = companyLegend.size
       ? [...companyLegend.entries()]
           .slice(0, 8)
-          .map(([label, hex]) => `<span class="legend-item"><span class="dot" style="background:${hex}"></span>${label}</span>`)
+          .map(([label, hex]) => `<span class="legend-item"><span class="dot" style="background:${hex}"></span>${escapeHtml(label)}</span>`)
           .join('')
       : '';
 
@@ -273,12 +282,12 @@
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;font-size:1rem;">${state.selectedDate} · ${state.filterPerson === 'Both' ? 'All Shifts & Events' : state.filterPerson + "'s Shifts"}</h3>
-          <span class="person-lock">Adding as: ${myName}</span>
+          <h3 style="margin:0;font-size:1rem;">${state.selectedDate} · ${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${state.filterPerson}'s Shifts`}</h3>
+          <span class="person-lock">Adding as: ${escapeHtml(myName)}</span>
         </div>
 
-        ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${selectedHoliday}</div>` : ''}
-        ${selectedBothOff ? `<div class="both-off-banner">Both Sachet &amp; Sandhya are off on this day!</div>` : ''}
+        ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
+        ${selectedBothOff ? `<div class="both-off-banner">Both Sachet &amp; Sandhya are off on this day.</div>` : ''}
 
         <form id="shift-form" class="shift-form-grid">
           <div class="field">
@@ -337,17 +346,18 @@
                     const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
                     const timeText = formatTimeRange(s);
                     const canDelete = s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
+                    const isSelected = activeShift?.id === s.id;
                     return `
-                      <div class="shift-row" style="border-left:4px solid ${color};">
+                      <div class="shift-row is-clickable ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
                         <div class="shift-meta">
                           <div class="shift-title-line">
-                            <strong>${s.person || 'Sachet'}</strong>
-                            <span class="tag-pill" style="background:${color};">${s.company || s.entry_type || 'Shift'}</span>
-                            ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:#334155;">${timeText}</span>` : ''}
+                            <strong>${escapeHtml(s.person || 'Sachet')}</strong>
+                            <span class="tag-pill" style="background:${color};">${escapeHtml(s.company || s.entry_type || 'Shift')}</span>
+                            ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:#334155;">${escapeHtml(timeText)}</span>` : ''}
                           </div>
-                          ${s.label ? `<span style="font-size:0.86rem;color:#475569;">${s.label}</span>` : ''}
+                          ${s.label ? `<span style="font-size:0.86rem;color:#475569;">${escapeHtml(s.label)}</span>` : ''}
                         </div>
-                        ${canDelete ? `<button type="button" class="btn-ghost del-shift" data-id="${s.id}">Delete</button>` : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'}
+                        ${canDelete ? `<button type="button" class="btn-ghost del-shift" data-id="${escapeHtml(s.id)}">Delete</button>` : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'}
                       </div>
                     `;
                   })
@@ -355,6 +365,25 @@
               : '<p style="margin:0;color:#64748b;font-size:0.9rem;">No shifts or events matching this filter.</p>'
           }
         </div>
+
+        ${
+          activeShift
+            ? `
+              <div class="shift-detail-box" style="border-left:4px solid ${activeShift.color || (activeShift.person === 'Sandhya' ? '#db2777' : '#2563eb')};">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong>${escapeHtml(activeShift.person || 'Sachet')} · ${escapeHtml(activeShift.entry_type || 'Shift')}</strong>
+                  <button type="button" id="close-shift-detail" class="btn-ghost">Close</button>
+                </div>
+                <div style="margin-top:6px;font-size:0.9rem;display:flex;flex-direction:column;gap:3px;">
+                  <div><strong>Company / Label:</strong> ${escapeHtml(activeShift.company || activeShift.label || '—')}</div>
+                  <div><strong>Date:</strong> ${escapeHtml(activeShift.shift_date)}</div>
+                  <div><strong>Time:</strong> ${escapeHtml(formatTimeRange(activeShift) || 'Not set')}</div>
+                  ${activeShift.label ? `<div><strong>Notes:</strong> ${escapeHtml(activeShift.label)}</div>` : ''}
+                </div>
+              </div>
+            `
+            : ''
+        }
       </div>
     `;
 
@@ -362,6 +391,7 @@
       const prev = new Date(state.year, state.month - 1, 1);
       state.year = prev.getFullYear();
       state.month = prev.getMonth();
+      state.selectedShiftId = null;
       render();
     });
 
@@ -369,12 +399,14 @@
       const next = new Date(state.year, state.month + 1, 1);
       state.year = next.getFullYear();
       state.month = next.getMonth();
+      state.selectedShiftId = null;
       render();
     });
 
     container.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.filterPerson = btn.dataset.filter;
+        state.selectedShiftId = null;
         render();
       });
     });
@@ -382,11 +414,11 @@
     container.querySelectorAll('.cal-day').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.selectedDate = btn.dataset.date;
+        state.selectedShiftId = null;
         render();
       });
     });
 
-    // Auto-select remembered color when typing a known company
     const companyInput = container.querySelector('#shift-company');
     const colorNote = container.querySelector('#company-color-note');
     companyInput?.addEventListener('input', () => {
@@ -442,14 +474,27 @@
       if (window.HistoryView) window.HistoryView.render();
     });
 
-    container.querySelectorAll('.del-shift').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const target = state.shifts.find((s) => s.id === btn.dataset.id);
+    container.querySelector('#shift-list')?.addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('.del-shift');
+      if (delBtn) {
+        const target = state.shifts.find((s) => s.id === delBtn.dataset.id);
         if (!target) return;
         await window.DB.deleteShift(target);
+        if (state.selectedShiftId === target.id) state.selectedShiftId = null;
         await render();
         if (window.HistoryView) window.HistoryView.render();
-      });
+        return;
+      }
+
+      const row = e.target.closest('.shift-row');
+      if (!row) return;
+      state.selectedShiftId = state.selectedShiftId === row.dataset.id ? null : row.dataset.id;
+      render();
+    });
+
+    container.querySelector('#close-shift-detail')?.addEventListener('click', () => {
+      state.selectedShiftId = null;
+      render();
     });
   }
 
