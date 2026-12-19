@@ -344,8 +344,9 @@ select:focus {
 
 .cal-weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
   text-align: center;
   font-size: 0.72rem;
   font-weight: 700;
@@ -360,18 +361,27 @@ select:focus {
 
 .cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
 }
+
+.cal-empty {
+  min-height: 54px;
+  border-radius: 12px;
+}
+
 
 .cal-day {
   position: relative;
-  min-height: 62px;
+  min-width: 0;
+  min-height: 54px;
+  width: 100%;
+  padding: 5px;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 13px;
   background: #ffffff;
   color: var(--text);
-  padding: 6px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -414,7 +424,9 @@ select:focus {
 }
 
 .day-top {
-  width: 100%;
+  min-width: 0;
+  gap: 2px;
+  /* width: 100%; */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -422,10 +434,16 @@ select:focus {
   font-size: 0.82rem;
 }
 
+.day-top > span:first-child {
+  flex-shrink: 0;
+}
+
 .day-badge {
-  font-size: 0.56rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.52rem;
+  padding: 1px 3px;
   font-weight: 800;
-  padding: 1px 4px;
   border-radius: 999px;
   text-transform: uppercase;
   line-height: 1.2;
@@ -624,4 +642,47 @@ select:focus {
 .nav-item.active {
   background: #eff6ff;
   color: var(--primary);
+}
+
+
+@media (max-width: 480px) {
+  .tab-view {
+    padding: 10px 10px 16px;
+    gap: 10px;
+  }
+
+  .card {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .summary-strip {
+    gap: 6px;
+  }
+
+  .stat-card {
+    padding: 9px 8px;
+  }
+
+  .stat-card .stat-value {
+    font-size: 1.05rem;
+  }
+
+  .filter-bar {
+    gap: 8px;
+  }
+
+  .cal-grid {
+    gap: 3px;
+  }
+
+  .cal-day,
+  .cal-empty {
+    min-height: 48px;
+  }
+
+  .shift-form-grid,
+  .time-12-group {
+    grid-template-columns: 1fr;
+  }
 }
