@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Our Roster" />
+  <title>Our Home Roster</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge">
+          <img src="./icon.svg" alt="Our Roster" />
+        </div>
+        <h1>Our Roster</h1>
+        <p class="auth-subtitle">Synced shifts, events &amp; shared home list.</p>
+      </div>
+
+      <form id="login-form" class="auth-form" autocomplete="on">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" inputmode="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Enter your password" required />
+        </div>
+        <p id="auth-error" class="auth-error hidden" role="alert"></p>
+        <button id="login-btn" type="submit" class="btn-primary">Sign in</button>
+      </form>
+
+      <p class="auth-foot">Stay signed in on this device until you log out.</p>
+    </div>
+  </main>
+
+  <div id="app-screen" class="app-shell hidden">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="header-title-row">
+          <h2 id="header-title">Roster</h2>
+          <span id="user-badge" class="user-pill"></span>
+        </div>
+        <span id="sync-status" class="sync-pill">Synced</span>
+      </div>
+      <div class="header-actions">
+        <button id="refresh-btn" class="btn-ghost" type="button" title="Refresh synced data">Refresh</button>
+        <button id="logout-btn" class="btn-ghost" type="button">Log out</button>
+      </div>
+    </header>
+
+    <section id="view-roster" class="tab-view"></section>
+    <section id="view-shopping" class="tab-view hidden"></section>
+    <section id="view-history" class="tab-view hidden"></section>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="roster" type="button">Roster</button>
+      <button class="nav-item" data-tab="shopping" type="button">Shopping</button>
+      <button class="nav-item" data-tab="history" type="button">History</button>
+    </nav>
+  </div>
+
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/roster.js"></script>
+  <script src="./js/shopping.js"></script>
+  <script src="./js/history.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
