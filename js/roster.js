@@ -241,11 +241,24 @@
 
     const selectedHoliday = AU_PUBLIC_HOLIDAYS[state.selectedDate] || '';
     const selectedAllEntries = allByDate[state.selectedDate] || [];
-    const dayBannerText = selectedAllEntries.length
-      ? selectedAllEntries
-          .map((s) => `${s.person}: ${s.company || s.entry_type}${formatTimeRange(s) ? ` (${formatTimeRange(s)})` : ''}`)
-          .join(' · ')
-      : 'No shifts or events entered for this date.';
+    const dayBannerHtml = selectedAllEntries.length
+      ? `
+          <div class="day-summary-banner">
+            ${selectedAllEntries
+              .map((s) => {
+                const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
+                const timePart = formatTimeRange(s) ? ` (${formatTimeRange(s)})` : '';
+                return `
+                  <div class="day-summary-item ${personClass}">
+                    <strong>${escapeHtml(s.person || 'Sachet')}:</strong>
+                    <span>${escapeHtml(s.company || s.entry_type || 'Shift')}${escapeHtml(timePart)}</span>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+      : '<div class="day-summary-banner"><div class="day-summary-item">No shifts or events entered for this date.</div></div>';
 
     const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(
       (a, b) => parseToMinutes(a.start_time) - parseToMinutes(b.start_time)
@@ -313,7 +326,7 @@
           <span class="person-lock">Adding as: ${escapeHtml(myName)}</span>
         </div>
 
-        <div class="day-summary-banner">${escapeHtml(dayBannerText)}</div>
+        ${dayBannerHtml}
         ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
 
         <form id="shift-form" class="shift-form-grid">
