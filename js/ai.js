@@ -440,11 +440,13 @@
           throw new Error('Please provide a reminder title and a future date/time.');
         }
         const reminder = {
+          id: (crypto.randomUUID ? crypto.randomUUID() : `rem-${Date.now()}`),
           title,
           remind_at: when.toISOString(),
           person: args.person === 'both' ? 'both' : (args.person === 'Sandhya' ? 'Sandhya' : (args.person === 'Sachet' ? 'Sachet' : db.currentPersonName)),
-          description: '',
-          notified: false
+          created_by: db.currentPersonName,
+          notified: false,
+          created_at: new Date().toISOString()
         };
         await db.saveReminder(reminder);
         startReminderChecks();
@@ -660,27 +662,7 @@ Rules:
     const completedActions = [];
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      let data;
-      try {
-        data = await requestGemini(apiKey, model, contents);
-      } catch (error) {
-        // A tool may already have completed successfully (for example, the reminder
-        // was saved to Supabase) before Gemini becomes temporarily unavailable on
-        // the follow-up response. Never leave the user without that confirmation.
-        const savedReminder = completedActions.find(action =>
-          action.name === 'create_reminder' && action.result?.success && action.result?.reminder
-        );
-        if (savedReminder) {
-          const reminder = savedReminder.result.reminder;
-          const when = new Date(reminder.remind_at).toLocaleString('en-AU', {
-            timeZone: 'Australia/Melbourne'
-          });
-          const recipient = reminder.person === 'both' ? 'both of you' : reminder.person;
-          finalText = `I've saved "${reminder.title}" for ${recipient} at ${when} (Melbourne time). The reminder is stored, but Gemini couldn't generate its usual follow-up message just now.`;
-          break;
-        }
-        throw error;
-      }
+      const data = await requestGemini(apiKey, model, contents);
       const candidate = data?.candidates?.[0];
       const parts = candidate?.content?.parts || [];
       const calls = parts.filter(p => p?.functionCall?.name);
@@ -766,9 +748,7 @@ Rules:
       const now = Date.now();
       for (const reminder of reminders) {
         const due = new Date(reminder.remind_at).getTime();
-        const recipient = reminder.person || reminder.for_person || 'both';
-        const isForThisUser = recipient === 'both' || recipient === window.DB.currentPersonName;
-        if (isForThisUser && !reminder.notified && Number.isFinite(due) && due <= now && !state.notifiedReminderIds.has(reminder.id)) {
+        if (!reminder.notified && Number.isFinite(due) && due <= now && !state.notifiedReminderIds.has(reminder.id)) {
           state.notifiedReminderIds.add(reminder.id);
           const allowed = 'Notification' in window && Notification.permission === 'granted';
           if (allowed) {
@@ -778,7 +758,7 @@ Rules:
             saveMessages();
             if (document.getElementById('view-ai') && !document.getElementById('view-ai').classList.contains('hidden')) render();
           }
-          // Keep delivery state local for now; a shared notified_at value would stop the other phone receiving it.
+          await window.DB.markReminderNotified(reminder.id);
         }
       }
     } catch (err) {

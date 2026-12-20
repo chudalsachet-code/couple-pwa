@@ -1,11 +1,10 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['roster', 'pay', 'ai', 'reminders', 'shopping', 'history'];
+  const TABS = ['roster', 'pay', 'ai', 'shopping', 'history'];
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
     ai: 'AI Assistant',
-    reminders: 'Reminders',
     shopping: 'Shopping',
     history: 'History'
   };
@@ -34,7 +33,6 @@
     if (safeTab === 'roster' && window.RosterView) await window.RosterView.render();
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'ai' && window.AIView) await window.AIView.render();
-    if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
   }
@@ -42,7 +40,13 @@
   async function bootApp() {
     // Register the existing PWA service worker so the updated app shell can be cached.
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker registration failed:', err));
+      try {
+        await navigator.serviceWorker.register('./sw.js');
+        await navigator.serviceWorker.ready;
+        await window.PushNotifications?.init?.();
+      } catch (err) {
+        console.warn('Service worker / push initialization failed:', err);
+      }
     }
     // Load shared settings (including saved pay rates and reminders) before views calculate data.
     try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
@@ -60,7 +64,6 @@
         if (window.PayView) await window.PayView.render();
       }
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-      if (table === 'reminders' && window.RemindersView) await window.RemindersView.refresh();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
             if (table === 'settings') {
         await window.DB.pullSettings();
