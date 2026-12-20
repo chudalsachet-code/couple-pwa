@@ -44,6 +44,28 @@
     if (email.includes('sachet')) return 'Sachet';
     return 'Sachet';
   }
+  function findTimeConflict(newEntry, existingEntries, excludeId = null) {
+  const newStart = newEntry.start_time;
+  const newEnd = newEntry.end_time;
+
+  return existingEntries.find(existing => {
+    if (String(existing.id) === String(excludeId)) return false;
+
+    // Only check entries belonging to the same person.
+    if (existing.person !== newEntry.person) return false;
+
+    if (existing.shift_date !== newEntry.shift_date) return false;
+
+    // An entry without times is treated as all-day.
+    if (!newStart || !newEnd ||
+        !existing.start_time || !existing.end_time) {
+      return true;
+    }
+
+    return newStart < existing.end_time &&
+           newEnd > existing.start_time;
+  });
+}
 
   window.DB = {
     isConfigured: Boolean(hasConfig),
@@ -291,7 +313,22 @@
       }
       const timeStr = record.start_time && record.end_time ? ` (${record.start_time}–${record.end_time})` : '';
       await this.addHistory(`${record.person} added ${record.entry_type}: ${record.company || record.label}${timeStr} on ${record.shift_date}`);
+      const existingEntries = await this.listShifts();
+
+const conflict = findTimeConflict(
+  record,
+  existingEntries
+);
+
+if (conflict) {
+  throw new Error(
+    `Time conflict! You already have ${conflict.entry_type || 'an entry'} ` +
+    `from ${conflict.start_time || 'all day'} to ${conflict.end_time || 'all day'} ` +
+    `on this date.`
+  );
+}
       return record;
+      
     },
 
       async updateShift(id, patch) {
@@ -336,6 +373,19 @@
     await this.addHistory(
       `${this.currentPersonName} updated ${updated.company || updated.label} on ${updated.shift_date}`
     );
+    const existingEntries = await this.listShifts();
+
+const conflict = findTimeConflict(
+  updated,
+  existingEntries,
+  id
+);
+
+if (conflict) {
+  throw new Error(
+    `Time conflict! This entry overlaps with another existing entry.`
+  );
+}
     return updated;
   },
 
