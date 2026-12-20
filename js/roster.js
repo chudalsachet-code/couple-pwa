@@ -43,6 +43,8 @@
     '2027-12-28': 'Boxing Day (Observed)'
   };
 
+  const MINUTE_STEPS = ['00', '15', '30', '45'];
+
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
@@ -83,9 +85,8 @@
     const formatted = to12Hour(timeStr);
     const match = formatted.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (!match) return { hr: fallbackHr, min: fallbackMin, ap: fallbackAp };
-    const mins = ['00', '15', '30', '45'];
     const rawMin = match[2];
-    const closestMin = mins.includes(rawMin) ? rawMin : '00';
+    const closestMin = MINUTE_STEPS.includes(rawMin) ? rawMin : '00';
     return { hr: String(parseInt(match[1], 10)), min: closestMin, ap: match[3].toUpperCase() };
   }
 
@@ -121,11 +122,10 @@
   }
 
   function buildMinOptions(selected) {
-    const mins = ['00', '15', '30', '45'];
-    return mins.map((m) => `<option value="${m}" ${selected === m ? 'selected' : ''}>${m}</option>`).join('');
+    return MINUTE_STEPS.map(
+      (m) => `<option value="${m}" ${selected === m ? 'selected' : ''}>${m}</option>`
+    ).join('');
   }
-
-  const MINUTE_STEPS = ['00', '15', '30', '45'];
 
   function renderTimeStepper(prefix, hr, min, ap) {
     return `
@@ -182,8 +182,8 @@
       if (!allByDate[s.shift_date]) allByDate[s.shift_date] = [];
       allByDate[s.shift_date].push(s);
 
-      const key = s.company || s.person || 'Shift';
-      if (!companyLegend.has(key)) {
+      const key = (s.company || s.person || 'Shift').trim();
+      if (key && !companyLegend.has(key)) {
         companyLegend.set(key, s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb'));
       }
 
@@ -198,7 +198,9 @@
     let bothOffDays = 0;
 
     const cells = [];
-    for (let i = 0; i < startOffset; i++) cells.push('<div class="cal-empty"></div>');
+    for (let i = 0; i < startOffset; i++) {
+      cells.push('<div class="cal-empty"></div>');
+    }
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = fmtDate(state.year, state.month, d);
@@ -264,22 +266,25 @@
     }
 
     const selectedHoliday = AU_PUBLIC_HOLIDAYS[state.selectedDate] || '';
-    const selectedAllEntries = allByDate[state.selectedDate] || [];
+    const selectedAllEntries = (allByDate[state.selectedDate] || []).sort(
+      (a, b) => parseToMinutes(a.start_time) - parseToMinutes(b.start_time)
+    );
+
     const dayBannerHtml = selectedAllEntries.length
       ? `
           <div class="day-summary-banner">
             ${selectedAllEntries
-        .map((s) => {
-          const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
-          const timePart = formatTimeRange(s) ? ` (${formatTimeRange(s)})` : '';
-          return `
+              .map((s) => {
+                const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
+                const timePart = formatTimeRange(s) ? ` (${formatTimeRange(s)})` : '';
+                return `
                   <div class="day-summary-item ${personClass}">
                     <strong>${escapeHtml(s.person || 'Sachet')}:</strong>
                     <span>${escapeHtml(s.company || s.entry_type || 'Shift')}${escapeHtml(timePart)}</span>
                   </div>
                 `;
-        })
-        .join('')}
+              })
+              .join('')}
           </div>
         `
       : '<div class="day-summary-banner"><div class="day-summary-item">No shifts or events entered for this date.</div></div>';
@@ -290,32 +295,70 @@
 
     const activeShift = selectedShifts.find((s) => s.id === state.selectedShiftId) || null;
 
-    const savedCompanies = Object.keys(window.DB.getCompanyColors());
-    const datalistOptions = [...new Set([...companyLegend.keys(), ...savedCompanies])]
-      .map((name) => `<option value="${escapeHtml(name)}"></option>`)
+    // Deduplicate company names case-insensitively, preferring capitalized versions
+    const savedCompanies = Object.keys(window.DB.getCompanyColors() || {});
+    const uniqueCompanyMap = new Map();
+
+    for (const [name, hex] of companyLegend.entries()) {
+      const clean = String(name || '').trim();
+      const key = clean.toLowerCase();
+      if (!key) continue;
+      const existing = uniqueCompanyMap.get(key);
+      const isAllLower = clean === clean.toLowerCase();
+      if (!existing) {
+        uniqueCompanyMap.set(key, { name: clean, hex });
+      } else if (existing.name === existing.name.toLowerCase() && !isAllLower) {
+        uniqueCompanyMap.set(key, { name: clean, hex });
+      }
+    }
+
+    for (const name of savedCompanies) {
+      const clean = String(name || '').trim();
+      const key = clean.toLowerCase();
+      if (!key) continue;
+      const existing = uniqueCompanyMap.get(key);
+      const isAllLower = clean === clean.toLowerCase();
+      const savedColor =
+        typeof window.DB.getSavedColorForCompany === 'function'
+          ? window.DB.getSavedColorForCompany(clean, state.shifts)
+          : '#2563eb';
+      if (!existing) {
+        uniqueCompanyMap.set(key, { name: clean, hex: savedColor || '#2563eb' });
+      } else if (existing.name === existing.name.toLowerCase() && !isAllLower) {
+        uniqueCompanyMap.set(key, { name: clean, hex: existing.hex });
+      }
+    }
+
+    const uniqueCompanies = Array.from(uniqueCompanyMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+
+    const datalistOptions = uniqueCompanies
+      .map((item) => `<option value="${escapeHtml(item.name)}"></option>`)
       .join('');
-    const allSavedCompanyNames = [...new Set([...companyLegend.keys(), ...savedCompanies])];
-    const companyChipsHtml = allSavedCompanyNames.length
-      ? `<div class="company-chips">
-          ${allSavedCompanyNames
-        .map((name) => {
-          const hex =
-            companyLegend.get(name) ||
-            window.DB.getSavedColorForCompany(name, state.shifts) ||
-            '#2563eb';
-          return `<button type="button" class="company-chip" data-company="${escapeHtml(name)}" data-color="${escapeHtml(hex)}">
-                <span class="dot" style="background:${escapeHtml(hex)}"></span>${escapeHtml(name)}
-              </button>`;
-        })
-        .join('')}
-        </div>`
+
+    const companyChipsHtml = uniqueCompanies.length
+      ? `
+          <div class="company-chips">
+            ${uniqueCompanies
+              .map(
+                (item) => `<button type="button" class="company-chip" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}">
+                  <span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}
+                </button>`
+              )
+              .join('')}
+          </div>
+        `
       : '';
 
-    const legendItems = companyLegend.size
-      ? [...companyLegend.entries()]
-        .slice(0, 8)
-        .map(([label, hex]) => `<span class="legend-item"><span class="dot" style="background:${hex}"></span>${escapeHtml(label)}</span>`)
-        .join('')
+    const legendItems = uniqueCompanies.length
+      ? uniqueCompanies
+          .slice(0, 8)
+          .map(
+            (item) =>
+              `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`
+          )
+          .join('')
       : '';
 
     container.innerHTML = `
@@ -339,10 +382,11 @@
           <div class="cal-month-title">${monthLabel}</div>
           <div class="segmented" role="tablist" aria-label="Filter calendar">
             ${['Both', 'Sachet', 'Sandhya']
-        .map(
-          (p) => `<button type="button" class="seg-btn ${state.filterPerson === p ? 'active' : ''}" data-filter="${p}">${p}</button>`
-        )
-        .join('')}
+              .map(
+                (p) =>
+                  `<button type="button" class="seg-btn ${state.filterPerson === p ? 'active' : ''}" data-filter="${p}">${p}</button>`
+              )
+              .join('')}
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" id="cal-prev" class="btn-ghost">Prev</button>
@@ -386,17 +430,11 @@
           </div>
           <div class="field">
             <label>Start Time (12 hr)</label>
-            <div class="field">
-         <label>Start Time (12 hr)</label>
-         ${renderTimeStepper('start', '6', '00', 'AM')}
-       </div>
+            ${renderTimeStepper('start', '6', '00', 'AM')}
           </div>
           <div class="field">
             <label>End Time (12 hr)</label>
-            <div class="field">
-         <label>End Time (12 hr)</label>
-         ${renderTimeStepper('end', '2', '00', 'PM')}
-       </div>
+            ${renderTimeStepper('end', '2', '00', 'PM')}
           </div>
           <div class="field full">
             <label for="shift-label">Notes (optional)</label>
@@ -406,8 +444,9 @@
             <label>Company Color (auto-remembered once set)</label>
             <div class="color-picker-row">
               ${PRESET_COLORS.map(
-          (c) => `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
-        ).join('')}
+                (c) =>
+                  `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
+              ).join('')}
               <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:42px;height:30px;padding:2px;border-radius:8px;" title="Custom color" />
             </div>
             <div id="company-color-note" class="company-auto-note">Type a company name to automatically reuse its saved color.</div>
@@ -418,19 +457,21 @@
         </form>
 
         <div id="shift-list" style="display:flex;flex-direction:column;gap:8px;">
-          ${selectedShifts.length
-        ? selectedShifts
-          .map((s) => {
-            const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
-            const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
-            const timeText = formatTimeRange(s);
-            const canDelete = s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
-            const isSelected = activeShift?.id === s.id;
-            const isEditing = state.editingShiftId === s.id;
-            const sParts = parseTime12Parts(s.start_time, '6', '00', 'AM');
-            const eParts = parseTime12Parts(s.end_time, '2', '00', 'PM');
+          ${
+            selectedShifts.length
+              ? selectedShifts
+                  .map((s) => {
+                    const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+                    const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
+                    const timeText = formatTimeRange(s);
+                    const canDelete =
+                      s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
+                    const isSelected = activeShift?.id === s.id;
+                    const isEditing = state.editingShiftId === s.id;
+                    const sParts = parseTime12Parts(s.start_time, '6', '00', 'AM');
+                    const eParts = parseTime12Parts(s.end_time, '2', '00', 'PM');
 
-            return `
+                    return `
                       <div class="shift-row is-clickable ${personClass} ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
                         <div class="shift-meta">
                           <div class="shift-title-line">
@@ -440,16 +481,18 @@
                           </div>
                           ${s.label ? `<span style="font-size:0.86rem;color:#475569;">${escapeHtml(s.label)}</span>` : ''}
                         </div>
-                        ${canDelete
-                ? `<div class="shift-actions">
+                        ${
+                          canDelete
+                            ? `<div class="shift-actions">
                                  <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}">Edit</button>
                                  <button type="button" class="btn-ghost del-shift" data-id="${escapeHtml(s.id)}">Delete</button>
                                </div>`
-                : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'
-              }
+                            : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'
+                        }
                       </div>
-                      ${isEditing
-                ? `
+                      ${
+                        isEditing
+                          ? `
                             <form class="shift-detail-box edit-shift-form" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
                               <div class="shift-form-grid" style="margin-bottom:8px;">
                                 <div class="field full">
@@ -493,17 +536,18 @@
                               </div>
                             </form>
                           `
-                : ''
-              }
+                          : ''
+                      }
                     `;
-          })
-          .join('')
-        : '<p style="margin:0;color:#64748b;font-size:0.9rem;">No shifts or events matching this filter.</p>'
-      }
+                  })
+                  .join('')
+              : '<p style="margin:0;color:#64748b;font-size:0.9rem;">No shifts or events matching this filter.</p>'
+          }
         </div>
 
-        ${activeShift
-        ? `
+        ${
+          activeShift
+            ? `
               <div class="shift-detail-box" style="border-left:4px solid ${activeShift.color || (activeShift.person === 'Sandhya' ? '#db2777' : '#2563eb')};">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                   <strong>${escapeHtml(activeShift.person || 'Sachet')} · ${escapeHtml(activeShift.entry_type || 'Shift')}</strong>
@@ -517,8 +561,8 @@
                 </div>
               </div>
             `
-        : ''
-      }
+            : ''
+        }
       </div>
     `;
 
@@ -616,11 +660,15 @@
         group?.querySelectorAll('.ampm-btn').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
       });
-    });    
+    });
+
     const companyInput = container.querySelector('#shift-company');
     const colorNote = container.querySelector('#company-color-note');
     companyInput?.addEventListener('input', () => {
-      const saved = window.DB.getSavedColorForCompany(companyInput.value, state.shifts);
+      const saved =
+        typeof window.DB.getSavedColorForCompany === 'function'
+          ? window.DB.getSavedColorForCompany(companyInput.value, state.shifts)
+          : null;
       if (saved) {
         state.selectedColor = saved;
         container.querySelectorAll('.color-swatch').forEach((b) => {
@@ -658,7 +706,10 @@
       const label = container.querySelector('#shift-label').value.trim();
       if (!company) return;
 
-      const colorToUse = window.DB.getSavedColorForCompany(company, state.shifts) || state.selectedColor;
+      const colorToUse =
+        (typeof window.DB.getSavedColorForCompany === 'function'
+          ? window.DB.getSavedColorForCompany(company, state.shifts)
+          : null) || state.selectedColor;
       await window.DB.addShift({
         shift_date: state.selectedDate,
         entry_type,

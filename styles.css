@@ -647,11 +647,55 @@ select:focus {
   margin-bottom: 10px;
 }
 
+/* Keep Start Time and End Time side-by-side on iPhone */
 .shift-form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-bottom: 14px;
+}
+
+.shift-form-grid .field {
+  min-width: 0;
+}
+
+.shift-form-grid .field.full {
+  grid-column: 1 / -1;
+}
+
+.shift-form-grid .time-12-group,
+.shift-form-grid .time-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.shift-form-grid .time-12-group select {
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 8px 4px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 480px) {
+  .shift-form-grid {
+    gap: 8px;
+  }
+
+  .shift-form-grid .time-stepper {
+    min-width: 36px;
+  }
+
+  .shift-form-grid .step-value {
+    min-width: 26px;
+    padding: 3px 2px;
+    font-size: 0.85rem;
+  }
+
+  .shift-form-grid .ampm-btn {
+    padding: 8px 6px;
+    font-size: 0.74rem;
+  }
 }
 
 .shift-form-grid .full {
