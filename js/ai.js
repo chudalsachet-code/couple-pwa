@@ -2,7 +2,8 @@
   const KEY_STORAGE = 'couple_pwa_gemini_key';
   const MSG_STORAGE = 'couple_pwa_ai_messages';
   const INTERACTION_ID_STORAGE = 'couple_pwa_gemini_interaction_id';
-  const MODEL_NAME = 'gemini-3.5-flash-lite';
+  const MODEL_STORAGE = 'couple_pwa_gemini_model';
+  const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
   const QUICK_PROMPTS = [
     'Add Rose Lodge tomorrow 6am to 2pm',
@@ -52,6 +53,22 @@
     } catch (_) {}
   }
 
+  function getModel() {
+    try {
+      return (localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+    } catch (_) {
+      return DEFAULT_MODEL;
+    }
+  }
+
+  function setModel(model) {
+    try {
+      const clean = String(model || '').trim().replace(/^models\\//i, '');
+      if (clean) localStorage.setItem(MODEL_STORAGE, clean);
+      else localStorage.removeItem(MODEL_STORAGE);
+    } catch (_) {}
+  }
+
   function getPreviousInteractionId() {
     try {
       return localStorage.getItem(INTERACTION_ID_STORAGE) || '';
@@ -76,20 +93,107 @@
   }
 
   function extractInteractionText(data) {
-    if (typeof data?.output_text === 'string' && data.output_text.trim()) {
-      return data.output_text;
+    if (!data || typeof data !== 'object') return '';
+    if (typeof data.output_text === 'string' && data.output_text.trim()) {
+      return data.output_text.trim();
     }
-    const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
-    const parts = outputs
-      .map((item) => {
-        if (typeof item?.text === 'string') return item.text;
-        if (Array.isArray(item?.content)) {
-          return item.content.map((c) => c?.text || '').join('');
+
+    const chunks = [];
+    const seen = new Set();
+
+    function walk(node) {
+      if (!node || typeof node !== 'object' || seen.has(node)) return;
+      seen.add(node);
+
+      if (node.type === 'thought') return;
+
+      if (typeof node.text === 'string' && node.text.trim()) {
+        chunks.push(node.text);
+      }
+      if (Array.isArray(node.content)) {
+        node.content.forEach(walk);
+      }
+      if (Array.isArray(node.parts)) {
+        node.parts.forEach(walk);
+      }
+      if (Array.isArray(node.outputs)) {
+        node.outputs.forEach(walk);
+      }
+    }
+
+    walk(data);
+    return chunks.join('\\n').trim();
+  }
+
+  function extractGenerateContentText(data) {
+    const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+    const parts = [];
+    for (const c of candidates) {
+      const cParts = c?.content?.parts;
+      if (Array.isArray(cParts)) {
+        for (const p of cParts) {
+          if (p && !p.thought && typeof p.text === 'string' && p.text.trim()) {
+            parts.push(p.text);
+          }
         }
-        return '';
+      }
+    }
+    return parts.join('\\n').trim();
+  }
+
+  async function callInteractions(apiKey, model, systemInstruction, userText, usePreviousId) {
+    const body = {
+      model,
+      system_instruction: systemInstruction,
+      input: userText,
+      store: true
+    };
+    const prevId = usePreviousId ? getPreviousInteractionId() : '';
+    if (prevId) {
+      body.previous_interaction_id = prevId;
+    }
+
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(body)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    console.debug('Gemini interaction response:', data);
+
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `Interactions API error (${res.status})`);
+    }
+    if (data?.status === 'failed') {
+      setPreviousInteractionId('');
+      throw new Error(data?.error?.message || 'Interaction failed.');
+    }
+    if (data?.id) {
+      setPreviousInteractionId(data.id);
+    }
+    return extractInteractionText(data);
+  }
+
+  async function callGenerateContentFallback(apiKey, model, systemInstruction, userText) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: 'user', parts: [{ text: userText }] }]
       })
-      .filter(Boolean);
-    return parts.join('\n').trim();
+    });
+    const data = await res.json().catch(() => ({}));
+    console.debug('Gemini generateContent fallback response:', data);
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `Gemini API error (${res.status})`);
+    }
+    return extractGenerateContentText(data);
   }
 
   async function callGemini(userText) {
@@ -98,6 +202,7 @@
       throw new Error('Please tap "API Key" above and paste your free Gemini API key from Google AI Studio.');
     }
 
+    const model = getModel();
     const shifts = await window.DB.listShifts();
     const shopping = await window.DB.listShopping();
     const payRates = window.DB.getPayRates ? window.DB.getPayRates() : {};
@@ -131,40 +236,35 @@ Example action block:
 \`\`\`
 Always keep your visible text friendly and short.`;
 
-    const previousInteractionId = getPreviousInteractionId();
-    const body = {
-      model: MODEL_NAME,
-      system_instruction: systemInstruction,
-      input: userText,
-      store: true
-    };
-    if (previousInteractionId) {
-      body.previous_interaction_id = previousInteractionId;
+    let rawReply = '';
+    try {
+      rawReply = await callInteractions(apiKey, model, systemInstruction, userText, true);
+      if (!rawReply && getPreviousInteractionId()) {
+        setPreviousInteractionId('');
+        rawReply = await callInteractions(apiKey, model, systemInstruction, userText, false);
+      }
+    } catch (err) {
+      if (getPreviousInteractionId()) {
+        setPreviousInteractionId('');
+        try {
+          rawReply = await callInteractions(apiKey, model, systemInstruction, userText, false);
+        } catch (_) {}
+      }
+      if (!rawReply) {
+        try {
+          rawReply = await callGenerateContentFallback(apiKey, model, systemInstruction, userText);
+        } catch (fallbackErr) {
+          throw new Error(fallbackErr?.message || err?.message || 'Gemini request failed.');
+        }
+      }
     }
 
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify(body)
-    });
-
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => ({}));
-      throw new Error(errBody?.error?.message || `Interactions API error (${res.status})`);
+    if (!rawReply) {
+      throw new Error('Gemini returned an empty response. Try New Chat or check your API key/model.');
     }
 
-    const data = await res.json();
-    if (data?.id) {
-      setPreviousInteractionId(data.id);
-    }
-
-    const rawReply = extractInteractionText(data) || 'Sorry, I did not get a response.';
-
-    const actionMatch = rawReply.match(/```action\s*([\s\S]*?)```/i);
-    const cleanReply = rawReply.replace(/```action[\s\S]*?```/gi, '').trim();
+    const actionMatch = rawReply.match(/```action\\s*([\\s\\S]*?)```/i);
+    const cleanReply = rawReply.replace(/```action[\\s\\S]*?```/gi, '').trim();
     const executed = [];
 
     if (actionMatch && actionMatch[1]) {
@@ -228,19 +328,26 @@ Always keep your visible text friendly and short.`;
           <h3>AI Roster Assistant</h3>
           <p>Ask about shifts, pay, days off — or tell it to add items for you.</p>
         </div>
-        <button type="button" id="ai-toggle-key" class="ai-key-btn">
-          ${hasKey ? 'Key Saved' : 'API Key'}
-        </button>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" id="ai-new-chat" class="ai-key-btn">New Chat</button>
+          <button type="button" id="ai-toggle-key" class="ai-key-btn">
+            ${hasKey ? 'Key Saved' : 'API Key'}
+          </button>
+        </div>
       </div>
 
       ${
         state.showKeyBox
           ? `
             <div class="ai-setup-card">
-              <p>Paste your free <strong>Gemini API key</strong> (from Google AI Studio). It is stored only on this device's browser — never uploaded to GitHub.</p>
-              <div class="ai-key-row">
+              <p>Paste your free <strong>Gemini API key</strong> (stored only on this device). You can also override the model name if needed.</p>
+              <div class="ai-key-row" style="margin-bottom:8px;">
                 <input id="ai-api-key-input" type="password" value="${escapeHtml(getApiKey())}" placeholder="AIza..." />
                 <button type="button" id="ai-save-key" class="btn-primary">Save</button>
+              </div>
+              <div class="ai-key-row">
+                <input id="ai-model-input" type="text" value="${escapeHtml(getModel())}" placeholder="${DEFAULT_MODEL}" />
+                <button type="button" id="ai-reset-model" class="btn-ghost">Reset</button>
               </div>
             </div>
           `
@@ -271,16 +378,36 @@ Always keep your visible text friendly and short.`;
     const chatBox = container.querySelector('#ai-chat-box');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
+    container.querySelector('#ai-new-chat')?.addEventListener('click', () => {
+      setPreviousInteractionId('');
+      state.messages = [
+        {
+          role: 'assistant',
+          text: 'Started a fresh chat. Ask about shifts, pay, days off, or tell me what to update.'
+        }
+      ];
+      saveMessages();
+      render();
+    });
+
     container.querySelector('#ai-toggle-key')?.addEventListener('click', () => {
       state.showKeyBox = !state.showKeyBox;
       render();
     });
 
     container.querySelector('#ai-save-key')?.addEventListener('click', () => {
-      const val = container.querySelector('#ai-api-key-input')?.value || '';
-      setApiKey(val);
+      const keyVal = container.querySelector('#ai-api-key-input')?.value || '';
+      const modelVal = container.querySelector('#ai-model-input')?.value || DEFAULT_MODEL;
+      setApiKey(keyVal);
+      setModel(modelVal);
       setPreviousInteractionId('');
       state.showKeyBox = false;
+      render();
+    });
+
+    container.querySelector('#ai-reset-model')?.addEventListener('click', () => {
+      setModel(DEFAULT_MODEL);
+      setPreviousInteractionId('');
       render();
     });
 
