@@ -182,9 +182,11 @@
       if (!allByDate[s.shift_date]) allByDate[s.shift_date] = [];
       allByDate[s.shift_date].push(s);
 
-      const key = (s.company || s.person || 'Shift').trim();
-      if (key && !companyLegend.has(key)) {
-        companyLegend.set(key, s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb'));
+      if (isWorkShift(s)) {
+        const key = (s.company || '').trim();
+        if (key && !companyLegend.has(key)) {
+          companyLegend.set(key, s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb'));
+        }
       }
 
       if (state.filterPerson === 'Both' || s.person === state.filterPerson) {
@@ -242,13 +244,18 @@
       const dayDots = dayBucket.slice(0, 3).join('');
       const lateDots = lateBucket.slice(0, 3).join('');
 
+      const showSachet = state.filterPerson === 'Both' || state.filterPerson === 'Sachet';
+      const showSandhya = state.filterPerson === 'Both' || state.filterPerson === 'Sandhya';
+      const visibleSachet = showSachet && sachetWorks;
+      const visibleSandhya = showSandhya && sandhyaWorks;
+
       const cls = [
         'cal-day',
         isWeekend ? 'is-weekend' : '',
         holidayName ? 'is-holiday' : '',
-        sachetWorks && !sandhyaWorks ? 'is-sachet-only' : '',
-        sandhyaWorks && !sachetWorks ? 'is-sandhya-only' : '',
-        sachetWorks && sandhyaWorks ? 'is-both-working' : '',
+        visibleSachet && !visibleSandhya ? 'is-sachet-only' : '',
+        visibleSandhya && !visibleSachet ? 'is-sandhya-only' : '',
+        visibleSachet && visibleSandhya ? 'is-both-working' : '',
         dateStr === todayStr ? 'is-today' : '',
         dateStr === state.selectedDate ? 'is-selected' : ''
       ].filter(Boolean).join(' ');
@@ -418,8 +425,6 @@
             <label for="shift-type">Type</label>
             <select id="shift-type">
               <option value="Shift">Shift</option>
-              <option value="Event">Event</option>
-              <option value="Appointment">Appointment</option>
             </select>
           </div>
           <div class="field">
@@ -430,11 +435,11 @@
           </div>
           <div class="field">
             <label>Start Time (12 hr)</label>
-            ${renderTimeStepper('start', '6', '00', 'AM')}
+            ${renderTimeStepper('start', '7', '00', 'AM')}
           </div>
           <div class="field">
             <label>End Time (12 hr)</label>
-            ${renderTimeStepper('end', '2', '00', 'PM')}
+            ${renderTimeStepper('end', '3', '00', 'PM')}
           </div>
           <div class="field full">
             <label for="shift-label">Notes (optional)</label>
@@ -468,8 +473,8 @@
                       s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
                     const isSelected = activeShift?.id === s.id;
                     const isEditing = state.editingShiftId === s.id;
-                    const sParts = parseTime12Parts(s.start_time, '6', '00', 'AM');
-                    const eParts = parseTime12Parts(s.end_time, '2', '00', 'PM');
+                    const sParts = parseTime12Parts(s.start_time, '7', '00', 'AM');
+                    const eParts = parseTime12Parts(s.end_time, '3', '00', 'PM');
 
                     return `
                       <div class="shift-row is-clickable ${personClass} ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
@@ -495,7 +500,11 @@
                           ? `
                             <form class="shift-detail-box edit-shift-form" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
                               <div class="shift-form-grid" style="margin-bottom:8px;">
-                                <div class="field full">
+                                <div class="field">
+                                  <label>Date</label>
+                                  <input class="edit-date" type="date" value="${escapeHtml(s.shift_date || '')}" required />
+                                </div>
+                                <div class="field">
                                   <label>Company / Label</label>
                                   <input class="edit-company" type="text" value="${escapeHtml(s.company || '')}" required />
                                 </div>
@@ -760,6 +769,7 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = form.dataset.id;
+        const shift_date = form.querySelector('.edit-date')?.value || state.selectedDate;
         const company = form.querySelector('.edit-company')?.value.trim() || '';
         const start_time = `${form.querySelector('.edit-start-hr')?.value}:${form.querySelector('.edit-start-min')?.value} ${form.querySelector('.edit-start-ap')?.value}`;
         const end_time = `${form.querySelector('.edit-end-hr')?.value}:${form.querySelector('.edit-end-min')?.value} ${form.querySelector('.edit-end-ap')?.value}`;
@@ -767,7 +777,7 @@
         const color = form.querySelector('.edit-color')?.value || '#2563eb';
 
         if (typeof window.DB.updateShift === 'function') {
-          await window.DB.updateShift(id, { company, start_time, end_time, label, color });
+          await window.DB.updateShift(id, { shift_date, company, start_time, end_time, label, color });
         }
         state.editingShiftId = null;
         await render();

@@ -73,6 +73,55 @@
       return match ? match.color : null;
     },
 
+    getPayRates() {
+      return readLocal('pay_rates', {});
+    },
+
+    getRateForCompany(company, dayType = 'weekday') {
+      const key = (company || '').trim().toLowerCase();
+      if (!key) return 0;
+      const entry = this.getPayRates()[key];
+      if (!entry) return 0;
+      if (typeof entry === 'number') return entry;
+      const val = Number(entry[dayType] ?? entry.weekday ?? 0);
+      return Number.isFinite(val) ? val : 0;
+    },
+
+    setPayRate(company, rateOrObj) {
+      const key = (company || '').trim().toLowerCase();
+      if (!key) return;
+      const map = this.getPayRates();
+      const prev = typeof map[key] === 'object' && map[key] !== null
+        ? map[key]
+        : { weekday: Number(map[key]) || 0, weekend: Number(map[key]) || 0, holiday: Number(map[key]) || 0 };
+
+      if (typeof rateOrObj === 'object' && rateOrObj !== null) {
+        map[key] = {
+          weekday: Math.max(0, Number(rateOrObj.weekday ?? prev.weekday) || 0),
+          weekend: Math.max(0, Number(rateOrObj.weekend ?? prev.weekend) || 0),
+          holiday: Math.max(0, Number(rateOrObj.holiday ?? prev.holiday) || 0)
+        };
+      } else {
+        const num = Math.max(0, Number(rateOrObj) || 0);
+        map[key] = {
+          weekday: num,
+          weekend: prev.weekend || num,
+          holiday: prev.holiday || num
+        };
+      }
+      writeLocal('pay_rates', map);
+    },
+
+    getTaxPercent() {
+      const val = Number(readLocal('tax_percent', 0));
+      return Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0;
+    },
+
+    setTaxPercent(pct) {
+      const val = Math.min(100, Math.max(0, Number(pct) || 0));
+      writeLocal('tax_percent', val);
+    },
+
     async getSession() {
       const client = window.supabaseClient;
       if (!client) return null;
@@ -183,6 +232,37 @@
       const timeStr = record.start_time && record.end_time ? ` (${record.start_time}–${record.end_time})` : '';
       await this.addHistory(`${record.person} added ${record.entry_type}: ${record.company || record.label}${timeStr} on ${record.shift_date}`);
       return record;
+    },
+
+    async updateShift(id, patch) {
+      const local = readLocal('shifts', []);
+      let updated = null;
+      const next = local.map((s) => {
+        if (s.id !== id) return s;
+        updated = { ...s, ...patch };
+        return updated;
+      });
+      if (!updated) return null;
+      if (updated.company && updated.color) {
+        this.setCompanyColor(updated.company, updated.color);
+      }
+      writeLocal('shifts', next);
+      const client = window.supabaseClient;
+      if (client) {
+        try {
+          await client.from('shifts').update({
+            shift_date: updated.shift_date,
+            company: updated.company,
+            start_time: updated.start_time,
+            end_time: updated.end_time,
+            label: updated.label,
+            color: updated.color,
+            entry_type: updated.entry_type || 'Shift'
+          }).eq('id', id);
+        } catch (_) {}
+      }
+      await this.addHistory(`${this.currentPersonName} updated ${updated.company || updated.label} on ${updated.shift_date}`);
+      return updated;
     },
 
     async deleteShift(shift) {

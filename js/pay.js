@@ -1,10 +1,26 @@
 (() => {
+  const AU_PUBLIC_HOLIDAYS = new Set([
+    '2026-01-01','2026-01-26','2026-03-09','2026-04-03','2026-04-04','2026-04-05',
+    '2026-04-06','2026-04-25','2026-06-08','2026-09-25','2026-11-03','2026-12-25',
+    '2026-12-26','2026-12-28','2027-01-01','2027-01-26','2027-03-08','2027-03-26',
+    '2027-03-27','2027-03-28','2027-03-29','2027-04-25','2027-04-26','2027-06-14',
+    '2027-11-02','2027-12-25','2027-12-26','2027-12-27','2027-12-28'
+  ]);
+
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
+    taxMode: 'gross', // 'gross' | 'net'
     shifts: []
   };
+
+  function getDayType(dateStr) {
+    if (AU_PUBLIC_HOLIDAYS.has(dateStr)) return 'holiday';
+    const d = new Date(`${dateStr}T00:00:00`);
+    const day = d.getDay();
+    return day === 0 || day === 6 ? 'weekend' : 'weekday';
+  }
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -43,7 +59,7 @@
     const end = parseToMinutes(endStr);
     if (start === null || end === null) return 0;
     let diff = end - start;
-    if (diff <= 0) diff += 24 * 60; // Handles overnight shifts
+    if (diff <= 0) diff += 24 * 60;
     return diff / 60;
   }
 
@@ -59,9 +75,9 @@
     for (const s of shifts) {
       const day = parseInt((s.shift_date || '').slice(8, 10), 10) || 1;
       const idx = Math.min(4, Math.floor((day - 1) / 7));
-      weeks[idx].total += s._pay;
-      if (s.person === 'Sandhya') weeks[idx].sandhya += s._pay;
-      else weeks[idx].sachet += s._pay;
+      weeks[idx].total += s._displayPay;
+      if (s.person === 'Sandhya') weeks[idx].sandhya += s._displayPay;
+      else weeks[idx].sachet += s._displayPay;
     }
 
     const maxVal = Math.max(...weeks.map((w) => w.total), 100);
@@ -115,7 +131,7 @@
             </div>
             <div class="pay-comp-sub">
               <span>${c.count} shift${c.count === 1 ? '' : 's'} · ${fmtHrs(c.hours)}</span>
-              <span>${c.rate > 0 ? fmtMoney(c.rate) + '/hr' : 'Rate not set'} · ${share}%</span>
+              <span>${c.rate > 0 ? fmtMoney(c.rate) + '/hr avg' : 'Rate not set'} · ${share}%</span>
             </div>
           </div>
         `;
@@ -133,8 +149,10 @@
       month: 'long',
       year: 'numeric'
     });
+    const taxPct = window.DB.getTaxPercent ? window.DB.getTaxPercent() : 0;
+    const taxFactor = state.taxMode === 'net' ? (1 - taxPct / 100) : 1;
 
-    // Collect all unique companies (case-insensitive, preferring capitalized names)
+    // Only collect companies from actual Shifts
     const companyMap = new Map();
     for (const s of state.shifts) {
       if ((s.entry_type || 'Shift') !== 'Shift') continue;
@@ -160,13 +178,21 @@
     }
     const allCompanies = Array.from(companyMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 
-    // Filter shifts for selected month & person
     const monthShiftsAll = state.shifts
       .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
       .map((s) => {
         const hours = calcDurationHours(s.start_time, s.end_time);
-        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company) : 0;
-        return { ...s, _hours: hours, _rate: rate, _pay: hours * rate };
+        const dayType = getDayType(s.shift_date);
+        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
+        const gross = hours * rate;
+        return {
+          ...s,
+          _hours: hours,
+          _dayType: dayType,
+          _rate: rate,
+          _gross: gross,
+          _displayPay: gross * taxFactor
+        };
       })
       .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
 
@@ -174,41 +200,33 @@
       (s) => state.filterPerson === 'Both' || s.person === state.filterPerson
     );
 
-    const totalPay = monthShifts.reduce((sum, s) => sum + s._pay, 0);
+    const totalPay = monthShifts.reduce((sum, s) => sum + s._displayPay, 0);
     const totalHours = monthShifts.reduce((sum, s) => sum + s._hours, 0);
-    const sachetPay = monthShiftsAll.filter((s) => s.person === 'Sachet').reduce((sum, s) => sum + s._pay, 0);
-    const sandhyaPay = monthShiftsAll.filter((s) => s.person === 'Sandhya').reduce((sum, s) => sum + s._pay, 0);
+    const sachetPay = monthShiftsAll.filter((s) => s.person === 'Sachet').reduce((sum, s) => sum + s._displayPay, 0);
+    const sandhyaPay = monthShiftsAll.filter((s) => s.person === 'Sandhya').reduce((sum, s) => sum + s._displayPay, 0);
     const avgRate = totalHours > 0 ? totalPay / totalHours : 0;
 
-    // Group by company for breakdown chart
     const compStatsMap = new Map();
     for (const s of monthShifts) {
       const clean = String(s.company || 'Other').trim();
       const key = clean.toLowerCase();
       if (!compStatsMap.has(key)) {
         const meta = companyMap.get(key) || { name: clean, color: s.color || '#2563eb' };
-        compStatsMap.set(key, {
-          name: meta.name,
-          color: s.color || meta.color,
-          hours: 0,
-          pay: 0,
-          count: 0,
-          rate: s._rate
-        });
+        compStatsMap.set(key, { name: meta.name, color: s.color || meta.color, hours: 0, pay: 0, count: 0, rate: 0 });
       }
       const stat = compStatsMap.get(key);
       stat.hours += s._hours;
-      stat.pay += s._pay;
+      stat.pay += s._displayPay;
       stat.count += 1;
+      stat.rate = stat.hours > 0 ? stat.pay / stat.hours : 0;
     }
     const companyStats = Array.from(compStatsMap.values()).sort((a, b) => b.pay - a.pay || b.hours - a.hours);
 
     container.innerHTML = `
-      <!-- Hero Total Earnings Card -->
       <div class="pay-hero-card">
         <div class="pay-hero-top">
           <div>
-            <div class="pay-hero-label">Estimated Gross Pay · ${escapeHtml(monthLabel)}</div>
+            <div class="pay-hero-label">Estimated ${state.taxMode === 'net' ? 'After-Tax (Net)' : 'Before-Tax (Gross)'} Pay · ${escapeHtml(monthLabel)}</div>
             <div class="pay-hero-amount">${fmtMoney(totalPay)}</div>
           </div>
           <div class="pay-month-nav">
@@ -223,7 +241,19 @@
         </div>
       </div>
 
-      <!-- Person Filter Strip -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="pay-tax-input" style="font-size:0.85rem;font-weight:700;">Tax Deduction (%)</label>
+            <input id="pay-tax-input" type="number" step="0.1" min="0" max="100" inputmode="decimal" value="${taxPct}" style="width:82px;min-height:36px;padding:6px 8px;" />
+          </div>
+          <div class="segmented" role="tablist" aria-label="Tax display mode">
+            <button type="button" class="seg-btn ${state.taxMode === 'gross' ? 'active' : ''}" data-tax-mode="gross">Without Tax</button>
+            <button type="button" class="seg-btn ${state.taxMode === 'net' ? 'active' : ''}" data-tax-mode="net">With Tax</button>
+          </div>
+        </div>
+      </div>
+
       <div class="pay-person-strip">
         <button type="button" class="pay-person-card ${state.filterPerson === 'Sachet' ? 'is-active' : ''}" data-pay-filter="Sachet">
           <span class="dot" style="background:#2563eb"></span>
@@ -247,51 +277,50 @@
         </button>
       </div>
 
-      <!-- Weekly Earnings Chart -->
       <div class="card">
         <h3 class="pay-card-title">Weekly Earnings Breakdown</h3>
         ${buildWeeklyBarChart(monthShifts)}
       </div>
 
-      <!-- Company Earnings Breakdown -->
       <div class="card">
         <h3 class="pay-card-title">Earnings by Company</h3>
         ${buildCompanyBreakdown(companyStats, totalPay)}
       </div>
 
-      <!-- Hourly Rate Manager (Saved Forever) -->
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <h3 class="pay-card-title" style="margin:0;">Company Hourly Rates</h3>
           <span class="pay-saved-badge">Saved Forever</span>
         </div>
-        <p class="pay-card-sub">Set each company's hourly rate once — it is automatically remembered for all future shifts.</p>
+        <p class="pay-card-sub">Set Weekday, Weekend, and Public Holiday rates per company — saved automatically on change.</p>
 
         <div class="pay-rates-list">
           ${
             allCompanies.length
               ? allCompanies
                   .map((c) => {
-                    const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(c.name) : 0;
+                    const wd = window.DB.getRateForCompany(c.name, 'weekday');
+                    const we = window.DB.getRateForCompany(c.name, 'weekend');
+                    const ph = window.DB.getRateForCompany(c.name, 'holiday');
                     return `
-                      <div class="pay-rate-row">
+                      <div class="pay-rate-row" style="flex-direction:column;align-items:stretch;gap:8px;">
                         <span class="pay-comp-name">
                           <span class="dot" style="background:${escapeHtml(c.color)}"></span>
                           ${escapeHtml(c.name)}
                         </span>
-                        <div class="pay-rate-input-wrap">
-                          <span class="pay-prefix">$</span>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            inputmode="decimal"
-                            class="pay-rate-input"
-                            data-company="${escapeHtml(c.name)}"
-                            value="${rate > 0 ? rate : ''}"
-                            placeholder="0.00"
-                          />
-                          <span class="pay-suffix">/hr</span>
+                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+                          <label style="font-size:0.72rem;font-weight:700;color:#475569;">
+                            Weekday
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px;text-align:left;" />
+                          </label>
+                          <label style="font-size:0.72rem;font-weight:700;color:#475569;">
+                            Weekend
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px;text-align:left;" />
+                          </label>
+                          <label style="font-size:0.72rem;font-weight:700;color:#475569;">
+                            Holiday
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px;text-align:left;" />
+                          </label>
                         </div>
                       </div>
                     `;
@@ -308,7 +337,6 @@
         </form>
       </div>
 
-      <!-- Detailed Shift Earnings Log -->
       <div class="card">
         <h3 class="pay-card-title">Shift Pay Details (${monthLabel})</h3>
         <div class="pay-shift-list">
@@ -318,14 +346,15 @@
                   .map((s) => {
                     const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
                     const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+                    const dayBadge = s._dayType === 'holiday' ? 'Holiday' : s._dayType === 'weekend' ? 'Weekend' : 'Weekday';
                     return `
                       <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">
                         <div class="pay-shift-left">
-                          <strong>${escapeHtml(s.shift_date)} · ${escapeHtml(s.person || 'Sachet')}</strong>
+                          <strong>${escapeHtml(s.shift_date)} · ${escapeHtml(s.person || 'Sachet')} · ${dayBadge}</strong>
                           <span>${escapeHtml(s.company || 'Shift')} · ${fmtHrs(s._hours)} (${escapeHtml(s.start_time || '')}–${escapeHtml(s.end_time || '')})</span>
                         </div>
                         <div class="pay-shift-right">
-                          <strong>${fmtMoney(s._pay)}</strong>
+                          <strong>${fmtMoney(s._displayPay)}</strong>
                           <span>${s._rate > 0 ? fmtMoney(s._rate) + '/hr' : 'Set rate'}</span>
                         </div>
                       </div>
@@ -338,7 +367,6 @@
       </div>
     `;
 
-    // Events
     container.querySelector('#pay-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);
       state.year = prev.getFullYear();
@@ -361,10 +389,23 @@
       });
     });
 
+    container.querySelectorAll('[data-tax-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.taxMode = btn.dataset.taxMode;
+        render();
+      });
+    });
+
+    container.querySelector('#pay-tax-input')?.addEventListener('change', (e) => {
+      window.DB.setTaxPercent(e.target.value);
+      render();
+    });
+
     container.querySelectorAll('.pay-rate-input').forEach((input) => {
       input.addEventListener('change', () => {
         const company = input.dataset.company || '';
-        window.DB.setPayRate(company, input.value);
+        const dayType = input.dataset.daytype || 'weekday';
+        window.DB.setPayRate(company, { [dayType]: input.value });
         render();
       });
     });
