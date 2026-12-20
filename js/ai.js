@@ -733,52 +733,19 @@ Rules:
     render();
   }
 
+  // Reminder delivery is handled by server-side Web Push.
+  // Do not poll overdue reminders in the foreground: doing so replays
+  // old reminders as a burst when the app is reopened.
   function startReminderChecks() {
-    if (state.reminderTimer) return;
-    state.reminderTimer = window.setInterval(checkDueReminders, 30000);
-    checkDueReminders();
+    return;
   }
 
   async function checkDueReminders() {
-    if (!window.DB?.listReminders) return;
-    try {
-      const reminders = await window.DB.listReminders();
-      const now = Date.now();
-      for (const reminder of reminders) {
-        const due = new Date(reminder.remind_at).getTime();
-        const recipient = reminder.person || reminder.for_person || 'both';
-        const isForThisUser = recipient === 'both' || recipient === window.DB.currentPersonName;
-        if (isForThisUser && !reminder.notified && Number.isFinite(due) && due <= now && !state.notifiedReminderIds.has(reminder.id)) {
-          state.notifiedReminderIds.add(reminder.id);
-          const allowed = 'Notification' in window && Notification.permission === 'granted';
-          if (allowed) {
-            try { new Notification('Our Home Roster reminder', { body: reminder.title, tag: reminder.id }); } catch (_) {}
-          } else {
-            state.messages.push({ role: 'action', text: `Reminder: ${reminder.title}` });
-            saveMessages();
-            if (document.getElementById('view-ai') && !document.getElementById('view-ai').classList.contains('hidden')) render();
-          }
-          // Keep delivery state local for now; a shared notified_at value would stop the other phone receiving it.
-        }
-      }
-    } catch (err) {
-      console.warn('Reminder check failed:', err);
-    }
+    return;
   }
 
   function requestNotificationPermission() {
-    if (!('Notification' in window)) {
-      alert('This browser does not support notifications. You can still see reminders while the app is open.');
-      return;
-    }
-    Notification.requestPermission().then(permission => {
-      if (permission === 'granted') {
-        startReminderChecks();
-        alert('Notifications enabled for reminders while this app is open.');
-      } else {
-        alert('Notifications are not enabled. You can change this in your browser settings.');
-      }
-    });
+    alert('Use the Enable notifications control in the app header to register this device for background push notifications.');
   }
 
   function startVoiceRecognition(container) {

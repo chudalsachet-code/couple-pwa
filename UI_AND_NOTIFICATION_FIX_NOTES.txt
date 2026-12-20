@@ -1,0 +1,19 @@
+COUPLE PWA — UI REFRESH + DUPLICATE FOREGROUND ALERT FIX
+
+This package is based on the newly uploaded current GitHub ZIP.
+
+CHANGES
+- Adds ui-refresh.css as a visual layer; original feature styles and feature JS are retained.
+- Keeps all six existing tabs and shared reminder view.
+- Removes AI foreground polling that generated Notification popups / chat messages for overdue reminders whenever the app was opened.
+- Server-side Web Push via the Edge Function remains the intended notification path.
+- Service worker cache version bumped to v22 so clients fetch the new assets.
+
+IMPORTANT PUSH DIAGNOSIS
+The uploaded project does not contain a Supabase Cron schedule/configuration proving that send-reminder-push is invoked automatically. This frontend fix stops stale overdue reminders from replaying in the AI chat when the app opens. It does not itself create background push scheduling. Do not claim closed-app notifications are fixed until a real push arrives while the PWA is closed.
+
+NEXT BACKEND CHECK
+Verify the Supabase Cron job actually invokes send-reminder-push on a frequent schedule, with the correct authorization and secrets. Also inspect Edge Function logs and reminder_push_deliveries statuses for a due reminder. Avoid running the sender repeatedly against old due reminders until the queue state is understood.
+
+DEPLOY
+Upload the extracted contents of this folder to the GitHub Pages repository root, replacing matching files. No SQL changes are included or required for this UI/foreground-notification correction.
