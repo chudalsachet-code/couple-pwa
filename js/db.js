@@ -312,7 +312,7 @@
     const client = window.supabaseClient;
     if (client) {
       try {
-        await client
+        const { data, error } = await client
           .from('shifts')
           .update({
             shift_date: updated.shift_date,
@@ -323,9 +323,14 @@
             color: updated.color,
             entry_type: updated.entry_type || 'Shift'
           })
-          .eq('id', id);
+          .eq('id', id)
+          .select('id');
+        if (error) throw error;
+        if (Array.isArray(data) && data.length === 0) throw new Error('No matching shift was updated.');
       } catch (err) {
+        writeLocal('shifts', local);
         console.error('Supabase updateShift error:', err);
+        return null;
       }
     }
     await this.addHistory(
@@ -338,11 +343,21 @@
       if (shift.person !== this.currentPersonName && (!shift.owner_id || shift.owner_id !== this.currentUser?.id)) {
         return false;
       }
-      const local = readLocal('shifts', []).filter((s) => s.id !== shift.id);
+      const previous = readLocal('shifts', []);
+      const local = previous.filter((s) => String(s.id) !== String(shift.id));
+      if (local.length === previous.length) return false;
       writeLocal('shifts', local);
       const client = window.supabaseClient;
       if (client) {
-        try { await client.from('shifts').delete().eq('id', shift.id); } catch (_) {}
+        try {
+          const { data, error } = await client.from('shifts').delete().eq('id', shift.id).select('id');
+          if (error) throw error;
+          if (Array.isArray(data) && data.length === 0) throw new Error('No matching shift was deleted.');
+        } catch (err) {
+          writeLocal('shifts', previous);
+          console.error('Supabase deleteShift error:', err);
+          return false;
+        }
       }
       await this.addHistory(`${this.currentPersonName} deleted ${shift.company || shift.label} on ${shift.shift_date}`);
       return true;
@@ -389,6 +404,93 @@
       if (client) {
         try { await client.from('shopping_items').update({ checked }).eq('id', id); } catch (_) {}
       }
+    },
+
+    async removeShopping(id) {
+      const existing = readLocal('shopping', []);
+      const target = existing.find((item) => String(item.id) === String(id));
+      if (!target) return false;
+      writeLocal('shopping', existing.filter((item) => String(item.id) !== String(id)));
+      const client = window.supabaseClient;
+      if (client) {
+        const { error } = await client.from('shopping_items').delete().eq('id', id);
+        if (error) {
+          writeLocal('shopping', existing);
+          throw error;
+        }
+      }
+      await this.addHistory(`${this.currentPersonName} removed shopping item: ${target.name}`);
+      return true;
+    },
+
+    async listReminders() {
+      const local = readLocal('ai_reminders', []);
+      const client = window.supabaseClient;
+      if (!client) return local;
+      try {
+        const { data, error } = await client
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'ai_reminders')
+          .maybeSingle();
+        if (error) throw error;
+        const reminders = Array.isArray(data?.value) ? data.value : local;
+        writeLocal('ai_reminders', reminders);
+        return reminders;
+      } catch (error) {
+        console.warn('Could not sync reminders; using this device copy.', error);
+        return local;
+      }
+    },
+
+    async saveReminder(reminder) {
+      const reminders = await this.listReminders();
+      const next = [...reminders.filter((item) => item.id !== reminder.id), reminder];
+      writeLocal('ai_reminders', next);
+      const client = window.supabaseClient;
+      if (client) {
+        const { error } = await client.from('app_settings').upsert({
+          key: 'ai_reminders',
+          value: next,
+          updated_at: new Date().toISOString()
+        });
+        if (error) throw error;
+      }
+      return reminder;
+    },
+
+    async deleteReminder(id) {
+      const reminders = await this.listReminders();
+      const next = reminders.filter((item) => String(item.id) !== String(id));
+      writeLocal('ai_reminders', next);
+      const client = window.supabaseClient;
+      if (client) {
+        const { error } = await client.from('app_settings').upsert({
+          key: 'ai_reminders',
+          value: next,
+          updated_at: new Date().toISOString()
+        });
+        if (error) throw error;
+      }
+      return true;
+    },
+
+    async markReminderNotified(id) {
+      const reminders = await this.listReminders();
+      const next = reminders.map((item) =>
+        String(item.id) === String(id) ? { ...item, notified: true } : item
+      );
+      writeLocal('ai_reminders', next);
+      const client = window.supabaseClient;
+      if (client) {
+        const { error } = await client.from('app_settings').upsert({
+          key: 'ai_reminders',
+          value: next,
+          updated_at: new Date().toISOString()
+        });
+        if (error) throw error;
+      }
+      return true;
     },
 
     async listHistory() {

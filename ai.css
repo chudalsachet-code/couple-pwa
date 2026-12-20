@@ -190,3 +190,100 @@
   padding: 8px 16px;
   border-radius: 13px;
 }
+
+
+/* Household assistant enhancements */
+.ai-hero-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ai-tools-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.ai-tool-btn, .ai-mic-btn {
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 11px;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ai-voice-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #475569;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.ai-voice-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+}
+.ai-input-bar {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.ai-mic-btn {
+  min-width: 52px;
+}
+.ai-footnote {
+  margin: -4px 4px 8px;
+  color: #64748b;
+  font-size: .72rem;
+  line-height: 1.4;
+}
+.ai-setup-card small {
+  display: block;
+  margin-top: 8px;
+  color: #64748b;
+  font-size: .72rem;
+}
+.ai-tool-btn:disabled, .ai-mic-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+@media (max-width: 420px) {
+  .ai-hero { align-items: flex-start; flex-direction: column; }
+  .ai-hero-actions { width: 100%; }
+  .ai-hero-actions button { flex: 1; }
+  .ai-input-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .ai-input-bar input { grid-column: 1 / -1; }
+}
+
+.ai-confirm-card {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 14px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: .82rem;
+}
+.ai-confirm-card small { color: #92400e; }
+.ai-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ai-confirm-actions button {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 12px;
+}

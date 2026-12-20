@@ -38,7 +38,14 @@
   }
 
   async function bootApp() {
+    // Register the existing PWA service worker so the updated app shell can be cached.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker registration failed:', err));
+    }
+    // Load shared settings (including saved pay rates and reminders) before views calculate data.
+    try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
     setLoggedIn(true);
+    window.AIView?.startReminderChecks?.();
     if ($('sync-status')) {
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
     }
