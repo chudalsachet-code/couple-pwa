@@ -660,7 +660,27 @@ Rules:
     const completedActions = [];
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const data = await requestGemini(apiKey, model, contents);
+      let data;
+      try {
+        data = await requestGemini(apiKey, model, contents);
+      } catch (error) {
+        // A tool may already have completed successfully (for example, the reminder
+        // was saved to Supabase) before Gemini becomes temporarily unavailable on
+        // the follow-up response. Never leave the user without that confirmation.
+        const savedReminder = completedActions.find(action =>
+          action.name === 'create_reminder' && action.result?.success && action.result?.reminder
+        );
+        if (savedReminder) {
+          const reminder = savedReminder.result.reminder;
+          const when = new Date(reminder.remind_at).toLocaleString('en-AU', {
+            timeZone: 'Australia/Melbourne'
+          });
+          const recipient = reminder.person === 'both' ? 'both of you' : reminder.person;
+          finalText = `I've saved "${reminder.title}" for ${recipient} at ${when} (Melbourne time). The reminder is stored, but Gemini couldn't generate its usual follow-up message just now.`;
+          break;
+        }
+        throw error;
+      }
       const candidate = data?.candidates?.[0];
       const parts = candidate?.content?.parts || [];
       const calls = parts.filter(p => p?.functionCall?.name);
