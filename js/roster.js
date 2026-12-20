@@ -239,19 +239,19 @@
 
     container.innerHTML = `
       <div class="summary-strip">
-        <div class="stat-card">
-          <div class="stat-label">Sachet Shifts</div>
-          <div class="stat-value">${sachetDays}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Sandhya Shifts</div>
-          <div class="stat-value">${sandhyaDays}</div>
-        </div>
-        <div class="stat-card highlight">
-          <div class="stat-label">Both Off</div>
-          <div class="stat-value">${bothOffDays}</div>
-        </div>
-      </div>
+     <button type="button" class="stat-card ${state.filterPerson === 'Sachet' ? 'is-active' : ''}" data-stat-filter="Sachet">
+       <div class="stat-label">Sachet Shifts</div>
+       <div class="stat-value">${sachetDays}</div>
+     </button>
+     <button type="button" class="stat-card ${state.filterPerson === 'Sandhya' ? 'is-active' : ''}" data-stat-filter="Sandhya">
+       <div class="stat-label">Sandhya Shifts</div>
+       <div class="stat-value">${sandhyaDays}</div>
+     </button>
+     <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both">
+       <div class="stat-label">Both Off</div>
+       <div class="stat-value">${bothOffDays}</div>
+     </button>
+   </div>
 
       <div class="card">
         <div class="filter-bar">
@@ -274,11 +274,6 @@
         </div>
         <div class="cal-grid">${cells.join('')}</div>
 
-        <div class="legend-row">
-          // <span class="legend-item"><span class="day-badge off">OFF</span> Both off</span>
-          // <span class="legend-item"><span class="day-badge hol">PH</span> AU Public Holiday</span>
-          ${legendItems}
-        </div>
       </div>
 
       <div class="card">
@@ -288,7 +283,7 @@
         </div>
 
         ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
-        ${selectedBothOff ? `<div class="both-off-banner">Both Sachet &amp; Sandhya are off on this day.</div>` : ''}
+        // ${selectedBothOff ? `<div class="both-off-banner">Both Sachet &amp; Sandhya are off on this day.</div>` : ''}
 
         <form id="shift-form" class="shift-form-grid">
           <div class="field">
@@ -411,6 +406,15 @@
         render();
       });
     });
+
+    container.querySelectorAll('[data-stat-filter]').forEach((btn) => {
+   btn.addEventListener('click', () => {
+     const picked = btn.dataset.statFilter;
+     state.filterPerson = state.filterPerson === picked && picked !== 'Both' ? 'Both' : picked;
+     state.selectedShiftId = null;
+     render();
+   });
+ });
 
     container.querySelectorAll('.cal-day').forEach((btn) => {
       btn.addEventListener('click', () => {

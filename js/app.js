@@ -27,7 +27,7 @@
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
     }
     if ($('user-badge')) {
-      $('user-badge').textContent = window.DB.currentPersonName || 'Sachet';
+      $('user-badge').textContent = `Hi ${window.DB.currentPersonName || 'Sachet'}!`;
     }
     window.DB.subscribeRealtime(async (table) => {
       if (table === 'shifts' && window.RosterView) await window.RosterView.render();

@@ -209,6 +209,14 @@ select:focus {
   letter-spacing: -0.02em;
 }
 
+.greeting-text {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+
 .header-actions {
   display: flex;
   gap: 6px;
@@ -260,6 +268,17 @@ select:focus {
   border-radius: 16px;
   padding: 12px;
   box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+}
+
+.stat-card {
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
 }
 
 .stat-card .stat-label {
@@ -407,12 +426,12 @@ select:focus {
 .cal-day.is-holiday.is-both-off {
   background: #ea580c;
   border-color: #c2410c;
-  color: #ffffff;
+  color: #ff0000;
 }
 
 .cal-day.is-holiday .day-top,
 .cal-day.is-holiday .day-badge.hol {
-  color: #ffffff;
+  color: #ff0000;
 }
 
 
