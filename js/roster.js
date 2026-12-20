@@ -181,14 +181,12 @@
     for (const s of state.shifts) {
       if (!allByDate[s.shift_date]) allByDate[s.shift_date] = [];
       allByDate[s.shift_date].push(s);
-
-      if (isWorkShift(s)) {
-        const key = (s.company || '').trim();
-        if (key && !companyLegend.has(key)) {
-          companyLegend.set(key, s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb'));
-        }
+          if (isWorkShift(s)) {
+      const key = (s.company || '').trim();
+      if (key && !companyLegend.has(key)) {
+        companyLegend.set(key, s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb'));
       }
-
+    }
       if (state.filterPerson === 'Both' || s.person === state.filterPerson) {
         if (!filteredByDate[s.shift_date]) filteredByDate[s.shift_date] = [];
         filteredByDate[s.shift_date].push(s);
@@ -318,11 +316,16 @@
         uniqueCompanyMap.set(key, { name: clean, hex });
       }
     }
-
+      const shiftCompanyKeys = new Set(
+    state.shifts
+      .filter((s) => isWorkShift(s) && s.company)
+      .map((s) => s.company.trim().toLowerCase())
+  );
     for (const name of savedCompanies) {
       const clean = String(name || '').trim();
       const key = clean.toLowerCase();
       if (!key) continue;
+          if (shiftCompanyKeys.size && !shiftCompanyKeys.has(key)) continue;
       const existing = uniqueCompanyMap.get(key);
       const isAllLower = clean === clean.toLowerCase();
       const savedColor =
@@ -425,6 +428,8 @@
             <label for="shift-type">Type</label>
             <select id="shift-type">
               <option value="Shift">Shift</option>
+              <option value="Event">Event</option>
+              <option value="Appointment">Appointment</option>
             </select>
           </div>
           <div class="field">

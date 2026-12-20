@@ -52,6 +52,10 @@
       }
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
+            if (table === 'settings') {
+        await window.DB.pullSettings();
+        if (window.PayView) await window.PayView.render();
+        if (window.AIView) await window.AIView.render();}
     });
 
     const savedTab = localStorage.getItem('couple_pwa_active_tab');

@@ -35,11 +35,17 @@
     }];
   }
 
-  function saveMessages() {
+    function saveMessages() {
+    const trimmed = state.messages.slice(-30);
     try {
-      localStorage.setItem(MSG_STORAGE, JSON.stringify(state.messages.slice(-30)));
+      localStorage.setItem(MSG_STORAGE, JSON.stringify(trimmed));
     } catch (_) {}
+    if (window.DB?.syncSetting) {
+      window.DB.syncSetting('ai_messages', trimmed);
+    }
   }
+
+
 
   function getApiKey() {
     try {

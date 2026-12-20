@@ -1,10 +1,10 @@
 (() => {
   const AU_PUBLIC_HOLIDAYS = new Set([
-    '2026-01-01','2026-01-26','2026-03-09','2026-04-03','2026-04-04','2026-04-05',
-    '2026-04-06','2026-04-25','2026-06-08','2026-09-25','2026-11-03','2026-12-25',
-    '2026-12-26','2026-12-28','2027-01-01','2027-01-26','2027-03-08','2027-03-26',
-    '2027-03-27','2027-03-28','2027-03-29','2027-04-25','2027-04-26','2027-06-14',
-    '2027-11-02','2027-12-25','2027-12-26','2027-12-27','2027-12-28'
+    '2026-01-01', '2026-01-26', '2026-03-09', '2026-04-03', '2026-04-04', '2026-04-05',
+    '2026-04-06', '2026-04-25', '2026-06-08', '2026-09-25', '2026-11-03', '2026-12-25',
+    '2026-12-26', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26',
+    '2027-03-27', '2027-03-28', '2027-03-29', '2027-04-25', '2027-04-26', '2027-06-14',
+    '2027-11-02', '2027-12-25', '2027-12-26', '2027-12-27', '2027-12-28'
   ]);
 
   const state = {
@@ -84,11 +84,11 @@
     return `
       <div class="pay-chart-bars">
         ${weeks
-          .map((w) => {
-            const pct = Math.max(0, Math.round((w.total / maxVal) * 100));
-            const sPct = w.total > 0 ? Math.round((w.sachet / w.total) * 100) : 0;
-            const sdPct = w.total > 0 ? 100 - sPct : 0;
-            return `
+        .map((w) => {
+          const pct = Math.max(0, Math.round((w.total / maxVal) * 100));
+          const sPct = w.total > 0 ? Math.round((w.sachet / w.total) * 100) : 0;
+          const sdPct = w.total > 0 ? 100 - sPct : 0;
+          return `
               <div class="pay-bar-col" title="${w.full}: ${fmtMoney(w.total)}">
                 <span class="pay-bar-val">${w.total > 0 ? '$' + Math.round(w.total) : '$0'}</span>
                 <div class="pay-bar-track">
@@ -100,8 +100,8 @@
                 <span class="pay-bar-label">${w.label}</span>
               </div>
             `;
-          })
-          .join('')}
+        })
+        .join('')}
       </div>
       <div class="pay-chart-legend">
         <span><i class="dot" style="background:#2563eb"></i>Sachet</span>
@@ -169,13 +169,24 @@
       }
     }
 
-    const savedRates = window.DB.getPayRates ? window.DB.getPayRates() : {};
-    for (const key of Object.keys(savedRates)) {
-      if (!companyMap.has(key)) {
-        const pretty = key.replace(/\b\w/g, (l) => l.toUpperCase());
-        companyMap.set(key, { key, name: pretty, color: '#2563eb' });
-      }
+      // 1. Make a list of ONLY real shift company names (lowercase)
+  const shiftOnlyKeys = new Set(
+    state.shifts
+      .filter((s) => (s.entry_type || 'Shift') === 'Shift' && s.company)
+      .map((s) => String(s.company).trim().toLowerCase())
+  );
+
+  // 2. Load all previously saved rates
+  const savedRates = window.DB.getPayRates ? window.DB.getPayRates() : {};
+
+  // 3. Only show a saved rate if its name is actually in shiftOnlyKeys
+  for (const key of Object.keys(savedRates)) {
+    if (shiftOnlyKeys.has(key) && !companyMap.has(key)) {
+      const pretty = key.replace(/\b\w/g, (l) => l.toUpperCase());
+      companyMap.set(key, { key, name: pretty, color: '#2563eb' });
     }
+  }
+
     const allCompanies = Array.from(companyMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 
     const monthShiftsAll = state.shifts
@@ -295,14 +306,13 @@
         <p class="pay-card-sub">Set Weekday, Weekend, and Public Holiday rates per company — saved automatically on change.</p>
 
         <div class="pay-rates-list">
-          ${
-            allCompanies.length
-              ? allCompanies
-                  .map((c) => {
-                    const wd = window.DB.getRateForCompany(c.name, 'weekday');
-                    const we = window.DB.getRateForCompany(c.name, 'weekend');
-                    const ph = window.DB.getRateForCompany(c.name, 'holiday');
-                    return `
+          ${allCompanies.length
+        ? allCompanies
+          .map((c) => {
+            const wd = window.DB.getRateForCompany(c.name, 'weekday');
+            const we = window.DB.getRateForCompany(c.name, 'weekend');
+            const ph = window.DB.getRateForCompany(c.name, 'holiday');
+            return `
                       <div class="pay-rate-row" style="flex-direction:column;align-items:stretch;gap:8px;">
                         <span class="pay-comp-name">
                           <span class="dot" style="background:${escapeHtml(c.color)}"></span>
@@ -324,30 +334,30 @@
                         </div>
                       </div>
                     `;
-                  })
-                  .join('')
-              : '<p class="pay-empty">Add a shift in Roster or add a company below to set its hourly rate.</p>'
-          }
+          })
+          .join('')
+        : '<p class="pay-empty">Add a shift in Roster or add a company below to set its hourly rate.</p>'
+      }
         </div>
 
-        <form id="pay-add-company-form" class="pay-add-rate-form">
-          <input id="pay-new-company" type="text" placeholder="New company name" required />
-          <input id="pay-new-rate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$/hr" required />
-          <button type="submit" class="btn-primary">Save</button>
-        </form>
+             <form id="pay-add-company-form" class="pay-add-rate-form" novalidate>
+        <input id="pay-new-company" type="text" placeholder="New company name (optional)" />
+        <input id="pay-new-rate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$/hr" />
+        <button type="submit" class="btn-primary">Save</button>
+      </form>
+
       </div>
 
       <div class="card">
         <h3 class="pay-card-title">Shift Pay Details (${monthLabel})</h3>
         <div class="pay-shift-list">
-          ${
-            monthShifts.length
-              ? monthShifts
-                  .map((s) => {
-                    const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
-                    const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
-                    const dayBadge = s._dayType === 'holiday' ? 'Holiday' : s._dayType === 'weekend' ? 'Weekend' : 'Weekday';
-                    return `
+          ${monthShifts.length
+        ? monthShifts
+          .map((s) => {
+            const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
+            const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+            const dayBadge = s._dayType === 'holiday' ? 'Holiday' : s._dayType === 'weekend' ? 'Weekend' : 'Weekday';
+            return `
                       <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">
                         <div class="pay-shift-left">
                           <strong>${escapeHtml(s.shift_date)} · ${escapeHtml(s.person || 'Sachet')} · ${dayBadge}</strong>
@@ -359,10 +369,10 @@
                         </div>
                       </div>
                     `;
-                  })
-                  .join('')
-              : '<p class="pay-empty">No shifts found for this month.</p>'
-          }
+          })
+          .join('')
+        : '<p class="pay-empty">No shifts found for this month.</p>'
+      }
         </div>
       </div>
     `;

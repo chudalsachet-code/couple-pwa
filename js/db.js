@@ -73,6 +73,65 @@
       return match ? match.color : null;
     },
 
+     getPayRates() {
+   return readLocal('pay_rates', {});
+ },
+
+ getRateForCompany(company, dayType = 'weekday') {
+   const key = (company || '').trim().toLowerCase();
+   if (!key) return 0;
+   const entry = this.getPayRates()[key];
+   if (!entry) return 0;
+   if (typeof entry === 'number') return entry;
+   return Number(entry[dayType] ?? entry.weekday ?? 0) || 0;
+ },
+
+ async setPayRate(company, rateOrObj) {
+   const key = (company || '').trim().toLowerCase();
+   if (!key) return;
+   const map = this.getPayRates();
+   const prev = typeof map[key] === 'object' && map[key] !== null
+     ? map[key]
+     : { weekday: Number(map[key]) || 0, weekend: Number(map[key]) || 0, holiday: Number(map[key]) || 0 };
+
+   map[key] = typeof rateOrObj === 'object' && rateOrObj !== null
+     ? {
+         weekday: Math.max(0, Number(rateOrObj.weekday ?? prev.weekday) || 0),
+         weekend: Math.max(0, Number(rateOrObj.weekend ?? prev.weekend) || 0),
+         holiday: Math.max(0, Number(rateOrObj.holiday ?? prev.holiday) || 0)
+       }
+     : { weekday: Math.max(0, Number(rateOrObj) || 0), weekend: prev.weekend || Math.max(0, Number(rateOrObj) || 0), holiday: prev.holiday || Math.max(0, Number(rateOrObj) || 0) };
+
+   writeLocal('pay_rates', map);
+   await this.syncSetting('pay_rates', map);
+ },
+
+ async syncSetting(key, value) {
+   writeLocal(key, value);
+   const client = window.supabaseClient;
+   if (!client) return;
+   try {
+     await client.from('app_settings').upsert({
+       key,
+       value,
+       updated_at: new Date().toISOString()
+     });
+   } catch (_) {}
+ },
+
+ async pullSettings() {
+   const client = window.supabaseClient;
+   if (!client) return;
+   try {
+     const { data, error } = await client.from('app_settings').select('key, value');
+     if (error || !Array.isArray(data)) return;
+     for (const row of data) {
+       if (row?.key) writeLocal(row.key, row.value);
+     }
+   } catch (_) {}
+ },
+
+
     getPayRates() {
       return readLocal('pay_rates', {});
     },
@@ -162,6 +221,7 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => onChange('shifts'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
+         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
           .subscribe();
       } catch (_) {}
     },
@@ -234,23 +294,27 @@
       return record;
     },
 
-    async updateShift(id, patch) {
-      const local = readLocal('shifts', []);
-      let updated = null;
-      const next = local.map((s) => {
-        if (s.id !== id) return s;
-        updated = { ...s, ...patch };
-        return updated;
-      });
-      if (!updated) return null;
-      if (updated.company && updated.color) {
-        this.setCompanyColor(updated.company, updated.color);
-      }
-      writeLocal('shifts', next);
-      const client = window.supabaseClient;
-      if (client) {
-        try {
-          await client.from('shifts').update({
+      async updateShift(id, patch) {
+    const local = readLocal('shifts', []);
+    let updated = null;
+    const next = local.map((s) => {
+      if (s.id !== id) return s;
+      updated = { ...s, ...patch };
+      return updated;
+    });
+    if (!updated) return null;
+
+    if (updated.company && updated.color) {
+      this.setCompanyColor(updated.company, updated.color);
+    }
+    writeLocal('shifts', next);
+
+    const client = window.supabaseClient;
+    if (client) {
+      try {
+        await client
+          .from('shifts')
+          .update({
             shift_date: updated.shift_date,
             company: updated.company,
             start_time: updated.start_time,
@@ -258,12 +322,17 @@
             label: updated.label,
             color: updated.color,
             entry_type: updated.entry_type || 'Shift'
-          }).eq('id', id);
-        } catch (_) {}
+          })
+          .eq('id', id);
+      } catch (err) {
+        console.error('Supabase updateShift error:', err);
       }
-      await this.addHistory(`${this.currentPersonName} updated ${updated.company || updated.label} on ${updated.shift_date}`);
-      return updated;
-    },
+    }
+    await this.addHistory(
+      `${this.currentPersonName} updated ${updated.company || updated.label} on ${updated.shift_date}`
+    );
+    return updated;
+  },
 
     async deleteShift(shift) {
       if (shift.person !== this.currentPersonName && (!shift.owner_id || shift.owner_id !== this.currentUser?.id)) {
