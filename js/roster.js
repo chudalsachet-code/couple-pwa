@@ -724,17 +724,22 @@
         (typeof window.DB.getSavedColorForCompany === 'function'
           ? window.DB.getSavedColorForCompany(company, state.shifts)
           : null) || state.selectedColor;
-      await window.DB.addShift({
-        shift_date: state.selectedDate,
-        entry_type,
-        company,
-        start_time,
-        end_time,
-        label,
-        color: colorToUse
-      });
-      await render();
-      if (window.HistoryView) window.HistoryView.render();
+      try {
+        await window.DB.addShift({
+          shift_date: state.selectedDate,
+          entry_type,
+          company,
+          start_time,
+          end_time,
+          label,
+          color: colorToUse
+        });
+        await render();
+        if (window.HistoryView) window.HistoryView.render();
+      } catch (error) {
+        console.error('Could not add shift:', error);
+        window.alert(error?.message || 'Could not save this entry. Please try again.');
+      }
     });
 
     container.querySelector('#shift-list')?.addEventListener('click', async (e) => {
@@ -742,11 +747,16 @@
       if (delBtn) {
         const target = state.shifts.find((s) => s.id === delBtn.dataset.id);
         if (!target) return;
-        await window.DB.deleteShift(target);
-        if (state.selectedShiftId === target.id) state.selectedShiftId = null;
-        if (state.editingShiftId === target.id) state.editingShiftId = null;
-        await render();
-        if (window.HistoryView) window.HistoryView.render();
+        try {
+          await window.DB.deleteShift(target);
+          if (state.selectedShiftId === target.id) state.selectedShiftId = null;
+          if (state.editingShiftId === target.id) state.editingShiftId = null;
+          await render();
+          if (window.HistoryView) window.HistoryView.render();
+        } catch (error) {
+          console.error('Could not delete shift:', error);
+          window.alert(error?.message || 'Could not delete this shift.');
+        }
         return;
       }
 
@@ -781,12 +791,17 @@
         const label = form.querySelector('.edit-label')?.value.trim() || '';
         const color = form.querySelector('.edit-color')?.value || '#2563eb';
 
-        if (typeof window.DB.updateShift === 'function') {
-          await window.DB.updateShift(id, { shift_date, company, start_time, end_time, label, color });
+        try {
+          if (typeof window.DB.updateShift === 'function') {
+            await window.DB.updateShift(id, { shift_date, company, start_time, end_time, label, color });
+          }
+          state.editingShiftId = null;
+          await render();
+          if (window.HistoryView) window.HistoryView.render();
+        } catch (error) {
+          console.error('Could not update shift:', error);
+          window.alert(error?.message || 'Could not update this shift.');
         }
-        state.editingShiftId = null;
-        await render();
-        if (window.HistoryView) window.HistoryView.render();
       });
     });
 

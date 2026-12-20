@@ -44,34 +44,34 @@
     if (email.includes('sachet')) return 'Sachet';
     return 'Sachet';
   }
-  function findTimeConflict(newEntry, existingEntries, excludeId = null) {
-  const newStart = newEntry.start_time;
-  const newEnd = newEntry.end_time;
-
-  return existingEntries.find(existing => {
-    if (String(existing.id) === String(excludeId)) return false;
-
-    // Only check entries belonging to the same person.
-    if (existing.person !== newEntry.person) return false;
-
-    if (existing.shift_date !== newEntry.shift_date) return false;
-
-    // An entry without times is treated as all-day.
-    if (!newStart || !newEnd ||
-        !existing.start_time || !existing.end_time) {
-      return true;
-    }
-
-    return newStart < existing.end_time &&
-           newEnd > existing.start_time;
-  });
-}
 
   window.DB = {
     isConfigured: Boolean(hasConfig),
     client: () => window.supabaseClient,
     currentUser: null,
     currentPersonName: 'Sachet',
+    currentHouseholdId: null,
+
+    async loadHousehold() {
+      const client = window.supabaseClient;
+      const userId = this.currentUser?.id;
+      if (!client || !userId) { this.currentHouseholdId = null; return null; }
+      const { data, error } = await client
+        .from('household_members')
+        .select('household_id')
+        .eq('user_id', userId)
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(`Could not load household membership: ${error.message}`);
+      if (!data?.household_id) throw new Error('This account is not linked to a household.');
+      this.currentHouseholdId = data.household_id;
+      return this.currentHouseholdId;
+    },
+
+    async requireHousehold() {
+      if (!this.currentUser?.id) throw new Error('Please sign in again before saving.');
+      return this.currentHouseholdId || await this.loadHousehold();
+    },
 
     getCompanyColors() {
       return readLocal('company_colors', {});
@@ -133,12 +133,15 @@
    const client = window.supabaseClient;
    if (!client) return;
    try {
-     await client.from('app_settings').upsert({
+     const household_id = await this.requireHousehold();
+     const { error } = await client.from('app_settings').upsert({
+       household_id,
        key,
        value,
        updated_at: new Date().toISOString()
      });
-   } catch (_) {}
+     if (error) throw error;
+   } catch (err) { console.error('Supabase syncSetting error:', err); throw err; }
  },
 
  async pullSettings() {
@@ -210,6 +213,8 @@
       const session = data?.session || null;
       this.currentUser = session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
+      this.currentHouseholdId = null;
+      if (this.currentUser) await this.loadHousehold();
       return session;
     },
 
@@ -220,6 +225,8 @@
       if (error) throw error;
       this.currentUser = data.session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
+      this.currentHouseholdId = null;
+      if (this.currentUser) await this.loadHousehold();
       return data.session;
     },
 
@@ -229,6 +236,7 @@
         try { await client.auth.signOut(); } catch (_) {}
       }
       this.currentUser = null;
+      this.currentHouseholdId = null;
       Object.keys(localStorage)
         .filter((k) => k.startsWith('sb-') || k.includes('supabase'))
         .forEach((k) => localStorage.removeItem(k));
@@ -269,18 +277,23 @@
         });
         writeLocal('company_colors', colorMap);
         return data || [];
-      } catch (_) {
-        return local;
+      } catch (err) {
+        console.error('Supabase listShifts error:', err);
+        throw err;
       }
     },
 
     async addShift(shift) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please check your connection and sign in again.');
+      const household_id = await this.requireHousehold();
       const record = {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        household_id,
         shift_date: shift.shift_date,
         person: this.currentPersonName,
-        owner_id: this.currentUser?.id || null,
-        label: shift.label,
+        owner_id: this.currentUser.id,
+        label: shift.label || '',
         company: shift.company || '',
         color: shift.color || (this.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb'),
         start_time: shift.start_time || '',
@@ -289,126 +302,56 @@
         created_at: new Date().toISOString()
       };
 
-      if (record.company) {
-        this.setCompanyColor(record.company, record.color);
-      }
-
+      const { data, error } = await client.from('shifts').insert(record).select().single();
+      if (error) throw new Error(error.message || 'Could not save the shift.');
+      const saved = data || record;
       const local = readLocal('shifts', []);
-      writeLocal('shifts', [...local, record]);
-
-      const client = window.supabaseClient;
-      if (client) {
-        try {
-          const { error } = await client.from('shifts').insert(record);
-          if (error) {
-            await client.from('shifts').insert({
-              id: record.id,
-              shift_date: record.shift_date,
-              person: record.person,
-              label: [record.entry_type, record.company, record.start_time && record.end_time ? `${record.start_time}-${record.end_time}` : '', record.label].filter(Boolean).join(' | '),
-              created_at: record.created_at
-            });
-          }
-        } catch (_) {}
-      }
-      const timeStr = record.start_time && record.end_time ? ` (${record.start_time}–${record.end_time})` : '';
-      await this.addHistory(`${record.person} added ${record.entry_type}: ${record.company || record.label}${timeStr} on ${record.shift_date}`);
-      const existingEntries = await this.listShifts();
-
-const conflict = findTimeConflict(
-  record,
-  existingEntries
-);
-
-if (conflict) {
-  throw new Error(
-    `Time conflict! You already have ${conflict.entry_type || 'an entry'} ` +
-    `from ${conflict.start_time || 'all day'} to ${conflict.end_time || 'all day'} ` +
-    `on this date.`
-  );
-}
-      return record;
-      
+      writeLocal('shifts', [...local.filter(x => x.id !== saved.id), saved]);
+      if (saved.company) this.setCompanyColor(saved.company, saved.color);
+      const timeStr = saved.start_time && saved.end_time ? ` (${saved.start_time}–${saved.end_time})` : '';
+      await this.addHistory(`${saved.person} added ${saved.entry_type}: ${saved.company || saved.label}${timeStr} on ${saved.shift_date}`);
+      return saved;
     },
 
-      async updateShift(id, patch) {
-    const local = readLocal('shifts', []);
-    let updated = null;
-    const next = local.map((s) => {
-      if (s.id !== id) return s;
-      updated = { ...s, ...patch };
-      return updated;
-    });
-    if (!updated) return null;
-
-    if (updated.company && updated.color) {
-      this.setCompanyColor(updated.company, updated.color);
-    }
-    writeLocal('shifts', next);
-
-    const client = window.supabaseClient;
-    if (client) {
-      try {
-        const { data, error } = await client
-          .from('shifts')
-          .update({
-            shift_date: updated.shift_date,
-            company: updated.company,
-            start_time: updated.start_time,
-            end_time: updated.end_time,
-            label: updated.label,
-            color: updated.color,
-            entry_type: updated.entry_type || 'Shift'
-          })
-          .eq('id', id)
-          .select('id');
-        if (error) throw error;
-        if (Array.isArray(data) && data.length === 0) throw new Error('No matching shift was updated.');
-      } catch (err) {
-        writeLocal('shifts', local);
-        console.error('Supabase updateShift error:', err);
-        return null;
-      }
-    }
-    await this.addHistory(
-      `${this.currentPersonName} updated ${updated.company || updated.label} on ${updated.shift_date}`
-    );
-    const existingEntries = await this.listShifts();
-
-const conflict = findTimeConflict(
-  updated,
-  existingEntries,
-  id
-);
-
-if (conflict) {
-  throw new Error(
-    `Time conflict! This entry overlaps with another existing entry.`
-  );
-}
-    return updated;
-  },
+    async updateShift(id, patch) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected.');
+      const household_id = await this.requireHousehold();
+      const changes = {
+        shift_date: patch.shift_date,
+        company: patch.company,
+        start_time: patch.start_time,
+        end_time: patch.end_time,
+        label: patch.label,
+        color: patch.color,
+        entry_type: patch.entry_type || 'Shift'
+      };
+      Object.keys(changes).forEach(k => changes[k] === undefined && delete changes[k]);
+      const { data, error } = await client.from('shifts')
+        .update(changes).eq('id', id).eq('owner_id', this.currentUser.id)
+        .eq('household_id', household_id).select().maybeSingle();
+      if (error) throw new Error(error.message || 'Could not update the shift.');
+      if (!data) throw new Error('Shift not updated. You can only edit your own shifts.');
+      const local = readLocal('shifts', []);
+      writeLocal('shifts', local.map(s => s.id === id ? data : s));
+      if (data.company && data.color) this.setCompanyColor(data.company, data.color);
+      await this.addHistory(`${this.currentPersonName} updated ${data.company || data.label} on ${data.shift_date}`);
+      return data;
+    },
 
     async deleteShift(shift) {
-      if (shift.person !== this.currentPersonName && (!shift.owner_id || shift.owner_id !== this.currentUser?.id)) {
-        return false;
-      }
-      const previous = readLocal('shifts', []);
-      const local = previous.filter((s) => String(s.id) !== String(shift.id));
-      if (local.length === previous.length) return false;
-      writeLocal('shifts', local);
       const client = window.supabaseClient;
-      if (client) {
-        try {
-          const { data, error } = await client.from('shifts').delete().eq('id', shift.id).select('id');
-          if (error) throw error;
-          if (Array.isArray(data) && data.length === 0) throw new Error('No matching shift was deleted.');
-        } catch (err) {
-          writeLocal('shifts', previous);
-          console.error('Supabase deleteShift error:', err);
-          return false;
-        }
+      if (!client) throw new Error('Supabase is not connected.');
+      if (!this.currentUser?.id || shift.owner_id !== this.currentUser.id) {
+        throw new Error('You can only delete your own shifts.');
       }
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('shifts').delete()
+        .eq('id', shift.id).eq('owner_id', this.currentUser.id)
+        .eq('household_id', household_id).select('id');
+      if (error) throw new Error(error.message || 'Could not delete the shift.');
+      if (!data?.length) throw new Error('Shift was not deleted. You can only delete your own shifts.');
+      writeLocal('shifts', readLocal('shifts', []).filter(s => s.id !== shift.id));
       await this.addHistory(`${this.currentPersonName} deleted ${shift.company || shift.label} on ${shift.shift_date}`);
       return true;
     },
@@ -432,17 +375,18 @@ if (conflict) {
 
     async addShopping(name) {
       const local = readLocal('shopping', []);
+      const household_id = await this.requireHousehold();
       const item = {
+        household_id,
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         name,
         checked: false,
         created_at: new Date().toISOString()
       };
-      writeLocal('shopping', [...local, item]);
       const client = window.supabaseClient;
-      if (client) {
-        try { await client.from('shopping_items').insert(item); } catch (_) {}
-      }
+      const { data, error } = await client.from('shopping_items').insert(item).select().single();
+      if (error) throw new Error(error.message);
+      writeLocal('shopping', [...local, data || item]);
       await this.addHistory(`${this.currentPersonName} added shopping item: ${name}`);
       return item;
     },
@@ -454,93 +398,6 @@ if (conflict) {
       if (client) {
         try { await client.from('shopping_items').update({ checked }).eq('id', id); } catch (_) {}
       }
-    },
-
-    async removeShopping(id) {
-      const existing = readLocal('shopping', []);
-      const target = existing.find((item) => String(item.id) === String(id));
-      if (!target) return false;
-      writeLocal('shopping', existing.filter((item) => String(item.id) !== String(id)));
-      const client = window.supabaseClient;
-      if (client) {
-        const { error } = await client.from('shopping_items').delete().eq('id', id);
-        if (error) {
-          writeLocal('shopping', existing);
-          throw error;
-        }
-      }
-      await this.addHistory(`${this.currentPersonName} removed shopping item: ${target.name}`);
-      return true;
-    },
-
-    async listReminders() {
-      const local = readLocal('ai_reminders', []);
-      const client = window.supabaseClient;
-      if (!client) return local;
-      try {
-        const { data, error } = await client
-          .from('app_settings')
-          .select('value')
-          .eq('key', 'ai_reminders')
-          .maybeSingle();
-        if (error) throw error;
-        const reminders = Array.isArray(data?.value) ? data.value : local;
-        writeLocal('ai_reminders', reminders);
-        return reminders;
-      } catch (error) {
-        console.warn('Could not sync reminders; using this device copy.', error);
-        return local;
-      }
-    },
-
-    async saveReminder(reminder) {
-      const reminders = await this.listReminders();
-      const next = [...reminders.filter((item) => item.id !== reminder.id), reminder];
-      writeLocal('ai_reminders', next);
-      const client = window.supabaseClient;
-      if (client) {
-        const { error } = await client.from('app_settings').upsert({
-          key: 'ai_reminders',
-          value: next,
-          updated_at: new Date().toISOString()
-        });
-        if (error) throw error;
-      }
-      return reminder;
-    },
-
-    async deleteReminder(id) {
-      const reminders = await this.listReminders();
-      const next = reminders.filter((item) => String(item.id) !== String(id));
-      writeLocal('ai_reminders', next);
-      const client = window.supabaseClient;
-      if (client) {
-        const { error } = await client.from('app_settings').upsert({
-          key: 'ai_reminders',
-          value: next,
-          updated_at: new Date().toISOString()
-        });
-        if (error) throw error;
-      }
-      return true;
-    },
-
-    async markReminderNotified(id) {
-      const reminders = await this.listReminders();
-      const next = reminders.map((item) =>
-        String(item.id) === String(id) ? { ...item, notified: true } : item
-      );
-      writeLocal('ai_reminders', next);
-      const client = window.supabaseClient;
-      if (client) {
-        const { error } = await client.from('app_settings').upsert({
-          key: 'ai_reminders',
-          value: next,
-          updated_at: new Date().toISOString()
-        });
-        if (error) throw error;
-      }
-      return true;
     },
 
     async listHistory() {
@@ -562,17 +419,19 @@ if (conflict) {
     },
 
     async addHistory(message) {
-      const local = readLocal('history', []);
+      const client = window.supabaseClient;
+      if (!client) return;
+      const household_id = await this.requireHousehold();
       const entry = {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        household_id,
         message,
         created_at: new Date().toISOString()
       };
-      writeLocal('history', [entry, ...local].slice(0, 100));
-      const client = window.supabaseClient;
-      if (client) {
-        try { await client.from('shift_history').insert(entry); } catch (_) {}
-      }
+      const { data, error } = await client.from('shift_history').insert(entry).select().single();
+      if (error) throw new Error(error.message || 'Could not save household history.');
+      const local = readLocal('history', []);
+      writeLocal('history', [data || entry, ...local].slice(0, 100));
     }
   };
 })();
