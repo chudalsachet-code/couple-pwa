@@ -999,6 +999,7 @@ select:focus {
 
 .ampm-toggle {
   display: inline-flex;
+  flex-direction: column;
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
@@ -1010,9 +1011,10 @@ select:focus {
   border: 0;
   background: transparent;
   color: #475569;
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 800;
-  padding: 10px 10px;
+  padding: 6px 9px;
+  line-height: 1.1;
   cursor: pointer;
   touch-action: manipulation;
 }
