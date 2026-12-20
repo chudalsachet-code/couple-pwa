@@ -966,6 +966,36 @@ select:focus {
   color: var(--muted);
 }
 
+.shop-row {
+  align-items: center;
+  min-height: 48px;
+}
+
+.shop-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.shop-row .shop-check {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin: 0;
+}
+
+.shop-item-text {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .inline-form {
   display: grid;
   grid-template-columns: 1fr auto;

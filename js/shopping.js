@@ -12,18 +12,18 @@
           <button type="submit" class="btn-primary" style="width:auto;">Add</button>
         </form>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          ${
-            items.length
-              ? items.map((item) => `
+          ${items.length
+        ? items.map((item) => `
                   <label class="shop-row ${item.checked ? 'done' : ''}">
-                    <span style="display:flex;align-items:center;gap:10px;">
-                      <input type="checkbox" class="shop-check" data-id="${item.id}" ${item.checked ? 'checked' : ''} />
-                      <span>${item.name}</span>
-                    </span>
-                  </label>
+  <span class="shop-item-main">
+    <input type="checkbox" class="shop-check" data-id="${item.id}" ${item.checked ? 'checked' : ''} />
+    <span class="shop-item-text">${item.name}</span>
+  </span>
+</label>
+
                 `).join('')
-              : '<p style="margin:0;color:#64748b;font-size:0.9rem;">Your shopping list is empty.</p>'
-          }
+        : '<p style="margin:0;color:#64748b;font-size:0.9rem;">Your shopping list is empty.</p>'
+      }
         </div>
       </div>
     `;
