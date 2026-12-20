@@ -487,7 +487,7 @@ select:focus {
   gap: 8px;
   padding: 9px 12px;
   border-radius: 12px;
-  background: #bee6ffe8;
+  background: #bee6ff00;
   border: 1px solid var(--border);
   font-size: 0.84rem;
   font-weight: 600;
