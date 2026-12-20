@@ -371,6 +371,7 @@
               ? selectedShifts
                   .map((s) => {
                     const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+                    const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
                     const timeText = formatTimeRange(s);
                     const canDelete = s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
                     const isSelected = activeShift?.id === s.id;
@@ -379,7 +380,8 @@
                     const eParts = parseTime12Parts(s.end_time, '2', '00', 'PM');
 
                     return `
-                      <div class="shift-row is-clickable ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
+                      <div class="shift-row is-clickable ${personClass} ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
+                      const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
                         <div class="shift-meta">
                           <div class="shift-title-line">
                             <strong>${escapeHtml(s.person || 'Sachet')}</strong>

@@ -187,12 +187,13 @@ select:focus {
   top: 0;
   z-index: 20;
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: 10px;
-  padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
-  background: rgba(255, 255, 255, 0.94);
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
 }
@@ -201,7 +202,7 @@ select:focus {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .header-title-row {
@@ -209,6 +210,15 @@ select:focus {
   align-items: center;
   gap: 8px;
   flex-wrap: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .app-header h2 {
@@ -226,12 +236,6 @@ select:focus {
   margin-bottom: 2px;
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
 .sync-pill {
   display: inline-flex;
   align-items: center;
@@ -437,19 +441,36 @@ select:focus {
 
 .cal-dots-lanes {
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
   align-items: center;
-  gap: 2px;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 10px;
 }
 
 .dot-lane {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
-  flex-wrap: wrap;
-  min-height: 8px;
+  flex-wrap: nowrap;
+}
+.dot-lane.start {
+  margin-right: auto;
 }
 
+.dot-lane.mid {
+  margin: 0 auto;
+}
+
+.dot-lane.end {
+  margin-left: auto;
+}
+
+.cal-dots-lanes .dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+}
 .dot-lane.mid { justify-content: center; }
 .dot-lane.end { justify-content: flex-end; }
 
@@ -484,7 +505,7 @@ select:focus {
 
 .cal-day.is-holiday,
 .cal-day.is-holiday.is-both-off {
-  background: #ea580c;
+  background: #ffc3a3;
   border-color: #c2410c;
   color: #c2410c;
 }
@@ -656,17 +677,24 @@ select:focus {
   font-weight: 700;
 }
 
+#shift-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .shift-row,
 .shop-row,
 .history-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px;
+  gap: 12px;
+  padding: 13px 14px;
   border: 1px solid var(--border);
-  border-radius: 13px;
-  background: #f8fafc;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
 .shift-row.is-clickable {
@@ -702,6 +730,20 @@ select:focus {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
+}
+
+.shift-row.is-sachet {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.shift-row.is-sandhya {
+  background: #fdf2f8;
+  border-color: #fbcfe8;
+}
+
+.shift-row.is-selected {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
 }
 
 .tag-pill {

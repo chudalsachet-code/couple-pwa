@@ -7,6 +7,7 @@
   }
 
   async function switchTab(tab) {
+    try { localStorage.setItem('couple_pwa_active_tab', tab); } catch (_) {}
     ['roster', 'shopping', 'history'].forEach((name) => {
       $(`view-${name}`)?.classList.toggle('hidden', name !== tab);
     });
@@ -34,7 +35,9 @@
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
     });
-    await switchTab('roster');
+    const savedTab = localStorage.getItem('couple_pwa_active_tab');
+const initialTab = ['roster', 'shopping', 'history'].includes(savedTab) ? savedTab : 'roster';
+await switchTab(initialTab);
   }
 
   document.addEventListener('click', async (e) => {
