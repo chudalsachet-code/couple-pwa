@@ -316,6 +316,21 @@
       if (error) throw new Error(error.message || 'Could not update reminder notification status.');
     },
 
+    async updateReminder(id, changes) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please sign in again.');
+      const household_id = await this.requireHousehold();
+      const allowed = {};
+      if (['pending', 'completed', 'cancelled'].includes(changes.status)) allowed.status = changes.status;
+      if (Object.prototype.hasOwnProperty.call(changes, 'title')) allowed.title = String(changes.title || '').trim();
+      if (Object.prototype.hasOwnProperty.call(changes, 'description')) allowed.description = String(changes.description || '');
+      allowed.updated_at = new Date().toISOString();
+      const { data, error } = await client.from('reminders').update(allowed)
+        .eq('id', id).eq('household_id', household_id).select('*').single();
+      if (error) throw new Error(error.message || 'Could not update the reminder.');
+      return { ...data, person: data.for_person || 'both', notified: Boolean(data.notified_at) };
+    },
+
     async listShifts() {
       const client = window.supabaseClient;
       const local = readLocal('shifts', []);

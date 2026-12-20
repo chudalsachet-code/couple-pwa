@@ -1,10 +1,11 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['roster', 'pay', 'ai', 'shopping', 'history'];
+  const TABS = ['roster', 'pay', 'ai', 'reminders', 'shopping', 'history'];
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
     ai: 'AI Assistant',
+    reminders: 'Reminders',
     shopping: 'Shopping',
     history: 'History'
   };
@@ -33,6 +34,7 @@
     if (safeTab === 'roster' && window.RosterView) await window.RosterView.render();
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'ai' && window.AIView) await window.AIView.render();
+    if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
   }
@@ -58,6 +60,7 @@
         if (window.PayView) await window.PayView.render();
       }
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
+      if (table === 'reminders' && window.RemindersView) await window.RemindersView.refresh();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
             if (table === 'settings') {
         await window.DB.pullSettings();

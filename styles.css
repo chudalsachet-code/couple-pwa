@@ -1107,3 +1107,22 @@ select:focus {
   color: #000000 !important;
   font-weight: 800;
 }
+
+
+/* Shared reminders */
+.reminders-page{max-width:820px;margin:0 auto;padding:16px 14px 28px}
+.reminders-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.reminders-heading h3{margin:0 0 4px}.reminders-heading p{margin:0;color:var(--muted,#64748b);font-size:.9rem}
+.reminder-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--card,#fff);border:1px solid var(--border,#e2e8f0);border-radius:14px;padding:16px;margin-bottom:20px}
+.reminder-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
+.reminder-form input,.reminder-form select{width:100%;min-width:0;padding:11px;border:1px solid var(--border,#cbd5e1);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}
+.reminder-form button,.reminder-form #reminder-form-message{grid-column:1/-1}
+#reminder-form-message{margin:0;font-size:.9rem}
+.reminder-list h4{margin:18px 0 8px}
+.reminder-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;margin:8px 0;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:var(--card,#fff)}
+.reminder-item-main{min-width:0}.reminder-item-main p{margin:5px 0}.reminder-item-main small{color:var(--muted,#64748b)}
+.reminder-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}.reminder-actions button{padding:8px 10px;border:1px solid var(--border,#cbd5e1);border-radius:8px;background:transparent;color:inherit}
+.reminder-actions .reminder-delete{color:#b91c1c}.reminder-done{font-size:.85rem;color:#15803d}.is-completed .reminder-item-main{opacity:.7}.reminder-error{color:#b91c1c}
+@media(max-width:560px){.reminder-form{grid-template-columns:1fr}.reminder-item{align-items:flex-start;flex-direction:column}.reminder-actions{width:100%}}
+.bottom-nav-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bottom-nav-6 .nav-item{padding-left:2px;padding-right:2px;font-size:.72rem}

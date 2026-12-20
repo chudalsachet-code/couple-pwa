@@ -1,4 +1,4 @@
-const CACHE_NAME = 'couple-pwa-v19';
+const CACHE_NAME = 'couple-pwa-v20';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './js/roster.js',
   './js/pay.js',
   './js/ai.js',
+  './js/reminders.js',
   './js/shopping.js',
   './js/history.js',
   './js/app.js'
