@@ -231,7 +231,7 @@ select:focus {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-
+}
 .sync-pill {
   display: inline-flex;
   align-items: center;
@@ -418,6 +418,56 @@ select:focus {
   cursor: pointer;
   font-size: 0.85rem;
   transition: transform 0.08s ease, border-color 0.15s ease;
+}
+
+.cal-day.is-sachet-only {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.14), rgba(37, 99, 235, 0.03));
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
+.cal-day.is-sandhya-only {
+  background: linear-gradient(180deg, rgba(219, 39, 119, 0.14), rgba(219, 39, 119, 0.03));
+  border-color: rgba(219, 39, 119, 0.35);
+}
+
+.cal-day.is-both-working {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(219, 39, 119, 0.14));
+  border-color: rgba(124, 58, 237, 0.35);
+}
+
+.cal-dots-lanes {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  gap: 2px;
+}
+
+.dot-lane {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  min-height: 8px;
+}
+
+.dot-lane.mid { justify-content: center; }
+.dot-lane.end { justify-content: flex-end; }
+
+.day-summary-banner {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 10px;
+}
+
+.shift-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .cal-day:active {

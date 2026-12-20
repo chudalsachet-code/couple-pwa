@@ -199,6 +199,32 @@
       return true;
     },
 
+    async updateShift(shiftId, updates) {
+    const myName = this.currentPersonName;
+    const existing = readLocal('shifts', []).find((s) => s.id === shiftId);
+    if (!existing) return false;
+    if (existing.person !== myName && (!existing.owner_id || existing.owner_id !== this.currentUser?.id)) {
+      return false;
+    }
+
+    const merged = { ...existing, ...updates };
+    if (merged.company) this.setCompanyColor(merged.company, merged.color);
+
+    writeLocal(
+      'shifts',
+      readLocal('shifts', []).map((s) => (s.id === shiftId ? merged : s))
+    );
+
+    const client = window.supabaseClient;
+    if (client) {
+      try {
+        await client.from('shifts').update(updates).eq('id', shiftId);
+      } catch (_) {}
+    }
+    await this.addHistory(`${myName} updated ${merged.company || merged.label} on ${merged.shift_date}`);
+    return true;
+  },
+
     async listShopping() {
       const client = window.supabaseClient;
       const local = readLocal('shopping', []);
