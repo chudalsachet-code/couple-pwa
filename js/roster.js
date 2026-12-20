@@ -69,6 +69,32 @@
       .replace(/"/g, '&quot;');
   }
 
+  function showRosterError(error) {
+    const message = String(error?.message || error || 'Could not save this entry. Please try again.');
+    const isOverlap = /overlap|conflict|23P01/i.test(message) || error?.code === '23P01';
+    const friendlyMessage = isOverlap
+      ? 'This entry overlaps with another of your own shifts or events. Please change the date or time. You can still overlap with the other household member.'
+      : message;
+
+    const form = document.querySelector('#shift-form');
+    const host = form?.parentElement || document.querySelector('#shift-list')?.parentElement || document.body;
+    let notice = document.querySelector('#roster-save-error');
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.id = 'roster-save-error';
+      notice.setAttribute('role', 'alert');
+      notice.setAttribute('aria-live', 'assertive');
+      notice.style.cssText = 'margin:10px 0;padding:12px 14px;border:1px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:14px;line-height:1.45;';
+      host.insertBefore(notice, host.firstChild);
+    }
+    notice.textContent = friendlyMessage;
+    notice.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function clearRosterError() {
+    document.querySelector('#roster-save-error')?.remove();
+  }
+
   function to12Hour(timeStr) {
     if (!timeStr) return '';
     if (/am|pm/i.test(timeStr)) return timeStr.trim().toUpperCase();
@@ -725,6 +751,7 @@
           ? window.DB.getSavedColorForCompany(company, state.shifts)
           : null) || state.selectedColor;
       try {
+        clearRosterError();
         await window.DB.addShift({
           shift_date: state.selectedDate,
           entry_type,
@@ -738,7 +765,7 @@
         if (window.HistoryView) window.HistoryView.render();
       } catch (error) {
         console.error('Could not add shift:', error);
-        window.alert(error?.message || 'Could not save this entry. Please try again.');
+        showRosterError(error);
       }
     });
 
@@ -793,6 +820,7 @@
 
         try {
           if (typeof window.DB.updateShift === 'function') {
+            clearRosterError();
             await window.DB.updateShift(id, { shift_date, company, start_time, end_time, label, color });
           }
           state.editingShiftId = null;
@@ -800,7 +828,7 @@
           if (window.HistoryView) window.HistoryView.render();
         } catch (error) {
           console.error('Could not update shift:', error);
-          window.alert(error?.message || 'Could not update this shift.');
+          showRosterError(error);
         }
       });
     });
