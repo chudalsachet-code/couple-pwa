@@ -440,13 +440,11 @@
           throw new Error('Please provide a reminder title and a future date/time.');
         }
         const reminder = {
-          id: (crypto.randomUUID ? crypto.randomUUID() : `rem-${Date.now()}`),
           title,
           remind_at: when.toISOString(),
           person: args.person === 'both' ? 'both' : (args.person === 'Sandhya' ? 'Sandhya' : (args.person === 'Sachet' ? 'Sachet' : db.currentPersonName)),
-          created_by: db.currentPersonName,
-          notified: false,
-          created_at: new Date().toISOString()
+          description: '',
+          notified: false
         };
         await db.saveReminder(reminder);
         startReminderChecks();
@@ -748,7 +746,9 @@ Rules:
       const now = Date.now();
       for (const reminder of reminders) {
         const due = new Date(reminder.remind_at).getTime();
-        if (!reminder.notified && Number.isFinite(due) && due <= now && !state.notifiedReminderIds.has(reminder.id)) {
+        const recipient = reminder.person || reminder.for_person || 'both';
+        const isForThisUser = recipient === 'both' || recipient === window.DB.currentPersonName;
+        if (isForThisUser && !reminder.notified && Number.isFinite(due) && due <= now && !state.notifiedReminderIds.has(reminder.id)) {
           state.notifiedReminderIds.add(reminder.id);
           const allowed = 'Notification' in window && Notification.permission === 'granted';
           if (allowed) {
@@ -758,7 +758,7 @@ Rules:
             saveMessages();
             if (document.getElementById('view-ai') && !document.getElementById('view-ai').classList.contains('hidden')) render();
           }
-          await window.DB.markReminderNotified(reminder.id);
+          // Keep delivery state local for now; a shared notified_at value would stop the other phone receiving it.
         }
       }
     } catch (err) {

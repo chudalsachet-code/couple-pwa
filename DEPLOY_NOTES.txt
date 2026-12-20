@@ -1,0 +1,11 @@
+COUPLE PWA RESTORED REMINDERS + PUSH PATCH
+
+This archive is based on the later uploaded couple-pwa-main.zip, not the older couple-pwa(2).zip. It preserves the original roster/pay/AI/shopping/history modules and restores the matching js/db.js containing listReminders/saveReminder/deleteReminder/markReminderNotified.
+
+Before deployment: open js/config.js and set VAPID_PUBLIC_KEY to the exact public key from Supabase Edge Function Secrets. Never put VAPID_PRIVATE_KEY, SUPABASE_SERVICE_ROLE_KEY, or PUSH_CRON_SECRET in frontend files.
+
+Deploy the entire folder contents to the GitHub Pages repository root (do not upload the outer folder itself). This includes the restored original js/db.js, new js/reminders.js and js/push.js, updated index.html/js/app.js/styles.css/sw.js.
+
+The register_my_push_subscription SQL function was already run in the prior steps; do not rerun unless needed. If it was not run, use the REGISTER_PUSH_DEVICE.sql file if included.
+
+After deployment, open the site on PC and iPhone, hard-refresh/reopen installed PWA. Reminders tab should return. AI create_reminder uses DB.saveReminder from this restored db.js.

@@ -1,12 +1,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['roster', 'pay', 'ai', 'shopping', 'history'];
+  const TABS = ['roster', 'pay', 'ai', 'shopping', 'history', 'reminders'];
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
     ai: 'AI Assistant',
     shopping: 'Shopping',
-    history: 'History'
+    history: 'History',
+    reminders: 'Reminders'
   };
 
   function setLoggedIn(loggedIn) {
@@ -35,22 +36,18 @@
     if (safeTab === 'ai' && window.AIView) await window.AIView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
+    if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
 
   async function bootApp() {
     // Register the existing PWA service worker so the updated app shell can be cached.
     if ('serviceWorker' in navigator) {
-      try {
-        await navigator.serviceWorker.register('./sw.js');
-        await navigator.serviceWorker.ready;
-        await window.PushNotifications?.init?.();
-      } catch (err) {
-        console.warn('Service worker / push initialization failed:', err);
-      }
+      try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (err) { console.warn('Service worker registration failed:', err); }
     }
     // Load shared settings (including saved pay rates and reminders) before views calculate data.
     try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
     setLoggedIn(true);
+    await window.PushNotifications?.init?.();
     window.AIView?.startReminderChecks?.();
     if ($('sync-status')) {
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
@@ -65,6 +62,7 @@
       }
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
+      if (table === 'reminders' && document.querySelector('.nav-item.active')?.dataset.tab === 'reminders' && window.RemindersView) await window.RemindersView.render();
             if (table === 'settings') {
         await window.DB.pullSettings();
         if (window.PayView) await window.PayView.render();

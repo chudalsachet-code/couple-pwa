@@ -1,77 +1,38 @@
 (() => {
-  'use strict';
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const localInputValue = (d) => {
-    const x = new Date(d);
-    if (Number.isNaN(x.getTime())) return '';
-    const local = new Date(x.getTime() - x.getTimezoneOffset() * 60000);
-    return local.toISOString().slice(0,16);
-  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const localInput = (d) => { const x = new Date(d); const p=n=>String(n).padStart(2,'0'); return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
   async function render() {
-    const el = document.getElementById('view-reminders');
-    if (!el) return;
-    el.innerHTML = `<div class="reminders-page">
-      <div class="reminders-heading"><div><h3>Shared reminders</h3><p>Reminders shared with your household.</p></div><button type="button" id="reminders-reload" class="btn-ghost">Refresh</button></div>
-      <form id="reminder-create-form" class="reminder-form">
-        <label>Reminder title<input id="reminder-title" maxlength="120" required placeholder="e.g. Pay electricity bill"></label>
-        <label>Details (optional)<input id="reminder-description" placeholder="Add a note"></label>
-        <label>Date and time<input id="reminder-at" type="datetime-local" required></label>
-        <label>Notify
-          <select id="reminder-person"><option value="both">Both of us</option><option value="Sachet">Sachet</option><option value="Sandhya">Sandhya</option></select>
-        </label>
-        <button type="submit" class="btn-primary">Save reminder</button>
-        <p id="reminder-form-message" role="status" aria-live="polite"></p>
-      </form>
-      <div id="reminder-list" class="reminder-list"><p>Loading reminders…</p></div>
-    </div>`;
-    await loadList();
-    el.querySelector('#reminder-create-form')?.addEventListener('submit', create);
-    el.querySelector('#reminders-reload')?.addEventListener('click', loadList);
-    el.querySelector('#reminder-list')?.addEventListener('click', handleListClick);
-  }
-  async function loadList() {
-    const list = document.getElementById('reminder-list');
-    if (!list) return;
-    list.innerHTML = '<p>Loading reminders…</p>';
+    const root = $('view-reminders'); if (!root) return;
+    root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
     try {
       const rows = await window.DB.listReminders();
-      const pending = rows.filter(r => r.status !== 'completed' && r.status !== 'cancelled');
-      const done = rows.filter(r => r.status === 'completed');
-      const item = r => `<article class="reminder-item ${r.status === 'completed' ? 'is-completed' : ''}">
-        <div class="reminder-item-main"><strong>${esc(r.title)}</strong>${r.description ? `<p>${esc(r.description)}</p>` : ''}
-          <small>${esc(new Date(r.remind_at).toLocaleString('en-AU'))} · ${esc(r.person || 'both')}</small>
-        </div><div class="reminder-actions">
-          ${r.status === 'completed' ? '<span class="reminder-done">Completed</span>' : `<button type="button" data-reminder-action="complete" data-id="${esc(r.id)}">Complete</button>`}
-          <button type="button" class="reminder-delete" data-reminder-action="delete" data-id="${esc(r.id)}">Delete</button>
-        </div></article>`;
-      list.innerHTML = rows.length ? `<h4>Upcoming / active</h4>${pending.length ? pending.map(item).join('') : '<p>No active reminders.</p>'}${done.length ? `<h4>Completed</h4>${done.map(item).join('')}` : ''}` : '<p>No reminders yet. Add your first shared reminder above.</p>';
-    } catch (err) { list.innerHTML = `<p class="reminder-error">${esc(err.message || 'Could not load reminders.')}</p>`; }
+      const now = Date.now();
+      const pending = rows.filter(r => r.status === 'pending').sort((a,b)=>new Date(a.remind_at)-new Date(b.remind_at));
+      root.innerHTML = `
+        <div class="card reminder-card">
+          <h3>Shared reminders</h3><p class="muted">Create reminders for yourself, Sandhya, or both of you.</p>
+          <form id="reminder-create-form" class="reminder-form">
+            <label>Title<input name="title" maxlength="120" required placeholder="e.g. Pay electricity bill"></label>
+            <label>Details<textarea name="description" rows="2" placeholder="Optional details"></textarea></label>
+            <label>Date and time<input name="remind_at" type="datetime-local" required value="${localInput(Date.now()+3600000)}"></label>
+            <label>For<select name="person"><option value="both">Both of us</option><option value="Sachet">Sachet</option><option value="Sandhya">Sandhya</option></select></label>
+            <button class="btn-primary" type="submit">Save reminder</button>
+            <p id="reminder-form-message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="card"><h3>Upcoming reminders</h3>
+          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${new Date(r.remind_at).toLocaleString('en-AU')} · ${esc(r.for_person || r.person || 'both')}</small></div><button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button></article>`).join('') : '<p>No pending reminders yet.</p>'}
+        </div>`;
+      $('reminder-create-form')?.addEventListener('submit', async e => {
+        e.preventDefault(); const f=e.currentTarget; const b=f.querySelector('button[type=submit]'); const msg=$('reminder-form-message'); b.disabled=true; msg.textContent='Saving…';
+        try { const fd=new FormData(f); const date=new Date(fd.get('remind_at')); if (!Number.isFinite(date.getTime()) || date.getTime()<=Date.now()) throw new Error('Choose a future date and time.');
+          await window.DB.saveReminder({title:fd.get('title'),description:fd.get('description'),remind_at:date.toISOString(),person:fd.get('person')});
+          await render();
+        } catch(err) { msg.textContent=err.message || 'Could not save reminder.'; b.disabled=false; }
+      });
+      root.querySelectorAll('.reminder-delete').forEach(btn=>btn.addEventListener('click',async()=>{ if(!confirm('Delete this reminder?')) return; btn.disabled=true; try{await window.DB.deleteReminder(btn.dataset.id); await render();}catch(e){alert(e.message);btn.disabled=false;} }));
+    } catch(err) { root.innerHTML=`<div class="card"><h3>Reminders unavailable</h3><p>${esc(err.message || 'Could not load reminders.')}</p><button class="btn-ghost" id="reminder-retry">Try again</button></div>`; $('reminder-retry')?.addEventListener('click',render); }
   }
-  async function create(e) {
-    e.preventDefault();
-    const form=e.currentTarget, msg=form.querySelector('#reminder-form-message'), btn=form.querySelector('button[type="submit"]');
-    const title=form.querySelector('#reminder-title').value.trim();
-    const at=form.querySelector('#reminder-at').value;
-    if (!at || new Date(at) <= new Date()) { msg.textContent='Choose a future date and time.'; return; }
-    btn.disabled=true; msg.textContent='Saving…';
-    try {
-      await window.DB.saveReminder({title,description:form.querySelector('#reminder-description').value,remind_at:new Date(at).toISOString(),person:form.querySelector('#reminder-person').value});
-      form.reset(); msg.textContent='Reminder saved and shared with your household.'; await loadList();
-    } catch(err) { msg.textContent=err.message || 'Could not save reminder.'; }
-    finally { btn.disabled=false; }
-  }
-  async function handleListClick(e) {
-    const btn=e.target.closest('[data-reminder-action]'); if(!btn) return;
-    btn.disabled=true;
-    try {
-      if(btn.dataset.reminderAction==='complete') await window.DB.updateReminder(btn.dataset.id,{status:'completed'});
-      if(btn.dataset.reminderAction==='delete') {
-        if(!confirm('Delete this reminder for both household members?')) return;
-        await window.DB.deleteReminder(btn.dataset.id);
-      }
-      await loadList();
-    } catch(err) { alert(err.message || 'Could not update reminder.'); }
-    finally { btn.disabled=false; }
-  }
-  window.RemindersView={render,refresh:loadList};
+  window.RemindersView = { render };
 })();

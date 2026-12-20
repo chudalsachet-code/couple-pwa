@@ -252,8 +252,68 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
           .subscribe();
       } catch (_) {}
+    },
+
+    async listReminders() {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please sign in again.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client
+        .from('reminders')
+        .select('*')
+        .eq('household_id', household_id)
+        .order('remind_at', { ascending: true });
+      if (error) throw new Error(error.message || 'Could not load reminders.');
+      return (data || []).map(row => ({
+        ...row,
+        person: row.for_person || 'both',
+        notified: Boolean(row.notified_at)
+      }));
+    },
+
+    async saveReminder(reminder) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please sign in again.');
+      const household_id = await this.requireHousehold();
+      const for_person = ['Sachet', 'Sandhya', 'both'].includes(reminder.person)
+        ? reminder.person : this.currentPersonName;
+      const record = {
+        household_id,
+        created_by: this.currentUser.id,
+        title: String(reminder.title || '').trim(),
+        description: String(reminder.description || ''),
+        remind_at: new Date(reminder.remind_at).toISOString(),
+        for_person,
+        status: 'pending'
+      };
+      if (!record.title) throw new Error('Please enter a reminder title.');
+      const { data, error } = await client.from('reminders').insert(record).select('*').single();
+      if (error) throw new Error(error.message || 'Could not save the reminder.');
+      return { ...data, person: data.for_person || 'both', notified: Boolean(data.notified_at) };
+    },
+
+    async deleteReminder(id) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please sign in again.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('reminders').delete()
+        .eq('id', id).eq('household_id', household_id).select('id');
+      if (error) throw new Error(error.message || 'Could not delete the reminder.');
+      if (!data?.length) throw new Error('Reminder was not deleted.');
+      return true;
+    },
+
+    async markReminderNotified(id) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected.');
+      const household_id = await this.requireHousehold();
+      const { error } = await client.from('reminders')
+        .update({ notified_at: new Date().toISOString() })
+        .eq('id', id).eq('household_id', household_id).is('notified_at', null);
+      if (error) throw new Error(error.message || 'Could not update reminder notification status.');
     },
 
     async listShifts() {
