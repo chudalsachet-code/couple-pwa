@@ -505,7 +505,7 @@ select:focus {
 
 .cal-day.is-holiday,
 .cal-day.is-holiday.is-both-off {
-  background: #ffc3a3;
+  background: #fff0e8;
   border-color: #c2410c;
   color: #c2410c;
 }

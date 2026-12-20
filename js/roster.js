@@ -381,7 +381,6 @@
 
                     return `
                       <div class="shift-row is-clickable ${personClass} ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
-                      const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
                         <div class="shift-meta">
                           <div class="shift-title-line">
                             <strong>${escapeHtml(s.person || 'Sachet')}</strong>
