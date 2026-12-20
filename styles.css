@@ -481,7 +481,7 @@ select:focus {
 .dot-lane.mid { justify-content: center; }
 .dot-lane.end { justify-content: flex-end; }
 
-.day-summary-banner {
+/* .day-summary-banner {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -493,7 +493,7 @@ select:focus {
   font-weight: 600;
   color: #334155;
   margin-bottom: 10px;
-}
+} */
 
 .day-summary-item {
   padding: 9px 12px;
