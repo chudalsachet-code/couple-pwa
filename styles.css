@@ -189,6 +189,7 @@ select:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 10px;
   padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
   background: rgba(255, 255, 255, 0.94);
@@ -196,10 +197,18 @@ select:focus {
   border-bottom: 1px solid var(--border);
 }
 
+.header-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
 .header-title-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .app-header h2 {
@@ -219,8 +228,9 @@ select:focus {
 
 .header-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
-}
+  flex-shrink: 0;
 
 .sync-pill {
   display: inline-flex;
