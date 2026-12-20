@@ -1,13 +1,17 @@
-const CACHE_NAME = 'couple-pwa-v9';
+const CACHE_NAME = 'couple-pwa-v16';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
+  './pay.css',
+  './ai.css',
   './manifest.json',
   './icon.svg',
   './js/config.js',
   './js/db.js',
   './js/roster.js',
+  './js/pay.js',
+  './js/ai.js',
   './js/shopping.js',
   './js/history.js',
   './js/app.js'
@@ -31,7 +35,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
-  if (event.request.method !== 'GET' || url.includes('supabase.co') || url.includes('unpkg.com')) {
+  if (
+    event.request.method !== 'GET' ||
+    url.includes('supabase.co') ||
+    url.includes('unpkg.com') ||
+    url.includes('generativelanguage.googleapis.com')
+  ) {
     return;
   }
   event.respondWith(

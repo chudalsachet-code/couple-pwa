@@ -1,0 +1,383 @@
+(() => {
+  const state = {
+    year: new Date().getFullYear(),
+    month: new Date().getMonth(),
+    filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
+    shifts: []
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtMoney(amount) {
+    return '$' + (Number(amount) || 0).toLocaleString('en-AU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function fmtHrs(hrs) {
+    return (Math.round((Number(hrs) || 0) * 100) / 100).toFixed(2).replace(/\.00$/, '') + ' hrs';
+  }
+
+  function parseToMinutes(timeStr) {
+    if (!timeStr) return null;
+    const m12 = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (m12) {
+      let h = parseInt(m12[1], 10) % 12;
+      if (m12[3].toUpperCase() === 'PM') h += 12;
+      return h * 60 + parseInt(m12[2], 10);
+    }
+    const m24 = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+    return null;
+  }
+
+  function calcDurationHours(startStr, endStr) {
+    const start = parseToMinutes(startStr);
+    const end = parseToMinutes(endStr);
+    if (start === null || end === null) return 0;
+    let diff = end - start;
+    if (diff <= 0) diff += 24 * 60; // Handles overnight shifts
+    return diff / 60;
+  }
+
+  function buildWeeklyBarChart(shifts) {
+    const weeks = [
+      { label: 'W1', full: 'Days 1–7', total: 0, sachet: 0, sandhya: 0 },
+      { label: 'W2', full: 'Days 8–14', total: 0, sachet: 0, sandhya: 0 },
+      { label: 'W3', full: 'Days 15–21', total: 0, sachet: 0, sandhya: 0 },
+      { label: 'W4', full: 'Days 22–28', total: 0, sachet: 0, sandhya: 0 },
+      { label: 'W5', full: 'Days 29–31', total: 0, sachet: 0, sandhya: 0 }
+    ];
+
+    for (const s of shifts) {
+      const day = parseInt((s.shift_date || '').slice(8, 10), 10) || 1;
+      const idx = Math.min(4, Math.floor((day - 1) / 7));
+      weeks[idx].total += s._pay;
+      if (s.person === 'Sandhya') weeks[idx].sandhya += s._pay;
+      else weeks[idx].sachet += s._pay;
+    }
+
+    const maxVal = Math.max(...weeks.map((w) => w.total), 100);
+    return `
+      <div class="pay-chart-bars">
+        ${weeks
+          .map((w) => {
+            const pct = Math.max(0, Math.round((w.total / maxVal) * 100));
+            const sPct = w.total > 0 ? Math.round((w.sachet / w.total) * 100) : 0;
+            const sdPct = w.total > 0 ? 100 - sPct : 0;
+            return `
+              <div class="pay-bar-col" title="${w.full}: ${fmtMoney(w.total)}">
+                <span class="pay-bar-val">${w.total > 0 ? '$' + Math.round(w.total) : '$0'}</span>
+                <div class="pay-bar-track">
+                  <div class="pay-bar-fill" style="height:${pct}%;">
+                    ${w.sandhya > 0 ? `<div class="pay-bar-seg sandhya" style="height:${sdPct}%"></div>` : ''}
+                    ${w.sachet > 0 ? `<div class="pay-bar-seg sachet" style="height:${sPct}%"></div>` : ''}
+                  </div>
+                </div>
+                <span class="pay-bar-label">${w.label}</span>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+      <div class="pay-chart-legend">
+        <span><i class="dot" style="background:#2563eb"></i>Sachet</span>
+        <span><i class="dot" style="background:#db2777"></i>Sandhya</span>
+      </div>
+    `;
+  }
+
+  function buildCompanyBreakdown(companyStats, totalPay) {
+    if (!companyStats.length) {
+      return '<p class="pay-empty">No shifts with hours logged for this month yet.</p>';
+    }
+    return companyStats
+      .map((c) => {
+        const share = totalPay > 0 ? Math.round((c.pay / totalPay) * 100) : 0;
+        return `
+          <div class="pay-comp-row">
+            <div class="pay-comp-top">
+              <span class="pay-comp-name">
+                <span class="dot" style="background:${escapeHtml(c.color)}"></span>
+                ${escapeHtml(c.name)}
+              </span>
+              <span class="pay-comp-amt">${fmtMoney(c.pay)}</span>
+            </div>
+            <div class="pay-progress-track">
+              <div class="pay-progress-fill" style="width:${share}%;background:${escapeHtml(c.color)}"></div>
+            </div>
+            <div class="pay-comp-sub">
+              <span>${c.count} shift${c.count === 1 ? '' : 's'} · ${fmtHrs(c.hours)}</span>
+              <span>${c.rate > 0 ? fmtMoney(c.rate) + '/hr' : 'Rate not set'} · ${share}%</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  async function render() {
+    const container = document.getElementById('view-pay');
+    if (!container) return;
+
+    state.shifts = await window.DB.listShifts();
+    const monthPrefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
+    const monthLabel = new Date(state.year, state.month, 1).toLocaleString('en-AU', {
+      month: 'long',
+      year: 'numeric'
+    });
+
+    // Collect all unique companies (case-insensitive, preferring capitalized names)
+    const companyMap = new Map();
+    for (const s of state.shifts) {
+      if ((s.entry_type || 'Shift') !== 'Shift') continue;
+      const clean = String(s.company || '').trim();
+      const key = clean.toLowerCase();
+      if (!key) continue;
+      const existing = companyMap.get(key);
+      const isAllLower = clean === clean.toLowerCase();
+      const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+      if (!existing) {
+        companyMap.set(key, { key, name: clean, color });
+      } else if (existing.name === existing.name.toLowerCase() && !isAllLower) {
+        companyMap.set(key, { key, name: clean, color });
+      }
+    }
+
+    const savedRates = window.DB.getPayRates ? window.DB.getPayRates() : {};
+    for (const key of Object.keys(savedRates)) {
+      if (!companyMap.has(key)) {
+        const pretty = key.replace(/\b\w/g, (l) => l.toUpperCase());
+        companyMap.set(key, { key, name: pretty, color: '#2563eb' });
+      }
+    }
+    const allCompanies = Array.from(companyMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+
+    // Filter shifts for selected month & person
+    const monthShiftsAll = state.shifts
+      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
+      .map((s) => {
+        const hours = calcDurationHours(s.start_time, s.end_time);
+        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company) : 0;
+        return { ...s, _hours: hours, _rate: rate, _pay: hours * rate };
+      })
+      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
+
+    const monthShifts = monthShiftsAll.filter(
+      (s) => state.filterPerson === 'Both' || s.person === state.filterPerson
+    );
+
+    const totalPay = monthShifts.reduce((sum, s) => sum + s._pay, 0);
+    const totalHours = monthShifts.reduce((sum, s) => sum + s._hours, 0);
+    const sachetPay = monthShiftsAll.filter((s) => s.person === 'Sachet').reduce((sum, s) => sum + s._pay, 0);
+    const sandhyaPay = monthShiftsAll.filter((s) => s.person === 'Sandhya').reduce((sum, s) => sum + s._pay, 0);
+    const avgRate = totalHours > 0 ? totalPay / totalHours : 0;
+
+    // Group by company for breakdown chart
+    const compStatsMap = new Map();
+    for (const s of monthShifts) {
+      const clean = String(s.company || 'Other').trim();
+      const key = clean.toLowerCase();
+      if (!compStatsMap.has(key)) {
+        const meta = companyMap.get(key) || { name: clean, color: s.color || '#2563eb' };
+        compStatsMap.set(key, {
+          name: meta.name,
+          color: s.color || meta.color,
+          hours: 0,
+          pay: 0,
+          count: 0,
+          rate: s._rate
+        });
+      }
+      const stat = compStatsMap.get(key);
+      stat.hours += s._hours;
+      stat.pay += s._pay;
+      stat.count += 1;
+    }
+    const companyStats = Array.from(compStatsMap.values()).sort((a, b) => b.pay - a.pay || b.hours - a.hours);
+
+    container.innerHTML = `
+      <!-- Hero Total Earnings Card -->
+      <div class="pay-hero-card">
+        <div class="pay-hero-top">
+          <div>
+            <div class="pay-hero-label">Estimated Gross Pay · ${escapeHtml(monthLabel)}</div>
+            <div class="pay-hero-amount">${fmtMoney(totalPay)}</div>
+          </div>
+          <div class="pay-month-nav">
+            <button type="button" id="pay-prev" class="pay-nav-btn" aria-label="Previous month">&#9664;</button>
+            <button type="button" id="pay-next" class="pay-nav-btn" aria-label="Next month">&#9654;</button>
+          </div>
+        </div>
+        <div class="pay-hero-stats">
+          <div><span>Hours</span><strong>${fmtHrs(totalHours)}</strong></div>
+          <div><span>Shifts</span><strong>${monthShifts.length}</strong></div>
+          <div><span>Avg Rate</span><strong>${fmtMoney(avgRate)}/hr</strong></div>
+        </div>
+      </div>
+
+      <!-- Person Filter Strip -->
+      <div class="pay-person-strip">
+        <button type="button" class="pay-person-card ${state.filterPerson === 'Sachet' ? 'is-active' : ''}" data-pay-filter="Sachet">
+          <span class="dot" style="background:#2563eb"></span>
+          <div>
+            <div class="label">Sachet</div>
+            <div class="val">${fmtMoney(sachetPay)}</div>
+          </div>
+        </button>
+        <button type="button" class="pay-person-card ${state.filterPerson === 'Sandhya' ? 'is-active' : ''}" data-pay-filter="Sandhya">
+          <span class="dot" style="background:#db2777"></span>
+          <div>
+            <div class="label">Sandhya</div>
+            <div class="val">${fmtMoney(sandhyaPay)}</div>
+          </div>
+        </button>
+        <button type="button" class="pay-person-card ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-pay-filter="Both">
+          <div>
+            <div class="label">Combined</div>
+            <div class="val">${fmtMoney(sachetPay + sandhyaPay)}</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Weekly Earnings Chart -->
+      <div class="card">
+        <h3 class="pay-card-title">Weekly Earnings Breakdown</h3>
+        ${buildWeeklyBarChart(monthShifts)}
+      </div>
+
+      <!-- Company Earnings Breakdown -->
+      <div class="card">
+        <h3 class="pay-card-title">Earnings by Company</h3>
+        ${buildCompanyBreakdown(companyStats, totalPay)}
+      </div>
+
+      <!-- Hourly Rate Manager (Saved Forever) -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <h3 class="pay-card-title" style="margin:0;">Company Hourly Rates</h3>
+          <span class="pay-saved-badge">Saved Forever</span>
+        </div>
+        <p class="pay-card-sub">Set each company's hourly rate once — it is automatically remembered for all future shifts.</p>
+
+        <div class="pay-rates-list">
+          ${
+            allCompanies.length
+              ? allCompanies
+                  .map((c) => {
+                    const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(c.name) : 0;
+                    return `
+                      <div class="pay-rate-row">
+                        <span class="pay-comp-name">
+                          <span class="dot" style="background:${escapeHtml(c.color)}"></span>
+                          ${escapeHtml(c.name)}
+                        </span>
+                        <div class="pay-rate-input-wrap">
+                          <span class="pay-prefix">$</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            inputmode="decimal"
+                            class="pay-rate-input"
+                            data-company="${escapeHtml(c.name)}"
+                            value="${rate > 0 ? rate : ''}"
+                            placeholder="0.00"
+                          />
+                          <span class="pay-suffix">/hr</span>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : '<p class="pay-empty">Add a shift in Roster or add a company below to set its hourly rate.</p>'
+          }
+        </div>
+
+        <form id="pay-add-company-form" class="pay-add-rate-form">
+          <input id="pay-new-company" type="text" placeholder="New company name" required />
+          <input id="pay-new-rate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$/hr" required />
+          <button type="submit" class="btn-primary">Save</button>
+        </form>
+      </div>
+
+      <!-- Detailed Shift Earnings Log -->
+      <div class="card">
+        <h3 class="pay-card-title">Shift Pay Details (${monthLabel})</h3>
+        <div class="pay-shift-list">
+          ${
+            monthShifts.length
+              ? monthShifts
+                  .map((s) => {
+                    const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
+                    const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+                    return `
+                      <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">
+                        <div class="pay-shift-left">
+                          <strong>${escapeHtml(s.shift_date)} · ${escapeHtml(s.person || 'Sachet')}</strong>
+                          <span>${escapeHtml(s.company || 'Shift')} · ${fmtHrs(s._hours)} (${escapeHtml(s.start_time || '')}–${escapeHtml(s.end_time || '')})</span>
+                        </div>
+                        <div class="pay-shift-right">
+                          <strong>${fmtMoney(s._pay)}</strong>
+                          <span>${s._rate > 0 ? fmtMoney(s._rate) + '/hr' : 'Set rate'}</span>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : '<p class="pay-empty">No shifts found for this month.</p>'
+          }
+        </div>
+      </div>
+    `;
+
+    // Events
+    container.querySelector('#pay-prev')?.addEventListener('click', () => {
+      const prev = new Date(state.year, state.month - 1, 1);
+      state.year = prev.getFullYear();
+      state.month = prev.getMonth();
+      render();
+    });
+
+    container.querySelector('#pay-next')?.addEventListener('click', () => {
+      const next = new Date(state.year, state.month + 1, 1);
+      state.year = next.getFullYear();
+      state.month = next.getMonth();
+      render();
+    });
+
+    container.querySelectorAll('[data-pay-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const picked = btn.dataset.payFilter;
+        state.filterPerson = state.filterPerson === picked && picked !== 'Both' ? 'Both' : picked;
+        render();
+      });
+    });
+
+    container.querySelectorAll('.pay-rate-input').forEach((input) => {
+      input.addEventListener('change', () => {
+        const company = input.dataset.company || '';
+        window.DB.setPayRate(company, input.value);
+        render();
+      });
+    });
+
+    container.querySelector('#pay-add-company-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = container.querySelector('#pay-new-company')?.value.trim();
+      const rate = container.querySelector('#pay-new-rate')?.value;
+      if (!name) return;
+      window.DB.setPayRate(name, rate);
+      render();
+    });
+  }
+
+  window.PayView = { render };
+})();

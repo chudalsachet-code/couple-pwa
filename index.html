@@ -13,6 +13,8 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./pay.css" />
+  <link rel="stylesheet" href="./ai.css" />
 </head>
 <body>
   <main id="auth-screen" class="auth-wrapper">
@@ -58,11 +60,15 @@
     </header>
 
     <section id="view-roster" class="tab-view"></section>
+    <section id="view-pay" class="tab-view hidden"></section>
+    <section id="view-ai" class="tab-view hidden"></section>
     <section id="view-shopping" class="tab-view hidden"></section>
     <section id="view-history" class="tab-view hidden"></section>
 
-    <nav class="bottom-nav" aria-label="Main navigation">
+    <nav class="bottom-nav bottom-nav-5" aria-label="Main navigation">
       <button class="nav-item active" data-tab="roster" type="button">Roster</button>
+      <button class="nav-item" data-tab="pay" type="button">Pay</button>
+      <button class="nav-item" data-tab="ai" type="button">AI</button>
       <button class="nav-item" data-tab="shopping" type="button">Shopping</button>
       <button class="nav-item" data-tab="history" type="button">History</button>
     </nav>
@@ -72,6 +78,8 @@
   <script src="./js/config.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/roster.js"></script>
+  <script src="./js/pay.js"></script>
+  <script src="./js/ai.js"></script>
   <script src="./js/shopping.js"></script>
   <script src="./js/history.js"></script>
   <script src="./js/app.js"></script>

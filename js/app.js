@@ -1,5 +1,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  const TABS = ['roster', 'pay', 'ai', 'shopping', 'history'];
+  const TAB_TITLES = {
+    roster: 'Roster',
+    pay: 'Pay',
+    ai: 'AI Assistant',
+    shopping: 'Shopping',
+    history: 'History'
+  };
 
   function setLoggedIn(loggedIn) {
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
@@ -7,19 +15,26 @@
   }
 
   async function switchTab(tab) {
-    try { localStorage.setItem('couple_pwa_active_tab', tab); } catch (_) {}
-    ['roster', 'shopping', 'history'].forEach((name) => {
-      $(`view-${name}`)?.classList.toggle('hidden', name !== tab);
+    const safeTab = TABS.includes(tab) ? tab : 'roster';
+    try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
+
+    TABS.forEach((name) => {
+      $(`view-${name}`)?.classList.toggle('hidden', name !== safeTab);
     });
+
     document.querySelectorAll('.nav-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tab);
+      btn.classList.toggle('active', btn.dataset.tab === safeTab);
     });
+
     if ($('header-title')) {
-      $('header-title').textContent = tab[0].toUpperCase() + tab.slice(1);
+      $('header-title').textContent = TAB_TITLES[safeTab] || 'Roster';
     }
-    if (tab === 'roster' && window.RosterView) await window.RosterView.render();
-    if (tab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-    if (tab === 'history' && window.HistoryView) await window.HistoryView.render();
+
+    if (safeTab === 'roster' && window.RosterView) await window.RosterView.render();
+    if (safeTab === 'pay' && window.PayView) await window.PayView.render();
+    if (safeTab === 'ai' && window.AIView) await window.AIView.render();
+    if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
+    if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
   }
 
   async function bootApp() {
@@ -31,13 +46,17 @@
       $('user-badge').textContent = `Hi ${window.DB.currentPersonName || 'Sachet'}!`;
     }
     window.DB.subscribeRealtime(async (table) => {
-      if (table === 'shifts' && window.RosterView) await window.RosterView.render();
+      if (table === 'shifts') {
+        if (window.RosterView) await window.RosterView.render();
+        if (window.PayView) await window.PayView.render();
+      }
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
     });
+
     const savedTab = localStorage.getItem('couple_pwa_active_tab');
-const initialTab = ['roster', 'shopping', 'history'].includes(savedTab) ? savedTab : 'roster';
-await switchTab(initialTab);
+    const initialTab = TABS.includes(savedTab) ? savedTab : 'roster';
+    await switchTab(initialTab);
   }
 
   document.addEventListener('click', async (e) => {
