@@ -1,6 +1,8 @@
 (() => {
   const KEY_STORAGE = 'couple_pwa_gemini_key';
   const MSG_STORAGE = 'couple_pwa_ai_messages';
+  const INTERACTION_ID_STORAGE = 'couple_pwa_gemini_interaction_id';
+  const MODEL_NAME = 'gemini-3.5-flash-lite';
 
   const QUICK_PROMPTS = [
     'Add Rose Lodge tomorrow 6am to 2pm',
@@ -50,12 +52,44 @@
     } catch (_) {}
   }
 
+  function getPreviousInteractionId() {
+    try {
+      return localStorage.getItem(INTERACTION_ID_STORAGE) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setPreviousInteractionId(id) {
+    try {
+      if (id) localStorage.setItem(INTERACTION_ID_STORAGE, id);
+      else localStorage.removeItem(INTERACTION_ID_STORAGE);
+    } catch (_) {}
+  }
+
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function extractInteractionText(data) {
+    if (typeof data?.output_text === 'string' && data.output_text.trim()) {
+      return data.output_text;
+    }
+    const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
+    const parts = outputs
+      .map((item) => {
+        if (typeof item?.text === 'string') return item.text;
+        if (Array.isArray(item?.content)) {
+          return item.content.map((c) => c?.text || '').join('');
+        }
+        return '';
+      })
+      .filter(Boolean);
+    return parts.join('\n').trim();
   }
 
   async function callGemini(userText) {
@@ -71,7 +105,7 @@
     const today = new Date().toISOString().slice(0, 10);
     const weekday = new Date().toLocaleDateString('en-AU', { weekday: 'long' });
 
-    const systemPrompt = `You are the private AI assistant for Sachet and Sandhya's home roster PWA in Australia.
+    const systemInstruction = `You are the private AI assistant for Sachet and Sandhya's home roster PWA in Australia.
 Today is ${weekday}, ${today}. The currently signed-in user is "${myName}".
 
 Current Shifts (JSON):
@@ -97,28 +131,38 @@ Example action block:
 \`\`\`
 Always keep your visible text friendly and short.`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, {
+    const previousInteractionId = getPreviousInteractionId();
+    const body = {
+      model: MODEL_NAME,
+      system_instruction: systemInstruction,
+      input: userText,
+      store: true
+    };
+    if (previousInteractionId) {
+      body.previous_interaction_id = previousInteractionId;
+    }
+
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userText }] }],
-        generationConfig: { temperature: 0.3 }
-      })
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(body)
     });
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
-      throw new Error(errBody?.error?.message || `Gemini API error (${res.status})`);
+      throw new Error(errBody?.error?.message || `Interactions API error (${res.status})`);
     }
 
     const data = await res.json();
-    const rawReply =
-      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') ||
-      'Sorry, I did not get a response.';
+    if (data?.id) {
+      setPreviousInteractionId(data.id);
+    }
 
-    // Parse & execute any ```action [...] ``` blocks
+    const rawReply = extractInteractionText(data) || 'Sorry, I did not get a response.';
+
     const actionMatch = rawReply.match(/```action\s*([\s\S]*?)```/i);
     const cleanReply = rawReply.replace(/```action[\s\S]*?```/gi, '').trim();
     const executed = [];
@@ -235,6 +279,7 @@ Always keep your visible text friendly and short.`;
     container.querySelector('#ai-save-key')?.addEventListener('click', () => {
       const val = container.querySelector('#ai-api-key-input')?.value || '';
       setApiKey(val);
+      setPreviousInteractionId('');
       state.showKeyBox = false;
       render();
     });
