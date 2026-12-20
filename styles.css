@@ -1023,3 +1023,66 @@ select:focus {
   background: var(--primary);
   color: #ffffff;
 }
+
+/* Force Start Time & End Time side-by-side on ALL iPhone screens */
+#shift-form.shift-form-grid,
+.edit-shift-form .shift-form-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+#shift-form .field,
+.edit-shift-form .field {
+  min-width: 0 !important;
+}
+
+#shift-form .field.full,
+.edit-shift-form .field.full {
+  grid-column: 1 / -1 !important;
+}
+
+.time-stepper-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px !important;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap !important;
+}
+
+.time-stepper {
+  min-width: 0 !important;
+  flex: 1 1 0;
+}
+
+.step-btn {
+  padding: 5px 0 !important;
+  font-size: 0.68rem !important;
+}
+
+.step-value {
+  min-width: 0 !important;
+  width: 100%;
+  padding: 3px 2px !important;
+  font-size: 0.85rem !important;
+}
+
+.time-colon {
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.ampm-toggle {
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.ampm-btn {
+  padding: 5px 6px !important;
+  font-size: 0.68rem !important;
+  line-height: 1.1;
+}
