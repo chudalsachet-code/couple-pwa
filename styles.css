@@ -483,15 +483,7 @@ select:focus {
 
 .day-summary-banner {
   display: flex;
-  /* flex-direction: column; */
   gap: 8px;
-  /* padding: 9px 12px;
-  border-radius: 12px;
-  background: #bee6ff00;
-  border: 1px solid var(--border);
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #334155; */
   margin-bottom: 10px;
 }
 
@@ -872,4 +864,116 @@ select:focus {
   .time-12-group {
     grid-template-columns: 1fr;
   }
+}
+
+/* Quick-pick saved company chips */
+.company-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.company-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.company-chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.company-chip.is-active {
+  border-color: var(--primary);
+  background: #eff6ff;
+  color: var(--primary);
+}
+
+/* iPhone-friendly Up/Down time stepper + one-tap AM/PM */
+.time-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.time-stepper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+  min-width: 48px;
+}
+
+.step-btn {
+  width: 100%;
+  border: 0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 6px 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.step-btn:active {
+  background: #e2e8f0;
+}
+
+.step-value {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 4px 6px;
+  min-width: 34px;
+  text-align: center;
+  user-select: none;
+}
+
+.time-colon {
+  font-weight: 800;
+  color: #64748b;
+}
+
+.ampm-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f1f5f9;
+  margin-left: 2px;
+}
+
+.ampm-btn {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 10px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ampm-btn.is-active {
+  background: var(--primary);
+  color: #ffffff;
 }
