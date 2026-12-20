@@ -198,11 +198,12 @@
         dateStr === state.selectedDate ? 'is-selected' : ''
       ].filter(Boolean).join(' ');
 
-      const badge = holidayName
-        ? `<span class="day-badge hol" title="${escapeHtml(holidayName)}">PH</span>`
-        : bothOff
-          ? `<span class="day-badge off" title="Both off">OFF</span>`
-          : '';
+      const badge = '';
+      // const badge = holidayName
+      //   ? `<span class="day-badge hol" title="${escapeHtml(holidayName)}">PH</span>`
+      //   : bothOff
+      //     ? `<span class="day-badge off" title="Both off">OFF</span>`
+      //     : '';
 
       cells.push(`
         <button type="button" class="${cls}" data-date="${dateStr}">
@@ -274,8 +275,8 @@
         <div class="cal-grid">${cells.join('')}</div>
 
         <div class="legend-row">
-          <span class="legend-item"><span class="day-badge off">OFF</span> Both off</span>
-          <span class="legend-item"><span class="day-badge hol">PH</span> AU Public Holiday</span>
+          // <span class="legend-item"><span class="day-badge off">OFF</span> Both off</span>
+          // <span class="legend-item"><span class="day-badge hol">PH</span> AU Public Holiday</span>
           ${legendItems}
         </div>
       </div>

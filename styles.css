@@ -349,14 +349,14 @@ select:focus {
   width: 100%;
   text-align: center;
   font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--muted);
+  font-weight: 800;
+  color: #0f172a;
   margin-bottom: 8px;
   text-transform: uppercase;
 }
 
 .cal-weekdays .wknd {
-  color: #475569;
+  color: #0f172a;
 }
 
 .cal-grid {
@@ -403,7 +403,8 @@ select:focus {
   background: var(--weekend-bg);
 }
 
-.cal-day.is-holiday {
+.cal-day.is-holiday,
+.cal-day.is-holiday.is-both-off {
   background: #ea580c;
   border-color: #c2410c;
   color: #ffffff;
@@ -414,15 +415,11 @@ select:focus {
   color: #ffffff;
 }
 
-.cal-day.is-holiday .day-badge.hol {
-  background: rgba(255, 255, 255, 0.22);
-}
-
 
 .cal-day.is-both-off,
 .cal-day.is-holiday.is-both-off {
   background: #ffffff;
-  border-color: var(--border);
+
 }
 
 .cal-day.is-today {
@@ -461,6 +458,7 @@ select:focus {
 }
 
 .day-badge.off {
+  display: none;
   background: transparent;
   color: var(--muted);
   border: 1px solid var(--border);
