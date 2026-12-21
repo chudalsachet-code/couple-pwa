@@ -53,6 +53,7 @@
     editingShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
+    calendarView: 'month',
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -322,6 +323,25 @@
       <div class="roster-agenda-heading"><div><span class="roster-agenda-kicker">THE WEEK AHEAD</span><h3>Upcoming agenda</h3></div><span class="roster-agenda-count">${items.length} upcoming</span></div>
       ${rows || '<p class="roster-agenda-empty">Nothing planned in the next 7 days. Enjoy the breathing room.</p>'}
     </section>`;
+  }
+
+  function renderAgendaList(byDate, year, month) {
+    const prefix = year + '-' + String(month + 1).padStart(2,'0') + '-';
+    const groups = Object.entries(byDate).filter(([date, entries]) => date.startsWith(prefix) && entries.length).sort(([a],[b]) => a.localeCompare(b));
+    if (!groups.length) return '<div class="roster-agenda-full-empty"><span>🗓️</span><strong>No entries this month</strong><small>Add a shift, appointment or event to start your agenda.</small></div>';
+    const sections = groups.map(([date, entries]) => {
+      const d = new Date(date + 'T12:00:00');
+      const heading = d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+      const rows = entries.sort(bySortTime).map(s => {
+        const work = isWorkShift(s), meta = typeMeta(s.entry_type);
+        const time = work || (s.start_time || s.end_time) ? formatTimeRange(s) : 'All day';
+        const who = s.person || 'Household';
+        const color = s.color || (who === 'Sandhya' ? '#db2777' : '#2563eb');
+        return '<article class="roster-agenda-full-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span class="roster-agenda-full-icon">' + meta.icon + '</span><div><strong>' + escapeHtml(s.company || s.label || s.entry_type || 'Entry') + '</strong><small>' + escapeHtml(work ? 'Work shift' : (s.entry_type || 'Event')) + ' · ' + escapeHtml(time) + ' · ' + escapeHtml(who) + '</small>' + (s.label ? '<p>' + escapeHtml(s.label) + '</p>' : '') + '</div></article>';
+      }).join('');
+      return '<section class="roster-agenda-date-group"><header><strong>' + heading + '</strong><span>' + entries.length + ' item' + (entries.length === 1 ? '' : 's') + '</span></header>' + rows + '</section>';
+    }).join('');
+    return '<div class="roster-agenda-list" aria-label="Monthly agenda">' + sections + '</div>';
   }
 
   async function render() {
