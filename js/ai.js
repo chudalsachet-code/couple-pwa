@@ -174,6 +174,9 @@
   }
 
   function durationHours(start, end) {
+    const from = window.PayUtils.parseTimeMinutes(start);
+    const to = window.PayUtils.parseTimeMinutes(end);
+    if (from === null || to === null || from === to) return null;
     return window.PayUtils.durationHours(start, end);
   }
 
