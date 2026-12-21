@@ -26,7 +26,8 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return Response.json({ error: "Invalid JSON body." }, { status: 400, headers: corsHeaders }); }
-  const model = String(body.model || "gemini-3.8-flash");
+  const rawModel = String(body.model || "gemini-3.5-flash-lite").replace(/^models\//i, "");
+  const model = rawModel === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : rawModel;
   if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return Response.json({ error: "Invalid model name." }, { status: 400, headers: corsHeaders });
 
   const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

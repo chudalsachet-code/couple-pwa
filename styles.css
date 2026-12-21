@@ -1,7 +1,5 @@
 /* ==========================================================================
    Our Home Roster — Polished UI/UX (Optimized for iPhone 17 & 18 Series)
-   Safe-area insets, Dynamic Island clearance, 16px anti-zoom inputs,
-   smooth spring-like transitions, frosted glass surfaces, & side-by-side times
    ========================================================================== */
 
 :root {
@@ -162,13 +160,16 @@ button {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  font-size: 16px;
   font-family: inherit;
   background: #f8fafc;
   color: var(--text);
@@ -176,7 +177,8 @@ select {
 }
 
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   outline: none;
   background: var(--surface);
   border-color: var(--primary);
@@ -186,7 +188,7 @@ select:focus {
 /* ---------- Buttons ---------- */
 .btn-primary {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   padding: 12px 16px;
   border: none;
   border-radius: 14px;
@@ -211,7 +213,7 @@ select:focus {
   border: 1px solid var(--border);
   border-radius: 11px;
   padding: 8px 12px;
-  min-height: 38px;
+  min-height: 40px;
   font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
@@ -306,7 +308,7 @@ select:focus {
 .header-actions .btn-ghost {
   width: auto;
   padding: 7px 11px;
-  min-height: 36px;
+  min-height: 38px;
   font-size: 0.8rem;
 }
 
@@ -326,16 +328,6 @@ select:focus {
   height: 6px;
   border-radius: 999px;
   background: var(--success);
-}
-
-.user-pill {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #1e40af;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  padding: 2px 8px;
-  border-radius: 999px;
 }
 
 /* ---------- Main View Container ---------- */
@@ -419,40 +411,15 @@ select:focus {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   margin-bottom: 12px;
 }
 
 .cal-month-title {
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-}
-
-.segmented {
-  display: inline-flex;
-  background: #f1f5f9;
-  padding: 3px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-
-.seg-btn {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  padding: 6px 11px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.seg-btn.active {
-  background: #ffffff;
-  color: var(--primary);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+  min-width: 0;
 }
 
 /* ---------- Calendar Grid ---------- */
@@ -468,10 +435,6 @@ select:focus {
   margin-bottom: 8px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-}
-
-.cal-weekdays .wknd {
-  color: #0f172a;
 }
 
 .cal-grid {
@@ -491,7 +454,6 @@ select:focus {
   min-height: 56px;
   width: 100%;
   padding: 6px 5px;
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: #ffffff;
@@ -528,25 +490,22 @@ select:focus {
   border-color: rgba(124, 58, 237, 0.38);
 }
 
-/* Solid orange Australian public holiday date box with crisp white text */
 .cal-day.is-holiday,
 .cal-day.is-holiday.is-both-off,
 .cal-day.is-holiday.is-weekend {
-  background: var(--holiday-bg);
-  border-color: var(--holiday-border);
-  color: var(--holiday-text);
+  background: #ffedd5 !important;
+  border-color: #fdba74 !important;
+  color: #000000 !important;
 }
 
-.cal-day.is-holiday .day-top {
-  color: var(--holiday-text);
+.cal-day.is-holiday .day-top,
+.cal-day.is-holiday .day-top span {
+  color: #000000 !important;
+  font-weight: 800;
 }
 
 .cal-day.is-today {
   box-shadow: inset 0 0 0 2px var(--primary);
-}
-
-.cal-day.is-holiday.is-today {
-  box-shadow: inset 0 0 0 2px #ffffff;
 }
 
 .cal-day.is-selected {
@@ -569,7 +528,6 @@ select:focus {
   flex-shrink: 0;
 }
 
-/* Time-lane dot alignment: left (morning), mid (day), right (night) — no overlap */
 .cal-dots-lanes {
   width: 100%;
   display: flex;
@@ -586,20 +544,9 @@ select:focus {
   flex-wrap: nowrap;
 }
 
-.dot-lane.start {
-  margin-right: auto;
-  justify-content: flex-start;
-}
-
-.dot-lane.mid {
-  margin: 0 auto;
-  justify-content: center;
-}
-
-.dot-lane.end {
-  margin-left: auto;
-  justify-content: flex-end;
-}
+.dot-lane.start { margin-right: auto; }
+.dot-lane.mid { margin: 0 auto; }
+.dot-lane.end { margin-left: auto; }
 
 .dot {
   width: 8px;
@@ -614,11 +561,6 @@ select:focus {
   height: 7px;
 }
 
-.cal-day.is-holiday .dot {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
-}
-
-/* Legend */
 .legend-row {
   display: flex;
   flex-wrap: wrap;
@@ -637,7 +579,7 @@ select:focus {
   gap: 5px;
 }
 
-/* ---------- Split Day Summary Banner ---------- */
+/* ---------- Day Summary & Holiday Banner ---------- */
 .day-summary-banner {
   display: flex;
   flex-direction: column;
@@ -693,7 +635,7 @@ select:focus {
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  min-height: 34px;
+  min-height: 36px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: #ffffff;
@@ -701,16 +643,6 @@ select:focus {
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
-}
-
-.company-chip:active {
-  transform: scale(0.95);
-}
-
-.company-chip .dot {
-  width: 8px;
-  height: 8px;
 }
 
 .company-chip.is-active {
@@ -719,7 +651,7 @@ select:focus {
   color: var(--primary);
 }
 
-/* ---------- Shift Form (Side-by-Side Start & End Time on ALL iPhones) ---------- */
+/* ---------- Shift Form ---------- */
 .shift-form-grid,
 #shift-form.shift-form-grid,
 .edit-shift-form .shift-form-grid {
@@ -729,117 +661,11 @@ select:focus {
   margin-bottom: 14px;
 }
 
-.shift-form-grid .field,
-.shift-form-grid .field.full {
-  min-width: 0;
-}
-
 .shift-form-grid .full,
 .shift-form-grid .field.full {
   grid-column: 1 / -1;
 }
 
-/* iPhone-friendly Up/Down Time Stepper + Vertical AM/PM Column */
-.time-stepper-row {
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  flex-wrap: nowrap;
-}
-
-.time-stepper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #ffffff;
-  overflow: hidden;
-  min-width: 0;
-  flex: 1 1 0;
-}
-
-.step-btn {
-  width: 100%;
-  border: 0;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1;
-  padding: 6px 0;
-  cursor: pointer;
-}
-
-.step-btn:active {
-  background: #cbd5e1;
-}
-
-.step-value {
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: #0f172a;
-  padding: 4px 2px;
-  width: 100%;
-  text-align: center;
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.time-colon {
-  display: flex;
-  align-items: center;
-  font-weight: 800;
-  font-size: 0.9rem;
-  color: #64748b;
-  flex-shrink: 0;
-}
-
-.ampm-toggle {
-  display: inline-flex;
-  flex-direction: column;
-  justify-content: stretch;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #f1f5f9;
-  flex-shrink: 0;
-  margin-left: 2px;
-}
-
-.ampm-btn {
-  flex: 1 1 0;
-  border: 0;
-  background: transparent;
-  color: #475569;
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 5px 8px;
-  line-height: 1.1;
-  cursor: pointer;
-}
-
-.ampm-btn.is-active {
-  background: var(--primary);
-  color: #ffffff;
-}
-
-.time-12-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.time-12-group select {
-  padding: 8px 4px;
-  font-size: 14px;
-  min-height: 40px;
-}
-
-/* ---------- Color Swatches ---------- */
 .color-picker-row {
   display: flex;
   align-items: center;
@@ -848,13 +674,12 @@ select:focus {
 }
 
 .color-swatch {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
   border: 2px solid transparent;
   cursor: pointer;
   padding: 0;
-  transition: transform 0.1s ease, border-color 0.15s ease;
 }
 
 .color-swatch.active {
@@ -871,13 +696,12 @@ select:focus {
 .person-lock {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 7px 11px;
   border-radius: 999px;
-  background: #f1f5f9;
-  border: 1px solid var(--border);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 /* ---------- Shift, Shopping & History Rows ---------- */
@@ -901,33 +725,16 @@ select:focus {
   box-shadow: var(--shadow-sm);
 }
 
-.shift-row.is-clickable {
-  cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.shift-row.is-clickable:active {
-  transform: scale(0.985);
-}
-
-.shift-row.is-sachet {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-}
-
-.shift-row.is-sandhya {
-  background: #fdf2f8;
-  border-color: #fbcfe8;
-}
-
-.shift-row.is-selected {
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
-}
+.shift-row.is-clickable { cursor: pointer; }
+.shift-row.is-sachet { background: #eff6ff; border-color: #bfdbfe; }
+.shift-row.is-sandhya { background: #fdf2f8; border-color: #fbcfe8; }
+.shift-row.is-selected { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
 
 .shift-actions {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .shift-detail-box {
@@ -961,14 +768,24 @@ select:focus {
   color: #fff;
 }
 
-.shop-row.done span {
-  text-decoration: line-through;
-  color: var(--muted);
+.type-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #334155;
+  background: #e2e8f0;
 }
 
 .shop-row {
   align-items: center;
   min-height: 48px;
+}
+
+.shop-row.done span {
+  text-decoration: line-through;
+  color: var(--muted);
 }
 
 .shop-item-main {
@@ -996,13 +813,16 @@ select:focus {
   text-overflow: ellipsis;
 }
 
-.inline-form {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-}
+/* ---------- Shared Reminders ---------- */
+.reminder-card h3,
+.card h3 { margin-top: 0; }
+.reminder-form { display: grid; gap: 12px; margin-top: 16px; min-width: 0; }
+.reminder-form label { display: grid; gap: 6px; font-weight: 600; min-width: 0; }
+.reminder-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border, #e5e7eb); }
+.reminder-row p { margin: 5px 0; }
+.reminder-row small, .muted { opacity: 0.75; }
 
-/* ---------- Floating-feel Bottom Nav (Home Indicator Safe) ---------- */
+/* ---------- Bottom Nav ---------- */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -1010,16 +830,11 @@ select:focus {
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  padding:
-    10px
-    max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
+  padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--surface-glass);
   backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-top: 1px solid rgba(226, 232, 240, 0.9);
 }
 
@@ -1029,15 +844,10 @@ select:focus {
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 700;
-  padding: 11px 8px;
-  min-height: 44px;
+  padding: 10px 6px;
+  min-height: 46px;
   border-radius: 14px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease;
-}
-
-.nav-item:active {
-  transform: scale(0.96);
 }
 
 .nav-item.active {
@@ -1045,76 +855,12 @@ select:focus {
   color: var(--primary);
 }
 
-/* ---------- Compact iPhone Refinements (<= 440px: iPhone 17 / 17 Pro / 18) ---------- */
 @media (max-width: 440px) {
-  .tab-view {
-    padding: 10px max(10px, env(safe-area-inset-right)) 16px max(10px, env(safe-area-inset-left));
-    gap: 10px;
-  }
-
-  .card {
-    padding: 13px;
-    border-radius: 18px;
-  }
-
-  .summary-strip {
-    gap: 6px;
-  }
-
-  .stat-card {
-    padding: 10px 8px;
-    border-radius: 15px;
-  }
-
-  .stat-card .stat-value {
-    font-size: 1.15rem;
-  }
-
-  .cal-grid {
-    gap: 3px;
-  }
-
-  .cal-day,
-  .cal-empty {
-    min-height: 50px;
-    border-radius: 12px;
-  }
-
-  .shift-form-grid,
-  #shift-form.shift-form-grid,
-  .edit-shift-form .shift-form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .ampm-btn {
-    padding: 5px 6px;
-    font-size: 0.68rem;
-  }
+  .tab-view { padding: 10px max(10px, env(safe-area-inset-right)) 16px max(10px, env(safe-area-inset-left)); gap: 10px; }
+  .card { padding: 13px; border-radius: 18px; }
+  .summary-strip { gap: 6px; }
+  .stat-card { padding: 10px 8px; border-radius: 15px; }
+  .stat-card .stat-value { font-size: 1.15rem; }
+  .cal-grid { gap: 3px; }
+  .cal-day, .cal-empty { min-height: 50px; border-radius: 12px; }
 }
-
-
-/* Public Holiday Override: black text on light orange background */
-.cal-day.is-holiday,
-.cal-day.is-holiday.is-both-off,
-.cal-day.is-holiday.is-weekend {
-  background: #ffedd5 !important;
-  border-color: #fdba74 !important;
-  color: #000000 !important;
-}
-.cal-day.is-holiday .day-top,
-.cal-day.is-holiday .day-top span {
-  color: #000000 !important;
-  font-weight: 800;
-}
-
-/* Shared reminders */
-.reminder-card h3, .card h3 { margin-top: 0; }
-.reminder-form { display:grid; gap:12px; margin-top:16px; }
-.reminder-form label { display:grid; gap:6px; font-weight:600; }
-.reminder-form input, .reminder-form textarea, .reminder-form select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border, #d8dee9); border-radius:10px; font:inherit; background:var(--surface, #fff); color:inherit; }
-.reminder-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border, #e5e7eb); }
-.reminder-row p { margin:5px 0; }
-.reminder-row small, .muted { opacity:.7; }
-.bottom-nav-6 { grid-template-columns:repeat(6,minmax(0,1fr)); }
-@media(max-width:420px){ .bottom-nav-6 .nav-item {font-size:10px;padding-left:2px;padding-right:2px;} }
