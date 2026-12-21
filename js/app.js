@@ -12,7 +12,7 @@
     const panel = $('ai-widget-panel'), launcher = $('ai-widget-launcher');
     if (panel) panel.hidden = !aiWidgetState.open;
     if (launcher) {
-      launcher.hidden = aiWidgetState.open || aiWidgetState.closed;
+      launcher.hidden = aiWidgetState.open;
       launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
     }
     $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
@@ -22,7 +22,7 @@
   window.AIWidget = {
     open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); },
     minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = false; syncAIWidget(); },
-    close() { aiWidgetState.open = false; aiWidgetState.minimized = false; aiWidgetState.closed = true; syncAIWidget(); }
+    close() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = false; syncAIWidget(); }
   };
   const TAB_TITLES = {
     home: 'Home',
@@ -191,6 +191,13 @@
   }
 
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-open-ai]')) {
+      e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
+      window.AIWidget?.open?.();
+      return;
+    }
     if (e.target.closest('[data-open-history]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
@@ -220,7 +227,6 @@
     }
     if (e.target.closest('#ai-widget-launcher')) { e.preventDefault(); window.AIWidget?.open?.(); return; }
     if (e.target.closest('#ai-widget-minimize')) { e.preventDefault(); window.AIWidget?.minimize?.(); return; }
-    if (e.target.closest('#ai-widget-close')) { e.preventDefault(); window.AIWidget?.close?.(); return; }
     const navBtn = e.target.closest('.nav-item');
     if (navBtn?.dataset.tab) {
       e.preventDefault();
@@ -231,8 +237,15 @@
   document.addEventListener('click', (e) => {
     document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { if (!menu.contains(e.target)) menu.open = false; });
   });
+  // Dismiss the assistant when the user taps anywhere outside its panel/launcher.
+  document.addEventListener('click', (e) => {
+    if (!aiWidgetState.open) return;
+    if (e.target.closest('#ai-widget-root') || e.target.closest('[data-open-ai]')) return;
+    window.AIWidget?.minimize?.();
+  });
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { menu.open = false; });
+    if (e.key === 'Escape') { document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { menu.open = false; }); if (aiWidgetState.open) window.AIWidget?.minimize?.(); }
   });
 
   // Quietly refresh when the app returns to the foreground or the connection comes back,
