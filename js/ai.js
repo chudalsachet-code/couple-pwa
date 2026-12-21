@@ -659,7 +659,7 @@ Rules:
         setModel(DEFAULT_MODEL);
         return await requestGemini('', DEFAULT_MODEL, contents);
       }
-      if (error?.modelUnavailable) throw new Error(`Google reports that the model “${model}” is unavailable. Open API Key settings and choose a current Gemini model. (${error.message})`);
+      if (error?.modelUnavailable) throw new Error(`The configured Gemini model “${model}” is unavailable. The administrator must update the proxy model allowlist and app configuration. (${error.message})`);
       throw error;
     }
   }
