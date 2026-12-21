@@ -2,6 +2,7 @@
   const $ = (id, root = document) => root.querySelector(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = value => new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(Number(value)||0);
+  const localDate = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
   const dateLabel = value => new Date(value+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
   let editingId = null;
 
@@ -21,7 +22,7 @@
         <div class="expense-total-label">Total recorded</div><div class="expense-total">${money(total)}</div>
         <div class="expense-split"><div><span>Sachet paid</span><strong>${money(sachet)}</strong></div><div><span>Sandhya paid</span><strong>${money(sandhya)}</strong></div></div>
       </section>
-      <section class="card expense-form-card">
+      <section class="card expense-form-card" id="expense-form-card">
         <div class="expense-section-title"><div><span class="expense-kicker">NEW ENTRY</span><h3 id="expense-form-title">Add an expense</h3></div><span class="expense-plus">＋</span></div>
         <form id="expense-form" class="expense-form">
           <label class="expense-field expense-wide"><span>What was it for?</span><input id="expense-description" maxlength="180" placeholder="e.g. Weekly groceries" required /></label>
