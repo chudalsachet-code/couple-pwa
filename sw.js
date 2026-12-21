@@ -1,5 +1,5 @@
-const CACHE_NAME = 'couple-pwa-v28';
-const APP_SHELL = ['./','./index.html','./styles.css','./ui-refresh.css','./pay.css','./ai.css','./manifest.json','./icon.svg','./js/config.js','./js/icons.js','./js/db.js','./js/roster.js','./js/pay.js','./js/ai.js','./js/shopping.js','./js/history.js','./js/reminders.js','./js/push.js','./js/app.js'];
+const CACHE_NAME = 'couple-pwa-v29';
+const APP_SHELL = ['./','./index.html','./styles.css','./ui-refresh.css','./roster-refresh.css','./pay.css','./ai.css','./manifest.json','./icon.svg','./js/config.js','./js/icons.js','./js/db.js','./js/roster.js','./js/pay.js','./js/ai.js','./js/shopping.js','./js/history.js','./js/reminders.js','./js/push.js','./js/app.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(APP_SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
 self.addEventListener('fetch',event=>{const u=event.request.url;if(event.request.method!=='GET'||u.includes('supabase.co')||u.includes('unpkg.com')||u.includes('generativelanguage.googleapis.com'))return;event.respondWith(fetch(event.request).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(CACHE_NAME).then(cache=>cache.put(event.request,c));}return r;}).catch(()=>caches.match(event.request)));});
