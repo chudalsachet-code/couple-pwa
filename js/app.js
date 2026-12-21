@@ -2,6 +2,22 @@
   const $ = (id) => document.getElementById(id);
   const TABS = ['roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
   let currentTab = 'roster';
+  const aiWidgetState = { open:false, minimized:true, closed:false };
+  function syncAIWidget() {
+    const panel = $('ai-widget-panel'), launcher = $('ai-widget-launcher');
+    if (panel) panel.hidden = !aiWidgetState.open;
+    if (launcher) {
+      launcher.hidden = aiWidgetState.open || aiWidgetState.closed;
+      launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
+    }
+    $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
+    $('ai-widget-root')?.classList.toggle('is-minimized', aiWidgetState.minimized);
+  }
+  window.AIWidget = {
+    open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); $('ai-widget-panel')?.querySelector('#ai-prompt-input')?.focus({preventScroll:true}); },
+    minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = false; syncAIWidget(); },
+    close() { aiWidgetState.open = false; aiWidgetState.minimized = false; aiWidgetState.closed = true; syncAIWidget(); }
+  };
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
@@ -195,6 +211,9 @@
       return;
     }
     if (e.target.closest('[data-open-ai]')) { e.preventDefault(); window.AIWidget?.open?.(); return; }
+    if (e.target.closest('#ai-widget-launcher')) { e.preventDefault(); window.AIWidget?.open?.(); return; }
+    if (e.target.closest('#ai-widget-minimize')) { e.preventDefault(); window.AIWidget?.minimize?.(); return; }
+    if (e.target.closest('#ai-widget-close')) { e.preventDefault(); window.AIWidget?.close?.(); return; }
     const navBtn = e.target.closest('.nav-item');
     if (navBtn?.dataset.tab) {
       e.preventDefault();
