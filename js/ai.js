@@ -822,7 +822,7 @@ Rules:
     if (!pending) return;
     state.pendingConfirmation = null;
     if (!confirmed) {
-      state.messages.push({ role: 'action', text: 'Cancelled. Nothing was deleted.' });
+      state.messages.push({ role: 'action', text: 'Cancelled. No changes were made.' });
       saveMessages();
       render();
       return;
@@ -842,6 +842,35 @@ Rules:
       } else if (pending.type === 'delete_reminder') {
         await requireDB().deleteReminder(pending.id);
         state.messages.push({ role: 'action', text: `Deleted reminder: ${pending.title}` });
+      } else if (pending.type === 'add_shift') {
+        const db=requireDB(), existing=await db.listShifts(), color=db.getSavedColorForCompany?.(pending.action.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');
+        await db.addShift({ ...pending.action, entry_type:'Shift', color });
+        state.messages.push({role:'action',text:`Added shift: ${pending.title} (${pending.detail}).`});
+      } else if (pending.type === 'update_shift') {
+        await requireDB().updateShift(pending.id,pending.action);
+        state.messages.push({role:'action',text:`Updated shift: ${pending.title}.`});
+      } else if (pending.type === 'add_shopping_items') {
+        const db=requireDB(), existing=await db.listShopping(); let added=0;
+        for(const name of pending.action){if(!existing.some(x=>String(x.name).toLowerCase()===name.toLowerCase()&&!x.checked)){await db.addShopping(name);added++;}}
+        state.messages.push({role:'action',text:`Added ${added} shopping item(s).`});
+      } else if (pending.type === 'remove_shopping_item') {
+        await requireDB().deleteShopping(pending.id);
+        state.messages.push({role:'action',text:`Removed shopping item: ${pending.title}.`});
+      } else if (pending.type === 'mark_shopping_item') {
+        await requireDB().toggleShopping(pending.id,pending.action);
+        state.messages.push({role:'action',text:`Updated shopping item: ${pending.title}.`});
+      } else if (pending.type === 'create_reminder') {
+        const reminder=await requireDB().saveReminder(pending.action);
+        state.messages.push({role:'action',text:`Saved reminder: ${reminder.title} for ${formatDateTimeAU(reminder.remind_at)}.`});
+      } else if (pending.type === 'add_expense') {
+        const expense=await requireDB().saveExpense(pending.action);
+        state.messages.push({role:'action',text:`Saved expense: ${expense.description} (${formatMoney(expense.amount)}).`});
+      } else if (pending.type === 'delete_expense') {
+        await requireDB().deleteExpense(pending.id);
+        state.messages.push({role:'action',text:`Deleted expense: ${pending.title}.`});
+      } else if (pending.type === 'add_calendar_event') {
+        await requireDB().addShift({ ...pending.action, company:'', color:'#7c3aed' });
+        state.messages.push({role:'action',text:`Added calendar event: ${pending.title} (${pending.detail}).`});
       }
     } catch (error) {
       state.messages.push({ role: 'error', text: error?.message || 'The item could not be deleted.' });
@@ -953,6 +982,7 @@ Rules:
     if (!container) return;
     activeRenderContainer = container;
     ensureAccountStorage();
+    ensureAccountStorage();
     const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
     if (!hasKey) state.showKeyBox = true;
 
@@ -964,6 +994,7 @@ Rules:
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
+          <select id="ai-history-select" class="ai-history-select" aria-label="Previous conversations"><option value="">History (${state.conversations.length})</option>${state.conversations.slice().reverse().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('')}</select>
           <button type="button" id="ai-toggle-key" class="ai-key-btn">AI service</button>
         </div>
       </div>
@@ -988,7 +1019,7 @@ Rules:
         ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
         ${state.pendingConfirmation ? `
           <div class="ai-confirm-card">
-            <strong>Confirm deletion</strong>
+            <strong>Confirm this change</strong>
             <span>${escapeHtml(state.pendingConfirmation.title)}</span>
             <small>${escapeHtml(state.pendingConfirmation.detail || '')}</small>
             <div class="ai-confirm-actions">
@@ -1012,11 +1043,8 @@ Rules:
     const chatBox = container.querySelector('#ai-chat-box');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
-    container.querySelector('#ai-new-chat')?.addEventListener('click', () => {
-      state.messages = [{ role: 'assistant', text: 'New conversation started. What would you like help with?' }];
-      saveMessages();
-      render();
-    });
+    container.querySelector('#ai-new-chat')?.addEventListener('click', startNewConversation);
+    container.querySelector('#ai-history-select')?.addEventListener('change', e => openArchivedConversation(e.target.value));
 
     container.querySelector('#ai-toggle-key')?.addEventListener('click', () => {
       state.showKeyBox = !state.showKeyBox;
