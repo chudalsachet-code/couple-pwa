@@ -620,7 +620,7 @@ Rules:
     if (!accessToken) throw new Error('Sign in again to use the shared AI service.');
     let response;
     try {
-      response = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/gemini-proxy`, {
+      response = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/dynamic-processor`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
