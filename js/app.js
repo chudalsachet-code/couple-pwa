@@ -1,8 +1,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
+  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
   let currentTab = 'roster';
   const aiWidgetState = { open:false, minimized:true, closed:false };
+  let aiScrollY = 0;
+  function setAIPageLock(locked) {
+    if (locked) { aiScrollY = window.scrollY || 0; document.body.style.position='fixed'; document.body.style.top=`-${aiScrollY}px`; document.body.style.width='100%'; document.body.classList.add('ai-page-locked'); }
+    else { document.body.classList.remove('ai-page-locked'); document.body.style.position=''; document.body.style.top=''; document.body.style.width=''; window.scrollTo(0, aiScrollY); }
+  }
   function syncAIWidget() {
     const panel = $('ai-widget-panel'), launcher = $('ai-widget-launcher');
     if (panel) panel.hidden = !aiWidgetState.open;
@@ -11,14 +16,16 @@
       launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
     }
     $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
+    setAIPageLock(aiWidgetState.open);
     $('ai-widget-root')?.classList.toggle('is-minimized', aiWidgetState.minimized);
   }
   window.AIWidget = {
-    open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); $('ai-widget-panel')?.querySelector('#ai-prompt-input')?.focus({preventScroll:true}); },
+    open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); },
     minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = false; syncAIWidget(); },
     close() { aiWidgetState.open = false; aiWidgetState.minimized = false; aiWidgetState.closed = true; syncAIWidget(); }
   };
   const TAB_TITLES = {
+    home: 'Home',
     roster: 'Roster',
     pay: 'Pay',
     shopping: 'Shopping',
@@ -105,6 +112,7 @@
   }
 
   async function renderTab(safeTab) {
+    if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
     if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
@@ -150,7 +158,7 @@
     // Realtime: batch bursts of changes (e.g. an AI roster import) into one refresh, only redraw the page
     // that is open, and never redraw while someone is typing or a dialog is open (that would wipe their input).
     const TAB_TABLES = {
-      roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
+      home: ['shifts', 'settings'], roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
       shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders']
     };
     const pendingTables = new Set();
@@ -176,8 +184,8 @@
     });
 
     // Notification taps open /?tab=reminders (or any tab name).
-    let startTab = 'roster'; let openAssistant = false;
-    try { const wanted = new URLSearchParams(location.search).get('tab'); if (wanted === 'ai') openAssistant = true; else if (TABS.includes(wanted)) startTab = wanted; } catch (_) {}
+    let startTab = 'home'; let openAssistant = false;
+    try { const wanted = new URLSearchParams(location.search).get('tab'); if (wanted === 'ai') openAssistant = true; else if (TABS.includes(wanted)) startTab = wanted; if (/\/ai\/?$/i.test(location.pathname)) { history.replaceState({}, '', './'); openAssistant = true; } } catch (_) {}
     await switchTab(startTab);
     if (openAssistant) window.AIWidget?.open?.();
   }
@@ -210,7 +218,6 @@
       await refreshCurrent();
       return;
     }
-    if (e.target.closest('[data-open-ai]')) { e.preventDefault(); window.AIWidget?.open?.(); return; }
     if (e.target.closest('#ai-widget-launcher')) { e.preventDefault(); window.AIWidget?.open?.(); return; }
     if (e.target.closest('#ai-widget-minimize')) { e.preventDefault(); window.AIWidget?.minimize?.(); return; }
     if (e.target.closest('#ai-widget-close')) { e.preventDefault(); window.AIWidget?.close?.(); return; }
