@@ -153,7 +153,7 @@
   function findShiftConflict(shiftDate, startTime, endTime, person, excludeId = null) {
     const startMinutes = parseToMinutes(startTime);
     const endMinutes = parseToMinutes(endTime);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(shiftDate || '') || startMinutes >= 1440 || endMinutes >= 1440) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(shiftDate || '') || startMinutes >= 1440 || endMinutes >= 1440) return null;
     const dayNumber = (value) => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
     const newStart = dayNumber(shiftDate) * 1440 + startMinutes;
     const newEnd = dayNumber(shiftDate) * 1440 + endMinutes + (endMinutes <= startMinutes ? 1440 : 0);
@@ -162,7 +162,7 @@
       if (!isWorkShift(existing) || existing.person !== person || String(existing.id) === String(excludeId || '')) return false;
       const existingStartMinutes = parseToMinutes(existing.start_time);
       const existingEndMinutes = parseToMinutes(existing.end_time);
-      if (existingStartMinutes >= 1440 || existingEndMinutes >= 1440 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(existing.shift_date || '')) return false;
+      if (existingStartMinutes >= 1440 || existingEndMinutes >= 1440 || !/^\d{4}-\d{2}-\d{2}$/.test(existing.shift_date || '')) return false;
       const existingStart = dayNumber(existing.shift_date) * 1440 + existingStartMinutes;
       const existingEnd = dayNumber(existing.shift_date) * 1440 + existingEndMinutes + (existingEndMinutes <= existingStartMinutes ? 1440 : 0);
       return newStart < existingEnd && existingStart < newEnd;
