@@ -176,7 +176,7 @@
       const household_id = await this.requireHousehold();
       const { error } = await client.from('app_settings').upsert({
         household_id, key, value, updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'household_id,key' });
       if (error) throw new Error(`Could not sync ${key}: ${error.message}`);
     },
 
@@ -235,7 +235,7 @@
       if(status==='not_configured') {
         const {data:membership,error}=await window.supabaseClient.from('household_members').select('household_id').eq('user_id',this.currentUser.id).limit(1).maybeSingle();
         if(!error && membership?.household_id) return;
-        throw new Error('Admin approval setup is required before new accounts can sign in. Run ADMIN_ACCOUNT_APPROVAL.sql in Supabase.');
+        throw new Error('Admin approval setup is required before new accounts can sign in. Run supabase/setup/ADMIN_ACCOUNT_APPROVAL.sql in Supabase.');
       }
       if(status==='pending' || status==='rejected') {
         await window.supabaseClient.auth.signOut();
@@ -273,18 +273,29 @@
       if (client) {
         try { await client.auth.signOut(); } catch (_) {}
       }
+      this.unsubscribeRealtime();
       this.currentUser = null;
       this.currentHouseholdId = null;
-      Object.keys(localStorage)
-        .filter((k) => k.startsWith('sb-') || k.includes('supabase'))
-        .forEach((k) => localStorage.removeItem(k));
+      // Remove the session and every cached copy of household data (pay rates, shifts, chat) from this
+      // device so the next person to use it cannot read it.
+      try {
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('sb-') || k.includes('supabase') || k.startsWith('couple_pwa_'))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch (_) {}
+    },
+
+    unsubscribeRealtime() {
+      try { if (this._rtChannel && window.supabaseClient) window.supabaseClient.removeChannel(this._rtChannel); } catch (_) {}
+      this._rtChannel = null;
     },
 
     subscribeRealtime(onChange) {
       const client = window.supabaseClient;
       if (!client) return;
+      this.unsubscribeRealtime(); // never stack duplicate channels after a log out / log in
       try {
-        client
+        this._rtChannel = client
           .channel('couple-pwa-sync')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => onChange('shifts'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
