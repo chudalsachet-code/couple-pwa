@@ -7,7 +7,7 @@ const RATE_WINDOW_MS = 60_000;
 const requests = new Map<string, { count: number; resetAt: number }>();
 
 function allowedOrigins(): string[] {
-  return (Deno.env.get("AI_ALLOWED_ORIGINS") || "")
+  return (Deno.env.get("AI_ALLOWED_ORIGINS") || "https://chudalsachet-code.github.io")
     .split(",").map((value) => value.trim().replace(/\/$/, "")).filter(Boolean);
 }
 
