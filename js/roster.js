@@ -265,9 +265,11 @@
       const status = state.weatherStatus === 'loading' ? 'Loading your local forecast…' : state.weatherStatus === 'error' ? 'Location access is needed to show this forecast.' : 'Forecast is available for dates within the next 16 days.';
       return `<section class="selected-weather-card is-muted" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${state.weatherStatus==='loading'?'◌':'🌤️'}</span><div><small>WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(status)}</strong></div></div></section>`;
     }
-    const temp = Number.isFinite(Number(wx.temp)) ? `${Math.round(wx.temp)}°` : '—';
-    const rain = Number.isFinite(Number(wx.rain)) ? `${Math.round(wx.rain)}%` : '—';
-    return `<section class="selected-weather-card" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${wx.icon}</span><div><small>LOCAL WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(wx.description)}</strong></div></div><div class="selected-weather-stats"><div><small>MAX</small><strong>${temp}</strong></div><div><small>RAIN CHANCE</small><strong>${rain}</strong></div></div></section>`;
+    const value = (n, suffix) => Number.isFinite(Number(n)) ? String(Math.round(Number(n))) + (suffix || '') : '—';
+    const clock = v => v ? new Date(v).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}) : '—';
+    return '<section class="selected-weather-card" aria-label="Weather for ' + escapeHtml(label) + '">' +
+      '<div class="selected-weather-top"><div class="selected-weather-main"><span class="selected-weather-icon">' + wx.icon + '</span><div><small>LOCAL FORECAST · ' + escapeHtml(label.toUpperCase()) + '</small><strong>' + escapeHtml(wx.description) + '</strong><span class="selected-weather-range">' + value(wx.min,'°C') + ' low · ' + value(wx.temp,'°C') + ' high</span></div></div><div class="selected-weather-feels"><small>FEELS LIKE</small><strong>' + value(wx.feels,'°') + '</strong></div></div>' +
+      '<div class="selected-weather-stats"><div><small>RAIN CHANCE</small><strong>' + value(wx.rain,'%') + '</strong><em>' + value(wx.rainMm,' mm') + '</em></div><div><small>WIND</small><strong>' + value(wx.wind,' km/h') + '</strong></div><div><small>UV MAX</small><strong>' + value(wx.uv) + '</strong></div><div><small>SUNRISE</small><strong>' + clock(wx.sunrise) + '</strong></div><div><small>SUNSET</small><strong>' + clock(wx.sunset) + '</strong></div></div></section>';
   }
 
   function renderNextShiftBanner(todayStr) {
