@@ -150,7 +150,7 @@
     // Realtime: batch bursts of changes (e.g. an AI roster import) into one refresh, only redraw the page
     // that is open, and never redraw while someone is typing or a dialog is open (that would wipe their input).
     const TAB_TABLES = {
-      roster: ['shifts', 'settings'], pay: ['shifts', 'settings'], ai: [],
+      roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
       shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders']
     };
     const pendingTables = new Set();
