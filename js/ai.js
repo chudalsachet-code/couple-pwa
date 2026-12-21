@@ -286,6 +286,8 @@
 
   async function executeTool(name, args) {
     const db = requireDB();
+    const writes = new Set(['add_shift','update_shift','delete_shift','add_shopping_items','remove_shopping_item','mark_shopping_item','create_reminder','delete_reminder','add_expense','update_expense','delete_expense','add_calendar_event','update_calendar_event']);
+    if (state.pendingConfirmation && writes.has(name)) throw new Error('Please confirm or cancel the pending change before preparing another one.');
     switch (name) {
       case 'get_roster':
         return { shifts: await getRoster(args) };
@@ -509,7 +511,7 @@
         const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), byCategory = {}, byPayer = {};
         for (const x of expenses) { const cat=String(x.category||'General'); byCategory[cat]=(byCategory[cat]||0)+Number(x.amount||0); const payer=String(x.paid_by||'Unknown'); byPayer[payer]=(byPayer[payer]||0)+Number(x.amount||0); }
         const payers = Object.keys(byPayer), balance = payers.length >= 2 ? Number(((byPayer[payers[0]]-byPayer[payers[1]])/2).toFixed(2)) : null;
-        return { period: range, count: expenses.length, total: Number(total.toFixed(2)), by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
+        return { period: range, count: expenses.length, total: Number(total.toFixed(2)), by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), recent_expenses: expenses.slice(0,20).map(x=>({id:x.id,description:x.description,amount:Number(x.amount),date:x.spent_on,category:x.category,paid_by:x.paid_by})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
       }
 
       case 'get_household_briefing': {
@@ -533,11 +535,29 @@
         return {success:false,requires_confirmation:true,message:'Please confirm this expense: '+description+', '+formatMoney(amount)+', paid by '+paid_by+'.'};
       }
 
+      case 'update_expense': {
+        const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
+        if(!target)throw new Error('I could not find that expense.');
+        const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
+        if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
+        state.pendingConfirmation={type:'update_expense',id:target.id,action,title:action.description,detail:'Updated to '+formatMoney(action.amount)+' · '+action.category+' · '+action.spent_on};
+        return {success:false,requires_confirmation:true,message:'Please confirm updating expense '+target.description+'.'};
+      }
+
       case 'delete_expense': {
         const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
         if(!target)throw new Error('I could not find that expense.');
         state.pendingConfirmation={type:'delete_expense',id:target.id,title:target.description,detail:formatMoney(target.amount)+' · '+target.spent_on+' · '+target.paid_by};
         return {success:false,requires_confirmation:true,message:'Please confirm deleting '+target.description+'.'};
+      }
+
+      case 'update_calendar_event': {
+        const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
+        if(!target||target.person!==db.currentPersonName)throw new Error('I could not find an editable calendar item for your account.');
+        const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.label=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
+        if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
+        state.pendingConfirmation={type:'update_calendar_event',id:target.id,action,title:target.label||target.company,detail:'Proposed changes: '+JSON.stringify(action)};
+        return {success:false,requires_confirmation:true,message:'Please confirm these calendar event changes.'};
       }
 
       case 'add_calendar_event': {
@@ -671,7 +691,9 @@
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
     { name: 'add_expense', description: 'Prepare a new shared expense for confirmation. Ask for missing description, amount or payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
+    { name: 'update_expense', description: 'Prepare an exact saved expense for editing. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'delete_expense', description: 'Prepare an exact saved expense for deletion. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'update_calendar_event', description: 'Prepare changes to a saved calendar event belonging to the signed-in person. User confirmation is required.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
     { name: 'add_calendar_event', description: 'Prepare a personal/shared calendar event for confirmation. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
 
@@ -865,9 +887,15 @@ Rules:
       } else if (pending.type === 'add_expense') {
         const expense=await requireDB().saveExpense(pending.action);
         state.messages.push({role:'action',text:`Saved expense: ${expense.description} (${formatMoney(expense.amount)}).`});
+      } else if (pending.type === 'update_expense') {
+        const expense=await requireDB().saveExpense(pending.action);
+        state.messages.push({role:'action',text:`Updated expense: ${expense.description}.`});
       } else if (pending.type === 'delete_expense') {
         await requireDB().deleteExpense(pending.id);
         state.messages.push({role:'action',text:`Deleted expense: ${pending.title}.`});
+      } else if (pending.type === 'update_calendar_event') {
+        await requireDB().updateShift(pending.id,pending.action);
+        state.messages.push({role:'action',text:`Updated calendar event: ${pending.title}.`});
       } else if (pending.type === 'add_calendar_event') {
         await requireDB().addShift({ ...pending.action, company:'', color:'#7c3aed' });
         state.messages.push({role:'action',text:`Added calendar event: ${pending.title} (${pending.detail}).`});
@@ -1025,7 +1053,7 @@ Rules:
             <span>${escapeHtml(state.pendingConfirmation.title)}</span>
             <small>${escapeHtml(state.pendingConfirmation.detail || '')}</small>
             <div class="ai-confirm-actions">
-              <button type="button" id="ai-confirm-delete" class="btn-primary">Confirm delete</button>
+              <button type="button" id="ai-confirm-delete" class="btn-primary">Confirm change</button>
               <button type="button" id="ai-cancel-delete" class="btn-ghost">Cancel</button>
             </div>
           </div>
