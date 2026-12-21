@@ -149,6 +149,26 @@
     return 9999;
   }
 
+  // Detect overlaps against this person's saved work shifts, including shifts that cross midnight.
+  function findShiftConflict(shiftDate, startTime, endTime, person, excludeId = null) {
+    const startMinutes = parseToMinutes(startTime);
+    const endMinutes = parseToMinutes(endTime);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(shiftDate || '') || startMinutes >= 1440 || endMinutes >= 1440) return null;
+    const dayNumber = (value) => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
+    const newStart = dayNumber(shiftDate) * 1440 + startMinutes;
+    const newEnd = dayNumber(shiftDate) * 1440 + endMinutes + (endMinutes <= startMinutes ? 1440 : 0);
+    if (newEnd <= newStart) return null;
+    return state.shifts.find(existing => {
+      if (!isWorkShift(existing) || existing.person !== person || String(existing.id) === String(excludeId || '')) return false;
+      const existingStartMinutes = parseToMinutes(existing.start_time);
+      const existingEndMinutes = parseToMinutes(existing.end_time);
+      if (existingStartMinutes >= 1440 || existingEndMinutes >= 1440 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(existing.shift_date || '')) return false;
+      const existingStart = dayNumber(existing.shift_date) * 1440 + existingStartMinutes;
+      const existingEnd = dayNumber(existing.shift_date) * 1440 + existingEndMinutes + (existingEndMinutes <= existingStartMinutes ? 1440 : 0);
+      return newStart < existingEnd && existingStart < newEnd;
+    }) || null;
+  }
+
   function formatTimeRange(s) {
     const start = to12Hour(s.start_time);
     const end = to12Hour(s.end_time);
@@ -855,6 +875,13 @@
       const end_time = allDay ? '' : readTime12('end', container);
       const label = container.querySelector('#shift-label').value.trim();
       if (!company) return;
+      if (entry_type === 'Shift') {
+        const conflict = findShiftConflict(state.selectedDate, start_time, end_time, window.DB.currentPersonName);
+        if (conflict) {
+          showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
+          return;
+        }
+      }
       state.saving = true;
       const saveBtn = container.querySelector('#shift-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
 
@@ -937,6 +964,13 @@
         const end_time = allDay ? '' : `${form.querySelector('.edit-end-hr')?.value}:${form.querySelector('.edit-end-min')?.value} ${form.querySelector('.edit-end-ap')?.value}`;
         const label = form.querySelector('.edit-label')?.value.trim() || '';
         const color = form.querySelector('.edit-color')?.value || '#2563eb';
+        if (entry_type === 'Shift') {
+          const conflict = findShiftConflict(shift_date, start_time, end_time, window.DB.currentPersonName, id);
+          if (conflict) {
+            showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
+            return;
+          }
+        }
         const saveBtn = form.querySelector('.edit-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
 
         try {
