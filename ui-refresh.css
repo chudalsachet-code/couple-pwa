@@ -759,3 +759,59 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
  .weather-strip-day strong { font-size:18px; }
  .weather-strip-day em { font-size:10px; }
 }
+
+
+/* Calendar refinement: selected-day forecast, clearer month controls and event hierarchy */
+.selected-weather-card {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  margin:0 0 14px; padding:15px 17px; border:1px solid #dce8f6; border-radius:18px;
+  background:linear-gradient(112deg,#eef6ff 0%,#f7f5ff 55%,#eef9fa 100%);
+  box-shadow:0 7px 20px rgba(44,83,132,.065);
+}
+.selected-weather-main { display:flex; align-items:center; gap:12px; min-width:0; }
+.selected-weather-icon { display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px; border-radius:16px; background:rgba(255,255,255,.82); font-size:27px; box-shadow:inset 0 0 0 1px rgba(213,227,245,.8); }
+.selected-weather-main>div { display:grid; gap:4px; min-width:0; }
+.selected-weather-main small { color:#6c83a1; font-size:9px; font-weight:850; letter-spacing:.09em; }
+.selected-weather-main strong { color:#2a405f; font-size:14px; line-height:1.3; }
+.selected-weather-stats { display:flex; align-items:center; gap:17px; flex:0 0 auto; }
+.selected-weather-stats>div { display:grid; gap:3px; text-align:right; }
+.selected-weather-stats small { color:#8292a9; font-size:8px; font-weight:850; letter-spacing:.09em; }
+.selected-weather-stats strong { color:#294463; font-size:18px; font-weight:850; font-variant-numeric:tabular-nums; }
+.selected-weather-card.is-muted { min-height:70px; }
+.selected-weather-card.is-muted .selected-weather-main strong { color:#74859b; font-size:12px; font-weight:650; }
+.cal-today-btn { min-height:38px; padding:0 13px; border:1px solid #d7e5f5; border-radius:12px; background:#f0f6ff; color:#2765a4; font-size:12px; font-weight:800; }
+.calendar-filter-tools { display:flex; align-items:center; gap:7px; }
+.cal-nav-btn { min-width:38px; min-height:38px; padding:0 10px; border-radius:12px; font-size:18px; font-weight:750; }
+.cal-day { transition:background .16s ease,border-color .16s ease,transform .12s ease,box-shadow .16s ease; }
+.cal-day:active { transform:scale(.96); }
+.cal-day:focus-visible,.cal-nav-btn:focus-visible,.cal-today-btn:focus-visible,.weather-enable:focus-visible { outline:3px solid rgba(51,125,210,.4); outline-offset:2px; }
+.day-summary-banner { display:grid; gap:7px; padding:11px; border-radius:16px; background:#f7f9fc; border:1px solid #e9eef5; }
+.day-summary-item { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 11px; border-radius:11px; font-size:12px; }
+.day-summary-item strong { font-weight:850; }
+#shift-list { gap:9px!important; }
+.shift-row { border-radius:16px; padding:14px 15px; }
+@media(max-width:520px) {
+ .selected-weather-card { align-items:flex-start; flex-direction:column; gap:10px; padding:12px 13px; border-radius:16px; }
+ .selected-weather-main { gap:9px; }
+ .selected-weather-icon { width:42px; height:42px; flex-basis:42px; border-radius:14px; font-size:24px; }
+ .selected-weather-stats { width:100%; justify-content:flex-start; gap:22px; padding-left:51px; }
+ .selected-weather-stats>div { text-align:left; }
+ .selected-weather-stats strong { font-size:16px; }
+ .calendar-filter-tools { gap:5px; }
+ .cal-nav-btn { min-width:34px; min-height:36px; }
+ .cal-today-btn { min-height:36px; padding:0 10px; }
+ .cal-month-title { font-size:18px; letter-spacing:-.035em; }
+ .cal-day,.cal-empty { min-height:58px; }
+}
+@media(min-width:760px) {
+ .selected-weather-card { padding:17px 20px; }
+ .selected-weather-icon { width:54px; height:54px; flex-basis:54px; font-size:30px; }
+ .selected-weather-main strong { font-size:16px; }
+ .selected-weather-stats { gap:25px; }
+ .selected-weather-stats strong { font-size:21px; }
+ .cal-day { min-height:86px; border-radius:15px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .cal-day { transition:none; }
+ .cal-day:active { transform:none; }
+}
