@@ -267,6 +267,32 @@
     return `<section class="next-shift-banner" aria-label="${user} next shift"><div class="next-shift-main"><div class="next-shift-head"><span class="next-shift-icon" aria-hidden="true">➜</span><small>NEXT SHIFT</small></div><strong class="next-shift-title">${user}, your next shift is at ${escapeHtml(next.company || next.entry_type || 'Shift')}</strong><span class="next-shift-when">${escapeHtml(formatDateAU(next.shift_date))} · ${escapeHtml(formatTimeRange(next) || 'Time not set')}</span></div><div class="next-shift-weather-card">${weatherInner}</div></section>`;
   }
 
+  function renderUpcomingAgenda(todayStr) {
+    const end = new Date(`${todayStr}T12:00:00`);
+    end.setDate(end.getDate() + 7);
+    const endStr = fmtDate(end.getFullYear(), end.getMonth(), end.getDate());
+    const items = state.shifts
+      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && (state.filterPerson === 'Both' || s.person === state.filterPerson))
+      .sort((a,b) => a.shift_date.localeCompare(b.shift_date) || bySortTime(a,b))
+      .slice(0, 6);
+    const rows = items.map(s => {
+      const date = new Date(`${s.shift_date}T12:00:00`);
+      const dateLabel = date.toLocaleDateString('en-AU', { weekday:'short', day:'numeric', month:'short' });
+      const work = isWorkShift(s);
+      const meta = typeMeta(s.entry_type);
+      const time = work || (s.start_time || s.end_time) ? formatTimeRange(s) : 'All day';
+      return `<div class="roster-agenda-item ${s.person === 'Sandhya' ? 'sandhya' : 'sachet'}">
+        <div class="roster-agenda-date"><strong>${escapeHtml(dateLabel)}</strong><span>${escapeHtml(s.person || 'Household')}</span></div>
+        <span class="roster-agenda-type" aria-hidden="true">${meta.icon}</span>
+        <div class="roster-agenda-copy"><strong>${escapeHtml(s.company || s.label || s.entry_type || 'Entry')}</strong><small>${escapeHtml(work ? 'Work shift' : (s.entry_type || 'Event'))} · ${escapeHtml(time)}</small></div>
+      </div>`;
+    }).join('');
+    return `<section class="roster-agenda-card" aria-label="Upcoming 7-day agenda">
+      <div class="roster-agenda-heading"><div><span class="roster-agenda-kicker">THE WEEK AHEAD</span><h3>Upcoming agenda</h3></div><span class="roster-agenda-count">${items.length} upcoming</span></div>
+      ${rows || '<p class="roster-agenda-empty">Nothing planned in the next 7 days. Enjoy the breathing room.</p>'}
+    </section>`;
+  }
+
   async function render() {
     const container = document.getElementById('view-roster');
     if (!container) return;
@@ -518,6 +544,7 @@
       </div>
 
       ${renderNextShiftBanner(todayStr)}
+      ${renderUpcomingAgenda(todayStr)}
       <div class="card">
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
