@@ -161,3 +161,59 @@
 #view-roster .roster-agenda-copy small { color:#8793a5; font-size:9px; }
 #view-roster .roster-agenda-empty { margin:0; padding:13px 0 3px; color:#8b96a7; font-size:11px; }
 @media(max-width:420px) { #view-roster .roster-agenda-card { padding:14px; } #view-roster .roster-agenda-item { grid-template-columns:68px 26px minmax(0,1fr); gap:7px; } }
+
+
+/* Cohesive roster design system and responsive calendar workspace. */
+#view-roster { --roster-ink:#1f2b3d; --roster-muted:#77859a; --roster-line:#e6ebf2; --roster-surface:#fff; color:var(--roster-ink); }
+#view-roster .card,#view-roster .roster-agenda-card,#view-roster .roster-month-insights { border:1px solid var(--roster-line); border-radius:20px; background:var(--roster-surface); box-shadow:0 8px 28px rgba(28,43,70,.045); }
+#view-roster .card { padding:clamp(14px,2vw,22px); }
+#view-roster .summary-strip { gap:10px; }
+#view-roster .stat-card { border:1px solid var(--roster-line); border-radius:16px; background:linear-gradient(180deg,#fff,#f9fbff); box-shadow:0 3px 12px rgba(30,50,80,.035); transition:border-color .18s,transform .18s,box-shadow .18s; }
+#view-roster .stat-card.is-active { border-color:#9bbcf5; box-shadow:0 0 0 3px rgba(37,99,235,.08); }
+#view-roster .filter-bar { align-items:center; gap:12px; margin-bottom:16px; }
+#view-roster .cal-month-title { color:var(--roster-ink); font-size:clamp(19px,2vw,25px); font-weight:850; letter-spacing:-.045em; }
+#view-roster .calendar-filter-tools { flex-wrap:wrap; }
+#view-roster .calendar-view-toggle { min-height:38px; padding:0 13px; border:1px solid #dbe5f2; border-radius:12px; background:#f7faff; color:#315b91; font-size:11px; font-weight:800; }
+#view-roster .cal-day { border:1px solid #edf0f5; background:#fff; box-shadow:0 2px 5px rgba(20,40,70,.025); }
+#view-roster .cal-day.is-selected { border-color:#7da8ed; box-shadow:0 0 0 3px rgba(37,99,235,.1); }
+#view-roster .roster-calendar-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(320px,.85fr); align-items:start; gap:18px; }
+#view-roster .roster-calendar-main,#view-roster .roster-day-panel { min-width:0; }
+#view-roster .roster-day-panel { position:relative; display:grid; gap:13px; }
+#view-roster .roster-day-panel #shift-form { margin-top:3px; padding-top:15px; border-top:1px solid var(--roster-line); }
+#view-roster .roster-agenda-list { display:grid; gap:13px; }
+#view-roster .roster-agenda-date-group { overflow:hidden; border:1px solid var(--roster-line); border-radius:16px; background:#fff; }
+#view-roster .roster-agenda-date-group>header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; background:#f7f9fc; border-bottom:1px solid var(--roster-line); }
+#view-roster .roster-agenda-date-group>header strong { font-size:13px; }
+#view-roster .roster-agenda-date-group>header span { color:var(--roster-muted); font-size:10px; font-weight:750; }
+#view-roster .roster-agenda-full-item { display:grid; grid-template-columns:4px 30px minmax(0,1fr); align-items:center; gap:11px; padding:12px 14px; border-bottom:1px solid #f0f2f6; }
+#view-roster .roster-agenda-full-item:last-child { border-bottom:0; }
+#view-roster .roster-agenda-full-item>i { width:4px; height:34px; border-radius:99px; background:var(--entry-color); }
+#view-roster .roster-agenda-full-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; background:#f0f4fa; font-style:normal; }
+#view-roster .roster-agenda-full-item>div { display:grid; gap:4px; min-width:0; }
+#view-roster .roster-agenda-full-item strong { font-size:12px; }
+#view-roster .roster-agenda-full-item small { color:var(--roster-muted); font-size:10px; }
+#view-roster .roster-agenda-full-item p { margin:0; color:#68778d; font-size:11px; }
+#view-roster .roster-agenda-full-empty { display:grid; place-items:center; gap:8px; min-height:210px; color:var(--roster-muted); text-align:center; }
+#view-roster .roster-agenda-full-empty>span { font-size:30px; }
+#view-roster .roster-agenda-full-empty strong { color:var(--roster-ink); font-size:15px; }
+#view-roster .selected-weather-card { display:grid; gap:14px; padding:15px; border:1px solid #dce8f6; border-radius:17px; background:linear-gradient(120deg,#eff7ff,#f8f6ff 58%,#effafa); }
+#view-roster .selected-weather-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#view-roster .selected-weather-range { color:#75869e; font-size:10px; }
+#view-roster .selected-weather-feels { display:grid; gap:3px; text-align:right; white-space:nowrap; }
+#view-roster .selected-weather-feels small,#view-roster .selected-weather-stats small { color:#7c8ba1; font-size:8px; font-weight:850; letter-spacing:.08em; }
+#view-roster .selected-weather-feels strong { color:#2c4566; font-size:18px; }
+#view-roster .selected-weather-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding-top:11px; border-top:1px solid rgba(164,190,222,.35); }
+#view-roster .selected-weather-stats>div { display:grid; gap:3px; min-width:0; text-align:left; }
+#view-roster .selected-weather-stats strong { color:#2c4566; font-size:12px; }
+#view-roster .selected-weather-stats em { color:#8593a7; font-size:9px; font-style:normal; }
+#view-roster button,#view-roster input,#view-roster select { font-family:inherit; }
+#view-roster button:focus-visible,#view-roster input:focus-visible,#view-roster select:focus-visible { outline:3px solid rgba(37,99,235,.24); outline-offset:2px; }
+@media(max-width:900px) { #view-roster .roster-calendar-layout { grid-template-columns:1fr; } }
+@media(max-width:520px) {
+ #view-roster .roster-calendar-layout { gap:11px; }
+ #view-roster .calendar-view-toggle { min-height:36px; padding:0 10px; font-size:10px; }
+ #view-roster .selected-weather-top { align-items:flex-start; }
+ #view-roster .selected-weather-stats { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:10px; }
+ #view-roster .roster-agenda-full-item { padding:11px; }
+}
+@media(prefers-reduced-motion:reduce) { #view-roster .stat-card { transition:none; } }

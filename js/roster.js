@@ -232,11 +232,11 @@
     state.weatherStatus='loading';
     try {
       const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:3600000}));
-      const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&daily=weather_code,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=16`;
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=16`;
       const res=await fetch(url); if(!res.ok) throw new Error('Forecast service unavailable.'); const data=await res.json();
       const icons=(code)=>code===0?'☀️':code<=2?'🌤️':code===3?'☁️':code<=48?'🌫️':code<=67||code>=80&&code<=82?'🌧️':(code<=77||code===85||code===86)?'🌨️':code>=95?'⛈️':'🌤️';
       const desc=(code)=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
-      state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],rain:data.daily.precipitation_probability_max?.[i]};});
+      state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],min:data.daily.temperature_2m_min?.[i],feels:data.daily.apparent_temperature_max?.[i],rain:data.daily.precipitation_probability_max?.[i],rainMm:data.daily.precipitation_sum?.[i],wind:data.daily.wind_speed_10m_max?.[i],uv:data.daily.uv_index_max?.[i],sunrise:data.daily.sunrise?.[i],sunset:data.daily.sunset?.[i]};});
       state.weatherStatus='ready';
     } catch(err) { state.weatherStatus='error'; if(!silent) alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
@@ -265,9 +265,11 @@
       const status = state.weatherStatus === 'loading' ? 'Loading your local forecast…' : state.weatherStatus === 'error' ? 'Location access is needed to show this forecast.' : 'Forecast is available for dates within the next 16 days.';
       return `<section class="selected-weather-card is-muted" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${state.weatherStatus==='loading'?'◌':'🌤️'}</span><div><small>WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(status)}</strong></div></div></section>`;
     }
-    const temp = Number.isFinite(Number(wx.temp)) ? `${Math.round(wx.temp)}°` : '—';
-    const rain = Number.isFinite(Number(wx.rain)) ? `${Math.round(wx.rain)}%` : '—';
-    return `<section class="selected-weather-card" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${wx.icon}</span><div><small>LOCAL WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(wx.description)}</strong></div></div><div class="selected-weather-stats"><div><small>MAX</small><strong>${temp}</strong></div><div><small>RAIN CHANCE</small><strong>${rain}</strong></div></div></section>`;
+    const value = (n, suffix) => Number.isFinite(Number(n)) ? String(Math.round(Number(n))) + (suffix || '') : '—';
+    const clock = v => v ? new Date(v).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}) : '—';
+    return '<section class="selected-weather-card" aria-label="Weather for ' + escapeHtml(label) + '">' +
+      '<div class="selected-weather-top"><div class="selected-weather-main"><span class="selected-weather-icon">' + wx.icon + '</span><div><small>LOCAL FORECAST · ' + escapeHtml(label.toUpperCase()) + '</small><strong>' + escapeHtml(wx.description) + '</strong><span class="selected-weather-range">' + value(wx.min,'°C') + ' low · ' + value(wx.temp,'°C') + ' high</span></div></div><div class="selected-weather-feels"><small>FEELS LIKE</small><strong>' + value(wx.feels,'°') + '</strong></div></div>' +
+      '<div class="selected-weather-stats"><div><small>RAIN CHANCE</small><strong>' + value(wx.rain,'%') + '</strong><em>' + value(wx.rainMm,' mm') + '</em></div><div><small>WIND</small><strong>' + value(wx.wind,' km/h') + '</strong></div><div><small>UV MAX</small><strong>' + value(wx.uv) + '</strong></div><div><small>SUNRISE</small><strong>' + clock(wx.sunrise) + '</strong></div><div><small>SUNSET</small><strong>' + clock(wx.sunset) + '</strong></div></div></section>';
   }
 
   function renderNextShiftBanner(todayStr) {
@@ -607,7 +609,7 @@
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-            <button type="button" id="calendar-view-toggle" class="calendar-view-toggle">Agenda / Month</button><button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
+            <button type="button" id="calendar-view-toggle" class="calendar-view-toggle">${state.calendarView === 'agenda' ? 'Month view' : 'Agenda view'}</button><button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
           </div>
         </div>
 
