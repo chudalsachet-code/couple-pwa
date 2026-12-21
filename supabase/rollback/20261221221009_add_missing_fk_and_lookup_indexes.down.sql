@@ -1,0 +1,3 @@
+drop index if exists public.shifts_household_date_idx, public.shopping_items_household_idx, public.shift_history_household_created_idx,
+  public.household_members_user_idx, public.households_created_by_idx, public.reminders_created_by_idx,
+  public.household_expenses_created_by_idx, public.reminder_push_deliveries_subscription_idx;

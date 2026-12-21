@@ -132,22 +132,38 @@
       const personColor = window.DB.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb';
       $('user-badge').innerHTML = `Hi <span class="greeting-name" style="color:${personColor}">${greetingName}</span>!`;
     }
-    window.DB.subscribeRealtime(async (table) => {
-      if (table === 'shifts') {
-        if (window.RosterView) await window.RosterView.render();
-        if (window.PayView) await window.PayView.render();
-      }
-      if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-      if (table === 'expenses' && document.querySelector('.nav-item.active')?.dataset.tab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
-      if (table === 'history' && window.HistoryView) await window.HistoryView.render();
-      if (table === 'reminders' && document.querySelector('.nav-item.active')?.dataset.tab === 'reminders' && window.RemindersView) await window.RemindersView.render();
-            if (table === 'settings') {
-        await window.DB.pullSettings();
-        if (window.PayView) await window.PayView.render();
-        if (window.AIView) await window.AIView.render();}
+    // Realtime: batch bursts of changes (e.g. an AI roster import) into one refresh, only redraw the page
+    // that is open, and never redraw while someone is typing or a dialog is open (that would wipe their input).
+    const TAB_TABLES = {
+      roster: ['shifts', 'settings'], pay: ['shifts', 'settings'], ai: [],
+      shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders']
+    };
+    const pendingTables = new Set();
+    let realtimeTimer = null;
+    const userIsEditing = () => {
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.tab-view')) return true;
+      return Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop'));
+    };
+    const flushRealtime = async () => {
+      realtimeTimer = null;
+      if (!pendingTables.size) return;
+      if (userIsEditing()) { realtimeTimer = setTimeout(flushRealtime, 4000); return; }
+      const tables = [...pendingTables]; pendingTables.clear();
+      try {
+        if (tables.includes('settings')) await window.DB.pullSettings();
+        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) await renderTab(currentTab);
+      } catch (err) { console.warn('Live update failed:', err); }
+    };
+    window.DB.subscribeRealtime((table) => {
+      pendingTables.add(table);
+      if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
     });
 
-    await switchTab('roster');
+    // Notification taps open /?tab=reminders (or any tab name).
+    let startTab = 'roster';
+    try { const wanted = new URLSearchParams(location.search).get('tab'); if (TABS.includes(wanted)) startTab = wanted; } catch (_) {}
+    await switchTab(startTab);
   }
 
   document.addEventListener('click', async (e) => {

@@ -1,19 +1,40 @@
 # Our Roster — Household PWA
 
-A household roster and planning app hosted as a static PWA, using Supabase for authentication and household-scoped data.
+A household roster and planning app hosted as a static PWA (GitHub Pages), using Supabase for authentication,
+household-scoped data, realtime sync and push reminders.
 
-## Main features
-- Shared roster, shifts, calendar, notes and company labels
-- Pay rates and per-person/per-company pay frequency tracking
-- AI assistant, shopping list, history and shared reminders
-- Supabase-backed household isolation and device push notifications
-- Optional local weather forecast in the roster calendar (browser location permission required)
+## Features
+- Shared roster, shifts, calendar events, notes and company labels (with optional local weather)
+- Pay estimates per company (weekday / weekend / public-holiday rates), pay cycles and tax view
+- AI assistant (Gemini via a Supabase Edge Function) including roster-photo import
+- Shopping list, shared expenses, history and reminders with Web Push
+- Household isolation through Supabase Row Level Security, with admin approval for new accounts
 
-## Deployment
-1. Upload the project files to the GitHub Pages repository.
-2. Keep `js/config.js` configured with the Supabase project URL and publishable/anon key. Never put a service-role key in frontend files.
-3. Existing households continue using their current membership and RLS policies.
-4. To enable homepage account creation for additional independent households, run `ENABLE_PRIVATE_HOUSEHOLD_SIGNUP.sql` once in the Supabase SQL Editor.
-5. Check `DEPLOY_NOTES.txt` and `PUSH_SETUP_README.md` for push-notification deployment requirements.
+## Layout
+| Path | What it is |
+|---|---|
+| `index.html`, `styles.css`, `*-refresh.css`, `pay.css`, `ai.css` | App shell and styles |
+| `js/` | App code (`db.js` is the only file that talks to Supabase tables) |
+| `js/vendor/` | Pinned third-party library (supabase-js 2.95.0), served locally — no CDN |
+| `sw.js`, `manifest.json`, `icons/` | PWA service worker, manifest and PNG icons |
+| `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; `send-reminder-push`) |
+| `supabase/migrations/` | Database changes already applied to the live project, in order |
+| `supabase/rollback/` | A `.down.sql` that reverses each migration |
+| `supabase/setup/` | Original one-off setup scripts (kept for reference / rebuilding a project) |
+| `docs/` | Setup guides (`PUSH_SETUP.md`, `AI_PROXY_SETUP.md`), the audit, and archived old notes |
 
-New accounts create a private household on first sign-in. Each household's data and local fallback cache are isolated by household ID.
+## Deploying
+1. Push to the branch GitHub Pages serves. The service worker cache name in `sw.js` (`couple-pwa-vNN`) must be
+   bumped whenever app files change so installed copies pick up the update.
+2. `js/config.js` holds only the Supabase URL, the publishable (anon) key and the VAPID **public** key.
+   Never put a service-role key, Gemini key or VAPID private key in the repository.
+3. Secrets (`GEMINI_API_KEY`, `VAPID_PRIVATE_KEY`, …) live in Supabase → Edge Functions → Secrets.
+
+## Database changes
+Add a new file to `supabase/migrations/` (timestamp prefix), apply it, and add a matching `.down.sql` to
+`supabase/rollback/`. Prefer additive changes; never drop tables or user data.
+
+## Known limits
+- Public holidays for pay estimates are a fixed list in `js/pay-utils.js` (covers 2026–2027).
+- Supabase Auth "leaked password protection" must be switched on in the dashboard (Auth → Providers → Email).
+See `docs/AUDIT_2026-12.md` for the full list of findings and what is still open.

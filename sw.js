@@ -1,7 +1,97 @@
-const CACHE_NAME = 'couple-pwa-v36';
-const APP_SHELL = ['./','./index.html','./styles.css','./ui-refresh.css','./roster-refresh.css','./pay.css','./ai.css','./manifest.json','./icon.svg','./js/config.js','./js/icons.js','./js/db.js','./js/roster.js','./js/pay.js','./js/ai.js','./js/shopping.js','./js/expenses.js','./js/history.js','./js/reminders.js','./js/push.js','./js/app.js'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(APP_SHELL)));self.skipWaiting();});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
-self.addEventListener('fetch',event=>{const u=event.request.url;if(event.request.method!=='GET'||u.includes('supabase.co')||u.includes('unpkg.com')||u.includes('generativelanguage.googleapis.com'))return;event.respondWith(fetch(event.request).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(CACHE_NAME).then(cache=>cache.put(event.request,c));}return r;}).catch(()=>caches.match(event.request)));});
-self.addEventListener('push',event=>{let p={};try{p=event.data?event.data.json():{};}catch(_){p={body:event.data?.text?.()||'You have a reminder.'};}event.waitUntil(self.registration.showNotification(p.title||'Couple PWA reminder',{body:p.body||'You have a reminder.',tag:p.reminderId?`reminder-${p.reminderId}`:'couple-pwa-reminder',data:{url:p.url||'./'},icon:'./icon.svg',badge:'./icon.svg'}));});
-self.addEventListener('notificationclick',event=>{event.notification.close();const target=new URL(event.notification.data?.url||'./',self.location.origin).href;event.waitUntil((async()=>{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){if('focus'in c){await c.focus();if('navigate'in c)await c.navigate(target);return;}}if(self.clients.openWindow)await self.clients.openWindow(target);})());});
+// Our Roster service worker.
+// - Precaches the app shell so the app opens offline.
+// - Network-first for same-origin files (fresh when online, cached when offline).
+// - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
+//   location-bearing URLs are not stored in the cache.
+// - Shows Web Push reminders and opens the right page when tapped.
+const CACHE_NAME = 'couple-pwa-v37';
+const APP_SHELL = [
+  './', './index.html',
+  './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css',
+  './manifest.json', './icon.svg',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './js/vendor/supabase-js-2.95.0.js',
+  './js/config.js', './js/icons.js', './js/db.js', './js/roster.js',
+  './js/pay-utils.js', './js/pay.js', './js/ai.js', './js/shopping.js',
+  './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/app.js'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // leave all cross-origin traffic alone
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
+        return Response.error();
+      })
+  );
+});
+
+// Resolve a notification target inside this app's scope. The server may send "/?tab=reminders";
+// on a GitHub Pages project site "/" is the wrong site root, so treat leading "/" as scope-relative.
+function resolveTarget(raw) {
+  const value = String(raw || './');
+  const relative = value.startsWith('/') ? `.${value}` : value;
+  try {
+    const target = new URL(relative, self.registration.scope);
+    if (target.origin !== self.location.origin) return self.registration.scope;
+    return target.href;
+  } catch (_) {
+    return self.registration.scope;
+  }
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; }
+  catch (_) { payload = { body: (event.data && event.data.text && event.data.text()) || 'You have a reminder.' }; }
+  event.waitUntil(self.registration.showNotification(payload.title || 'Our Roster reminder', {
+    body: payload.body || 'You have a reminder.',
+    tag: payload.reminderId ? `reminder-${payload.reminderId}` : 'couple-pwa-reminder',
+    data: { url: payload.url || './' },
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png'
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = resolveTarget(event.notification.data && event.notification.data.url);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
+});

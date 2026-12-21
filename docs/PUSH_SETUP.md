@@ -11,7 +11,7 @@ This patch adds a user-initiated device registration button and service-worker p
    - `index.html`
    - `js/config.js`
    - `js/app.js`
-   - `js/push.js` (new)
+   - `js/push.js`
    - `sw.js`
 5. Keep the existing Supabase anon/publishable key and project URL unchanged.
 
