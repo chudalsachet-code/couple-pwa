@@ -45,6 +45,10 @@
 
   const MINUTE_STEPS = ['00', '15', '30', '45'];
 
+  let dateTapTimer = null;
+  let lastDateTap = null;
+  let activeDatePopover = null;
+
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
@@ -345,6 +349,53 @@
       return '<section class="roster-agenda-date-group"><header><strong>' + heading + '</strong><span>' + entries.length + ' item' + (entries.length === 1 ? '' : 's') + '</span></header>' + rows + '</section>';
     }).join('');
     return '<div class="roster-agenda-list" aria-label="Monthly agenda">' + sections + '</div>';
+  }
+
+
+  function closeDatePopover() {
+    if (!activeDatePopover) return;
+    document.removeEventListener('pointerdown', activeDatePopover.outside, true);
+    document.removeEventListener('keydown', activeDatePopover.escape, true);
+    activeDatePopover.element.remove();
+    activeDatePopover = null;
+  }
+
+  function openDatePopover(anchor, dateStr) {
+    closeDatePopover();
+    const entries = state.shifts.filter(item => item.shift_date === dateStr).sort(bySortTime);
+    const date = new Date(dateStr + 'T12:00:00');
+    const heading = date.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    const popover = document.createElement('section');
+    popover.className = 'roster-date-popover';
+    popover.setAttribute('role', 'dialog');
+    popover.setAttribute('aria-label', 'Entries for ' + heading);
+    popover.innerHTML = '<div class="roster-date-popover-head"><div><small>DAY AT A GLANCE</small><strong>' + escapeHtml(heading) + '</strong></div><button type="button" class="roster-date-popover-close" aria-label="Close date details">×</button></div>' +
+      (entries.length ? '<div class="roster-date-popover-list">' + entries.map(item => {
+        const work = isWorkShift(item);
+        const color = item.color || (item.person === 'Sandhya' ? '#db2777' : '#2563eb');
+        const title = item.company || item.label || item.entry_type || 'Calendar entry';
+        const meta = (item.entry_type || 'Shift') + ' · ' + (item.person || 'Household') + ' · ' + (formatTimeRange(item) || 'All day');
+        return '<article class="roster-date-popover-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span>' + escapeHtml(typeMeta(item.entry_type).icon) + '</span><div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(meta) + '</small>' + (item.label && work ? '<p>' + escapeHtml(item.label) + '</p>' : '') + '</div></article>';
+      }).join('') + '</div>' : '<p class="roster-date-popover-empty">No shifts or events on this date.</p>') +
+      '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
+    document.body.appendChild(popover);
+    const rect = anchor.getBoundingClientRect();
+    const bounds = popover.getBoundingClientRect();
+    const margin = 10;
+    const left = Math.max(margin, Math.min(window.innerWidth - bounds.width - margin, rect.left + rect.width / 2 - bounds.width / 2));
+    const top = Math.max(margin, Math.min(window.innerHeight - bounds.height - margin, rect.top - bounds.height - 9));
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+    const outside = event => { if (!popover.contains(event.target) && event.target !== anchor) closeDatePopover(); };
+    const escape = event => { if (event.key === 'Escape') { closeDatePopover(); anchor.focus?.(); } };
+    activeDatePopover = { element:popover, outside, escape };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape, true);
+    popover.querySelector('.roster-date-popover-close')?.addEventListener('click', closeDatePopover);
+    popover.querySelector('.roster-date-popover-open')?.addEventListener('click', () => {
+      state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
+      closeDatePopover(); render();
+    });
   }
 
   function renderCalendarMonth(cells, legendItems) {
@@ -825,12 +876,24 @@
     });
 
     container.querySelectorAll('.cal-day').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedDate = btn.dataset.date;
-        state.selectedShiftId = null;
-        state.editingShiftId = null;
-        render();
+      btn.addEventListener('click', event => {
+        const dateStr = btn.dataset.date;
+        if (event.detail === 0) { clearTimeout(dateTapTimer); lastDateTap = null; openDatePopover(btn, dateStr); return; }
+        const now = Date.now();
+        if (lastDateTap?.date === dateStr && now - lastDateTap.time <= 360) {
+          clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null;
+          state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
+          openDatePopover(btn, dateStr);
+          return;
+        }
+        clearTimeout(dateTapTimer);
+        lastDateTap = { date:dateStr, time:now };
+        dateTapTimer = setTimeout(() => {
+          state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
+          lastDateTap = null; dateTapTimer = null; render();
+        }, 360);
       });
+      btn.addEventListener('dblclick', event => { event.preventDefault(); clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null; state.selectedDate = btn.dataset.date; openDatePopover(btn, btn.dataset.date); });
     });
 
     // Tap a saved company chip to fill name + color
