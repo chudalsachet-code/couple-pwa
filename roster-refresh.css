@@ -118,3 +118,21 @@
   #view-roster .cal-day { min-height:86px; }
   #view-roster #shift-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Monthly roster insights */
+#view-roster .roster-month-insights { padding:17px 18px; border:1px solid #e5ebf5; border-radius:19px; background:linear-gradient(125deg,#f8fbff 0%,#fff 70%); box-shadow:0 5px 18px rgba(28,43,70,.035); }
+#view-roster .roster-insights-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+#view-roster .roster-insights-head > div { display:grid; gap:4px; }
+#view-roster .roster-insights-eyebrow { color:#8491a5; font-size:9px; font-weight:900; letter-spacing:.14em; }
+#view-roster .roster-insights-head strong { color:#27344a; font-size:16px; letter-spacing:-.025em; }
+#view-roster .roster-insights-total { padding:7px 10px; border-radius:999px; background:#edf4ff; color:#2c68b8; font-size:12px; font-weight:850; font-variant-numeric:tabular-nums; }
+#view-roster .roster-insights-people { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+#view-roster .roster-insights-person-top { display:flex; align-items:baseline; justify-content:space-between; gap:6px; margin-bottom:8px; color:#48566d; font-size:12px; }
+#view-roster .roster-insights-person-top > span { color:#25344b; font-weight:850; font-variant-numeric:tabular-nums; }
+#view-roster .roster-insights-person-top small { color:#8994a5; font-size:10px; font-weight:600; }
+#view-roster .roster-insights-track { height:7px; overflow:hidden; border-radius:999px; background:#edf0f5; }
+#view-roster .roster-insights-track span { display:block; height:100%; border-radius:inherit; background:#3983ed; }
+#view-roster .roster-insights-person.sandhya .roster-insights-track span { background:#e36ba2; }
+#view-roster .roster-insights-note { margin:12px 0 0; color:#929cad; font-size:10px; line-height:1.4; }
+@media(max-width:520px) { #view-roster .roster-month-insights { padding:14px; border-radius:16px; } #view-roster .roster-insights-people { grid-template-columns:1fr; gap:12px; } }
