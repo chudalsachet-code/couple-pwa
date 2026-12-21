@@ -190,6 +190,12 @@
       stat.rate = stat.hours > 0 ? stat.pay / stat.hours : 0;
     }
     const companyStats = Array.from(compStatsMap.values()).sort((a, b) => b.pay - a.pay || b.hours - a.hours);
+    const unpricedShifts = monthShifts.filter(s => !(s._rate > 0));
+    const unpricedHours = unpricedShifts.reduce((sum, s) => sum + s._hours, 0);
+    const dayTypeStats = ['weekday', 'weekend', 'holiday'].map(type => {
+      const rows = monthShifts.filter(s => s._dayType === type);
+      return { type, hours: rows.reduce((sum, s) => sum + s._hours, 0), pay: rows.reduce((sum, s) => sum + s._displayPay, 0), count: rows.length };
+    });
 
     container.innerHTML = `
       <div class="pay-hero-card">
@@ -237,6 +243,13 @@
         <h3 class="pay-card-title">Weekly Earnings Breakdown</h3>
         ${buildWeeklyBarChart(monthShifts, people)}
       </div>
+
+      <section class="card pay-accuracy-card">
+        <div class="pay-accuracy-head"><div><span class="pay-insight-kicker">MONTHLY CHECK-IN</span><h3 class="pay-card-title">Pay accuracy &amp; breakdown</h3></div><span class="pay-accuracy-icon">↗</span></div>
+        ${unpricedShifts.length ? `<div class="pay-unpriced-warning" role="status"><strong>${fmtHrs(unpricedHours)} need a rate</strong><span>${unpricedShifts.length} shift${unpricedShifts.length===1?'':'s'} have no hourly rate configured, so they currently contribute $0 to this estimate. Add the correct company rate below.</span></div>` : `<div class="pay-priced-ok"><strong>All logged shifts have a rate</strong><span>Every shift in this month has a configured hourly rate.</span></div>`}
+        <div class="pay-daytype-grid">${dayTypeStats.map(x=>`<div class="pay-daytype-item"><span>${x.type==='weekday'?'Weekdays':x.type==='weekend'?'Weekends':'Public holidays'}</span><strong>${fmtMoney(x.pay)}</strong><small>${fmtHrs(x.hours)} · ${x.count} shift${x.count===1?'':'s'}</small></div>`).join('')}</div>
+        <p class="pay-accuracy-note">Estimates use your saved company rates and the selected tax display. Actual payslips may differ due to breaks, penalties, allowances or payroll adjustments.</p>
+      </section>
 
       <div class="card">
         <h3 class="pay-card-title">Earnings by Company</h3>
