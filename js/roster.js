@@ -596,7 +596,8 @@
 
       ${renderNextShiftBanner(todayStr)}
       ${renderUpcomingAgenda(todayStr)}
-      <div class="card">
+      <div class="roster-calendar-layout">
+      <div class="card roster-calendar-main">
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
           <div class="calendar-filter-tools">
