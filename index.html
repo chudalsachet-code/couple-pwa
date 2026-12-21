@@ -84,7 +84,6 @@
 
     <section id="view-roster" class="tab-view"></section>
     <section id="view-pay" class="tab-view hidden"></section>
-    <section id="view-ai" class="tab-view hidden"></section>
     <section id="view-shopping" class="tab-view hidden"></section>
     <section id="view-expenses" class="tab-view hidden"></section>
     <section id="view-history" class="tab-view hidden"></section>
@@ -95,9 +94,16 @@
       <button class="nav-item" data-tab="shopping" type="button"><span class="nav-ico" data-icon="cart" aria-hidden="true"></span><span>Shopping</span></button>
       <button class="nav-item active nav-roster" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar" aria-hidden="true"></span><span>Roster</span></button>
       <button class="nav-item" data-tab="expenses" type="button"><span class="nav-ico" data-icon="wallet" aria-hidden="true"></span><span>Expenses</span></button>
-      <button class="nav-item" data-tab="ai" type="button"><span class="nav-ico" data-icon="sparkle" aria-hidden="true"></span><span>AI</span></button>
+      <button class="nav-item ai-nav-trigger" data-open-ai type="button" aria-label="Open household AI assistant" aria-controls="ai-widget-panel"><span class="nav-ico" data-icon="sparkle" aria-hidden="true"></span><span>AI</span></button>
       <button class="nav-item" data-tab="reminders" type="button"><span class="nav-ico" data-icon="bell" aria-hidden="true"></span><span>Reminders</span></button>
     </nav>
+    <div id="ai-widget-root" class="ai-widget-root" aria-live="off">
+      <button id="ai-widget-launcher" class="ai-widget-launcher" type="button" aria-label="Open AI assistant" aria-controls="ai-widget-panel" aria-expanded="false"><span class="ai-widget-launcher-icon" aria-hidden="true">✦</span><span>Ask AI</span></button>
+      <section id="ai-widget-panel" class="ai-widget-panel" role="dialog" aria-label="Household AI assistant" aria-modal="false" hidden>
+        <header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-brand-icon" aria-hidden="true">✦</span><span><strong>Household assistant</strong><small>Roster · Pay · Shopping · Home</small></span></div><div class="ai-widget-controls"><button type="button" id="ai-widget-minimize" aria-label="Minimize assistant" title="Minimize">−</button><button type="button" id="ai-widget-close" aria-label="Close assistant" title="Close">×</button></div></header>
+        <div id="ai-widget-body" class="ai-widget-body"></div>
+      </section>
+    </div>
   </div>
 
   <script src="./js/vendor/supabase-js-2.95.0.js"></script>

@@ -6,6 +6,7 @@
   const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
   const MAX_HISTORY = 18;
   const MAX_TOOL_ROUNDS = 5;
+  let activeRenderContainer = null;
   let activeStorageScope = window.DB?.currentUser?.id || 'guest';
 
   function scopedStorageKey(key) { return `${key}_${activeStorageScope}`; }
@@ -843,9 +844,10 @@ Rules:
     }
   }
 
-  async function render() {
-    const container = document.getElementById('view-ai');
+  async function render(target = null) {
+    const container = target || activeRenderContainer || document.getElementById('ai-widget-body') || document.getElementById('view-ai');
     if (!container) return;
+    activeRenderContainer = container;
     ensureAccountStorage();
     const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
     if (!hasKey) state.showKeyBox = true;
@@ -953,5 +955,6 @@ Rules:
     if (window.DB?.listReminders) startReminderChecks();
   }
 
-  window.AIView = { render, handleSend, startReminderChecks };
+  function renderWidget() { const target = document.getElementById('ai-widget-body'); if (target) return render(target); }
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks };
 })();
