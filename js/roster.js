@@ -57,7 +57,7 @@
     colorInitialized: false,
     weather: {},
     weatherStatus: 'off',
-    weatherEnabled: false,
+    weatherEnabled: (() => { try { return localStorage.getItem('roster_calendar_weather') !== '0'; } catch (_) { return true; } })(),
     nextWeatherEnabled: (() => { try { return localStorage.getItem('roster_next_weather') === '1'; } catch (_) { return false; } })(),
     legacyMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })(),
     saving: false
@@ -240,6 +240,21 @@
     } catch(err) { state.weatherStatus='error'; if(!silent) alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
 
+  function renderCalendarWeatherStrip(todayStr) {
+    if (!state.weatherEnabled) return '';
+    const days = Object.entries(state.weather)
+      .filter(([date]) => date >= todayStr)
+      .sort(([a],[b]) => a.localeCompare(b))
+      .slice(0, 5);
+    if (state.weatherStatus === 'loading') return '<div class="calendar-weather-strip is-loading"><span class="weather-strip-symbol">◌</span><div><strong>Getting your local forecast</strong><small>Weather for your calendar dates</small></div></div>';
+    if (state.weatherStatus === 'error') return '<div class="calendar-weather-strip is-error"><span class="weather-strip-symbol">!</span><div><strong>Weather unavailable</strong><small>Allow location access, then tap the weather button to retry.</small></div></div>';
+    if (!days.length) return '<div class="calendar-weather-strip"><span class="weather-strip-symbol">☀️</span><div><strong>Forecast not available yet</strong><small>Open-Meteo provides up to 16 days of forecast data.</small></div></div>';
+    return `<div class="calendar-weather-strip" aria-label="Upcoming local weather forecast">
+      <div class="weather-strip-heading"><div><span class="weather-strip-eyebrow">YOUR LOCAL FORECAST</span><strong>Weather ahead</strong></div><span class="weather-live-dot">LIVE FORECAST</span></div>
+      <div class="weather-strip-days">${days.map(([date,w])=>{const d=new Date(date+'T12:00:00');return `<div class="weather-strip-day"><small>${d.toLocaleDateString('en-AU',{weekday:'short'})}</small><span>${w.icon}</span><strong>${Number.isFinite(Number(w.temp))?`${Math.round(w.temp)}°`:'—'}</strong><em>${Number.isFinite(Number(w.rain))?`${Math.round(w.rain)}% rain`:w.description}</em></div>`;}).join('')}</div>
+    </div>`;
+  }
+
   function renderNextShiftBanner(todayStr) {
     const now = new Date();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -272,7 +287,7 @@
     end.setDate(end.getDate() + 7);
     const endStr = fmtDate(end.getFullYear(), end.getMonth(), end.getDate());
     const items = state.shifts
-      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && (state.filterPerson === 'Both' || s.person === state.filterPerson))
+      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && !((s.entry_type || 'Shift') === 'Shift' && s.person === 'Sandhya') && (state.filterPerson === 'Both' || s.person === state.filterPerson || (s.entry_type || 'Shift') !== 'Shift'))
       .sort((a,b) => a.shift_date.localeCompare(b.shift_date) || bySortTime(a,b))
       .slice(0, 6);
     const rows = items.map(s => {
@@ -554,6 +569,8 @@
             <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
           </div>
         </div>
+
+        ${renderCalendarWeatherStrip(todayStr)}
 
         <div class="cal-weekdays">
           <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span>
