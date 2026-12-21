@@ -4,7 +4,7 @@
   const KEY_STORAGE = 'couple_pwa_gemini_key';
   const MSG_STORAGE = 'couple_pwa_ai_messages';
   const MODEL_STORAGE = 'couple_pwa_gemini_model';
-  const DEFAULT_MODEL = 'gemini-3.8-flash';
+  const DEFAULT_MODEL = 'gemini-2.5-flash';
   const MAX_HISTORY = 18;
   const MAX_TOOL_ROUNDS = 5;
 
@@ -73,6 +73,8 @@
       else localStorage.removeItem(MODEL_STORAGE);
     } catch (_) {}
   }
+
+  function formatDateTimeAU(value) { const d=new Date(value); if(Number.isNaN(d.getTime())) return ''; return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()} ${d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}`; }
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -456,7 +458,7 @@
         state.pendingConfirmation = {
           type: 'delete_reminder', id: target.id,
           title: target.title,
-          detail: new Date(target.remind_at).toLocaleString('en-AU')
+          detail: formatDateTimeAU(target.remind_at)
         };
         return { success: false, requires_confirmation: true, message: 'Please confirm the reminder deletion using the confirmation buttons.' };
       }
@@ -610,7 +612,7 @@ Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
-- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First present a structured draft and ask the user to confirm it. Do not save any shifts from a photo until the user explicitly confirms the extracted draft.
+- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call add_shift or save any item until the user replies with a clear confirmation. After confirmation, add each approved shift and report any individual failures.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift. Deletion requires user confirmation in the app.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday/weekend rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
@@ -802,7 +804,7 @@ Rules:
   }
 
   async function handleSend(text, imagePart = null) {
-    const prompt = String(text || '').trim() || (imagePart ? 'Please read this roster photo and help me add the shifts shown. First extract the dates, company names and start/end times, then ask me to confirm before saving anything.' : '');
+    const prompt = String(text || '').trim() || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and ask me to confirm the whole batch. Do not save any shift until I explicitly confirm the complete draft.' : '');
     if ((!prompt && !imagePart) || state.busy) return;
     state.messages.push({ role: 'user', text: prompt });
     state.busy = true;
@@ -820,7 +822,7 @@ Rules:
         } else if (result.success && result.deleted) {
           state.messages.push({ role: 'action', text: `Deleted reminder: ${result.deleted}` });
         } else if (result.success && result.reminder) {
-          state.messages.push({ role: 'action', text: `Reminder saved for ${new Date(result.reminder.remind_at).toLocaleString('en-AU')}.` });
+          state.messages.push({ role: 'action', text: `Reminder saved for ${formatDateTimeAU(result.reminder.remind_at)}.` });
         } else if (result.requires_confirmation) {
           state.messages.push({ role: 'action', text: result.message });
         } else if (result.cancelled) {
@@ -855,13 +857,13 @@ Rules:
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
-          <button type="button" id="ai-toggle-key" class="ai-key-btn">${window.APP_CONFIG?.AI_PROXY_ENABLED?'AI settings':hasKey?'API key':'Set API key'}</button>
+          <button type="button" id="ai-toggle-key" class="ai-key-btn">${hasKey?'AI settings':'Set API key'}</button>
         </div>
       </div>
 
       ${state.showKeyBox ? `
         <div class="ai-setup-card">
-          <p>${window.APP_CONFIG?.AI_PROXY_ENABLED ? 'The app is configured to use the shared secure AI service. If it is not deployed yet, an administrator must deploy the Gemini proxy and add the server-side API secret.' : 'Enter your Gemini API key. It is stored in this browser only.'}</p>
+          <p>Enter your Gemini API key. It is stored only on this device. The shared proxy is currently disabled until its deployment is verified.</p>
           <div class="ai-key-row">
             <input id="ai-api-key-input" type="password" autocomplete="off" value="${escapeHtml(getApiKey())}" placeholder="Gemini API key" />
             <button type="button" id="ai-save-key" class="btn-primary">Save</button>
@@ -901,7 +903,7 @@ Rules:
 
       <form id="ai-form" class="ai-input-bar">
         <label class="ai-photo-btn" for="ai-roster-photo" title="Attach a roster photo">＋ Photo</label>
-        <input id="ai-roster-photo" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden ${state.busy ? 'disabled' : ''}/>
+        <input id="ai-roster-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden ${state.busy ? 'disabled' : ''}/>
         <input id="ai-prompt-input" type="text" placeholder="Ask or attach a roster photo…" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>

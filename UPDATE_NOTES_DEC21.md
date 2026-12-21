@@ -1,36 +1,22 @@
-# Couple PWA update — iPhone-inspired UI and shared Pay
+# Our Roster — follow-up UI and reliability update
 
 ## Included
-- Pay rates and tax percentage now persist to the household-scoped `app_settings` table through Supabase, instead of only localStorage.
-- Shared settings are loaded using the current household ID and refreshed through the existing `app_settings` realtime subscription.
-- Added household-scoped shopping-item deletion with confirmation in the UI.
-- Added a compact mobile header, red-tinted logout action, improved shopping-list layout, iOS-inspired surfaces/controls, subtle press transitions, and reduced-motion support.
-- Existing roster time defaults remain 7:00 AM and 3:00 PM; time controls have improved mobile sizing.
-- Service-worker cache version bumped to v23 so devices fetch the new files.
+- Personal next-shift banner addresses the signed-in user by name and shows the shift date in DD-MM-YYYY format.
+- Independent next-shift and calendar weather toggles; either can be enabled without enabling the other.
+- Calendar note marker is a high-contrast bell-style icon positioned partly outside the day tile.
+- Added local calendar plan markers (star, heart, travel, birthday, important, event) with optional note and clear action. These markers are saved in this browser/device only.
+- Added a Today jump control and a Date / All Shifts & Events header.
+- Shift action is now labelled Edit and has an explanatory tooltip; company/label remains editable in the edit form.
+- Pay-cycle controls are rendered only for the signed-in person, for companies appearing in that person's shift roster.
+- Date strings in roster, pay shift details, history, reminders and AI reminder confirmations use DD-MM-YYYY. Native date/time picker appearance remains controlled by the device/browser.
+- AI restored to the per-device Gemini API-key flow because the shared proxy returned 404. Model default is Gemini 2.5 Flash.
+- AI roster photo picker now allows selecting a photo from Files/Photos as well as taking a new photo. The AI instructions require a complete multi-shift draft and explicit confirmation before adding shifts.
+- AI send button is aligned at the right of the composer.
+- Navigation order is Pay, Shopping, Roster, AI, Reminders, History, with clearer icon labels.
+- Service worker cache version incremented to force updated assets.
 
-## Important database assumption
-The existing `app_settings` table must permit the current household member to SELECT and INSERT/UPDATE the household's settings row under its RLS policies. The app code writes `household_id`, `key`, `value`, and `updated_at`, matching the existing implementation. No database migration is included.
-
-## Deployment
-Upload the contents of this folder to the same GitHub Pages repository/root currently hosting the PWA. Do not change Supabase Edge Function, Cron, Vault secrets, or push configuration. After deployment, close/reopen the installed PWA (or refresh twice) so the service worker activates v23.
-
-
-## Roster and iPhone UI refinement
-- Replaced the arrow-based shift time steppers with compact native hour/minute selectors and an AM/PM segmented control. Minutes can be selected in 5-minute increments.
-- Put Type and Company / Label into a clear full-width vertical sequence; saved company chips wrap naturally into rows.
-- Added a small grey marker beside calendar dates that have shift notes.
-- Replaced the notification text button with a compact iOS-style switch. Turning it off removes the signed-in user's own endpoint and unsubscribes this device.
-- Highlighted the signed-in name in the greeting and refined control spacing, colors, and transitions.
-- Run `UPDATE_PUSH_TOGGLE.sql` once in Supabase SQL Editor to enable secure server-side removal when notifications are switched off.
-
-
-## Additional roster and UX update
-- Reworked start/end time entry into a single full-screen picker with all hours, 00/15/30/45 minutes, and AM/PM visible together. Edit shift uses the same picker.
-- Same-user overlap errors now use a centered dismissible iPhone-style dialog.
-- Company / Label can be edited in shift edit, with a full-width field to avoid colliding with Date.
-- Calendar distinguishes Today from the selected date, resets selection to Today on refresh, and displays a mail icon for shift notes.
-- Added optional local 16-day weather forecast and weather filter.
-- Added next-shift banner, simplified calendar filters, and softened the Adding as badge using the user's blue/pink accent.
-- Shopping heading simplified; reminder date/time input constrained to its card; AI layout spacing refined.
-- Added separate household signup flow. Run ENABLE_PRIVATE_HOUSEHOLD_SIGNUP.sql before inviting others.
-- Added per-person/per-company pay frequency settings with reference payday anchoring and upcoming payday/period estimates.
+## Notes / limitations
+- AI per-device API keys must be added separately on each device while the proxy is disabled. Do not enable the proxy until the Edge Function is deployed and its endpoint has been verified.
+- Calendar plan markers are local to the current browser; they are not yet synchronized between household devices.
+- The service worker caches the app shell for offline launch, but live Supabase data changes still require a network connection. Full offline shift drafting and later synchronization need a separate conflict-safe data queue.
+- A synced spending tracker and secure household invitations require new Supabase tables, RLS policies and migration testing. They are not silently added by this UI-only update.

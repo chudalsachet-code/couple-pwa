@@ -1,10 +1,5 @@
-# Shared AI service setup
+# AI service note
 
-This project now supports a shared Gemini proxy so users do not enter an API key on every device. The key is stored only as a Supabase Edge Function secret, never in the public website.
+The current frontend configuration has `AI_PROXY_ENABLED: false` because the shared Gemini proxy previously returned HTTP 404. The app has been restored to its previous per-device Gemini API key flow. Open AI → AI settings / Set API key and save a Gemini API key on each device. The key is stored in that browser's local storage and is not shared between devices.
 
-1. In Supabase Dashboard → Edge Functions → Secrets, add `GEMINI_API_KEY` with the Google AI Studio key. Do not paste it into GitHub or `js/config.js`.
-2. From the project root, deploy the function: `supabase functions deploy gemini-proxy`.
-3. Confirm the function has JWT verification enabled (the default).
-4. `js/config.js` has `AI_PROXY_ENABLED: true`; the AI view will use the shared function for all signed-in devices.
-
-Gemini API access is not guaranteed to be free. Google may offer a free quota for eligible models/accounts, but quotas, availability and billing are controlled by Google. The proxy centralizes the key; it does not remove usage limits or charges.
+The Edge Function source is retained for a future shared-proxy deployment, but it is not used by this build. To use a shared server-side key later, deploy the function, configure `GEMINI_API_KEY`, verify its live URL and auth flow, and only then set `AI_PROXY_ENABLED: true`. Do not enable it before verifying the endpoint.

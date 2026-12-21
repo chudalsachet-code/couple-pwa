@@ -2,6 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const localInput = (d) => { const x = new Date(d); const p=n=>String(n).padStart(2,'0'); return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
+  function formatDateTimeAU(value) { const d=new Date(value); if(Number.isNaN(d.getTime())) return ''; const date=`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`; return `${date} ${d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}`; }
   async function render() {
     const root = $('view-reminders'); if (!root) return;
     root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
@@ -23,7 +24,7 @@
           </form>
         </div>
         <div class="card"><h3>Upcoming reminders</h3>
-          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${new Date(r.remind_at).toLocaleString('en-AU')} · ${esc(r.for_person || r.person || 'both')}</small></div><button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button></article>`).join('') : '<p>No pending reminders yet.</p>'}
+          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${formatDateTimeAU(r.remind_at)} · ${esc(r.for_person || r.person || 'both')}</small></div><button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button></article>`).join('') : '<p>No pending reminders yet.</p>'}
         </div>`;
       $('reminder-create-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const f=e.currentTarget; const b=f.querySelector('button[type=submit]'); const msg=$('reminder-form-message'); b.disabled=true; msg.textContent='Saving…';

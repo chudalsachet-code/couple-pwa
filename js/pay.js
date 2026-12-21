@@ -22,6 +22,8 @@
     return day === 0 || day === 6 ? 'weekend' : 'weekday';
   }
 
+  function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
+
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -307,7 +309,7 @@
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${people.map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>${escapeHtml(person)} pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(person)} at ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
+                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>${escapeHtml(person)} pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(person)} at ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;
@@ -330,7 +332,7 @@
             return `
                       <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">
                         <div class="pay-shift-left">
-                          <strong>${escapeHtml(s.shift_date)} · ${escapeHtml(s.person || 'Sachet')} · ${dayBadge}</strong>
+                          <strong>${escapeHtml(formatDateAU(s.shift_date))} · ${escapeHtml(s.person || 'Sachet')} · ${dayBadge}</strong>
                           <span>${escapeHtml(s.company || 'Shift')} · ${fmtHrs(s._hours)} (${escapeHtml(s.start_time || '')}–${escapeHtml(s.end_time || '')})</span>
                         </div>
                         <div class="pay-shift-right">

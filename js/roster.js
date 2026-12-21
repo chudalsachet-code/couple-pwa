@@ -57,12 +57,16 @@
     colorInitialized: false,
     weather: {},
     weatherStatus: 'off',
-    weatherEnabled: false
+    weatherEnabled: false,
+    nextWeatherEnabled: (() => { try { return localStorage.getItem('roster_next_weather') === '1'; } catch (_) { return false; } })(),
+    calendarMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })()
   };
 
   function fmtDate(y, m, d) {
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
+
+  function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -205,6 +209,7 @@
     }
 
     state.shifts = await window.DB.listShifts();
+    if ((state.weatherEnabled || state.nextWeatherEnabled) && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather();
     const personNames = [...new Set([myName, ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if (state.filterPerson !== 'Both' && !personNames.includes(state.filterPerson)) state.filterPerson = 'Both';
     const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
@@ -297,7 +302,7 @@
 
       cells.push(`
         <button type="button" class="${cls}" data-date="${dateStr}">
-          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">✉</span>' : ''}${shownWeather ? `<span class="day-weather" title="${escapeHtml(shownWeather.description)}${Number.isFinite(Number(shownWeather.temp))?` · ${Math.round(shownWeather.temp)}°`:''}${Number.isFinite(Number(shownWeather.rain))?` · ${Math.round(shownWeather.rain)}% rain chance`:''}">${shownWeather.icon}<small>${Number.isFinite(Number(shownWeather.temp))?`${Math.round(shownWeather.temp)}°`:''}</small></span>` : ''}</span>
+          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">♧</span>' : ''}${state.calendarMarks[dateStr] ? `<span class="calendar-mark" title="${escapeHtml(state.calendarMarks[dateStr].label||'Plan')}">${escapeHtml(state.calendarMarks[dateStr].icon||'★')}</span>` : ''}${shownWeather ? `<span class="day-weather" title="${escapeHtml(shownWeather.description)}${Number.isFinite(Number(shownWeather.temp))?` · ${Math.round(shownWeather.temp)}°`:''}${Number.isFinite(Number(shownWeather.rain))?` · ${Math.round(shownWeather.rain)}% rain chance`:''}">${shownWeather.icon}<small>${Number.isFinite(Number(shownWeather.temp))?`${Math.round(shownWeather.temp)}°`:''}</small></span>` : ''}</span>
           <span class="cal-dots-lanes">
             <span class="dot-lane start">${earlyDots}</span>
             <span class="dot-lane mid">${dayDots}</span>
@@ -414,16 +419,15 @@
         <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
-      ${(() => { const now=new Date(); const nowMinutes=now.getHours()*60+now.getMinutes(); const me=window.DB.currentPersonName; const next=state.shifts.filter(x=>x.person===me && isWorkShift(x) && (x.shift_date>todayStr || (x.shift_date===todayStr && parseToMinutes(x.start_time)>=nowMinutes))).sort((a,b)=>a.shift_date.localeCompare(b.shift_date)||parseToMinutes(a.start_time)-parseToMinutes(b.start_time))[0]; const wx=state.weatherEnabled&&next?state.weather[next.shift_date]:null; return next ? `<section class="next-shift-banner" aria-label="Your next shift"><div class="next-shift-main"><span class="next-shift-icon">↗</span><div class="next-shift-copy"><small>YOUR NEXT SHIFT</small><strong>${escapeHtml(next.company||next.entry_type||'Shift')}</strong><span>${escapeHtml(new Date(`${next.shift_date}T12:00:00`).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'short'}))} · ${escapeHtml(formatTimeRange(next)||'Time not set')}</span></div></div><div class="next-shift-weather-card">${wx?`<span class="next-weather-icon">${wx.icon}</span><strong>${Number.isFinite(Number(wx.temp))?`${Math.round(wx.temp)}°`:'Forecast'}</strong><small>${escapeHtml(wx.description)}</small>`:!state.weatherEnabled?'<span class="next-weather-icon">☀</span><strong>Weather off</strong><small>Tap the toggle</small>':state.weatherStatus==='ready'?'<span class="next-weather-icon">—</span><strong>No forecast</strong><small>Outside forecast range</small>':state.weatherStatus==='error'?'<span class="next-weather-icon">!</span><strong>Unavailable</strong><small>Check location access</small>':'<span class="next-weather-icon">☀</span><strong>Weather off</strong><small>Tap the toggle</small>'}</div></section>` : `<section class="next-shift-banner next-shift-empty"><div class="next-shift-main"><span class="next-shift-icon">✓</span><div class="next-shift-copy"><small>YOUR NEXT SHIFT</small><strong>No upcoming shifts</strong><span>Your roster is clear for now.</span></div></div></section>`; })()}
+      <div class="roster-top-tools"><button type="button" id="next-weather-toggle" class="weather-enable ${state.nextWeatherEnabled?'is-on':''}" aria-pressed="${state.nextWeatherEnabled}">☀ Next shift weather ${state.nextWeatherEnabled?'On':'Off'}</button></div>
+      ${(() => { const now=new Date(); const nowMinutes=now.getHours()*60+now.getMinutes(); const me=window.DB.currentPersonName; const next=state.shifts.filter(x=>x.person===me && isWorkShift(x) && (x.shift_date>todayStr || (x.shift_date===todayStr && parseToMinutes(x.start_time)>=nowMinutes))).sort((a,b)=>a.shift_date.localeCompare(b.shift_date)||parseToMinutes(a.start_time)-parseToMinutes(b.start_time))[0]; const wx=state.nextWeatherEnabled&&next?state.weather[next.shift_date]:null; const user=escapeHtml(me); return next ? `<section class="next-shift-banner" aria-label="${user} next shift"><div class="next-shift-main"><span class="next-shift-icon" aria-hidden="true">➜</span><div class="next-shift-copy"><small>NEXT SHIFT</small><strong>${user}, your next shift is at ${escapeHtml(next.company||next.entry_type||'Shift')}</strong><span>${escapeHtml(formatDateAU(next.shift_date))} · ${escapeHtml(formatTimeRange(next)||'Time not set')}</span></div></div><div class="next-shift-weather-card">${wx?`<span class="next-weather-icon">${wx.icon}</span><strong>${Number.isFinite(Number(wx.temp))?`${Math.round(wx.temp)}°`:'Forecast'}</strong><small>${escapeHtml(wx.description)}</small>`:!state.nextWeatherEnabled?'<span class="next-weather-icon">☀</span><strong>Weather off</strong><small>Tap the toggle</small>':state.weatherStatus==='ready'?'<span class="next-weather-icon">—</span><strong>No forecast</strong><small>Outside forecast range</small>':state.weatherStatus==='error'?'<span class="next-weather-icon">!</span><strong>Unavailable</strong><small>Check location access</small>':'<span class="next-weather-icon">☀</span><strong>Weather off</strong><small>Tap the toggle</small>'}</div></section>` : `<section class="next-shift-banner next-shift-empty"><div class="next-shift-main"><span class="next-shift-icon">✓</span><div class="next-shift-copy"><small>YOUR NEXT SHIFT</small><strong>No upcoming shifts</strong><span>Your roster is clear for now.</span></div></div></section>`; })()}
       <div class="card">
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
           <div class="calendar-filter-tools">
-            <button type="button" id="weather-toggle" class="weather-enable ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}">${state.weatherStatus==='loading'?'◌ Loading…':state.weatherEnabled?'☀ Weather on':'☀ Weather off'}</button><span class="weather-credit">Open-Meteo · up to 16 days</span>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" id="cal-prev" class="btn-ghost">Prev</button>
-            <button type="button" id="cal-next" class="btn-ghost">Next</button>
+            <button type="button" id="cal-prev" class="btn-ghost">‹ Prev</button>
+            <button type="button" id="cal-next" class="btn-ghost">Next ›</button>
+            <button type="button" id="weather-toggle" class="weather-enable ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}">${state.weatherStatus==='loading'?'◌ Loading…':state.weatherEnabled?'☀ Calendar on':'☀ Calendar off'}</button>
           </div>
         </div>
 
@@ -439,12 +443,13 @@
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;font-size:1rem;">${state.selectedDate}${state.selectedDate === todayStr ? ' · TODAY' : ''} · ${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${state.filterPerson}'s Shifts`}</h3>
+          <div class="selected-day-heading"><button type="button" id="selected-day-today" class="today-jump">Today</button><span class="selected-day-date"><small>Date</small><strong>${formatDateAU(state.selectedDate)}</strong></span><span class="selected-day-scope">${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</span></div>
           <span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">Adding as: ${escapeHtml(myName)}</span>
         </div>
 
         ${dayBannerHtml}
         ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
+        <div class="calendar-mark-editor"><label for="calendar-mark-icon">Mark this date</label><select id="calendar-mark-icon"><option value="★">★ Plan</option><option value="♥">♥ Personal</option><option value="✈">✈ Travel</option><option value="🎂">🎂 Birthday</option><option value="📌">📌 Important</option><option value="🎉">🎉 Event</option></select><input id="calendar-mark-label" type="text" maxlength="40" placeholder="Optional note"/><button type="button" id="calendar-mark-save" class="btn-ghost">Save mark</button><button type="button" id="calendar-mark-clear" class="btn-ghost">Clear</button></div>
 
         <form id="shift-form" class="shift-form-grid">
           <div class="field full">
@@ -517,7 +522,7 @@
                         ${
                           canDelete
                             ? `<div class="shift-actions">
-                                 <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}">Edit shift</button>
+                                 <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}" title="Edit company / label, date, time and notes">Edit</button>
                                  <button type="button" class="btn-ghost del-shift" data-id="${escapeHtml(s.id)}">Delete</button>
                                </div>`
                             : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'
@@ -572,7 +577,7 @@
                 </div>
                 <div style="margin-top:6px;font-size:0.9rem;display:flex;flex-direction:column;gap:3px;">
                   <div><strong>Company / Label:</strong> ${escapeHtml(activeShift.company || activeShift.label || '—')}</div>
-                  <div><strong>Date:</strong> ${escapeHtml(activeShift.shift_date)}</div>
+                  <div><strong>Date:</strong> ${escapeHtml(formatDateAU(activeShift.shift_date))}</div>
                   <div><strong>Time:</strong> ${escapeHtml(formatTimeRange(activeShift) || 'Not set')}</div>
                   ${activeShift.label ? `<div><strong>Notes:</strong> ${escapeHtml(activeShift.label)}</div>` : ''}
                 </div>
@@ -651,7 +656,11 @@
 
     container.querySelectorAll('[data-time-open]').forEach(btn => btn.addEventListener('click', () => openTimePicker(btn.dataset.timeOpen, container)));
     container.querySelectorAll('[data-time-open-edit]').forEach(btn => btn.addEventListener('click', () => { const p=btn.dataset.timeOpenEdit; const form=btn.closest('.edit-shift-form'); openTimePickerForEdit(p,form); }));
-    container.querySelector('#weather-toggle')?.addEventListener('click', async () => { state.weatherEnabled=!state.weatherEnabled; if(state.weatherEnabled && !Object.keys(state.weather).length) { render(); await loadWeather(); } await render(); });
+    container.querySelector('#selected-day-today')?.addEventListener('click',()=>{const n=new Date();state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate());state.year=n.getFullYear();state.month=n.getMonth();render();});
+    container.querySelector('#weather-toggle')?.addEventListener('click', async () => { state.weatherEnabled=!state.weatherEnabled; if((state.weatherEnabled||state.nextWeatherEnabled) && !Object.keys(state.weather).length) { render(); await loadWeather(); } await render(); });
+    container.querySelector('#next-weather-toggle')?.addEventListener('click', async () => { state.nextWeatherEnabled=!state.nextWeatherEnabled; try{localStorage.setItem('roster_next_weather',state.nextWeatherEnabled?'1':'0');}catch(_){} if((state.weatherEnabled||state.nextWeatherEnabled) && !Object.keys(state.weather).length) { render(); await loadWeather(); } await render(); });
+    container.querySelector('#calendar-mark-save')?.addEventListener('click',()=>{const icon=container.querySelector('#calendar-mark-icon')?.value||'★';const label=container.querySelector('#calendar-mark-label')?.value.trim()||'';state.calendarMarks[state.selectedDate]={icon,label};try{localStorage.setItem('roster_calendar_marks',JSON.stringify(state.calendarMarks));}catch(_){}render();});
+    container.querySelector('#calendar-mark-clear')?.addEventListener('click',()=>{delete state.calendarMarks[state.selectedDate];try{localStorage.setItem('roster_calendar_marks',JSON.stringify(state.calendarMarks));}catch(_){}render();});
 
     // One-tap AM/PM toggle
     container.querySelectorAll('.ampm-toggle .ampm-btn').forEach((btn) => {
