@@ -543,7 +543,8 @@
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!['Sachet','Sandhya'].includes(record.paid_by)) throw new Error('Choose who paid.');
       if (expense.id) {
-        const { data, error } = await client.from('household_expenses').update({ ...record, updated_at: new Date().toISOString() })
+        const { created_by, ...patch } = record;
+        const { data, error } = await client.from('household_expenses').update({ ...patch, updated_at: new Date().toISOString() })
           .eq('id', expense.id).eq('household_id', household_id).select().single();
         if (error) throw new Error(`Could not update expense: ${error.message}`);
         return data;
