@@ -41,6 +41,19 @@
         <button id="login-btn" type="submit" class="btn-primary">Sign in</button>
       </form>
 
+      <div class="auth-signup-divider"><span>New to Our Roster?</span></div>
+      <details class="auth-signup-details">
+        <summary>Create a separate household account</summary>
+        <p class="auth-signup-note">Your household gets its own shifts, pay, shopping list and reminders. It will not connect to another household.</p>
+        <form id="signup-form" class="auth-form" autocomplete="on">
+          <div class="field"><label for="signup-display-name">Your name</label><input id="signup-display-name" type="text" required placeholder="Your name" /></div>
+          <div class="field"><label for="signup-name">Household name</label><input id="signup-name" type="text" required placeholder="e.g. The Smith Household" /></div>
+          <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" required placeholder="you@example.com" /></div>
+          <div class="field"><label for="signup-password">Password</label><input id="signup-password" type="password" minlength="8" required placeholder="At least 8 characters" /></div>
+          <button id="signup-btn" type="submit" class="btn-primary">Create my household</button>
+          <p id="signup-message" class="auth-signup-note" role="status" aria-live="polite"></p>
+        </form>
+      </details>
       <p class="auth-foot">Stay signed in on this device until you log out.</p>
     </div>
   </main>

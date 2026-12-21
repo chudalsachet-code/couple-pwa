@@ -43,18 +43,21 @@
     '2027-12-28': 'Boxing Day (Observed)'
   };
 
-  const MINUTE_STEPS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+  const MINUTE_STEPS = ['00', '15', '30', '45'];
 
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
-    selectedDate: new Date().toISOString().slice(0, 10),
+    selectedDate: (() => { const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; })(),
     selectedShiftId: null,
     editingShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
     shifts: [],
-    colorInitialized: false
+    colorInitialized: false,
+    weather: {},
+    weatherStatus: 'off',
+    weatherFilter: 'all'
   };
 
   function fmtDate(y, m, d) {
@@ -73,22 +76,20 @@
     const message = String(error?.message || error || 'Could not save this entry. Please try again.');
     const isOverlap = /overlap|conflict|23P01/i.test(message) || error?.code === '23P01';
     const friendlyMessage = isOverlap
-      ? 'This entry overlaps with another of your own shifts or events. Please change the date or time. You can still overlap with the other household member.'
+      ? 'This shift overlaps with another of your own shifts. Choose a different time. Overlaps with the other household member are still allowed.'
       : message;
-
-    const form = document.querySelector('#shift-form');
-    const host = form?.parentElement || document.querySelector('#shift-list')?.parentElement || document.body;
-    let notice = document.querySelector('#roster-save-error');
-    if (!notice) {
-      notice = document.createElement('div');
-      notice.id = 'roster-save-error';
-      notice.setAttribute('role', 'alert');
-      notice.setAttribute('aria-live', 'assertive');
-      notice.style.cssText = 'margin:10px 0;padding:12px 14px;border:1px solid #dc2626;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:14px;line-height:1.45;';
-      host.insertBefore(notice, host.firstChild);
-    }
-    notice.textContent = friendlyMessage;
-    notice.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    document.querySelector('#roster-save-error')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'roster-save-error';
+    toast.className = 'roster-toast-backdrop';
+    toast.setAttribute('role', 'alertdialog');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.innerHTML = `<div class="roster-toast"><button type="button" class="roster-toast-close" aria-label="Dismiss">×</button><div class="roster-toast-icon">!</div><strong>${isOverlap ? 'Shift time conflict' : 'Could not save shift'}</strong><p>${escapeHtml(friendlyMessage)}</p><button type="button" class="btn-primary roster-toast-ok">Got it</button></div>`;
+    document.body.appendChild(toast);
+    const close = () => toast.remove();
+    toast.querySelector('.roster-toast-close')?.addEventListener('click', close);
+    toast.querySelector('.roster-toast-ok')?.addEventListener('click', close);
+    toast.addEventListener('click', e => { if (e.target === toast) close(); });
   }
 
   function clearRosterError() {
@@ -141,43 +142,56 @@
   }
 
   function buildHourOptions(selected) {
-    return Array.from({ length: 12 }, (_, i) => {
-      const h = i + 1;
-      return `<option value="${h}" ${String(selected) === String(h) ? 'selected' : ''}>${h}</option>`;
-    }).join('');
+    return Array.from({ length: 12 }, (_, i) => { const h=i+1; return `<option value="${h}" ${String(selected)===String(h)?'selected':''}>${h}</option>`; }).join('');
   }
-
   function buildMinOptions(selected) {
-    const values = [...new Set([...MINUTE_STEPS, String(selected).padStart(2, '0')])].sort((a, b) => Number(a) - Number(b));
-    return values.map(
-      (m) => `<option value="${m}" ${selected === m ? 'selected' : ''}>${m}</option>`
-    ).join('');
+    const values = [...new Set([...MINUTE_STEPS, String(selected).padStart(2,'0')])].sort((a,b)=>Number(a)-Number(b));
+    return values.map(m=>`<option value="${m}" ${String(selected)===m?'selected':''}>${m}</option>`).join('');
   }
-
   function renderTimeStepper(prefix, hr, min, ap) {
-    return `
-      <div class="time-picker" data-time-prefix="${prefix}">
-        <select id="${prefix}-hr" class="time-select time-hour" aria-label="${prefix} hour">
-          ${buildHourOptions(hr)}
-        </select>
-        <span class="time-colon">:</span>
-        <select id="${prefix}-min" class="time-select time-minute" aria-label="${prefix} minutes">
-          ${buildMinOptions(min)}
-        </select>
-        <div class="ampm-toggle" data-prefix="${prefix}" role="group" aria-label="${prefix} AM or PM">
-          <button type="button" class="ampm-btn ${ap === 'AM' ? 'is-active' : ''}" data-ap="AM" aria-pressed="${ap === 'AM'}">AM</button>
-          <button type="button" class="ampm-btn ${ap === 'PM' ? 'is-active' : ''}" data-ap="PM" aria-pressed="${ap === 'PM'}">PM</button>
-        </div>
-      </div>
-    `;
+    return `<div class="time-picker" data-time-prefix="${prefix}">
+      <input type="hidden" id="${prefix}-hr" value="${hr}"><input type="hidden" id="${prefix}-min" value="${min}"><input type="hidden" id="${prefix}-ap" value="${ap}">
+      <button type="button" class="time-open-button" data-time-open="${prefix}" aria-label="Choose ${prefix} time"><span class="time-open-value">${hr}:${min} ${ap}</span><span class="time-open-hint">Tap to choose</span><span class="time-open-chevron">⌄</span></button>
+    </div>`;
+  }
+  function readTime12(prefix, root) {
+    const h=root.querySelector(`#${prefix}-hr`)?.value, m=root.querySelector(`#${prefix}-min`)?.value, ap=root.querySelector(`#${prefix}-ap`)?.value;
+    return h && m && ap ? `${h}:${m} ${ap}` : '';
+  }
+  function openTimePicker(prefix, root) {
+    document.querySelector('#time-picker-overlay')?.remove();
+    const hour=root.querySelector(`#${prefix}-hr`)?.value || '7';
+    const minute=root.querySelector(`#${prefix}-min`)?.value || '00';
+    const period=root.querySelector(`#${prefix}-ap`)?.value || 'AM';
+    const overlay=document.createElement('div'); overlay.id='time-picker-overlay'; overlay.className='time-modal-backdrop';
+    overlay.innerHTML=`<section class="time-modal" role="dialog" aria-modal="true" aria-label="Choose ${prefix} time"><div class="time-modal-head"><div><span class="eyebrow">${prefix.includes('start')?'START TIME':'END TIME'}</span><h3>Choose a time</h3></div><button type="button" class="time-modal-close" aria-label="Close">×</button></div><div class="time-modal-preview"><span data-preview-hour>${hour}</span><b>:</b><span data-preview-minute>${minute}</span><span data-preview-period>${period}</span></div><div class="time-modal-label">Hour</div><div class="time-option-grid hours">${Array.from({length:12},(_,i)=>i+1).map(h=>`<button type="button" data-hour="${h}" class="${String(h)===hour?'active':''}">${h}</button>`).join('')}</div><div class="time-modal-label">Minutes</div><div class="time-option-grid minutes">${MINUTE_STEPS.map(m=>`<button type="button" data-minute="${m}" class="${m===minute?'active':''}">${m}</button>`).join('')}</div><div class="time-option-grid periods"><button type="button" data-period="AM" class="${period==='AM'?'active':''}">AM</button><button type="button" data-period="PM" class="${period==='PM'?'active':''}">PM</button></div><button type="button" class="btn-primary time-modal-apply">Use this time</button></section>`;
+    document.body.appendChild(overlay);
+    let h=hour,m=minute,ap=period;
+    const update=()=>{ overlay.querySelector('[data-preview-hour]').textContent=h; overlay.querySelector('[data-preview-minute]').textContent=m; overlay.querySelector('[data-preview-period]').textContent=ap; overlay.querySelectorAll('[data-hour]').forEach(b=>b.classList.toggle('active',b.dataset.hour===h)); overlay.querySelectorAll('[data-minute]').forEach(b=>b.classList.toggle('active',b.dataset.minute===m)); overlay.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===ap)); };
+    overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();return;} const b=e.target.closest('button'); if(!b)return; if(b.dataset.hour){h=b.dataset.hour;update();} else if(b.dataset.minute){m=b.dataset.minute;update();} else if(b.dataset.period){ap=b.dataset.period;update();} else if(b.classList.contains('time-modal-close')||b===overlay){overlay.remove();} else if(b.classList.contains('time-modal-apply')){root.querySelector(`#${prefix}-hr`).value=h;root.querySelector(`#${prefix}-min`).value=m;root.querySelector(`#${prefix}-ap`).value=ap; const v=root.querySelector(`[data-time-open="${prefix}"] .time-open-value`) || root.querySelector(`[data-time-open-edit="${prefix}"] .time-open-value`); if(v)v.textContent=`${h}:${m} ${ap}`; overlay.remove();}});
   }
 
-  function readTime12(prefix, root) {
-    const h = root.querySelector(`#${prefix}-hr`)?.value;
-    const m = root.querySelector(`#${prefix}-min`)?.value;
-    const ap = root.querySelector(`.ampm-toggle[data-prefix="${prefix}"] .ampm-btn.is-active`)?.dataset.ap;
-    if (!h || !m || !ap) return '';
-    return `${h}:${m} ${ap}`;
+  function openTimePickerForEdit(prefix, form) {
+    const hr=form.querySelector(`.${prefix}-hr`), min=form.querySelector(`.${prefix}-min`), ap=form.querySelector(`.${prefix}-ap`);
+    const fake={querySelector:(sel)=>{ if(sel===`#${prefix}-hr`)return hr;if(sel===`#${prefix}-min`)return min;if(sel===`#${prefix}-ap`)return ap;if(sel===`[data-time-open=\"${prefix}\"] .time-open-value`)return form.querySelector(`[data-time-open-edit=\"${prefix}\"] .time-open-value`);if(sel===`[data-time-open-edit=\"${prefix}\"] .time-open-value`)return form.querySelector(`[data-time-open-edit=\"${prefix}\"] .time-open-value`);return null; }};
+    openTimePicker(prefix,fake);
+    const overlay=document.querySelector('#time-picker-overlay');
+  }
+
+  function renderEditTime(prefix, parts) { return `<div class="time-picker" data-time-prefix="${prefix}"><input type="hidden" class="${prefix}-hr" value="${parts.hr}"><input type="hidden" class="${prefix}-min" value="${parts.min}"><input type="hidden" class="${prefix}-ap" value="${parts.ap}"><button type="button" class="time-open-button" data-time-open-edit="${prefix}"><span class="time-open-value">${parts.hr}:${parts.min} ${parts.ap}</span><span class="time-open-hint">Tap to choose</span><span class="time-open-chevron">⌄</span></button></div>`; }
+
+  async function loadWeather() {
+    if (!navigator.geolocation) { state.weatherStatus='error'; alert('Weather needs location access, which this browser does not support.'); return; }
+    state.weatherStatus='loading';
+    try {
+      const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:3600000}));
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&daily=weather_code,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=16`;
+      const res=await fetch(url); if(!res.ok) throw new Error('Forecast service unavailable.'); const data=await res.json();
+      const icons=(code)=>code===0?'☀️':code<=2?'🌤️':code===3?'☁️':code<=48?'🌫️':code<=67||code>=80&&code<=82?'🌧️':(code<=77||code===85||code===86)?'🌨️':code>=95?'⛈️':'🌤️';
+      const desc=(code)=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
+      state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],rain:data.daily.precipitation_probability_max?.[i]};});
+      state.weatherStatus='ready';
+    } catch(err) { state.weatherStatus='error'; state.weatherFilter='all'; alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
 
   async function render() {
@@ -191,11 +205,15 @@
     }
 
     state.shifts = await window.DB.listShifts();
+    const personNames = [...new Set([myName, ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+    if (state.filterPerson !== 'Both' && !personNames.includes(state.filterPerson)) state.filterPerson = 'Both';
+    const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
     const first = new Date(state.year, state.month, 1);
     const startOffset = (first.getDay() + 6) % 7; // Monday-first
     const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
     const monthLabel = first.toLocaleString('en-AU', { month: 'long', year: 'numeric' });
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const nowLocal = new Date();
+    const todayStr = fmtDate(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate());
 
     const allByDate = {};
     const filteredByDate = {};
@@ -216,8 +234,6 @@
       }
     }
 
-    let sachetDays = 0;
-    let sandhyaDays = 0;
     let bothOffDays = 0;
 
     const cells = [];
@@ -232,14 +248,14 @@
       const holidayName = AU_PUBLIC_HOLIDAYS[dateStr] || '';
 
       const allDayEntries = allByDate[dateStr] || [];
-      const sachetWorks = allDayEntries.some((s) => s.person === 'Sachet' && isWorkShift(s));
-      const sandhyaWorks = allDayEntries.some((s) => s.person === 'Sandhya' && isWorkShift(s));
-      const bothOff = !sachetWorks && !sandhyaWorks;
+      const workingPeople = personNames.filter(person => allDayEntries.some(s => s.person === person && isWorkShift(s)));
+      const sachetWorks = workingPeople.includes('Sachet');
+      const sandhyaWorks = workingPeople.includes('Sandhya');
+      if (workingPeople.length) workingPeople.forEach(person => { personDayCounts[person] = (personDayCounts[person] || 0) + 1; });
+      else bothOffDays++;
 
-      if (sachetWorks) sachetDays++;
-      if (sandhyaWorks) sandhyaDays++;
-      if (bothOff) bothOffDays++;
-
+      const weather = state.weather[dateStr];
+      const weatherMatches = state.weatherFilter === 'all' || (weather && weather.kind === state.weatherFilter);
       const visibleEntries = (filteredByDate[dateStr] || []).sort(
         (a, b) => parseToMinutes(a.start_time) - parseToMinutes(b.start_time)
       );
@@ -265,13 +281,12 @@
       const dayDots = dayBucket.slice(0, 3).join('');
       const lateDots = lateBucket.slice(0, 3).join('');
 
-      const showSachet = state.filterPerson === 'Both' || state.filterPerson === 'Sachet';
-      const showSandhya = state.filterPerson === 'Both' || state.filterPerson === 'Sandhya';
-      const visibleSachet = showSachet && sachetWorks;
-      const visibleSandhya = showSandhya && sandhyaWorks;
+      const visibleSachet = (state.filterPerson === 'Both' || state.filterPerson === 'Sachet') && sachetWorks;
+      const visibleSandhya = (state.filterPerson === 'Both' || state.filterPerson === 'Sandhya') && sandhyaWorks;
 
       const cls = [
         'cal-day',
+        !weatherMatches ? 'weather-filter-muted' : '',
         isWeekend ? 'is-weekend' : '',
         holidayName ? 'is-holiday' : '',
         visibleSachet && !visibleSandhya ? 'is-sachet-only' : '',
@@ -283,7 +298,7 @@
 
       cells.push(`
         <button type="button" class="${cls}" data-date="${dateStr}">
-          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes"></span>' : ''}</span>
+          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">✉</span>' : ''}${weather ? `<span class="day-weather" title="${escapeHtml(weather.description)}${Number.isFinite(Number(weather.temp))?` · ${Math.round(weather.temp)}°`:''}${Number.isFinite(Number(weather.rain))?` · ${Math.round(weather.rain)}% rain chance`:''}">${weather.icon}<small>${Number.isFinite(Number(weather.temp))?`${Math.round(weather.temp)}°`:''}</small></span>` : ''}</span>
           <span class="cal-dots-lanes">
             <span class="dot-lane start">${earlyDots}</span>
             <span class="dot-lane mid">${dayDots}</span>
@@ -396,30 +411,17 @@
 
     container.innerHTML = `
       <div class="summary-strip">
-        <button type="button" class="stat-card ${state.filterPerson === 'Sachet' ? 'is-active' : ''}" data-stat-filter="Sachet">
-          <div class="stat-label">Sachet Shifts</div>
-          <div class="stat-value">${sachetDays}</div>
-        </button>
-        <button type="button" class="stat-card ${state.filterPerson === 'Sandhya' ? 'is-active' : ''}" data-stat-filter="Sandhya">
-          <div class="stat-label">Sandhya Shifts</div>
-          <div class="stat-value">${sandhyaDays}</div>
-        </button>
-        <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both">
-          <div class="stat-label">Both Off</div>
-          <div class="stat-value">${bothOffDays}</div>
-        </button>
+        ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
+        <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
+      ${(() => { const now=new Date(); const nowMinutes=now.getHours()*60+now.getMinutes(); const next = state.shifts.filter(x => isWorkShift(x) && (x.shift_date > todayStr || (x.shift_date === todayStr && parseToMinutes(x.start_time) >= nowMinutes)) && (state.filterPerson === 'Both' || x.person === state.filterPerson)).sort((a,b)=>a.shift_date.localeCompare(b.shift_date) || parseToMinutes(a.start_time)-parseToMinutes(b.start_time))[0]; const wx=next ? state.weather[next.shift_date] : null; return next ? `<div class="next-shift-banner"><span class="next-shift-icon">↗</span><div><small>NEXT UPCOMING SHIFT · ${escapeHtml(next.person || '')}</small><strong>${escapeHtml(next.company || next.entry_type || 'Shift')} ${wx ? `<span class="next-shift-weather">${wx.icon} ${escapeHtml(wx.description)}${Number.isFinite(Number(wx.temp))?` · ${Math.round(wx.temp)}°`:''}</span>` : ''}</strong><span>${escapeHtml(new Date(`${next.shift_date}T12:00:00`).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}))}${formatTimeRange(next) ? ` · ${escapeHtml(formatTimeRange(next))}` : ''}</span></div></div>` : ''})()}
       <div class="card">
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
-          <div class="segmented" role="tablist" aria-label="Filter calendar">
-            ${['Both', 'Sachet', 'Sandhya']
-              .map(
-                (p) =>
-                  `<button type="button" class="seg-btn ${state.filterPerson === p ? 'active' : ''}" data-filter="${p}">${p}</button>`
-              )
-              .join('')}
+          <div class="calendar-filter-tools">
+            <select id="weather-filter" aria-label="Filter calendar by weather"><option value="all" ${state.weatherFilter==='all'?'selected':''}>All weather</option><option value="sunny" ${state.weatherFilter==='sunny'?'selected':''}>☀️ Sunny days</option><option value="rainy" ${state.weatherFilter==='rainy'?'selected':''}>🌧️ Rainy days</option><option value="cloudy" ${state.weatherFilter==='cloudy'?'selected':''}>☁️ Cloudy days</option></select>
+            <button type="button" id="weather-enable" class="weather-enable">${state.weatherStatus==='ready'?'↻ Update weather':'☀ Get forecast'}</button><span class="weather-credit">Open-Meteo · up to 16 days</span>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" id="cal-prev" class="btn-ghost">Prev</button>
@@ -439,8 +441,8 @@
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;font-size:1rem;">${state.selectedDate} · ${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${state.filterPerson}'s Shifts`}</h3>
-          <span class="person-lock">Adding as: ${escapeHtml(myName)}</span>
+          <h3 style="margin:0;font-size:1rem;">${state.selectedDate}${state.selectedDate === todayStr ? ' · TODAY' : ''} · ${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${state.filterPerson}'s Shifts`}</h3>
+          <span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">Adding as: ${escapeHtml(myName)}</span>
         </div>
 
         ${dayBannerHtml}
@@ -528,36 +530,16 @@
                           ? `
                             <form class="shift-detail-box edit-shift-form" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
                               <div class="shift-form-grid" style="margin-bottom:8px;">
-                                <div class="field">
+                                <div class="field edit-date-field">
                                   <label>Date</label>
                                   <input class="edit-date" type="date" value="${escapeHtml(s.shift_date || '')}" required />
                                 </div>
-                                <div class="field">
-                                  <label>Company / Label</label>
-                                  <input class="edit-company" type="text" value="${escapeHtml(s.company || '')}" required />
+                                <div class="field edit-company-field">
+                                  <label>Company / Label <span class="edit-hint">Editable</span></label>
+                                  <input class="edit-company" type="text" value="${escapeHtml(s.company || '')}" placeholder="Company or label" required />
                                 </div>
-                                <div class="field">
-                                  <label>Start Time (12 hr)</label>
-                                  <div class="time-12-group">
-                                    <select class="edit-start-hr">${buildHourOptions(sParts.hr)}</select>
-                                    <select class="edit-start-min">${buildMinOptions(sParts.min)}</select>
-                                    <select class="edit-start-ap">
-                                      <option value="AM" ${sParts.ap === 'AM' ? 'selected' : ''}>AM</option>
-                                      <option value="PM" ${sParts.ap === 'PM' ? 'selected' : ''}>PM</option>
-                                    </select>
-                                  </div>
-                                </div>
-                                <div class="field">
-                                  <label>End Time (12 hr)</label>
-                                  <div class="time-12-group">
-                                    <select class="edit-end-hr">${buildHourOptions(eParts.hr)}</select>
-                                    <select class="edit-end-min">${buildMinOptions(eParts.min)}</select>
-                                    <select class="edit-end-ap">
-                                      <option value="AM" ${eParts.ap === 'AM' ? 'selected' : ''}>AM</option>
-                                      <option value="PM" ${eParts.ap === 'PM' ? 'selected' : ''}>PM</option>
-                                    </select>
-                                  </div>
-                                </div>
+                                <div class="field"><label>Start Time</label>${renderEditTime('edit-start', sParts)}</div>
+                                <div class="field"><label>End Time</label>${renderEditTime('edit-end', eParts)}</div>
                                 <div class="field">
                                   <label>Notes</label>
                                   <input class="edit-label" type="text" value="${escapeHtml(s.label || '')}" />
@@ -668,6 +650,11 @@
         if (custom) custom.value = color;
       });
     });
+
+    container.querySelectorAll('[data-time-open]').forEach(btn => btn.addEventListener('click', () => openTimePicker(btn.dataset.timeOpen, container)));
+    container.querySelectorAll('[data-time-open-edit]').forEach(btn => btn.addEventListener('click', () => { const p=btn.dataset.timeOpenEdit; const form=btn.closest('.edit-shift-form'); openTimePickerForEdit(p,form); }));
+    container.querySelector('#weather-filter')?.addEventListener('change', e => { state.weatherFilter=e.target.value; render(); });
+    container.querySelector('#weather-enable')?.addEventListener('click', async () => { await loadWeather(); await render(); });
 
     // One-tap AM/PM toggle
     container.querySelectorAll('.ampm-toggle .ampm-btn').forEach((btn) => {
@@ -816,5 +803,5 @@
     });
   }
 
-  window.RosterView = { render };
+  window.RosterView = { render, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

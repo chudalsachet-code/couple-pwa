@@ -14,7 +14,9 @@
   }
 
   function storageKey(name) {
-    return `couple_pwa_${name}`;
+    // Keep browser-side fallback caches isolated between household accounts.
+    const scope = window.DB?.currentHouseholdId || 'unassigned';
+    return `couple_pwa_${scope}_${name}`;
   }
 
   function readLocal(name, fallback) {
@@ -40,6 +42,7 @@
     const metaName = user.user_metadata?.name || user.user_metadata?.display_name;
     if (metaName && metaName.toLowerCase().includes('sandhya')) return 'Sandhya';
     if (metaName && metaName.toLowerCase().includes('sachet')) return 'Sachet';
+    if (metaName) return String(metaName).trim();
     if (email.includes('sandhya')) return 'Sandhya';
     if (email.includes('sachet')) return 'Sachet';
     return 'Sachet';
@@ -71,6 +74,40 @@
     async requireHousehold() {
       if (!this.currentUser?.id) throw new Error('Please sign in again before saving.');
       return this.currentHouseholdId || await this.loadHousehold();
+    },
+
+    async createPrivateHousehold(householdName) {
+      const client=window.supabaseClient, userId=this.currentUser?.id;
+      if(!client || !userId) throw new Error('Sign in before creating a household.');
+      const {data:existing,error:lookupError}=await client.from('household_members').select('household_id').eq('user_id',userId).limit(1).maybeSingle();
+      if(lookupError) throw new Error(`Could not check household membership: ${lookupError.message}`);
+      if(existing?.household_id){this.currentHouseholdId=existing.household_id;return existing.household_id;}
+      let created, createError;
+      ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim(),created_by:userId}).select('id').single());
+      if(createError && /created_by|column/i.test(createError.message||'')) ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim()}).select('id').single());
+      if(createError) throw new Error(`Could not create your private household. Supabase setup may be required: ${createError.message}`);
+      const {error:memberError}=await client.from('household_members').insert({household_id:created.id,user_id:userId,role:'admin'});
+      if(memberError) throw new Error(`Household was created but membership could not be added: ${memberError.message}`);
+      this.currentHouseholdId=created.id; return created.id;
+    },
+
+    async createAccount(email,password,householdName,displayName) {
+      const client=window.supabaseClient; if(!client) throw new Error('Supabase is not configured.');
+      if(String(password||'').length<8) throw new Error('Use a password with at least 8 characters.');
+      const {data,error}=await client.auth.signUp({email,password,options:{data:{name:displayName,household_name:householdName}}});
+      if(error) throw error;
+      if(!data.session){return {needsEmailConfirmation:true};}
+      this.currentUser=data.user; this.currentPersonName=String(displayName||'Member');
+      await this.createPrivateHousehold(householdName); return {needsEmailConfirmation:false};
+    },
+
+    getPaySchedules() { return readLocal('pay_schedules', {}); },
+    async setPaySchedule(person,company,frequency,anchorDate) {
+      const key=`${String(person||'').trim().toLowerCase()}|${String(company||'').trim().toLowerCase()}`;
+      if(!key.includes('|') || !company) throw new Error('Choose a company first.');
+      if(!['daily','weekly','fortnightly','monthly'].includes(frequency)) throw new Error('Choose a valid pay frequency.');
+      const map=this.getPaySchedules(); map[key]={person,company,frequency,anchorDate:anchorDate||new Date().toISOString().slice(0,10)};
+      await this.syncSetting('pay_schedules',map); return map[key];
     },
 
     getCompanyColors() {
@@ -168,7 +205,7 @@
       this.currentUser = session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
-      if (this.currentUser) await this.loadHousehold();
+      if (this.currentUser) { try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return session;
     },
 
@@ -180,7 +217,7 @@
       this.currentUser = data.session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
-      if (this.currentUser) await this.loadHousehold();
+      if (this.currentUser) { try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return data.session;
     },
 
@@ -232,8 +269,7 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
-      const for_person = ['Sachet', 'Sandhya', 'both'].includes(reminder.person)
-        ? reminder.person : this.currentPersonName;
+      const for_person = reminder.person === 'both' ? 'both' : (String(reminder.person || this.currentPersonName).trim() || this.currentPersonName);
       const record = {
         household_id,
         created_by: this.currentUser.id,

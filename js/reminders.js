@@ -6,17 +6,18 @@
     const root = $('view-reminders'); if (!root) return;
     root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
     try {
-      const rows = await window.DB.listReminders();
+      const [rows, shifts] = await Promise.all([window.DB.listReminders(), window.DB.listShifts()]);
+      const people = [...new Set([window.DB.currentPersonName || 'Me', ...shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])];
       const now = Date.now();
       const pending = rows.filter(r => r.status === 'pending').sort((a,b)=>new Date(a.remind_at)-new Date(b.remind_at));
       root.innerHTML = `
         <div class="card reminder-card">
-          <h3>Shared reminders</h3><p class="muted">Create reminders for yourself, Sandhya, or both of you.</p>
+          <h3>Shared reminders</h3><p class="muted">Create reminders for a household member or everyone.</p>
           <form id="reminder-create-form" class="reminder-form">
             <label>Title<input name="title" maxlength="120" required placeholder="e.g. Pay electricity bill"></label>
             <label>Details<textarea name="description" rows="2" placeholder="Optional details"></textarea></label>
-            <label>Date and time<input name="remind_at" type="datetime-local" required value="${localInput(Date.now()+3600000)}"></label>
-            <label>For<select name="person"><option value="both">Both of us</option><option value="Sachet">Sachet</option><option value="Sandhya">Sandhya</option></select></label>
+            <div class="reminder-datetime-field"><label for="reminder-at">Date and time</label><input id="reminder-at" name="remind_at" type="datetime-local" required value="${localInput(Date.now()+3600000)}"></div>
+            <label>For<select name="person"><option value="both">Everyone</option>${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
             <button class="btn-primary" type="submit">Save reminder</button>
             <p id="reminder-form-message" role="status" aria-live="polite"></p>
           </form>

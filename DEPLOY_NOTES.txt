@@ -9,3 +9,9 @@ Deploy the entire folder contents to the GitHub Pages repository root (do not up
 The register_my_push_subscription SQL function was already run in the prior steps; do not rerun unless needed. If it was not run, use the REGISTER_PUSH_DEVICE.sql file if included.
 
 After deployment, open the site on PC and iPhone, hard-refresh/reopen installed PWA. Reminders tab should return. AI create_reminder uses DB.saveReminder from this restored db.js.
+
+
+NEW IN THIS UPDATE
+- Run ENABLE_PRIVATE_HOUSEHOLD_SIGNUP.sql once in Supabase SQL Editor before using homepage account creation. This enables each new account to create its own isolated household. Existing households are not modified.
+- Weather is loaded only after a user taps Get forecast and grants browser location permission. Open-Meteo provides up to 16 days; days outside that range have no forecast.
+- Payday settings are stored in the existing household-scoped app_settings table. Set a reference payday for each person/company pair; fortnightly calculations are anchored to that exact date.

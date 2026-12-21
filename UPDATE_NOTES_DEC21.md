@@ -22,3 +22,15 @@ Upload the contents of this folder to the same GitHub Pages repository/root curr
 - Replaced the notification text button with a compact iOS-style switch. Turning it off removes the signed-in user's own endpoint and unsubscribes this device.
 - Highlighted the signed-in name in the greeting and refined control spacing, colors, and transitions.
 - Run `UPDATE_PUSH_TOGGLE.sql` once in Supabase SQL Editor to enable secure server-side removal when notifications are switched off.
+
+
+## Additional roster and UX update
+- Reworked start/end time entry into a single full-screen picker with all hours, 00/15/30/45 minutes, and AM/PM visible together. Edit shift uses the same picker.
+- Same-user overlap errors now use a centered dismissible iPhone-style dialog.
+- Company / Label can be edited in shift edit, with a full-width field to avoid colliding with Date.
+- Calendar distinguishes Today from the selected date, resets selection to Today on refresh, and displays a mail icon for shift notes.
+- Added optional local 16-day weather forecast and weather filter.
+- Added next-shift banner, simplified calendar filters, and softened the Adding as badge using the user's blue/pink accent.
+- Shopping heading simplified; reminder date/time input constrained to its card; AI layout spacing refined.
+- Added separate household signup flow. Run ENABLE_PRIVATE_HOUSEHOLD_SIGNUP.sql before inviting others.
+- Added per-person/per-company pay frequency settings with reference payday anchoring and upcoming payday/period estimates.

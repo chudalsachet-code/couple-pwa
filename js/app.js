@@ -54,7 +54,8 @@
     }
     if ($('user-badge')) {
       const greetingName = String(window.DB.currentPersonName || 'Sachet').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-      $('user-badge').innerHTML = `Hi <span class="greeting-name">${greetingName}</span>!`;
+      const personColor = window.DB.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb';
+      $('user-badge').innerHTML = `Hi <span class="greeting-name" style="color:${personColor}">${greetingName}</span>!`;
     }
     window.DB.subscribeRealtime(async (table) => {
       if (table === 'shifts') {
@@ -70,9 +71,7 @@
         if (window.AIView) await window.AIView.render();}
     });
 
-    const savedTab = localStorage.getItem('couple_pwa_active_tab');
-    const initialTab = TABS.includes(savedTab) ? savedTab : 'roster';
-    await switchTab(initialTab);
+    await switchTab('roster');
   }
 
   document.addEventListener('click', async (e) => {
@@ -85,6 +84,7 @@
     if (e.target.closest('#refresh-btn')) {
       e.preventDefault();
       const active = document.querySelector('.nav-item.active')?.dataset.tab || 'roster';
+      if (active === 'roster') window.RosterView?.resetToToday?.();
       await switchTab(active);
       return;
     }
@@ -118,6 +118,28 @@
     } finally {
       if (btn) btn.disabled = false;
     }
+  }, true);
+
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('#signup-form');
+    if (!form) return;
+    e.preventDefault();
+    const msg = $('signup-message'); const btn = $('signup-btn');
+    if (btn) btn.disabled = true; if (msg) msg.textContent = 'Creating your private household…';
+    try {
+      const email = $('signup-email')?.value.trim() || '';
+      const password = $('signup-password')?.value || '';
+      const name = $('signup-name')?.value.trim() || 'My household';
+      const displayName = $('signup-display-name')?.value.trim() || 'Member';
+      const result = await window.DB.createAccount(email, password, name, displayName);
+      if (result?.needsEmailConfirmation) {
+        if (msg) msg.textContent = 'Account created. Confirm your email, then sign in. Your private household will be created on first sign-in.';
+      } else {
+        await bootApp();
+      }
+    } catch (err) { if (msg) msg.textContent = err?.message || 'Could not create account.'; }
+    finally { if (btn) btn.disabled = false; }
   }, true);
 
   document.addEventListener('DOMContentLoaded', async () => {

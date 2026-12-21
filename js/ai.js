@@ -377,16 +377,12 @@
         const [earnings, shifts, shopping] = await Promise.all([
           calculateEarnings(args), getRoster({ ...args, person: 'both' }), getShoppingList()
         ]);
-        const sachet = earnings.shifts.filter(s => s.person === 'Sachet');
-        const sandhya = earnings.shifts.filter(s => s.person === 'Sandhya');
+        const people = [...new Set([db.currentPersonName, ...earnings.shifts.map(s => s.person).filter(Boolean)])];
         return {
           period: earnings.period,
           combined_hours: earnings.total_hours,
           combined_known_gross_estimate: earnings.known_gross_estimate,
-          people: [
-            { name: 'Sachet', hours: Number(sachet.reduce((n, s) => n + (s.hours || 0), 0).toFixed(2)), known_gross_estimate: Number(sachet.reduce((n, s) => n + (s.gross || 0), 0).toFixed(2)) },
-            { name: 'Sandhya', hours: Number(sandhya.reduce((n, s) => n + (s.hours || 0), 0).toFixed(2)), known_gross_estimate: Number(sandhya.reduce((n, s) => n + (s.gross || 0), 0).toFixed(2)) }
-          ],
+          people: people.map(name => { const rows=earnings.shifts.filter(s=>s.person===name); return { name, hours:Number(rows.reduce((n,s)=>n+(s.hours||0),0).toFixed(2)), known_gross_estimate:Number(rows.reduce((n,s)=>n+(s.gross||0),0).toFixed(2)) }; }),
           shift_count: earnings.shift_count,
           shopping_items_remaining: shopping.filter(i => !i.checked).length,
           incomplete_shift_count: earnings.incomplete_shift_count,
@@ -399,12 +395,12 @@
           ? getRange('custom', args.start_date, args.end_date)
           : getRange(args.period || 'next_7_days');
         const shifts = await db.listShifts();
+        const people = [...new Set([db.currentPersonName, ...shifts.map(s=>s.person).filter(Boolean)])];
         const dates = [];
         for (let d = parseDateOnly(range.start); d <= parseDateOnly(range.end); d = addDays(d, 1)) {
           const key = localDateString(d);
-          const sachetBusy = shifts.some(s => s.person === 'Sachet' && s.shift_date === key && (s.entry_type || 'Shift') === 'Shift');
-          const sandhyaBusy = shifts.some(s => s.person === 'Sandhya' && s.shift_date === key && (s.entry_type || 'Shift') === 'Shift');
-          if (!sachetBusy && !sandhyaBusy) dates.push(key);
+          const anyoneBusy = people.some(person => shifts.some(s => s.person === person && s.shift_date === key && (s.entry_type || 'Shift') === 'Shift'));
+          if (!anyoneBusy) dates.push(key);
         }
         return { period: range, shared_days_off: dates, caveat: 'Based on shifts currently saved in the roster. A missing shift is treated as free time.' };
       }
@@ -442,7 +438,7 @@
         const reminder = {
           title,
           remind_at: when.toISOString(),
-          person: args.person === 'both' ? 'both' : (args.person === 'Sandhya' ? 'Sandhya' : (args.person === 'Sachet' ? 'Sachet' : db.currentPersonName)),
+          person: args.person === 'both' ? 'both' : (args.person && args.person !== 'me' ? args.person : db.currentPersonName),
           description: '',
           notified: false
         };
@@ -476,7 +472,7 @@
       parameters: { type: 'OBJECT', properties: {
         start_date: { type: 'STRING', description: 'Start date inclusive, YYYY-MM-DD. Defaults to today.' },
         end_date: { type: 'STRING', description: 'End date inclusive, YYYY-MM-DD. Defaults to 30 days from today.' },
-        person: { type: 'STRING', enum: ['me', 'Sachet', 'Sandhya', 'both'], description: 'Optional person filter. Use me for the signed-in user.' }
+        person: { type: 'STRING', description: 'Optional household person filter. Use me for the signed-in user, both for everyone, or the exact person name shown in the roster.' }
       }}
     },
     {
@@ -512,7 +508,7 @@
         period: { type: 'STRING', enum: ['this_week', 'last_week', 'next_week', 'this_month', 'next_7_days', 'custom'] },
         start_date: { type: 'STRING', description: 'Required for custom period, YYYY-MM-DD' },
         end_date: { type: 'STRING', description: 'Required for custom period, YYYY-MM-DD' },
-        person: { type: 'STRING', enum: ['me', 'Sachet', 'Sandhya', 'both'] }
+        person: { type: 'STRING', description: 'Use me, both, or an exact person name shown in the roster.' }
       }}
     },
     {
@@ -549,7 +545,7 @@
     },
     {
       name: 'find_shared_days_off',
-      description: 'Find dates when neither Sachet nor Sandhya has a shift in the saved roster.',
+      description: 'Find dates when no listed household member has a shift in the saved roster.',
       parameters: { type: 'OBJECT', properties: {
         period: { type: 'STRING', enum: ['this_week', 'last_week', 'next_week', 'this_month', 'next_7_days', 'custom'] },
         start_date: { type: 'STRING' }, end_date: { type: 'STRING' }
@@ -577,7 +573,7 @@
       parameters: { type: 'OBJECT', properties: {
         title: { type: 'STRING' },
         remind_at: { type: 'STRING', description: 'ISO 8601 date-time with local offset if known' },
-        person: { type: 'STRING', enum: ['me', 'Sachet', 'Sandhya', 'both'] }
+        person: { type: 'STRING', description: 'Use me, both, or an exact person name shown in the roster.' }
       }, required: ['title', 'remind_at'] }
     },
     {
@@ -604,8 +600,8 @@
     const db = requireDB();
     const today = new Date();
     const localNow = today.toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' });
-    return `You are the household assistant inside the Our Home Roster app for Sachet and Sandhya.
-The signed-in person is ${db.currentPersonName || 'the current user'}.
+    return `You are the household assistant inside the Our Home Roster app.
+The signed-in person is ${db.currentPersonName || 'the current user'}. Use the actual people and shifts in this household; do not assume fixed names.
 Current Melbourne date/time: ${localNow}. Use Australian date formats and Australia/Melbourne time.
 You can read and manage the saved roster and shared shopping list, calculate gross earnings, prepare household reports, find shared days off, plan gross income goals and manage reminders.
 
@@ -617,7 +613,7 @@ Rules:
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday/weekend rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
-- Reminders can notify while the app is open. Be honest that background notifications while the app is closed require additional push-notification infrastructure.
+- Background push is configured for this project. A device still needs notification permission and a valid saved push subscription; never promise delivery to an unregistered device.
 - Keep responses friendly, concise and practical.`;
   }
 

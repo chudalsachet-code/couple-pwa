@@ -287,3 +287,12 @@
   min-height: 36px;
   padding: 7px 12px;
 }
+
+
+/* Calm, more spacious AI assistant layout */
+#view-ai { max-width:980px; margin-inline:auto; }
+#view-ai .card { border:1px solid #e7ebf2; box-shadow:0 8px 24px rgba(32,45,70,.045); }
+#view-ai h3 { letter-spacing:-.035em; }
+#view-ai .ai-section, #view-ai .ai-card { margin-bottom:14px; }
+#view-ai button { border-radius:13px; }
+#view-ai input,#view-ai textarea,#view-ai select { min-width:0; max-width:100%; }

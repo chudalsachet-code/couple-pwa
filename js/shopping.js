@@ -5,7 +5,7 @@
     const items = await window.DB.listShopping();
     container.innerHTML = `
       <div class="card shopping-card">
-        <div class="shopping-heading"><div><p class="eyebrow">HOUSEHOLD</p><h3>Shopping list</h3><p class="muted">A shared list for the things you need.</p></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
+        <div class="shopping-heading"><div><h3>Shopping list</h3><p class="muted">A simple list of things you need.</p></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
         <form id="shop-form" class="inline-form shopping-add-form" style="margin-bottom:14px;">
           <input id="shop-input" type="text" placeholder="Add milk, bread…" required />
           <button type="submit" class="btn-primary" style="width:auto;">Add</button>
