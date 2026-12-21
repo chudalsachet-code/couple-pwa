@@ -300,8 +300,10 @@
     const end = new Date(`${todayStr}T12:00:00`);
     end.setDate(end.getDate() + 7);
     const endStr = fmtDate(end.getFullYear(), end.getMonth(), end.getDate());
+    const currentPerson = window.DB.currentPersonName || 'Sachet';
+    // Work shifts belong to one person; non-shift household events and appointments stay shared.
     const items = state.shifts
-      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && !((s.entry_type || 'Shift') === 'Shift' && s.person === 'Sandhya') && (state.filterPerson === 'Both' || s.person === state.filterPerson || (s.entry_type || 'Shift') !== 'Shift'))
+      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && ((s.entry_type || 'Shift') !== 'Shift' || s.person === currentPerson))
       .sort((a,b) => a.shift_date.localeCompare(b.shift_date) || bySortTime(a,b))
       .slice(0, 6);
     const rows = items.map(s => {
