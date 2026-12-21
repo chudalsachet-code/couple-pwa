@@ -405,9 +405,9 @@
       const saved = data || record;
       const local = readLocal('shifts', []);
       writeLocal('shifts', [...local.filter(x => x.id !== saved.id), saved]);
-      if (saved.company) this.setCompanyColor(saved.company, saved.color);
+      if (saved.company && (saved.entry_type || 'Shift') === 'Shift') this.setCompanyColor(saved.company, saved.color);
       const timeStr = saved.start_time && saved.end_time ? ` (${saved.start_time}–${saved.end_time})` : '';
-      await this.addHistory(`${saved.person} added ${saved.entry_type}: ${saved.company || saved.label}${timeStr} on ${saved.shift_date}`);
+      await this.addHistorySafe(`${saved.person} added ${saved.entry_type}: ${saved.company || saved.label}${timeStr} on ${saved.shift_date}`);
       return saved;
     },
 
@@ -422,7 +422,7 @@
         end_time: patch.end_time,
         label: patch.label,
         color: patch.color,
-        entry_type: patch.entry_type || 'Shift'
+        entry_type: patch.entry_type
       };
       Object.keys(changes).forEach(k => changes[k] === undefined && delete changes[k]);
       const { data, error } = await client.from('shifts')
@@ -432,8 +432,8 @@
       if (!data) throw new Error('Shift not updated. You can only edit your own shifts.');
       const local = readLocal('shifts', []);
       writeLocal('shifts', local.map(s => s.id === id ? data : s));
-      if (data.company && data.color) this.setCompanyColor(data.company, data.color);
-      await this.addHistory(`${this.currentPersonName} updated ${data.company || data.label} on ${data.shift_date}`);
+      if (data.company && data.color && (data.entry_type || 'Shift') === 'Shift') this.setCompanyColor(data.company, data.color);
+      await this.addHistorySafe(`${this.currentPersonName} updated ${data.company || data.label} on ${data.shift_date}`);
       return data;
     },
 
@@ -450,7 +450,7 @@
       if (error) throw new Error(error.message || 'Could not delete the shift.');
       if (!data?.length) throw new Error('Shift was not deleted. You can only delete your own shifts.');
       writeLocal('shifts', readLocal('shifts', []).filter(s => s.id !== shift.id));
-      await this.addHistory(`${this.currentPersonName} deleted ${shift.company || shift.label} on ${shift.shift_date}`);
+      await this.addHistorySafe(`${this.currentPersonName} deleted ${shift.company || shift.label} on ${shift.shift_date}`);
       return true;
     },
 
@@ -527,6 +527,66 @@
       } catch (_) {
         return local;
       }
+    },
+
+    async addHistorySafe(message) {
+      try { await this.addHistory(message); } catch (err) { console.warn('History entry could not be saved:', err); }
+    },
+
+    // Rename one label (company / event title) across all of the signed-in person's own entries of one type.
+    // RLS and the explicit owner filter mean other household members' entries are never touched.
+    async renameLabel(entryType, oldName, newName) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected.');
+      const household_id = await this.requireHousehold();
+      const type = entryType || 'Shift';
+      const oldClean = String(oldName || '').trim(), newClean = String(newName || '').trim();
+      if (!newClean) throw new Error('Enter a name first.');
+      if (newClean.length > 80) throw new Error('Keep the name under 80 characters.');
+      if (oldClean === newClean) return { updated: 0 };
+      const oldKey = oldClean.toLowerCase(), newKey = newClean.toLowerCase();
+      const all = await this.listShifts();
+      const mine = all.filter(s => s.owner_id === this.currentUser.id && (s.entry_type || 'Shift') === type && String(s.company || '').trim().toLowerCase() === oldKey);
+      if (!mine.length) throw new Error('No entries of yours use that name any more. Refresh and try again.');
+      const patch = { company: newClean };
+      if (type === 'Shift') {
+        const existingColor = this.getSavedColorForCompany(newClean, all.filter(s => !mine.some(m => m.id === s.id)));
+        if (existingColor) patch.color = existingColor;
+      }
+      const { data, error } = await client.from('shifts').update(patch)
+        .in('id', mine.map(s => s.id)).eq('owner_id', this.currentUser.id).eq('household_id', household_id).select();
+      if (error) throw new Error(error.message || 'Could not rename the label.');
+      const updated = data || [];
+      const byId = new Map(updated.map(r => [r.id, r]));
+      writeLocal('shifts', readLocal('shifts', []).map(s => byId.get(s.id) || s));
+
+      // Pay rates, colours and pay cycles are keyed by company name: carry them across so nothing is lost.
+      if (type === 'Shift' && oldKey !== newKey) {
+        const stillUsed = (await this.listShifts()).some(s => (s.entry_type || 'Shift') === 'Shift' && String(s.company || '').trim().toLowerCase() === oldKey);
+        const rates = this.getPayRates();
+        if (rates[oldKey] !== undefined) {
+          let changed = false;
+          if (rates[newKey] === undefined) { rates[newKey] = rates[oldKey]; changed = true; }
+          if (!stillUsed) { delete rates[oldKey]; changed = true; }
+          if (changed) await this.syncSetting('pay_rates', rates);
+        }
+        const colors = this.getCompanyColors();
+        if (colors[oldKey]) {
+          if (!colors[newKey]) colors[newKey] = colors[oldKey];
+          if (!stillUsed) delete colors[oldKey];
+          writeLocal('company_colors', colors);
+        }
+        const schedules = this.getPaySchedules();
+        const myKeyOld = `${String(this.currentPersonName).trim().toLowerCase()}|${oldKey}`;
+        const myKeyNew = `${String(this.currentPersonName).trim().toLowerCase()}|${newKey}`;
+        if (schedules[myKeyOld]) {
+          if (!schedules[myKeyNew]) schedules[myKeyNew] = { ...schedules[myKeyOld], company: newClean };
+          delete schedules[myKeyOld];
+          await this.syncSetting('pay_schedules', schedules);
+        }
+      }
+      await this.addHistorySafe(`${this.currentPersonName} renamed ${type.toLowerCase()} label "${oldClean}" to "${newClean}" (${updated.length} ${updated.length === 1 ? 'entry' : 'entries'})`);
+      return { updated: updated.length };
     },
 
     async addHistory(message) {

@@ -5,7 +5,7 @@
     const items = await window.DB.listShopping();
     container.innerHTML = `
       <div class="card shopping-card">
-        <div class="shopping-heading"><div><h3>Shopping list</h3><p class="muted">A simple list of things you need.</p></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
+        <div class="shopping-heading"><div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.cart?.(22) || ''}</span><div><h3>Shopping list</h3><p class="muted">A simple list of things you need.</p></div></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
         <form id="shop-form" class="inline-form shopping-add-form" style="margin-bottom:14px;">
           <input id="shop-input" type="text" placeholder="Add milk, bread…" required />
           <button type="submit" class="btn-primary" style="width:auto;">Add</button>
@@ -15,7 +15,7 @@
             <div class="shop-row ${item.checked ? 'done' : ''}">
               <label class="shop-item-main"><input type="checkbox" class="shop-check" data-id="${String(item.id).replace(/[^a-zA-Z0-9-]/g,'')}" ${item.checked ? 'checked' : ''}/><span class="shop-item-text">${escapeHtml(item.name)}</span></label>
               <button type="button" class="shop-delete" data-delete-id="${String(item.id).replace(/[^a-zA-Z0-9-]/g,'')}" aria-label="Delete ${escapeHtml(item.name)}" title="Delete item">×</button>
-            </div>`).join('') : '<div class="shopping-empty"><span>🛍️</span><strong>Your list is clear</strong><p>Add something you need and it will appear on both devices.</p></div>'}
+            </div>`).join('') : '<div class="shopping-empty"><span class="shopping-empty-icon">' + (window.UIIcons?.cart?.(34) || '') + '</span><strong>Your list is clear</strong><p>Add something you need and it will appear on both devices.</p></div>'}
         </div>
       </div>`;
     container.querySelector('#shop-form')?.addEventListener('submit', async e => {

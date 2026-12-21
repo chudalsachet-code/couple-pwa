@@ -68,12 +68,13 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="refresh-btn" class="btn-ghost refresh-control" type="button" title="Refresh synced data" aria-label="Refresh">↻ <span>Refresh</span></button>
+        <button id="refresh-btn" class="btn-ghost refresh-control" type="button" title="Refresh synced data" aria-label="Refresh"><span class="refresh-ico" data-icon="refresh"></span><span class="refresh-text">Refresh</span></button>
         <details class="header-more-menu">
-          <summary aria-label="More options" title="More options"><span class="more-dots">•••</span></summary>
+          <summary aria-label="More options" title="More options"><span data-icon="more"></span></summary>
           <div class="header-more-popover">
-            <button type="button" class="header-menu-item" data-open-history>◷ <span>History</span></button>
-            <button id="logout-btn" type="button" class="header-menu-item logout-control">↪ <span>Log out</span></button>
+            <button type="button" class="header-menu-item" data-open-history><span data-icon="history"></span><span>History</span></button>
+            <button type="button" class="header-menu-item" data-open-labels><span data-icon="tag"></span><span>Edit labels</span></button>
+            <button id="logout-btn" type="button" class="header-menu-item logout-control"><span data-icon="logout"></span><span>Log out</span></button>
           </div>
         </details>
       </div>
@@ -87,16 +88,17 @@
     <section id="view-reminders" class="tab-view hidden"></section>
 
     <nav class="bottom-nav bottom-nav-5" aria-label="Main navigation">
-      <button class="nav-item" data-tab="pay" type="button"><span aria-hidden="true">＄</span><span>Pay</span></button>
-      <button class="nav-item" data-tab="shopping" type="button"><span aria-hidden="true">🛒</span><span>Shopping</span></button>
-      <button class="nav-item active nav-roster" data-tab="roster" type="button"><span aria-hidden="true">⌂</span><span>Roster</span></button>
-      <button class="nav-item" data-tab="ai" type="button"><span aria-hidden="true">✦</span><span>AI</span></button>
-      <button class="nav-item" data-tab="reminders" type="button"><span aria-hidden="true">🔔</span><span>Reminders</span></button>
+      <button class="nav-item" data-tab="pay" type="button"><span class="nav-ico" data-icon="pay" aria-hidden="true"></span><span>Pay</span></button>
+      <button class="nav-item" data-tab="shopping" type="button"><span class="nav-ico" data-icon="cart" aria-hidden="true"></span><span>Shopping</span></button>
+      <button class="nav-item active nav-roster" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar" aria-hidden="true"></span><span>Roster</span></button>
+      <button class="nav-item" data-tab="ai" type="button"><span class="nav-ico" data-icon="sparkle" aria-hidden="true"></span><span>AI</span></button>
+      <button class="nav-item" data-tab="reminders" type="button"><span class="nav-ico" data-icon="bell" aria-hidden="true"></span><span>Reminders</span></button>
     </nav>
   </div>
 
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="./js/config.js"></script>
+  <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/roster.js"></script>
   <script src="./js/pay.js"></script>

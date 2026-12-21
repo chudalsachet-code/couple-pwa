@@ -59,10 +59,15 @@
     } catch (_) {}
   }
 
+  // Google has retired the Gemini 1.x and 2.x families for new keys; any saved value from those families is replaced.
+  function isRetiredModel(name) {
+    return /^gemini-(1|2)(\.|-)/i.test(String(name || '').trim().replace(/^models\//i, ''));
+  }
+
   function getModel() {
     try {
       const saved = (localStorage.getItem(MODEL_STORAGE) || '').trim().replace(/^models\//i, '');
-      if (!saved || saved === 'gemini-2.5-flash') {
+      if (!saved || isRetiredModel(saved)) {
         localStorage.setItem(MODEL_STORAGE, DEFAULT_MODEL);
         return DEFAULT_MODEL;
       }
@@ -662,22 +667,40 @@ Rules:
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data?.error?.message || `Gemini API error (${response.status}). Check the API key and model name.`);
+      const message = data?.error?.message || `Gemini API error (${response.status}). Check the API key and model name.`;
+      const error = new Error(message);
+      error.status = response.status;
+      error.modelUnavailable = /no longer available|not found|is not supported|deprecated|retired|decommission/i.test(message) && (response.status === 404 || response.status === 400 || response.status === 410);
+      throw error;
     }
     return data;
+  }
+
+  // If the saved model has been retired, switch this device to the current default once and retry.
+  async function requestGeminiWithFallback(apiKey, contents) {
+    const model = getModel();
+    try {
+      return await requestGemini(apiKey, model, contents);
+    } catch (error) {
+      if (error?.modelUnavailable && model !== DEFAULT_MODEL) {
+        setModel(DEFAULT_MODEL);
+        return await requestGemini(apiKey, DEFAULT_MODEL, contents);
+      }
+      if (error?.modelUnavailable) throw new Error(`Google reports that the model “${model}” is unavailable. Open API Key settings and choose a current Gemini model. (${error.message})`);
+      throw error;
+    }
   }
 
   async function callGemini(userText, imagePart = null) {
     const apiKey = getApiKey();
     if (!apiKey && !window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('Please open API Key settings and add your Gemini API key.');
-    const model = getModel();
     let contents = getConversationContents(userText);
     if (imagePart && contents.length) contents[contents.length - 1].parts.push(imagePart);
     let finalText = '';
     const completedActions = [];
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const data = await requestGemini(apiKey, model, contents);
+      const data = await requestGeminiWithFallback(apiKey, contents);
       const candidate = data?.candidates?.[0];
       const parts = candidate?.content?.parts || [];
       const calls = parts.filter(p => p?.functionCall?.name);

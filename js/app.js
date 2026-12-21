@@ -11,12 +11,64 @@
     reminders: 'Reminders'
   };
 
+  function hydrateIcons(root = document) {
+    root.querySelectorAll('[data-icon]').forEach((el) => {
+      const name = el.dataset.icon;
+      if (!el.dataset.iconDone && window.UIIcons?.[name]) { el.innerHTML = window.UIIcons[name](); el.dataset.iconDone = '1'; }
+    });
+  }
+
+  // ---- Refresh: re-pull shared settings, reload the active page from Supabase, show clear feedback ----
+  let refreshing = false;
+  function setSyncPill(text, cls = '') {
+    const pill = $('sync-status'); if (!pill) return;
+    pill.textContent = text; pill.classList.remove('is-error', 'is-busy'); if (cls) pill.classList.add(cls);
+  }
+  async function refreshCurrent({ silent = false } = {}) {
+    if (refreshing) return;
+    refreshing = true;
+    const btn = $('refresh-btn');
+    if (!silent) { btn?.classList.add('is-spinning'); if (btn) btn.disabled = true; setSyncPill('Syncing…', 'is-busy'); }
+    const active = currentTab || 'roster';
+    try {
+      await window.DB.pullSettings();
+      if (active === 'roster' && window.RosterView?.refresh) {
+        await window.RosterView.refresh();
+        await renderAdminApprovals();
+      } else {
+        await renderTab(active);
+      }
+      setSyncPill(window.DB?.isConfigured ? 'Synced' : 'Local mode');
+    } catch (err) {
+      console.error('Refresh failed:', err);
+      setSyncPill('Offline', 'is-error');
+      if (!silent) showToast(err?.message || 'Could not refresh. Check your connection and try again.', true);
+    } finally {
+      refreshing = false;
+      if (!silent) { btn?.classList.remove('is-spinning'); if (btn) btn.disabled = false; }
+    }
+  }
+  function showToast(message, isError = false) {
+    document.querySelector('.app-toast')?.remove();
+    const t = document.createElement('div');
+    t.className = `app-toast${isError ? ' is-error' : ''}`;
+    t.setAttribute('role', 'status');
+    t.textContent = message;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('is-leaving'), 3200);
+    setTimeout(() => t.remove(), 3600);
+  }
+
   function setLoggedIn(loggedIn) {
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
   }
 
   async function switchTab(tab) {
+    try { await switchTabInner(tab); } catch (err) { console.error('Could not open tab:', err); showToast(err?.message || 'Could not load this page.', true); }
+  }
+
+  async function switchTabInner(tab) {
     const safeTab = TABS.includes(tab) ? tab : 'roster';
     currentTab = safeTab;
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
@@ -33,6 +85,10 @@
       $('header-title').textContent = TAB_TITLES[safeTab] || 'Roster';
     }
 
+    await renderTab(safeTab);
+  }
+
+  async function renderTab(safeTab) {
     if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'ai' && window.AIView) await window.AIView.render();
@@ -41,54 +97,27 @@
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
 
-  async function refreshCurrentTab() {
-    const btn = $('refresh-btn');
-    const status = $('sync-status');
-    if (btn) btn.disabled = true;
-    if (status) status.textContent = 'Syncing…';
-    try {
-      await window.DB?.pullSettings?.();
-      const active = currentTab || document.querySelector('.nav-item.active')?.dataset.tab || 'roster';
-      if (active === 'roster') window.RosterView?.resetToToday?.();
-      await switchTab(active);
-      if (status) status.textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
-    } catch (err) {
-      console.warn('Refresh failed:', err);
-      if (status) status.textContent = 'Retry';
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-
   async function renderAdminApprovals() {
-    const root = $('view-roster');
-    if (!root || !window.DB?.isHouseholdAdmin) return;
+    const root=$('view-roster'); if(!root || !window.DB?.isHouseholdAdmin) return;
     root.querySelector('.admin-approval-card')?.remove();
-    if (!await window.DB.isHouseholdAdmin()) return;
-    let requests = [];
-    try { requests = await window.DB.listSignupRequests(); } catch (err) { console.warn(err); return; }
-    if (!requests.length) return;
-    const card = document.createElement('section');
-    card.className = 'card admin-approval-card';
-    card.innerHTML = `<h3>New household account requests <span>${requests.length}</span></h3><p>Approve a request to create a separate, private household. It will not connect to your household data.</p>${requests.map(r => `<article class="admin-request-row"><div><strong>${String(r.display_name || 'New member').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</strong><small>${String(r.email || '').replace(/[&<>"']/g, '')}</small><small>${String(r.household_name || '').replace(/[&<>"']/g, '')}</small></div><div><button type="button" class="btn-primary" data-approve-user="${r.user_id}">Approve</button><button type="button" class="btn-ghost" data-reject-user="${r.user_id}">Decline</button></div></article>`).join('')}`;
+    if(!await window.DB.isHouseholdAdmin()) return;
+    let requests=[]; try { requests=await window.DB.listSignupRequests(); } catch(err) { console.warn(err); return; }
+    if(!requests.length) return;
+    const card=document.createElement('section'); card.className='card admin-approval-card';
+    card.innerHTML=`<h3>New household account requests <span>${requests.length}</span></h3><p>Approve a request to create a separate, private household. It will not connect to your household data.</p>${requests.map(r=>`<article class="admin-request-row"><div><strong>${String(r.display_name||'New member').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</strong><small>${String(r.email||'').replace(/[&<>"']/g,'')}</small><small>${String(r.household_name||'').replace(/[&<>"']/g,'')}</small></div><div><button type="button" class="btn-primary" data-approve-user="${r.user_id}">Approve</button><button type="button" class="btn-ghost" data-reject-user="${r.user_id}">Decline</button></div></article>`).join('')}`;
     root.prepend(card);
-    card.querySelectorAll('[data-approve-user],[data-reject-user]').forEach(btn => btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      const id = btn.dataset.approveUser || btn.dataset.rejectUser;
-      try {
-        await window.DB.reviewSignupRequest(id, btn.dataset.approveUser ? 'approved' : 'rejected');
-        await renderAdminApprovals();
-      } catch (err) {
-        alert(err.message);
-        btn.disabled = false;
-      }
-    }));
+    card.querySelectorAll('[data-approve-user],[data-reject-user]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const id=btn.dataset.approveUser||btn.dataset.rejectUser;try{await window.DB.reviewSignupRequest(id,btn.dataset.approveUser?'approved':'rejected');await renderAdminApprovals();}catch(err){alert(err.message);btn.disabled=false;}}));
   }
 
   async function bootApp() {
+    hydrateIcons();
+    // Register the existing PWA service worker so the updated app shell can be cached.
     if ('serviceWorker' in navigator) {
-      try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (err) { console.warn('Service worker registration failed:', err); }
+      // Never let a slow or blocked service worker keep the app from opening.
+      const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
+      try { await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000); await withTimeout(navigator.serviceWorker.ready, 5000); } catch (err) { console.warn('Service worker registration failed:', err); }
     }
+    // Load shared settings (including saved pay rates and reminders) before views calculate data.
     try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
     setLoggedIn(true);
     await window.PushNotifications?.init?.();
@@ -109,11 +138,10 @@
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
       if (table === 'reminders' && document.querySelector('.nav-item.active')?.dataset.tab === 'reminders' && window.RemindersView) await window.RemindersView.render();
-      if (table === 'settings') {
+            if (table === 'settings') {
         await window.DB.pullSettings();
         if (window.PayView) await window.PayView.render();
-        if (window.AIView) await window.AIView.render();
-      }
+        if (window.AIView) await window.AIView.render();}
     });
 
     await switchTab('roster');
@@ -127,6 +155,13 @@
       await switchTab('history');
       return;
     }
+    if (e.target.closest('[data-open-labels]')) {
+      e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
+      await window.RosterView?.openLabelEditor?.();
+      return;
+    }
     if (e.target.closest('#logout-btn')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
@@ -137,7 +172,7 @@
     }
     if (e.target.closest('#refresh-btn')) {
       e.preventDefault();
-      await refreshCurrentTab();
+      await refreshCurrent();
       return;
     }
     const navBtn = e.target.closest('.nav-item');
@@ -146,6 +181,31 @@
       await switchTab(navBtn.dataset.tab);
     }
   }, true);
+
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { if (!menu.contains(e.target)) menu.open = false; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { menu.open = false; });
+  });
+
+  // Quietly refresh when the app returns to the foreground or the connection comes back,
+  // unless the person is in the middle of typing or a dialog is open.
+  let hiddenAt = 0;
+  function safeToAutoRefresh() {
+    if ($('app-screen')?.classList.contains('hidden')) return false;
+    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open]')) return false;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+    if (currentTab === 'ai') return false;
+    return true;
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 30000 && safeToAutoRefresh()) refreshCurrent({ silent: true });
+  });
+  window.addEventListener('online', () => { if (safeToAutoRefresh()) refreshCurrent({ silent: true }); });
+  window.addEventListener('offline', () => setSyncPill('Offline', 'is-error'));
 
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('#login-form');
@@ -172,14 +232,13 @@
     }
   }, true);
 
+
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('#signup-form');
     if (!form) return;
     e.preventDefault();
-    const msg = $('signup-message');
-    const btn = $('signup-btn');
-    if (btn) btn.disabled = true;
-    if (msg) msg.textContent = 'Submitting your account request…';
+    const msg = $('signup-message'); const btn = $('signup-btn');
+    if (btn) btn.disabled = true; if (msg) msg.textContent = 'Submitting your account request…';
     try {
       const email = ($('signup-email')?.value.trim() || '').toLowerCase();
       const password = $('signup-password')?.value || '';
@@ -191,26 +250,20 @@
       } else {
         if (msg) msg.textContent = 'Request received. Sign-in will be available after admin approval.';
       }
-    } catch (err) {
-      const raw = err?.message || 'Could not create account.';
-      if (msg) msg.textContent = /invalid email|email_address_invalid/i.test(raw) ? 'Supabase rejected this email address. Check the spelling and your Supabase Authentication → Providers → Email / SMTP settings.' : raw;
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+    } catch (err) { const raw=err?.message||'Could not create account.'; if(msg) msg.textContent=/invalid email|email_address_invalid/i.test(raw)?'Supabase rejected this email address. Check the spelling and your Supabase Authentication → Providers → Email / SMTP settings. The app cannot override provider-side email validation.':raw; }
+    finally { if (btn) btn.disabled = false; }
   }, true);
 
   document.addEventListener('DOMContentLoaded', async () => {
+    hydrateIcons();
     try {
       const session = await window.DB.getSession();
       if (session) await bootApp();
       else setLoggedIn(false);
     } catch (err) {
       setLoggedIn(false);
-      const error = $('auth-error');
-      if (error) {
-        error.textContent = err?.message || 'Could not verify your account. Please sign in again.';
-        error.classList.remove('hidden');
-      }
+      const error=$('auth-error');
+      if(error){error.textContent=err?.message||'Could not verify your account. Please sign in again.';error.classList.remove('hidden');}
     }
   });
 })();

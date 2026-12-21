@@ -29,7 +29,7 @@
       host.insertBefore(button, host.firstChild);
       let enabled = false;
       try {
-        const reg = await navigator.serviceWorker.ready;
+        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), 5000))]);
         enabled = !!(await reg.pushManager.getSubscription());
       } catch (error) { console.warn('Could not read notification subscription:', error); }
       paint(button, enabled);
