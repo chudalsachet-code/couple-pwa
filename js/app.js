@@ -1,6 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const TABS = ['roster', 'pay', 'ai', 'shopping', 'history', 'reminders'];
+  let currentTab = 'roster';
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
@@ -17,6 +18,7 @@
 
   async function switchTab(tab) {
     const safeTab = TABS.includes(tab) ? tab : 'roster';
+    currentTab = safeTab;
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
 
     TABS.forEach((name) => {
@@ -87,15 +89,24 @@
   }
 
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-open-history]')) {
+      e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
+      await switchTab('history');
+      return;
+    }
     if (e.target.closest('#logout-btn')) {
       e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
       await window.DB.signOut();
       setLoggedIn(false);
       return;
     }
     if (e.target.closest('#refresh-btn')) {
       e.preventDefault();
-      const active = document.querySelector('.nav-item.active')?.dataset.tab || 'roster';
+      const active = currentTab || document.querySelector('.nav-item.active')?.dataset.tab || 'roster';
       if (active === 'roster') window.RosterView?.resetToToday?.();
       await switchTab(active);
       return;

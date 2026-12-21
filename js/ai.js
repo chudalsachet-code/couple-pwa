@@ -4,7 +4,7 @@
   const KEY_STORAGE = 'couple_pwa_gemini_key';
   const MSG_STORAGE = 'couple_pwa_ai_messages';
   const MODEL_STORAGE = 'couple_pwa_gemini_model';
-  const DEFAULT_MODEL = 'gemini-2.5-flash';
+  const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
   const MAX_HISTORY = 18;
   const MAX_TOOL_ROUNDS = 5;
 
@@ -62,7 +62,11 @@
   function getModel() {
     try {
       const saved = (localStorage.getItem(MODEL_STORAGE) || '').trim().replace(/^models\//i, '');
-      return saved || DEFAULT_MODEL;
+      if (!saved || saved === 'gemini-2.5-flash') {
+        localStorage.setItem(MODEL_STORAGE, DEFAULT_MODEL);
+        return DEFAULT_MODEL;
+      }
+      return saved;
     } catch (_) { return DEFAULT_MODEL; }
   }
 
