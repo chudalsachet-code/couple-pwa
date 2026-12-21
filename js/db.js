@@ -288,6 +288,7 @@
           .channel('couple-pwa-sync')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => onChange('shifts'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'household_expenses' }, () => onChange('expenses'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
@@ -512,6 +513,56 @@
       if (!data?.length) throw new Error('Item was not deleted. Please refresh and try again.');
       writeLocal('shopping', readLocal('shopping', []).filter(item => item.id !== id));
       await this.addHistory(`${this.currentPersonName} deleted a shopping item`);
+      return true;
+    },
+
+    async listExpenses() {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Sign in to view shared expenses.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('household_expenses').select('*')
+        .eq('household_id', household_id).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
+      if (error) throw new Error(`Could not load expenses: ${error.message}`);
+      return data || [];
+    },
+
+    async saveExpense(expense) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Sign in to save an expense.');
+      const household_id = await this.requireHousehold();
+      const record = {
+        household_id, created_by: this.currentUser.id,
+        description: String(expense.description || '').trim(),
+        category: String(expense.category || 'General').trim(),
+        amount: Math.round(Number(expense.amount) * 100) / 100,
+        paid_by: expense.paid_by,
+        spent_on: expense.spent_on || new Date().toISOString().slice(0, 10),
+        notes: String(expense.notes || '').trim()
+      };
+      if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
+      if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
+      if (!['Sachet','Sandhya'].includes(record.paid_by)) throw new Error('Choose who paid.');
+      if (expense.id) {
+        const { created_by, ...patch } = record;
+        const { data, error } = await client.from('household_expenses').update({ ...patch, updated_at: new Date().toISOString() })
+          .eq('id', expense.id).eq('household_id', household_id).select().single();
+        if (error) throw new Error(`Could not update expense: ${error.message}`);
+        return data;
+      }
+      const { data, error } = await client.from('household_expenses').insert(record).select().single();
+      if (error) throw new Error(`Could not save expense: ${error.message}`);
+      await this.addHistorySafe(`${this.currentPersonName} added household expense: ${record.description}`);
+      return data;
+    },
+
+    async deleteExpense(id) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Sign in to delete an expense.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('household_expenses').delete()
+        .eq('id', id).eq('household_id', household_id).select('id');
+      if (error) throw new Error(`Could not delete expense: ${error.message}`);
+      if (!data?.length) throw new Error('Expense was not deleted. Refresh and try again.');
       return true;
     },
 

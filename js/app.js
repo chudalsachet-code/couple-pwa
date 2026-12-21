@@ -1,12 +1,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['roster', 'pay', 'ai', 'shopping', 'history', 'reminders'];
+  const TABS = ['roster', 'pay', 'ai', 'shopping', 'expenses', 'history', 'reminders'];
   let currentTab = 'roster';
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
     ai: 'AI Assistant',
     shopping: 'Shopping',
+    expenses: 'Expenses',
     history: 'History',
     reminders: 'Reminders'
   };
@@ -93,6 +94,7 @@
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'ai' && window.AIView) await window.AIView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
+    if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
@@ -136,6 +138,7 @@
         if (window.PayView) await window.PayView.render();
       }
       if (table === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
+      if (table === 'expenses' && document.querySelector('.nav-item.active')?.dataset.tab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
       if (table === 'history' && window.HistoryView) await window.HistoryView.render();
       if (table === 'reminders' && document.querySelector('.nav-item.active')?.dataset.tab === 'reminders' && window.RemindersView) await window.RemindersView.render();
             if (table === 'settings') {
