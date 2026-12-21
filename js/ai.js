@@ -864,7 +864,7 @@ Rules:
 
       ${state.showKeyBox ? `
         <div class="ai-setup-card">
-          <p>AI requests are sent through the authenticated server-side Gemini proxy. Your Gemini API key is never stored in this browser. The active model is managed by the app administrator.</p>
+          <p>${hasKey ? 'AI requests are sent through the authenticated server-side Gemini proxy. Your Gemini API key is never stored in this browser.' : 'The secure AI proxy is not active in this build yet. It must be deployed and configured by the administrator before AI can be used.'} The active model is managed by the app administrator.</p>
         </div>
       ` : ''}
 
