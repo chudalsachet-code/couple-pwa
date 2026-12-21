@@ -769,6 +769,11 @@
       </div>
     `;
 
+    container.querySelector('#calendar-view-toggle')?.addEventListener('click', () => { state.calendarView = state.calendarView === 'month' ? 'agenda' : 'month'; render(); });
+    const calendarSurface = container.querySelector('.roster-calendar-main');
+    let swipeStartX = 0, swipeStartY = 0;
+    calendarSurface?.addEventListener('touchstart', e => { const t=e.touches?.[0]; if(t){swipeStartX=t.clientX;swipeStartY=t.clientY;} }, {passive:true});
+    calendarSurface?.addEventListener('touchend', e => { const t=e.changedTouches?.[0]; if(!t)return; const dx=t.clientX-swipeStartX,dy=t.clientY-swipeStartY; if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.25){ const next=new Date(state.year,state.month+(dx<0?1:-1),1);state.year=next.getFullYear();state.month=next.getMonth();state.selectedShiftId=null;state.editingShiftId=null;render(); } }, {passive:true});
     container.querySelector('#cal-today')?.addEventListener('click', () => {
       const n = new Date();
       state.year = n.getFullYear();
