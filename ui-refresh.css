@@ -300,3 +300,73 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .next-shift-weather { display:inline-block; margin-left:5px; color:#647b9d; font-size:10px; font-weight:750; vertical-align:middle; }
 
 .next-shift-weather { display:inline-block; margin-left:5px; color:#647b9d; font-size:10px; font-weight:750; vertical-align:middle; }
+
+/* December quality pass: compact, consistent calendar and iPhone-friendly controls */
+.next-shift-banner { justify-content:space-between; gap:12px; border:1.5px solid #b9c9e2; background:linear-gradient(120deg,#f5f8ff,#eef4ff); box-shadow:0 8px 22px rgba(49,78,125,.09); }
+.next-shift-main { display:flex; align-items:center; gap:11px; min-width:0; flex:1; }
+.next-shift-copy { display:grid; gap:3px; min-width:0; }
+.next-shift-copy small { color:#617696; font-size:9px; font-weight:850; letter-spacing:.09em; }
+.next-shift-copy strong { color:#203754; font-size:16px; overflow-wrap:anywhere; }
+.next-shift-copy span { color:#60718a; font-size:11px; font-weight:650; }
+.next-shift-weather-card { display:grid; justify-items:center; align-content:center; gap:1px; min-width:76px; padding:8px 10px; border:1px solid #d7e2f3; border-radius:15px; background:rgba(255,255,255,.8); }
+.next-shift-weather-card .next-weather-icon { font-size:23px; line-height:1.2; }
+.next-shift-weather-card strong { color:#304b70; font-size:16px; }
+.next-shift-weather-card small { color:#71819a; font-size:9px; text-align:center; }
+.next-shift-empty { justify-content:flex-start; }
+.weather-enable.is-on { background:#eaf6ee; border-color:#c9e8d1; color:#267343; }
+.calendar-filter-tools select#weather-filter { display:none !important; }
+.cal-grid { grid-auto-rows:minmax(66px,auto); gap:4px; align-items:stretch; }
+.cal-empty { min-height:0; height:100%; }
+.cal-day { min-height:66px; height:100%; padding:5px 4px; border-radius:11px; gap:4px; justify-content:flex-start; }
+.day-top { display:flex; width:100%; min-height:20px; flex-wrap:nowrap; justify-content:space-between; gap:2px; }
+.day-weather { display:inline-flex; align-items:center; gap:1px; font-size:10px; }
+.day-weather small { font-size:8px; }
+.note-indicator { flex:0 0 17px; width:17px; height:17px; border:1px solid #1f2937; background:#fff; color:#111827; font-size:10px; font-weight:900; }
+.cal-day.is-today { border:2px solid #16a34a !important; background:#f0fdf4 !important; box-shadow:0 0 0 2px rgba(22,163,74,.10) !important; }
+.cal-day.is-today .day-top > span:first-child { background:#16a34a !important; color:#fff !important; }
+.cal-day.is-selected:not(.is-today) { position:relative; border:2px solid #3b82f6 !important; background:#f8fafc !important; box-shadow:none !important; }
+.cal-day.is-selected:not(.is-today)::after { content:""; position:absolute; inset:0; background:rgba(100,116,139,.10); pointer-events:none; border-radius:9px; }
+.cal-day.is-selected:not(.is-today) .day-top,.cal-day.is-selected:not(.is-today) .cal-dots-lanes { position:relative; z-index:1; }
+.time-option-grid.hours { grid-template-columns:1fr; }
+.time-modal .time-modal-label { margin-top:10px; }
+.time-option-grid.hours button { min-height:36px; }
+.pay-anchor-label { display:grid; gap:5px; min-width:0; color:#758197; font-size:10px; font-weight:750; }
+.pay-anchor-label input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+.pay-shift-details > summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.pay-shift-details > summary::-webkit-details-marker { display:none; }
+.pay-shift-details > summary::after { content:"＋"; color:#64748b; font-size:18px; }
+.pay-shift-details[open] > summary::after { content:"−"; }
+.pay-shift-details > summary span { margin-left:auto; color:#8a96a8; font-size:10px; font-weight:600; }
+.reminder-form input,.reminder-form select,.reminder-form textarea { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+@media(max-width:560px) { .cal-grid { grid-auto-rows:minmax(58px,auto); gap:3px; } .cal-day { min-height:58px; padding:4px 3px; } .day-weather { font-size:9px; } .day-weather small { font-size:7px; } .next-shift-banner { align-items:stretch; } .next-shift-weather-card { min-width:66px; } .time-option-grid.hours { grid-template-columns:1fr; } }
+
+.time-option-grid.periods { grid-template-columns:1fr; margin-top:10px; }
+
+.cal-day.is-selected:not(.is-today)::after { z-index:2; }
+.cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; display:grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border-radius:7px; background:#fff; color:#2563eb; }
+.admin-approval-card { border:1px solid #c9d8ef; background:linear-gradient(135deg,#f8fbff,#f3f7ff); }
+.admin-approval-card h3 { display:flex; align-items:center; gap:8px; color:#29466f; }
+.admin-approval-card h3 span { display:inline-grid; place-items:center; min-width:22px; height:22px; padding:0 6px; border-radius:99px; background:#dce9ff; color:#285da7; font-size:11px; }
+.admin-approval-card > p { color:#71819a; font-size:12px; }
+.admin-request-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid #e2eaf5; }
+.admin-request-row > div:first-child { display:grid; gap:3px; min-width:0; }
+.admin-request-row small { color:#7b899d; overflow-wrap:anywhere; }
+.admin-request-row > div:last-child { display:flex; gap:6px; flex-wrap:wrap; }
+.admin-request-row button { width:auto; min-height:34px; padding:6px 10px; font-size:11px; }
+@media(max-width:560px) { .admin-request-row { align-items:flex-start; flex-direction:column; } .admin-request-row > div:last-child { width:100%; } }
+.reminder-form input,.reminder-form select { min-height:44px; }
+.reminder-form textarea { min-height:72px; }
+
+.cal-grid { grid-auto-rows:70px; }
+.cal-day.is-selected:not(.is-today) .day-top { position:static; z-index:auto; }
+.cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; }
+.cal-day.is-selected:not(.is-today) .day-weather,.cal-day.is-selected:not(.is-today) .note-indicator,.cal-day.is-selected:not(.is-today) .cal-dots-lanes { position:relative; z-index:1; }
+@media(max-width:560px) { .cal-grid { grid-auto-rows:62px; } }
+
+.time-wheel-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; align-items:start; }
+.time-wheel-column { min-width:0; }
+.time-wheel-column .time-modal-label { text-align:center; margin:8px 0 7px; }
+.time-wheel-column .time-option-grid { display:grid; grid-template-columns:1fr; gap:5px; max-height:240px; overflow-y:auto; overscroll-behavior:contain; padding:2px; scrollbar-width:thin; }
+.time-wheel-column .time-option-grid button { min-height:37px; padding:4px; }
+.time-wheel-column .time-option-grid.periods { margin-top:0; }
+@media(max-width:380px) { .time-wheel-columns { gap:5px; } .time-wheel-column .time-option-grid button { min-height:34px; font-size:12px; } }

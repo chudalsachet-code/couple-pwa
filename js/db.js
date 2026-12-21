@@ -93,12 +93,14 @@
 
     async createAccount(email,password,householdName,displayName) {
       const client=window.supabaseClient; if(!client) throw new Error('Supabase is not configured.');
+      email=String(email||'').trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if(String(password||'').length<8) throw new Error('Use a password with at least 8 characters.');
       const {data,error}=await client.auth.signUp({email,password,options:{data:{name:displayName,household_name:householdName}}});
       if(error) throw error;
-      if(!data.session){return {needsEmailConfirmation:true};}
-      this.currentUser=data.user; this.currentPersonName=String(displayName||'Member');
-      await this.createPrivateHousehold(householdName); return {needsEmailConfirmation:false};
+      if(data.session) await client.auth.signOut();
+      this.currentUser=null; this.currentHouseholdId=null;
+      return {needsEmailConfirmation:!data.session,needsApproval:true};
     },
 
     getPaySchedules() { return readLocal('pay_schedules', {}); },
@@ -197,6 +199,50 @@
       await this.syncSetting('tax_percent', val);
     },
 
+    async getSignupApprovalStatus(userId) {
+      const client=window.supabaseClient;
+      if(!client || !userId) return 'approved';
+      const {data,error}=await client.from('account_signup_requests').select('status').eq('user_id',userId).maybeSingle();
+      if(error) { if(error.code==='42P01' || error.code==='PGRST205' || /account_signup_requests.*(does not exist|schema cache)/i.test(error.message||'')) return 'not_configured'; throw new Error(`Could not verify account approval: ${error.message}`); }
+      return data?.status || 'approved';
+    },
+
+    async listSignupRequests() {
+      const client=window.supabaseClient;
+      if(!client) return [];
+      const {data,error}=await client.from('account_signup_requests').select('user_id,email,display_name,household_name,status,created_at').eq('status','pending').order('created_at',{ascending:true});
+      if(error) throw new Error(`Could not load account requests: ${error.message}`);
+      return data||[];
+    },
+
+    async reviewSignupRequest(userId,status) {
+      if(!['approved','rejected'].includes(status)) throw new Error('Invalid approval decision.');
+      const {error}=await window.supabaseClient.from('account_signup_requests').update({status}).eq('user_id',userId).eq('status','pending');
+      if(error) throw new Error(`Could not ${status} account: ${error.message}`);
+    },
+
+    async isHouseholdAdmin() {
+      if(!this.currentUser?.id) return false;
+      const {data,error}=await window.supabaseClient.rpc('is_account_approver');
+      if(error) return false;
+      return data===true;
+    },
+
+    async assertAccountApproved() {
+      if(!this.currentUser?.id) return;
+      const status=await this.getSignupApprovalStatus(this.currentUser.id);
+      if(status==='not_configured') {
+        const {data:membership,error}=await window.supabaseClient.from('household_members').select('household_id').eq('user_id',this.currentUser.id).limit(1).maybeSingle();
+        if(!error && membership?.household_id) return;
+        throw new Error('Admin approval setup is required before new accounts can sign in. Run ADMIN_ACCOUNT_APPROVAL.sql in Supabase.');
+      }
+      if(status==='pending' || status==='rejected') {
+        await window.supabaseClient.auth.signOut();
+        this.currentUser=null; this.currentHouseholdId=null;
+        throw new Error(status==='pending'?'Your account is awaiting admin approval. You will be able to sign in after it is approved.':'Your account request was not approved. Please contact the app administrator.');
+      }
+    },
+
     async getSession() {
       const client = window.supabaseClient;
       if (!client) return null;
@@ -205,7 +251,7 @@
       this.currentUser = session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
-      if (this.currentUser) { try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
+      if (this.currentUser) { await this.assertAccountApproved(); try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return session;
     },
 
@@ -217,7 +263,7 @@
       this.currentUser = data.session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
-      if (this.currentUser) { try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
+      if (this.currentUser) { await this.assertAccountApproved(); try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return data.session;
     },
 
@@ -252,10 +298,12 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
-      const { data, error } = await client
-        .from('reminders')
-        .select('*')
-        .eq('household_id', household_id)
+      const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+      const { error: cleanupError } = await client.from('reminders')
+        .delete().eq('household_id', household_id).lt('remind_at', cutoff);
+      if (cleanupError) console.warn('Reminder cleanup deferred:', cleanupError.message);
+      const { data, error } = await client.from('reminders')
+        .select('*').eq('household_id', household_id)
         .order('remind_at', { ascending: true });
       if (error) throw new Error(error.message || 'Could not load reminders.');
       return (data || []).map(row => ({

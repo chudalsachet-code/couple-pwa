@@ -296,3 +296,6 @@
 #view-ai .ai-section, #view-ai .ai-card { margin-bottom:14px; }
 #view-ai button { border-radius:13px; }
 #view-ai input,#view-ai textarea,#view-ai select { min-width:0; max-width:100%; }
+
+.ai-photo-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-height:38px; padding:0 10px; border:1px solid #dce5f1; border-radius:12px; background:#f7faff; color:#48658d; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
+.ai-photo-btn:active { transform:scale(.97); }

@@ -25,7 +25,8 @@
     recognition: null,
     reminderTimer: null,
     notifiedReminderIds: new Set(),
-    pendingConfirmation: null
+    pendingConfirmation: null,
+    pendingImage: null
   };
 
   function loadMessages() {
@@ -609,6 +610,7 @@ Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
+- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First present a structured draft and ask the user to confirm it. Do not save any shifts from a photo until the user explicitly confirms the extracted draft.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift. Deletion requires user confirmation in the app.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday/weekend rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
@@ -622,6 +624,18 @@ Rules:
   }
 
   async function requestGemini(apiKey, model, contents) {
+    const proxyEnabled=Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
+    if(proxyEnabled) {
+      try {
+        const sessionResult=await window.supabaseClient?.auth?.getSession?.();
+        const accessToken=sessionResult?.data?.session?.access_token;
+        if(!accessToken) throw new Error('Sign in again to use the shared AI service.');
+        const proxyResponse=await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/gemini-proxy`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${accessToken}`,'apikey':window.APP_CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({model,contents,systemInstruction:{parts:[{text:getSystemInstruction()}]},tools:[{functionDeclarations:FUNCTION_DECLARATIONS}],toolConfig:{functionCallingConfig:{mode:'AUTO'}},generationConfig:{temperature:0.25,maxOutputTokens:2048}})});
+        const proxyData=await proxyResponse.json().catch(()=>({}));
+        if(!proxyResponse.ok) throw new Error(proxyData?.error||`Shared AI service error (${proxyResponse.status}).`);
+        return proxyData;
+      } catch(proxyError) { if(!apiKey) throw new Error(`${proxyError?.message||'Shared AI service unavailable.'} The administrator must deploy the Gemini proxy and set its GEMINI_API_KEY secret.`); console.warn('AI proxy unavailable; using this device key as fallback.',proxyError); }
+    }
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const body = {
       systemInstruction: { parts: [{ text: getSystemInstruction() }] },
@@ -647,11 +661,12 @@ Rules:
     return data;
   }
 
-  async function callGemini(userText) {
+  async function callGemini(userText, imagePart = null) {
     const apiKey = getApiKey();
-    if (!apiKey) throw new Error('Please open API Key settings and add your Gemini API key.');
+    if (!apiKey && !window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('Please open API Key settings and add your Gemini API key.');
     const model = getModel();
     let contents = getConversationContents(userText);
+    if (imagePart && contents.length) contents[contents.length - 1].parts.push(imagePart);
     let finalText = '';
     const completedActions = [];
 
@@ -786,15 +801,15 @@ Rules:
     window.speechSynthesis.speak(utterance);
   }
 
-  async function handleSend(text) {
-    const prompt = String(text || '').trim();
-    if (!prompt || state.busy) return;
+  async function handleSend(text, imagePart = null) {
+    const prompt = String(text || '').trim() || (imagePart ? 'Please read this roster photo and help me add the shifts shown. First extract the dates, company names and start/end times, then ask me to confirm before saving anything.' : '');
+    if ((!prompt && !imagePart) || state.busy) return;
     state.messages.push({ role: 'user', text: prompt });
     state.busy = true;
     saveMessages();
     render();
     try {
-      const { text: reply, actions } = await callGemini(prompt);
+      const { text: reply, actions } = await callGemini(prompt, imagePart);
       state.messages.push({ role: 'assistant', text: reply });
       for (const action of actions) {
         const result = action.result || {};
@@ -829,7 +844,7 @@ Rules:
   async function render() {
     const container = document.getElementById('view-ai');
     if (!container) return;
-    const hasKey = Boolean(getApiKey());
+    const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED || getApiKey());
     if (!hasKey) state.showKeyBox = true;
 
     container.innerHTML = `
@@ -840,13 +855,13 @@ Rules:
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
-          <button type="button" id="ai-toggle-key" class="ai-key-btn">${hasKey ? 'API key' : 'Set API key'}</button>
+          <button type="button" id="ai-toggle-key" class="ai-key-btn">${window.APP_CONFIG?.AI_PROXY_ENABLED?'AI settings':hasKey?'API key':'Set API key'}</button>
         </div>
       </div>
 
       ${state.showKeyBox ? `
         <div class="ai-setup-card">
-          <p>Enter your Gemini API key. It is stored in this browser only. For a public or shared app, move Gemini requests to a secure backend before deployment.</p>
+          <p>${window.APP_CONFIG?.AI_PROXY_ENABLED ? 'The app is configured to use the shared secure AI service. If it is not deployed yet, an administrator must deploy the Gemini proxy and add the server-side API secret.' : 'Enter your Gemini API key. It is stored in this browser only.'}</p>
           <div class="ai-key-row">
             <input id="ai-api-key-input" type="password" autocomplete="off" value="${escapeHtml(getApiKey())}" placeholder="Gemini API key" />
             <button type="button" id="ai-save-key" class="btn-primary">Save</button>
@@ -885,11 +900,13 @@ Rules:
       </div>
 
       <form id="ai-form" class="ai-input-bar">
-        <input id="ai-prompt-input" type="text" placeholder="Ask your household assistant…" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
+        <label class="ai-photo-btn" for="ai-roster-photo" title="Attach a roster photo">＋ Photo</label>
+        <input id="ai-roster-photo" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden ${state.busy ? 'disabled' : ''}/>
+        <input id="ai-prompt-input" type="text" placeholder="Ask or attach a roster photo…" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>
       </form>
-      <p class="ai-footnote">Earnings are gross estimates based on saved rates. Reminder alerts currently require the app to remain open.</p>
+      <p class="ai-footnote">Earnings are estimates based on saved rates. Background reminders use the secure push service. Attach a roster photo to extract shifts; you will confirm the draft before anything is saved.</p>
     `;
 
     const chatBox = container.querySelector('#ai-chat-box');
@@ -925,6 +942,17 @@ Rules:
       state.voiceReplies = Boolean(e.target.checked);
       if (!state.voiceReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     });
+    container.querySelector('#ai-roster-photo')?.addEventListener('change', async e => {
+      const file=e.target.files?.[0]; if(!file) return;
+      if(file.size>8*1024*1024){ alert('Please choose an image smaller than 8 MB.'); e.target.value=''; return; }
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)){ alert('Please choose a JPG, PNG or WebP image.'); e.target.value=''; return; }
+      try {
+        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=reject;reader.readAsDataURL(file);});
+        const base64=dataUrl.split(',')[1];
+        state.pendingImage={inlineData:{mimeType:file.type,data:base64}};
+        const input=container.querySelector('#ai-prompt-input'); if(input) input.placeholder=`${file.name} attached — ask me to read it`;
+      } catch(err){ alert('Could not read that image. Please try another photo.'); }
+    });
     container.querySelector('#ai-mic-btn')?.addEventListener('click', () => startVoiceRecognition(container));
 
     container.querySelectorAll('.ai-chip').forEach(chip => {
@@ -936,7 +964,8 @@ Rules:
       const input = container.querySelector('#ai-prompt-input');
       const value = input?.value || '';
       if (input) input.value = '';
-      handleSend(value);
+      const image=state.pendingImage; state.pendingImage=null;
+      handleSend(value,image);
     });
 
     if (window.DB?.listReminders) startReminderChecks();

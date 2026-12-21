@@ -1,17 +1,28 @@
-COUPLE PWA RESTORED REMINDERS + PUSH PATCH
+OUR ROSTER — QUALITY / FIX UPDATE
 
-This archive is based on the later uploaded couple-pwa-main.zip, not the older couple-pwa(2).zip. It preserves the original roster/pay/AI/shopping/history modules and restores the matching js/db.js containing listReminders/saveReminder/deleteReminder/markReminderNotified.
+FRONTEND
+1. Replace the files in the GitHub Pages repository with this project folder.
+2. Keep js/config.js values for your existing Supabase project. Do not publish service-role or Gemini private keys in this file.
+3. The service-worker cache was bumped to v26 so installed PWAs should fetch the updated assets.
 
-Before deployment: open js/config.js and set VAPID_PUBLIC_KEY to the exact public key from Supabase Edge Function Secrets. Never put VAPID_PRIVATE_KEY, SUPABASE_SERVICE_ROLE_KEY, or PUSH_CRON_SECRET in frontend files.
+SUPABASE SQL — RUN IN THIS ORDER
+1. ADMIN_ACCOUNT_APPROVAL.sql
+   - Adds a pending account request workflow.
+   - Existing household admins can approve or decline new registrations from the Roster page.
+   - Approved users receive a new, separate household automatically.
+2. CLEANUP_EXPIRED_REMINDERS.sql
+   - Schedules hourly deletion of reminders more than 48 hours past remind_at.
+   - Requires the already-enabled pg_cron extension.
 
-Deploy the entire folder contents to the GitHub Pages repository root (do not upload the outer folder itself). This includes the restored original js/db.js, new js/reminders.js and js/push.js, updated index.html/js/app.js/styles.css/sw.js.
+GEMINI AI — ONE SERVER-SIDE KEY FOR ALL DEVICES
+1. Follow AI_PROXY_SETUP.md.
+2. Add GEMINI_API_KEY as a Supabase Edge Function secret.
+3. Deploy supabase/functions/gemini-proxy with: supabase functions deploy gemini-proxy
+4. Keep JWT verification enabled.
+5. Do not add the Gemini key to GitHub or js/config.js.
 
-The register_my_push_subscription SQL function was already run in the prior steps; do not rerun unless needed. If it was not run, use the REGISTER_PUSH_DEVICE.sql file if included.
-
-After deployment, open the site on PC and iPhone, hard-refresh/reopen installed PWA. Reminders tab should return. AI create_reminder uses DB.saveReminder from this restored db.js.
-
-
-NEW IN THIS UPDATE
-- Run ENABLE_PRIVATE_HOUSEHOLD_SIGNUP.sql once in Supabase SQL Editor before using homepage account creation. This enables each new account to create its own isolated household. Existing households are not modified.
-- Weather is loaded only after a user taps Get forecast and grants browser location permission. Open-Meteo provides up to 16 days; days outside that range have no forecast.
-- Payday settings are stored in the existing household-scoped app_settings table. Set a reference payday for each person/company pair; fortnightly calculations are anchored to that exact date.
+NOTES
+- The AI roster-photo attachment can read JPG, PNG and WebP images up to 8 MB. It is instructed to extract a draft and ask for confirmation before adding shifts.
+- Google Gemini usage may have a free quota, but is not guaranteed to be free; Google controls limits and billing.
+- A Supabase "invalid email" response is an Auth-provider validation/configuration response. The frontend trims and lowercases email addresses, but cannot override Supabase's email rules. Check Authentication > Providers > Email, SMTP configuration, and allowed redirect/site URL settings if a valid address is still rejected.
+- The browser UI needs a real signed-in Supabase session to test household isolation, approvals, pay data and live weather. Do not test new account approval until ADMIN_ACCOUNT_APPROVAL.sql has completed successfully.

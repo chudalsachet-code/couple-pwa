@@ -31,12 +31,24 @@
       $('header-title').textContent = TAB_TITLES[safeTab] || 'Roster';
     }
 
-    if (safeTab === 'roster' && window.RosterView) await window.RosterView.render();
+    if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'ai' && window.AIView) await window.AIView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
+  }
+
+  async function renderAdminApprovals() {
+    const root=$('view-roster'); if(!root || !window.DB?.isHouseholdAdmin) return;
+    root.querySelector('.admin-approval-card')?.remove();
+    if(!await window.DB.isHouseholdAdmin()) return;
+    let requests=[]; try { requests=await window.DB.listSignupRequests(); } catch(err) { console.warn(err); return; }
+    if(!requests.length) return;
+    const card=document.createElement('section'); card.className='card admin-approval-card';
+    card.innerHTML=`<h3>New household account requests <span>${requests.length}</span></h3><p>Approve a request to create a separate, private household. It will not connect to your household data.</p>${requests.map(r=>`<article class="admin-request-row"><div><strong>${String(r.display_name||'New member').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</strong><small>${String(r.email||'').replace(/[&<>"']/g,'')}</small><small>${String(r.household_name||'').replace(/[&<>"']/g,'')}</small></div><div><button type="button" class="btn-primary" data-approve-user="${r.user_id}">Approve</button><button type="button" class="btn-ghost" data-reject-user="${r.user_id}">Decline</button></div></article>`).join('')}`;
+    root.prepend(card);
+    card.querySelectorAll('[data-approve-user],[data-reject-user]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const id=btn.dataset.approveUser||btn.dataset.rejectUser;try{await window.DB.reviewSignupRequest(id,btn.dataset.approveUser?'approved':'rejected');await renderAdminApprovals();}catch(err){alert(err.message);btn.disabled=false;}}));
   }
 
   async function bootApp() {
@@ -106,7 +118,7 @@
     if (btn) btn.disabled = true;
 
     try {
-      const email = $('login-email')?.value.trim() || '';
+      const email = ($('login-email')?.value.trim() || '').toLowerCase();
       const password = $('login-password')?.value || '';
       await window.DB.signIn(email, password);
       await bootApp();
@@ -126,28 +138,31 @@
     if (!form) return;
     e.preventDefault();
     const msg = $('signup-message'); const btn = $('signup-btn');
-    if (btn) btn.disabled = true; if (msg) msg.textContent = 'Creating your private household…';
+    if (btn) btn.disabled = true; if (msg) msg.textContent = 'Submitting your account request…';
     try {
-      const email = $('signup-email')?.value.trim() || '';
+      const email = ($('signup-email')?.value.trim() || '').toLowerCase();
       const password = $('signup-password')?.value || '';
       const name = $('signup-name')?.value.trim() || 'My household';
       const displayName = $('signup-display-name')?.value.trim() || 'Member';
       const result = await window.DB.createAccount(email, password, name, displayName);
       if (result?.needsEmailConfirmation) {
-        if (msg) msg.textContent = 'Account created. Confirm your email, then sign in. Your private household will be created on first sign-in.';
+        if (msg) msg.textContent = 'Request received. Please verify your email if prompted. Your account will remain locked until the administrator approves it.';
       } else {
-        await bootApp();
+        if (msg) msg.textContent = 'Request received. Sign-in will be available after admin approval.';
       }
-    } catch (err) { if (msg) msg.textContent = err?.message || 'Could not create account.'; }
+    } catch (err) { const raw=err?.message||'Could not create account.'; if(msg) msg.textContent=/invalid email|email_address_invalid/i.test(raw)?'Supabase rejected this email address. Check the spelling and your Supabase Authentication → Providers → Email / SMTP settings. The app cannot override provider-side email validation.':raw; }
     finally { if (btn) btn.disabled = false; }
   }, true);
 
   document.addEventListener('DOMContentLoaded', async () => {
-    const session = await window.DB.getSession();
-    if (session) {
-      await bootApp();
-    } else {
+    try {
+      const session = await window.DB.getSession();
+      if (session) await bootApp();
+      else setLoggedIn(false);
+    } catch (err) {
       setLoggedIn(false);
+      const error=$('auth-error');
+      if(error){error.textContent=err?.message||'Could not verify your account. Please sign in again.';error.classList.remove('hidden');}
     }
   });
 })();

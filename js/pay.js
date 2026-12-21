@@ -120,7 +120,8 @@
     if (!container) return;
 
     state.shifts = await window.DB.listShifts();
-    const people = [...new Set([window.DB.currentPersonName || 'Sachet', ...state.shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+    const currentPerson = String(window.DB.currentPersonName || 'Member');
+    const people = [...new Set([currentPerson, ...state.shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if(state.filterPerson!=='Both' && !people.includes(state.filterPerson)) state.filterPerson='Both';
     const monthPrefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
     const monthLabel = new Date(state.year, state.month, 1).toLocaleString('en-AU', {
@@ -165,9 +166,11 @@
     }
   }
 
-    const allCompanies = Array.from(companyMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+    // Pay settings are private to the signed-in user and only appear for companies they have shifts with.
+    const ownShiftKeys = new Set(state.shifts.filter(s=>s.person===currentPerson && (s.entry_type||'Shift')==='Shift' && s.company).map(s=>String(s.company).trim().toLowerCase()));
+    const allCompanies = Array.from(companyMap.values()).filter(c=>ownShiftKeys.has(c.key)).sort((a, b) => a.name.localeCompare(b.name));
     const paySchedules = window.DB.getPaySchedules ? window.DB.getPaySchedules() : {};
-    const configuredSchedules = Object.values(paySchedules).filter(x => x && x.company && x.person && x.frequency);
+    const configuredSchedules = Object.values(paySchedules).filter(x => x && x.company && x.person===currentPerson && x.frequency && ownShiftKeys.has(String(x.company).trim().toLowerCase()));
 
     const monthShiftsAll = state.shifts
       .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
@@ -187,9 +190,8 @@
       })
       .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
 
-    const monthShifts = monthShiftsAll.filter(
-      (s) => state.filterPerson === 'Both' || s.person === state.filterPerson
-    );
+    const monthShifts = monthShiftsAll.filter(s => state.filterPerson==='Both' || s.person===state.filterPerson);
+    const combinedMonthShifts = monthShiftsAll;
     const scheduleSummary = configuredSchedules.map(x => {
       const period=payPeriod(x);
       const amount=state.shifts.filter(s=>s.person===x.person && String(s.company||'').trim().toLowerCase()===String(x.company||'').trim().toLowerCase() && s.shift_date>=period.from && s.shift_date<=period.to && (s.entry_type||'Shift')==='Shift').reduce((sum,s)=>sum+calcDurationHours(s.start_time,s.end_time)*(window.DB.getRateForCompany?.(s.company,getDayType(s.shift_date))||0)*taxFactor,0);
@@ -197,6 +199,7 @@
     });
 
     const totalPay = monthShifts.reduce((sum, s) => sum + s._displayPay, 0);
+    const combinedTotalPay = combinedMonthShifts.reduce((sum,s)=>sum+s._displayPay,0);
     const totalHours = monthShifts.reduce((sum, s) => sum + s._hours, 0);
     const personPay = Object.fromEntries(people.map(person=>[person,monthShiftsAll.filter(s=>s.person===person).reduce((sum,s)=>sum+s._displayPay,0)]));
     const avgRate = totalHours > 0 ? totalPay / totalHours : 0;
@@ -237,7 +240,7 @@
       </div>
 
       <div class="card pay-calendar-card">
-        <div class="pay-schedule-heading"><div><h3 class="pay-card-title">Payday planner</h3><p class="pay-card-sub">Set a pay cycle for each person and company. Fortnightly cycles use your confirmed reference payday, so alternate Thursdays stay in the correct pattern.</p></div><span class="pay-schedule-icon">◷</span></div>
+        <div class="pay-schedule-heading"><div><h3 class="pay-card-title">Payday planner</h3><p class="pay-card-sub">Set your pay cycle for each company you work for. Fortnightly cycles use your confirmed reference payday, so alternate Thursdays stay in the correct pattern.</p></div><span class="pay-schedule-icon">◷</span></div>
         ${scheduleSummary.length ? `<div class="pay-schedule-list">${scheduleSummary.map(x=>`<div class="pay-schedule-item"><div><strong>${escapeHtml(x.person)} · ${escapeHtml(x.company)}</strong><span>${escapeHtml(x.frequency[0].toUpperCase()+x.frequency.slice(1))} · Period ${escapeHtml(x.from)} – ${escapeHtml(x.to)}</span></div><b>Next payday<br>${escapeHtml(x.next)}<small>${fmtMoney(x.amount)} est. this period</small></b></div>`).join('')}</div>` : '<p class="pay-schedule-empty">No pay cycles set yet. Add a frequency and reference payday under each company below.</p>'}
       </div>
 
@@ -256,7 +259,7 @@
 
       <div class="pay-person-strip">
         ${people.map((person,i)=>`<button type="button" class="pay-person-card ${state.filterPerson===person?'is-active':''}" data-pay-filter="${escapeHtml(person)}"><span class="dot" style="background:${personColor(person,i)}"></span><div><div class="label">${escapeHtml(person)}</div><div class="val">${fmtMoney(personPay[person]||0)}</div></div></button>`).join('')}
-        <button type="button" class="pay-person-card ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-pay-filter="Both"><div><div class="label">Combined</div><div class="val">${fmtMoney(totalPay)}</div></div></button>
+        <button type="button" class="pay-person-card ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-pay-filter="Both"><div><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></div></button>
       </div>
 
       <div class="card">
@@ -271,10 +274,10 @@
 
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <h3 class="pay-card-title" style="margin:0;">Company Hourly Rates</h3>
+          <h3 class="pay-card-title" style="margin:0;">Your Company Hourly Rates</h3>
           <span class="pay-saved-badge">Saved Forever</span>
         </div>
-        <p class="pay-card-sub">Set Weekday, Weekend, and Public Holiday rates per company — saved automatically on change.</p>
+        <p class="pay-card-sub">Only companies in your own roster are shown here. Set your weekday, weekend and public holiday rates.</p>
 
         <div class="pay-rates-list">
           ${allCompanies.length
@@ -304,7 +307,7 @@
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${people.map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>${escapeHtml(person)} pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="${escapeHtml(person)} confirmed payday reference" /></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
+                          ${people.map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>${escapeHtml(person)} pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(person)} at ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;
@@ -314,16 +317,9 @@
       }
         </div>
 
-             <form id="pay-add-company-form" class="pay-add-rate-form" novalidate>
-        <input id="pay-new-company" type="text" placeholder="New company name (optional)" />
-        <input id="pay-new-rate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$/hr" />
-        <button type="submit" class="btn-primary">Save</button>
-      </form>
-
       </div>
 
-      <div class="card">
-        <h3 class="pay-card-title">Shift Pay Details (${monthLabel})</h3>
+      <details class="card pay-shift-details"><summary class="pay-card-title">Shift Pay Details · ${monthLabel}<span>Tap to expand</span></summary>
         <div class="pay-shift-list">
           ${monthShifts.length
         ? monthShifts
@@ -348,7 +344,7 @@
         : '<p class="pay-empty">No shifts found for this month.</p>'
       }
         </div>
-      </div>
+      </details>
     `;
 
     container.querySelector('#pay-prev')?.addEventListener('click', () => {

@@ -57,7 +57,7 @@
     colorInitialized: false,
     weather: {},
     weatherStatus: 'off',
-    weatherFilter: 'all'
+    weatherEnabled: false
   };
 
   function fmtDate(y, m, d) {
@@ -164,7 +164,7 @@
     const minute=root.querySelector(`#${prefix}-min`)?.value || '00';
     const period=root.querySelector(`#${prefix}-ap`)?.value || 'AM';
     const overlay=document.createElement('div'); overlay.id='time-picker-overlay'; overlay.className='time-modal-backdrop';
-    overlay.innerHTML=`<section class="time-modal" role="dialog" aria-modal="true" aria-label="Choose ${prefix} time"><div class="time-modal-head"><div><span class="eyebrow">${prefix.includes('start')?'START TIME':'END TIME'}</span><h3>Choose a time</h3></div><button type="button" class="time-modal-close" aria-label="Close">×</button></div><div class="time-modal-preview"><span data-preview-hour>${hour}</span><b>:</b><span data-preview-minute>${minute}</span><span data-preview-period>${period}</span></div><div class="time-modal-label">Hour</div><div class="time-option-grid hours">${Array.from({length:12},(_,i)=>i+1).map(h=>`<button type="button" data-hour="${h}" class="${String(h)===hour?'active':''}">${h}</button>`).join('')}</div><div class="time-modal-label">Minutes</div><div class="time-option-grid minutes">${MINUTE_STEPS.map(m=>`<button type="button" data-minute="${m}" class="${m===minute?'active':''}">${m}</button>`).join('')}</div><div class="time-option-grid periods"><button type="button" data-period="AM" class="${period==='AM'?'active':''}">AM</button><button type="button" data-period="PM" class="${period==='PM'?'active':''}">PM</button></div><button type="button" class="btn-primary time-modal-apply">Use this time</button></section>`;
+    overlay.innerHTML=`<section class="time-modal" role="dialog" aria-modal="true" aria-label="Choose ${prefix} time"><div class="time-modal-head"><div><span class="eyebrow">${prefix.includes('start')?'START TIME':'END TIME'}</span><h3>Choose a time</h3></div><button type="button" class="time-modal-close" aria-label="Close">×</button></div><div class="time-modal-preview"><span data-preview-hour>${hour}</span><b>:</b><span data-preview-minute>${minute}</span><span data-preview-period>${period}</span></div><div class="time-wheel-columns"><div class="time-wheel-column"><div class="time-modal-label">Hour</div><div class="time-option-grid hours">${Array.from({length:12},(_,i)=>i+1).map(h=>`<button type="button" data-hour="${h}" class="${String(h)===hour?'active':''}">${h}</button>`).join('')}</div></div><div class="time-wheel-column"><div class="time-modal-label">Minutes</div><div class="time-option-grid minutes">${MINUTE_STEPS.map(m=>`<button type="button" data-minute="${m}" class="${m===minute?'active':''}">${m}</button>`).join('')}</div></div><div class="time-wheel-column"><div class="time-modal-label">AM / PM</div><div class="time-option-grid periods"><button type="button" data-period="AM" class="${period==='AM'?'active':''}">AM</button><button type="button" data-period="PM" class="${period==='PM'?'active':''}">PM</button></div></div></div><button type="button" class="btn-primary time-modal-apply">Use this time</button></section>`;
     document.body.appendChild(overlay);
     let h=hour,m=minute,ap=period;
     const update=()=>{ overlay.querySelector('[data-preview-hour]').textContent=h; overlay.querySelector('[data-preview-minute]').textContent=m; overlay.querySelector('[data-preview-period]').textContent=ap; overlay.querySelectorAll('[data-hour]').forEach(b=>b.classList.toggle('active',b.dataset.hour===h)); overlay.querySelectorAll('[data-minute]').forEach(b=>b.classList.toggle('active',b.dataset.minute===m)); overlay.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===ap)); };
@@ -191,7 +191,7 @@
       const desc=(code)=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
       state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],rain:data.daily.precipitation_probability_max?.[i]};});
       state.weatherStatus='ready';
-    } catch(err) { state.weatherStatus='error'; state.weatherFilter='all'; alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
+    } catch(err) { state.weatherStatus='error'; alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
 
   async function render() {
@@ -255,7 +255,7 @@
       else bothOffDays++;
 
       const weather = state.weather[dateStr];
-      const weatherMatches = state.weatherFilter === 'all' || (weather && weather.kind === state.weatherFilter);
+      const shownWeather = state.weatherEnabled ? weather : null;
       const visibleEntries = (filteredByDate[dateStr] || []).sort(
         (a, b) => parseToMinutes(a.start_time) - parseToMinutes(b.start_time)
       );
@@ -286,7 +286,6 @@
 
       const cls = [
         'cal-day',
-        !weatherMatches ? 'weather-filter-muted' : '',
         isWeekend ? 'is-weekend' : '',
         holidayName ? 'is-holiday' : '',
         visibleSachet && !visibleSandhya ? 'is-sachet-only' : '',
@@ -298,7 +297,7 @@
 
       cells.push(`
         <button type="button" class="${cls}" data-date="${dateStr}">
-          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">✉</span>' : ''}${weather ? `<span class="day-weather" title="${escapeHtml(weather.description)}${Number.isFinite(Number(weather.temp))?` · ${Math.round(weather.temp)}°`:''}${Number.isFinite(Number(weather.rain))?` · ${Math.round(weather.rain)}% rain chance`:''}">${weather.icon}<small>${Number.isFinite(Number(weather.temp))?`${Math.round(weather.temp)}°`:''}</small></span>` : ''}</span>
+          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">✉</span>' : ''}${shownWeather ? `<span class="day-weather" title="${escapeHtml(shownWeather.description)}${Number.isFinite(Number(shownWeather.temp))?` · ${Math.round(shownWeather.temp)}°`:''}${Number.isFinite(Number(shownWeather.rain))?` · ${Math.round(shownWeather.rain)}% rain chance`:''}">${shownWeather.icon}<small>${Number.isFinite(Number(shownWeather.temp))?`${Math.round(shownWeather.temp)}°`:''}</small></span>` : ''}</span>
           <span class="cal-dots-lanes">
             <span class="dot-lane start">${earlyDots}</span>
             <span class="dot-lane mid">${dayDots}</span>
@@ -415,13 +414,12 @@
         <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
-      ${(() => { const now=new Date(); const nowMinutes=now.getHours()*60+now.getMinutes(); const next = state.shifts.filter(x => isWorkShift(x) && (x.shift_date > todayStr || (x.shift_date === todayStr && parseToMinutes(x.start_time) >= nowMinutes)) && (state.filterPerson === 'Both' || x.person === state.filterPerson)).sort((a,b)=>a.shift_date.localeCompare(b.shift_date) || parseToMinutes(a.start_time)-parseToMinutes(b.start_time))[0]; const wx=next ? state.weather[next.shift_date] : null; return next ? `<div class="next-shift-banner"><span class="next-shift-icon">↗</span><div><small>NEXT UPCOMING SHIFT · ${escapeHtml(next.person || '')}</small><strong>${escapeHtml(next.company || next.entry_type || 'Shift')} ${wx ? `<span class="next-shift-weather">${wx.icon} ${escapeHtml(wx.description)}${Number.isFinite(Number(wx.temp))?` · ${Math.round(wx.temp)}°`:''}</span>` : ''}</strong><span>${escapeHtml(new Date(`${next.shift_date}T12:00:00`).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}))}${formatTimeRange(next) ? ` · ${escapeHtml(formatTimeRange(next))}` : ''}</span></div></div>` : ''})()}
+      ${(() => { const now=new Date(); const nowMinutes=now.getHours()*60+now.getMinutes(); const me=window.DB.currentPersonName; const next=state.shifts.filter(x=>x.person===me && isWorkShift(x) && (x.shift_date>todayStr || (x.shift_date===todayStr && parseToMinutes(x.start_time)>=nowMinutes))).sort((a,b)=>a.shift_date.localeCompare(b.shift_date)||parseToMinutes(a.start_time)-parseToMinutes(b.start_time))[0]; const wx=state.weatherEnabled&&next?state.weather[next.shift_date]:null; return next ? `<section class="next-shift-banner" aria-label="Your next shift"><div class="next-shift-main"><span class="next-shift-icon">↗</span><div class="next-shift-copy"><small>YOUR NEXT SHIFT</small><strong>${escapeHtml(next.company||next.entry_type||'Shift')}</strong><span>${escapeHtml(new Date(`${next.shift_date}T12:00:00`).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'short'}))} · ${escapeHtml(formatTimeRange(next)||'Time not set')}</span></div></div><div class="next-shift-weather-card">${wx?`<span class="next-weather-icon">${wx.icon}</span><strong>${Number.isFinite(Number(wx.temp))?`${Math.round(wx.temp)}°`:'Forecast'}</strong><small>${escapeHtml(wx.description)}</small>`:!state.weatherEnabled?'<span class="next-weather-icon">☀</span><strong>Weather off</strong><small>Tap the toggle</small>':state.weatherStatus==='ready'?'<span class="next-weather-icon">—</span><strong>No forecast</strong><small>Outside forecast range</small>':state.weatherStatus==='error'?'<span class="next-weather-icon">!</span><strong>Unavailable</strong><small>Check location access</small>':'<span class="next-weather-icon">☀</span><strong>Weather off</strong><small>Tap the toggle</small>'}</div></section>` : `<section class="next-shift-banner next-shift-empty"><div class="next-shift-main"><span class="next-shift-icon">✓</span><div class="next-shift-copy"><small>YOUR NEXT SHIFT</small><strong>No upcoming shifts</strong><span>Your roster is clear for now.</span></div></div></section>`; })()}
       <div class="card">
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
           <div class="calendar-filter-tools">
-            <select id="weather-filter" aria-label="Filter calendar by weather"><option value="all" ${state.weatherFilter==='all'?'selected':''}>All weather</option><option value="sunny" ${state.weatherFilter==='sunny'?'selected':''}>☀️ Sunny days</option><option value="rainy" ${state.weatherFilter==='rainy'?'selected':''}>🌧️ Rainy days</option><option value="cloudy" ${state.weatherFilter==='cloudy'?'selected':''}>☁️ Cloudy days</option></select>
-            <button type="button" id="weather-enable" class="weather-enable">${state.weatherStatus==='ready'?'↻ Update weather':'☀ Get forecast'}</button><span class="weather-credit">Open-Meteo · up to 16 days</span>
+            <button type="button" id="weather-toggle" class="weather-enable ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}">${state.weatherStatus==='loading'?'◌ Loading…':state.weatherEnabled?'☀ Weather on':'☀ Weather off'}</button><span class="weather-credit">Open-Meteo · up to 16 days</span>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" id="cal-prev" class="btn-ghost">Prev</button>
@@ -519,7 +517,7 @@
                         ${
                           canDelete
                             ? `<div class="shift-actions">
-                                 <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}">Edit</button>
+                                 <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}">Edit shift</button>
                                  <button type="button" class="btn-ghost del-shift" data-id="${escapeHtml(s.id)}">Delete</button>
                                </div>`
                             : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'
@@ -653,8 +651,7 @@
 
     container.querySelectorAll('[data-time-open]').forEach(btn => btn.addEventListener('click', () => openTimePicker(btn.dataset.timeOpen, container)));
     container.querySelectorAll('[data-time-open-edit]').forEach(btn => btn.addEventListener('click', () => { const p=btn.dataset.timeOpenEdit; const form=btn.closest('.edit-shift-form'); openTimePickerForEdit(p,form); }));
-    container.querySelector('#weather-filter')?.addEventListener('change', e => { state.weatherFilter=e.target.value; render(); });
-    container.querySelector('#weather-enable')?.addEventListener('click', async () => { await loadWeather(); await render(); });
+    container.querySelector('#weather-toggle')?.addEventListener('click', async () => { state.weatherEnabled=!state.weatherEnabled; if(state.weatherEnabled && !Object.keys(state.weather).length) { render(); await loadWeather(); } await render(); });
 
     // One-tap AM/PM toggle
     container.querySelectorAll('.ampm-toggle .ampm-btn').forEach((btn) => {
