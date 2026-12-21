@@ -13,3 +13,12 @@ The existing `app_settings` table must permit the current household member to SE
 
 ## Deployment
 Upload the contents of this folder to the same GitHub Pages repository/root currently hosting the PWA. Do not change Supabase Edge Function, Cron, Vault secrets, or push configuration. After deployment, close/reopen the installed PWA (or refresh twice) so the service worker activates v23.
+
+
+## Roster and iPhone UI refinement
+- Replaced the arrow-based shift time steppers with compact native hour/minute selectors and an AM/PM segmented control. Minutes can be selected in 5-minute increments.
+- Put Type and Company / Label into a clear full-width vertical sequence; saved company chips wrap naturally into rows.
+- Added a small grey marker beside calendar dates that have shift notes.
+- Replaced the notification text button with a compact iOS-style switch. Turning it off removes the signed-in user's own endpoint and unsubscribes this device.
+- Highlighted the signed-in name in the greeting and refined control spacing, colors, and transitions.
+- Run `UPDATE_PUSH_TOGGLE.sql` once in Supabase SQL Editor to enable secure server-side removal when notifications are switched off.

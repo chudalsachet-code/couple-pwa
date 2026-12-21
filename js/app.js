@@ -53,7 +53,8 @@
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
     }
     if ($('user-badge')) {
-      $('user-badge').textContent = `Hi ${window.DB.currentPersonName || 'Sachet'}!`;
+      const greetingName = String(window.DB.currentPersonName || 'Sachet').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      $('user-badge').innerHTML = `Hi <span class="greeting-name">${greetingName}</span>!`;
     }
     window.DB.subscribeRealtime(async (table) => {
       if (table === 'shifts') {

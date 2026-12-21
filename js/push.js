@@ -1,29 +1,94 @@
 (() => {
   function decodeBase64Url(value) {
-    const pad='='.repeat((4-value.length%4)%4); const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));
-    return Uint8Array.from(raw,c=>c.charCodeAt(0));
+    const pad = '='.repeat((4 - value.length % 4) % 4);
+    const raw = atob((value + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
   }
+
+  function paint(button, enabled, busy = false) {
+    button.classList.toggle('is-enabled', enabled);
+    button.classList.toggle('is-busy', busy);
+    button.setAttribute('aria-pressed', String(enabled));
+    button.disabled = busy;
+    button.innerHTML = `
+      <span class="push-toggle-copy"><strong>Alerts</strong><small>${busy ? 'Updating…' : enabled ? 'On' : 'Off'}</small></span>
+      <span class="ios-switch" aria-hidden="true"><span></span></span>
+    `;
+  }
+
   window.PushNotifications = {
     async init() {
-      const host=document.querySelector('.header-actions'); if(!host || document.getElementById('push-enable-btn')) return;
-      const b=document.createElement('button'); b.id='push-enable-btn'; b.type='button'; b.className='btn-ghost'; b.textContent='Enable notifications';
-      b.addEventListener('click',()=>this.enable(b)); host.insertBefore(b,host.firstChild);
-      try { const reg=await navigator.serviceWorker.ready; if(await reg.pushManager.getSubscription()) b.textContent='Notifications enabled'; } catch(e){console.warn(e);}
-    },
-    async enable(button) {
-      const cfg=window.APP_CONFIG||{}; const db=window.DB; const client=db?.client?.(); const key=cfg.VAPID_PUBLIC_KEY;
-      if(!client || !db?.currentUser?.id || !db?.currentHouseholdId) { alert('Please sign in first.'); return; }
-      if(!key || key.includes('PASTE_')) { alert('Add the VAPID public key to js/config.js first.'); return; }
+      const host = document.querySelector('.header-actions');
+      if (!host || document.getElementById('push-enable-btn')) return;
+      const button = document.createElement('button');
+      button.id = 'push-enable-btn';
+      button.type = 'button';
+      button.className = 'push-toggle';
+      button.setAttribute('aria-label', 'Toggle push notifications for this device');
+      button.addEventListener('click', () => this.toggle(button));
+      host.insertBefore(button, host.firstChild);
+      let enabled = false;
       try {
-        button.disabled=true; button.textContent='Enabling…';
-        const permission=await Notification.requestPermission(); if(permission!=='granted') throw new Error('Notification permission was not granted.');
-        const reg=await navigator.serviceWorker.ready; let sub=await reg.pushManager.getSubscription();
-        if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeBase64Url(key)});
-        const j=sub.toJSON(); if(!j.endpoint || !j.keys?.p256dh || !j.keys?.auth) throw new Error('Incomplete push subscription.');
-        const {error}=await client.rpc('register_my_push_subscription',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_user_agent:navigator.userAgent}); if(error) throw error;
-        button.textContent='Notifications enabled'; alert('This device is registered for push notifications.');
-      } catch(e) { console.error(e); button.textContent='Enable notifications'; alert(e.message||'Could not register this device.'); }
-      finally { button.disabled=false; }
+        const reg = await navigator.serviceWorker.ready;
+        enabled = !!(await reg.pushManager.getSubscription());
+      } catch (error) { console.warn('Could not read notification subscription:', error); }
+      paint(button, enabled);
+    },
+    async toggle(button) {
+      const cfg = window.APP_CONFIG || {};
+      const db = window.DB;
+      const client = db?.client?.();
+      if (!client || !db?.currentUser?.id || !db?.currentHouseholdId) {
+        alert('Please sign in first.');
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const existing = await reg.pushManager.getSubscription();
+        if (existing) {
+          paint(button, true, true);
+          const { error } = await client.rpc('unregister_my_push_subscription', {
+            p_endpoint: existing.endpoint
+          });
+          if (error) throw error;
+          const unsubscribed = await existing.unsubscribe();
+          if (!unsubscribed) throw new Error('The browser could not turn notifications off.');
+          paint(button, false);
+          return;
+        }
+
+        const key = cfg.VAPID_PUBLIC_KEY;
+        if (!key || key.includes('PASTE_')) throw new Error('Add the VAPID public key to js/config.js first.');
+        paint(button, false, true);
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Notification permission was not granted.');
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeBase64Url(key)
+        });
+        const json = sub.toJSON();
+        if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+          await sub.unsubscribe();
+          throw new Error('Incomplete push subscription.');
+        }
+        const { error } = await client.rpc('register_my_push_subscription', {
+          p_endpoint: json.endpoint,
+          p_p256dh: json.keys.p256dh,
+          p_auth: json.keys.auth,
+          p_user_agent: navigator.userAgent
+        });
+        if (error) {
+          await sub.unsubscribe();
+          throw error;
+        }
+        paint(button, true);
+      } catch (error) {
+        console.error('Notification toggle failed:', error);
+        const reg = await navigator.serviceWorker.ready.catch(() => null);
+        const active = !!(await reg?.pushManager.getSubscription().catch(() => null));
+        paint(button, active);
+        alert(error?.message || 'Could not update notifications for this device.');
+      }
     }
   };
 })();

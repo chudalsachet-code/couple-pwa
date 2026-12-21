@@ -43,7 +43,7 @@
     '2027-12-28': 'Boxing Day (Observed)'
   };
 
-  const MINUTE_STEPS = ['00', '15', '30', '45'];
+  const MINUTE_STEPS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
 
   const state = {
     year: new Date().getFullYear(),
@@ -112,7 +112,7 @@
     const match = formatted.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (!match) return { hr: fallbackHr, min: fallbackMin, ap: fallbackAp };
     const rawMin = match[2];
-    const closestMin = MINUTE_STEPS.includes(rawMin) ? rawMin : '00';
+    const closestMin = rawMin; // Preserve an existing exact minute when editing older shifts.
     return { hr: String(parseInt(match[1], 10)), min: closestMin, ap: match[3].toUpperCase() };
   }
 
@@ -148,36 +148,33 @@
   }
 
   function buildMinOptions(selected) {
-    return MINUTE_STEPS.map(
+    const values = [...new Set([...MINUTE_STEPS, String(selected).padStart(2, '0')])].sort((a, b) => Number(a) - Number(b));
+    return values.map(
       (m) => `<option value="${m}" ${selected === m ? 'selected' : ''}>${m}</option>`
     ).join('');
   }
 
   function renderTimeStepper(prefix, hr, min, ap) {
     return `
-      <div class="time-stepper-row" data-time-prefix="${prefix}">
-        <div class="time-stepper" data-part="hr">
-          <button type="button" class="step-btn" data-dir="1" aria-label="Increase hour">&#9650;</button>
-          <span class="step-value" id="${prefix}-hr">${hr}</span>
-          <button type="button" class="step-btn" data-dir="-1" aria-label="Decrease hour">&#9660;</button>
-        </div>
+      <div class="time-picker" data-time-prefix="${prefix}">
+        <select id="${prefix}-hr" class="time-select time-hour" aria-label="${prefix} hour">
+          ${buildHourOptions(hr)}
+        </select>
         <span class="time-colon">:</span>
-        <div class="time-stepper" data-part="min">
-          <button type="button" class="step-btn" data-dir="1" aria-label="Increase minutes">&#9650;</button>
-          <span class="step-value" id="${prefix}-min">${min}</span>
-          <button type="button" class="step-btn" data-dir="-1" aria-label="Decrease minutes">&#9660;</button>
-        </div>
-        <div class="ampm-toggle" data-prefix="${prefix}">
-          <button type="button" class="ampm-btn ${ap === 'AM' ? 'is-active' : ''}" data-ap="AM">AM</button>
-          <button type="button" class="ampm-btn ${ap === 'PM' ? 'is-active' : ''}" data-ap="PM">PM</button>
+        <select id="${prefix}-min" class="time-select time-minute" aria-label="${prefix} minutes">
+          ${buildMinOptions(min)}
+        </select>
+        <div class="ampm-toggle" data-prefix="${prefix}" role="group" aria-label="${prefix} AM or PM">
+          <button type="button" class="ampm-btn ${ap === 'AM' ? 'is-active' : ''}" data-ap="AM" aria-pressed="${ap === 'AM'}">AM</button>
+          <button type="button" class="ampm-btn ${ap === 'PM' ? 'is-active' : ''}" data-ap="PM" aria-pressed="${ap === 'PM'}">PM</button>
         </div>
       </div>
     `;
   }
 
   function readTime12(prefix, root) {
-    const h = root.querySelector(`#${prefix}-hr`)?.textContent?.trim();
-    const m = root.querySelector(`#${prefix}-min`)?.textContent?.trim();
+    const h = root.querySelector(`#${prefix}-hr`)?.value;
+    const m = root.querySelector(`#${prefix}-min`)?.value;
     const ap = root.querySelector(`.ampm-toggle[data-prefix="${prefix}"] .ampm-btn.is-active`)?.dataset.ap;
     if (!h || !m || !ap) return '';
     return `${h}:${m} ${ap}`;
@@ -286,7 +283,7 @@
 
       cells.push(`
         <button type="button" class="${cls}" data-date="${dateStr}">
-          <span class="day-top"><span>${d}</span></span>
+          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes"></span>' : ''}</span>
           <span class="cal-dots-lanes">
             <span class="dot-lane start">${earlyDots}</span>
             <span class="dot-lane mid">${dayDots}</span>
@@ -450,7 +447,7 @@
         ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
 
         <form id="shift-form" class="shift-form-grid">
-          <div class="field">
+          <div class="field full">
             <label for="shift-type">Type</label>
             <select id="shift-type">
               <option value="Shift">Shift</option>
@@ -458,7 +455,7 @@
               <option value="Appointment">Appointment</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field full company-field">
             <label for="shift-company">Company / Label</label>
             ${companyChipsHtml}
             <input id="shift-company" list="company-suggestions" type="text" placeholder="e.g. Rose Lodge, Opal" required />
@@ -672,33 +669,13 @@
       });
     });
 
-    // Up/Down stepper buttons for hours (1-12) and minutes (00, 15, 30, 45)
-    container.querySelectorAll('.time-stepper .step-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const stepper = btn.closest('.time-stepper');
-        const part = stepper?.dataset.part;
-        const dir = parseInt(btn.dataset.dir, 10);
-        const valEl = stepper?.querySelector('.step-value');
-        if (!valEl) return;
-
-        if (part === 'hr') {
-          let h = parseInt(valEl.textContent, 10) || 12;
-          h = ((h - 1 + dir + 12) % 12) + 1;
-          valEl.textContent = String(h);
-        } else if (part === 'min') {
-          const idx = Math.max(0, MINUTE_STEPS.indexOf(valEl.textContent.trim()));
-          const nextIdx = (idx + dir + MINUTE_STEPS.length) % MINUTE_STEPS.length;
-          valEl.textContent = MINUTE_STEPS[nextIdx];
-        }
-      });
-    });
-
     // One-tap AM/PM toggle
     container.querySelectorAll('.ampm-toggle .ampm-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const group = btn.closest('.ampm-toggle');
-        group?.querySelectorAll('.ampm-btn').forEach((b) => b.classList.remove('is-active'));
+        group?.querySelectorAll('.ampm-btn').forEach((b) => { b.classList.remove('is-active'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
       });
     });
 

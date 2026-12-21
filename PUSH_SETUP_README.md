@@ -15,12 +15,16 @@ This patch adds a user-initiated device registration button and service-worker p
    - `sw.js`
 5. Keep the existing Supabase anon/publishable key and project URL unchanged.
 
+## Notification switch (on/off)
+
+Run `UPDATE_PUSH_TOGGLE.sql` in Supabase SQL Editor once. This adds a secure function that lets each signed-in user remove only their own device subscription when they switch notifications off.
+
 ## Register the iPhone
 
 1. On the iPhone, use Safari to open the deployed HTTPS site.
 2. If the PWA is not already installed, use Share > Add to Home Screen.
 3. Open the installed Home Screen app and sign in as Sachet.
-4. Tap **Enable notifications** in the app header and allow notifications.
+4. Turn the **Alerts** switch on in the app header and allow notifications.
 5. Wait for the success message.
 6. Verify in Supabase SQL Editor:
 
