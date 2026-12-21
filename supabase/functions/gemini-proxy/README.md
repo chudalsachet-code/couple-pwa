@@ -12,4 +12,4 @@ The function expects the normal Supabase Edge Function JWT verification to remai
 
 The in-memory rate limit is best-effort per function instance, not a globally coordinated quota. Configure provider-side quotas/alerts as an additional cost control.
 
-Deployment and secret configuration are intentionally not performed by this repository change. Confirm the deployed function slug, allowed production origins, model availability, and secrets before enabling the updated app in production.
+The existing production function is deployed under the Supabase function slug `dynamic-processor` (its display name is `gemini-proxy`). Deploy this source to the explicit slug `dynamic-processor` so the current endpoint is replaced; do not assume the source folder name is the deployed slug. Deployment and secret configuration are intentionally not performed by this repository change. Confirm the deployed function slug, allowed production origins, model availability, and secrets before enabling the updated app in production.
