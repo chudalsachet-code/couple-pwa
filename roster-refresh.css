@@ -136,3 +136,8 @@
 #view-roster .roster-insights-person.sandhya .roster-insights-track span { background:#e36ba2; }
 #view-roster .roster-insights-note { margin:12px 0 0; color:#929cad; font-size:10px; line-height:1.4; }
 @media(max-width:520px) { #view-roster .roster-month-insights { padding:14px; border-radius:16px; } #view-roster .roster-insights-people { grid-template-columns:1fr; gap:12px; } }
+
+
+/* Shift conflict feedback remains visually consistent with the refreshed roster. */
+#view-roster #roster-save-error .roster-toast { border:1px solid #f3c7c7; box-shadow:0 22px 70px rgba(70,24,24,.2); }
+#view-roster #roster-save-error .roster-toast-icon { background:#fff0f0; color:#c43d3d; }
