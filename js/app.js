@@ -1,11 +1,10 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['roster', 'pay', 'ai', 'shopping', 'expenses', 'history', 'reminders'];
+  const TABS = ['roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
   let currentTab = 'roster';
   const TAB_TITLES = {
     roster: 'Roster',
     pay: 'Pay',
-    ai: 'AI Assistant',
     shopping: 'Shopping',
     expenses: 'Expenses',
     history: 'History',
@@ -92,7 +91,6 @@
   async function renderTab(safeTab) {
     if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
-    if (safeTab === 'ai' && window.AIView) await window.AIView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
     if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
@@ -123,6 +121,7 @@
     try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
     setLoggedIn(true);
     await window.PushNotifications?.init?.();
+    window.AIView?.renderWidget?.();
     window.AIView?.startReminderChecks?.();
     if ($('sync-status')) {
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
@@ -161,9 +160,10 @@
     });
 
     // Notification taps open /?tab=reminders (or any tab name).
-    let startTab = 'roster';
-    try { const wanted = new URLSearchParams(location.search).get('tab'); if (TABS.includes(wanted)) startTab = wanted; } catch (_) {}
+    let startTab = 'roster'; let openAssistant = false;
+    try { const wanted = new URLSearchParams(location.search).get('tab'); if (wanted === 'ai') openAssistant = true; else if (TABS.includes(wanted)) startTab = wanted; } catch (_) {}
     await switchTab(startTab);
+    if (openAssistant) window.AIWidget?.open?.();
   }
 
   document.addEventListener('click', async (e) => {
@@ -194,6 +194,7 @@
       await refreshCurrent();
       return;
     }
+    if (e.target.closest('[data-open-ai]')) { e.preventDefault(); window.AIWidget?.open?.(); return; }
     const navBtn = e.target.closest('.nav-item');
     if (navBtn?.dataset.tab) {
       e.preventDefault();
@@ -216,7 +217,6 @@
     if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open]')) return false;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
-    if (currentTab === 'ai') return false;
     return true;
   }
   document.addEventListener('visibilitychange', () => {
