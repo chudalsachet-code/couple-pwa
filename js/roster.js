@@ -255,6 +255,20 @@
     </div>`;
   }
 
+  function renderSelectedDayWeather(dateStr) {
+    if (!state.weatherEnabled) return '';
+    const date = new Date(dateStr + 'T12:00:00');
+    const label = date.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' });
+    const wx = state.weather[dateStr];
+    if (!wx) {
+      const status = state.weatherStatus === 'loading' ? 'Loading your local forecast…' : state.weatherStatus === 'error' ? 'Location access is needed to show this forecast.' : 'Forecast is available for dates within the next 16 days.';
+      return `<section class="selected-weather-card is-muted" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${state.weatherStatus==='loading'?'◌':'🌤️'}</span><div><small>WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(status)}</strong></div></div></section>`;
+    }
+    const temp = Number.isFinite(Number(wx.temp)) ? `${Math.round(wx.temp)}°` : '—';
+    const rain = Number.isFinite(Number(wx.rain)) ? `${Math.round(wx.rain)}%` : '—';
+    return `<section class="selected-weather-card" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${wx.icon}</span><div><small>LOCAL WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(wx.description)}</strong></div></div><div class="selected-weather-stats"><div><small>MAX</small><strong>${temp}</strong></div><div><small>RAIN CHANCE</small><strong>${rain}</strong></div></div></section>`;
+  }
+
   function renderNextShiftBanner(todayStr) {
     const now = new Date();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -564,8 +578,8 @@
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
           <div class="calendar-filter-tools">
-            <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹ Prev</button>
-            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">Next ›</button>
+            <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
+            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
             <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
           </div>
         </div>
@@ -732,6 +746,16 @@
         }
       </div>
     `;
+
+    container.querySelector('#cal-today')?.addEventListener('click', () => {
+      const n = new Date();
+      state.year = n.getFullYear();
+      state.month = n.getMonth();
+      state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
+      state.selectedShiftId = null;
+      state.editingShiftId = null;
+      render();
+    });
 
     container.querySelector('#cal-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);
