@@ -344,6 +344,10 @@
     return '<div class="roster-agenda-list" aria-label="Monthly agenda">' + sections + '</div>';
   }
 
+  function renderCalendarMonth(cells, legendItems) {
+    return '<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span></div><div class="cal-grid">' + cells.join("") + '</div><div class="legend-row">' + legendItems + '</div>';
+  }
+
   async function render() {
     const container = document.getElementById('view-roster');
     if (!container) return;
@@ -609,17 +613,10 @@
 
         ${renderCalendarWeatherStrip(todayStr)}
 
-        <div class="cal-weekdays">
-          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span>
-        </div>
-        <div class="cal-grid">${cells.join('')}</div>
-
-        <div class="legend-row">
-          ${legendItems}
-        </div>
+        ${state.calendarView === "month" ? renderCalendarMonth(cells,legendItems) : renderAgendaList(filteredByDate,state.year,state.month)}
       </div>
 
-      <div class="card">
+      <div class="card roster-day-panel">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
           <div class="selected-day-heading"><button type="button" id="selected-day-today" class="today-jump">Today</button><span class="selected-day-date"><strong>${formatDateAU(state.selectedDate)}</strong></span><span class="selected-day-scope">${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</span></div>
           <span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">Adding as: ${escapeHtml(myName)}</span>
@@ -768,6 +765,7 @@
             `
             : ''
         }
+      </div>
       </div>
     `;
 
