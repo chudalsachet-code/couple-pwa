@@ -14,9 +14,10 @@
   }
 
   function storageKey(name) {
-    // Keep browser-side fallback caches isolated between household accounts.
-    const scope = window.DB?.currentHouseholdId || 'unassigned';
-    return `couple_pwa_${scope}_${name}`;
+    // Browser caches are isolated per authenticated user and household.
+    const userScope = window.DB?.currentUser?.id || 'guest';
+    const householdScope = window.DB?.currentHouseholdId || 'unassigned';
+    return `couple_pwa_${userScope}_${householdScope}_${name}`;
   }
 
   function readLocal(name, fallback) {
@@ -456,46 +457,49 @@
 
     async listShopping() {
       const client = window.supabaseClient;
-      const local = readLocal('shopping', []);
-      if (!client) return local;
-      try {
-        const { data, error } = await client
-          .from('shopping_items')
-          .select('*')
-          .order('created_at', { ascending: true });
-        if (error) throw error;
-        writeLocal('shopping', data || []);
-        return data || [];
-      } catch (_) {
-        return local;
-      }
+      if (!client) return readLocal('shopping', []);
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('shopping_items')
+        .select('*').eq('household_id', household_id)
+        .order('created_at', { ascending: true });
+      if (error) throw new Error(`Could not load shopping items: ${error.message}`);
+      const items = data || [];
+      writeLocal('shopping', items);
+      return items;
     },
 
     async addShopping(name) {
-      const local = readLocal('shopping', []);
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Please sign in to add shopping items.');
       const household_id = await this.requireHousehold();
+      const local = readLocal('shopping', []);
       const item = {
         household_id,
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        name,
+        name: String(name || '').trim(),
         checked: false,
         created_at: new Date().toISOString()
       };
-      const client = window.supabaseClient;
+      if (!item.name) throw new Error('Enter a shopping item first.');
       const { data, error } = await client.from('shopping_items').insert(item).select().single();
-      if (error) throw new Error(error.message);
-      writeLocal('shopping', [...local, data || item]);
-      await this.addHistory(`${this.currentPersonName} added shopping item: ${name}`);
-      return item;
+      if (error) throw new Error(`Could not add shopping item: ${error.message}`);
+      const saved = data || item;
+      writeLocal('shopping', [...local.filter(x => x.id !== saved.id), saved]);
+      await this.addHistorySafe(`${this.currentPersonName} added shopping item: ${saved.name}`);
+      return saved;
     },
 
     async toggleShopping(id, checked) {
-      const local = readLocal('shopping', []).map((i) => (i.id === id ? { ...i, checked } : i));
-      writeLocal('shopping', local);
       const client = window.supabaseClient;
-      if (client) {
-        try { await client.from('shopping_items').update({ checked }).eq('id', id); } catch (_) {}
-      }
+      if (!client) throw new Error('Please sign in to update shopping items.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('shopping_items').update({ checked: Boolean(checked) })
+        .eq('id', id).eq('household_id', household_id).select('id');
+      if (error) throw new Error(`Could not update shopping item: ${error.message}`);
+      if (!data?.length) throw new Error('Shopping item was not updated. Refresh and try again.');
+      const local = readLocal('shopping', []).map(item => item.id === id ? { ...item, checked: Boolean(checked) } : item);
+      writeLocal('shopping', local);
+      return true;
     },
 
     async deleteShopping(id) {
