@@ -406,27 +406,24 @@
       });
     });
 
-    container.querySelector('#pay-tax-input')?.addEventListener('change', (e) => {
-      window.DB.setTaxPercent(e.target.value);
-      render();
+    container.querySelector('#pay-tax-input')?.addEventListener('change', async (e) => {
+      try { await window.DB.setTaxPercent(e.target.value); await render(); } catch (err) { alert(err.message || 'Could not sync tax setting.'); }
     });
 
     container.querySelectorAll('.pay-rate-input').forEach((input) => {
-      input.addEventListener('change', () => {
+      input.addEventListener('change', async () => {
         const company = input.dataset.company || '';
         const dayType = input.dataset.daytype || 'weekday';
-        window.DB.setPayRate(company, { [dayType]: input.value });
-        render();
+        try { await window.DB.setPayRate(company, { [dayType]: input.value }); await render(); } catch (err) { alert(err.message || 'Could not sync pay rate.'); }
       });
     });
 
-    container.querySelector('#pay-add-company-form')?.addEventListener('submit', (e) => {
+    container.querySelector('#pay-add-company-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = container.querySelector('#pay-new-company')?.value.trim();
       const rate = container.querySelector('#pay-new-rate')?.value;
       if (!name) return;
-      window.DB.setPayRate(name, rate);
-      render();
+      try { await window.DB.setPayRate(name, rate); await render(); } catch (err) { alert(err.message || 'Could not sync pay rate.'); }
     });
   }
 

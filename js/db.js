@@ -95,68 +95,6 @@
       return match ? match.color : null;
     },
 
-     getPayRates() {
-   return readLocal('pay_rates', {});
- },
-
- getRateForCompany(company, dayType = 'weekday') {
-   const key = (company || '').trim().toLowerCase();
-   if (!key) return 0;
-   const entry = this.getPayRates()[key];
-   if (!entry) return 0;
-   if (typeof entry === 'number') return entry;
-   return Number(entry[dayType] ?? entry.weekday ?? 0) || 0;
- },
-
- async setPayRate(company, rateOrObj) {
-   const key = (company || '').trim().toLowerCase();
-   if (!key) return;
-   const map = this.getPayRates();
-   const prev = typeof map[key] === 'object' && map[key] !== null
-     ? map[key]
-     : { weekday: Number(map[key]) || 0, weekend: Number(map[key]) || 0, holiday: Number(map[key]) || 0 };
-
-   map[key] = typeof rateOrObj === 'object' && rateOrObj !== null
-     ? {
-         weekday: Math.max(0, Number(rateOrObj.weekday ?? prev.weekday) || 0),
-         weekend: Math.max(0, Number(rateOrObj.weekend ?? prev.weekend) || 0),
-         holiday: Math.max(0, Number(rateOrObj.holiday ?? prev.holiday) || 0)
-       }
-     : { weekday: Math.max(0, Number(rateOrObj) || 0), weekend: prev.weekend || Math.max(0, Number(rateOrObj) || 0), holiday: prev.holiday || Math.max(0, Number(rateOrObj) || 0) };
-
-   writeLocal('pay_rates', map);
-   await this.syncSetting('pay_rates', map);
- },
-
- async syncSetting(key, value) {
-   writeLocal(key, value);
-   const client = window.supabaseClient;
-   if (!client) return;
-   try {
-     const household_id = await this.requireHousehold();
-     const { error } = await client.from('app_settings').upsert({
-       household_id,
-       key,
-       value,
-       updated_at: new Date().toISOString()
-     });
-     if (error) throw error;
-   } catch (err) { console.error('Supabase syncSetting error:', err); throw err; }
- },
-
- async pullSettings() {
-   const client = window.supabaseClient;
-   if (!client) return;
-   try {
-     const { data, error } = await client.from('app_settings').select('key, value');
-     if (error || !Array.isArray(data)) return;
-     for (const row of data) {
-       if (row?.key) writeLocal(row.key, row.value);
-     }
-   } catch (_) {}
- },
-
-
     getPayRates() {
       return readLocal('pay_rates', {});
     },
@@ -171,14 +109,13 @@
       return Number.isFinite(val) ? val : 0;
     },
 
-    setPayRate(company, rateOrObj) {
+    async setPayRate(company, rateOrObj) {
       const key = (company || '').trim().toLowerCase();
       if (!key) return;
       const map = this.getPayRates();
       const prev = typeof map[key] === 'object' && map[key] !== null
         ? map[key]
         : { weekday: Number(map[key]) || 0, weekend: Number(map[key]) || 0, holiday: Number(map[key]) || 0 };
-
       if (typeof rateOrObj === 'object' && rateOrObj !== null) {
         map[key] = {
           weekday: Math.max(0, Number(rateOrObj.weekday ?? prev.weekday) || 0),
@@ -187,13 +124,30 @@
         };
       } else {
         const num = Math.max(0, Number(rateOrObj) || 0);
-        map[key] = {
-          weekday: num,
-          weekend: prev.weekend || num,
-          holiday: prev.holiday || num
-        };
+        map[key] = { weekday: num, weekend: prev.weekend || num, holiday: prev.holiday || num };
       }
-      writeLocal('pay_rates', map);
+      await this.syncSetting('pay_rates', map);
+    },
+
+    async syncSetting(key, value) {
+      writeLocal(key, value);
+      const client = window.supabaseClient;
+      if (!client) return;
+      const household_id = await this.requireHousehold();
+      const { error } = await client.from('app_settings').upsert({
+        household_id, key, value, updated_at: new Date().toISOString()
+      });
+      if (error) throw new Error(`Could not sync ${key}: ${error.message}`);
+    },
+
+    async pullSettings() {
+      const client = window.supabaseClient;
+      if (!client) return;
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('app_settings')
+        .select('key,value').eq('household_id', household_id);
+      if (error) throw new Error(`Could not load shared settings: ${error.message}`);
+      for (const row of (data || [])) if (row?.key) writeLocal(row.key, row.value);
     },
 
     getTaxPercent() {
@@ -201,9 +155,9 @@
       return Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0;
     },
 
-    setTaxPercent(pct) {
+    async setTaxPercent(pct) {
       const val = Math.min(100, Math.max(0, Number(pct) || 0));
-      writeLocal('tax_percent', val);
+      await this.syncSetting('tax_percent', val);
     },
 
     async getSession() {
@@ -458,6 +412,19 @@
       if (client) {
         try { await client.from('shopping_items').update({ checked }).eq('id', id); } catch (_) {}
       }
+    },
+
+    async deleteShopping(id) {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Please sign in to delete shopping items.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('shopping_items')
+        .delete().eq('id', id).eq('household_id', household_id).select('id');
+      if (error) throw new Error(`Could not delete shopping item: ${error.message}`);
+      if (!data?.length) throw new Error('Item was not deleted. Please refresh and try again.');
+      writeLocal('shopping', readLocal('shopping', []).filter(item => item.id !== id));
+      await this.addHistory(`${this.currentPersonName} deleted a shopping item`);
+      return true;
     },
 
     async listHistory() {
