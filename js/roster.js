@@ -288,7 +288,7 @@
       return `<section class="next-shift-banner next-shift-empty"><div class="next-shift-main"><div class="next-shift-head"><span class="next-shift-icon" aria-hidden="true">✓</span><small>NEXT SHIFT</small></div><strong class="next-shift-title">No upcoming shifts</strong><span class="next-shift-when">Your roster is clear for now.</span></div></section>`;
     }
     const wx = state.nextWeatherEnabled ? state.weather[next.shift_date] : null;
-    const shiftColor = next.color || (next.person === 'Sandhya' ? '#db2777' : '#2563eb');
+    const shiftColor = /^#[0-9a-f]{6}$/i.test(String(next.color || '')) ? next.color : (next.person === 'Sandhya' ? '#db2777' : '#2563eb');
     let weatherInner;
     if (!state.nextWeatherEnabled) {
       weatherInner = `<span class="next-weather-icon" aria-hidden="true">🌙</span><small>Weather is off</small><button type="button" id="next-weather-toggle" class="weather-link" aria-pressed="false">Turn on</button>`;
