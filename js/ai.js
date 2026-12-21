@@ -65,14 +65,11 @@
   }
 
   function getModel() {
+    // The server proxy allowlist is the source of truth for permitted models.
     try {
-      const saved = (localStorage.getItem(scopedStorageKey(MODEL_STORAGE)) || '').trim().replace(/^models\//i, '');
-      if (!saved || isRetiredModel(saved)) {
-        localStorage.setItem(scopedStorageKey(MODEL_STORAGE), DEFAULT_MODEL);
-        return DEFAULT_MODEL;
-      }
-      return saved;
-    } catch (_) { return DEFAULT_MODEL; }
+      localStorage.setItem(scopedStorageKey(MODEL_STORAGE), DEFAULT_MODEL);
+    } catch (_) {}
+    return DEFAULT_MODEL;
   }
 
   function setModel(model) {
@@ -153,24 +150,7 @@
   }
 
   function parseTimeMinutes(value) {
-    if (!value) return null;
-    const raw = String(value).trim();
-    const twelve = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if (twelve) {
-      let hour = Number(twelve[1]) % 12;
-      if (Number(twelve[3].toUpperCase() === 'PM')) hour += 12;
-      const minute = Number(twelve[2]);
-      if (hour > 23 || minute > 59) return null;
-      return hour * 60 + minute;
-    }
-    const twentyFour = raw.match(/^(\d{1,2}):(\d{2})$/);
-    if (twentyFour) {
-      const hour = Number(twentyFour[1]);
-      const minute = Number(twentyFour[2]);
-      if (hour > 23 || minute > 59) return null;
-      return hour * 60 + minute;
-    }
-    return null;
+    return window.PayUtils.parseTimeMinutes(value);
   }
 
   function durationHours(start, end) {
