@@ -460,7 +460,38 @@
           .join('')
       : '';
 
+    // Scheduled monthly hours: based on rostered start/end times (before unpaid breaks).
+    const monthlyHoursByPerson = Object.fromEntries(personNames.map(name => [name, 0]));
+    const monthlyWorkShiftsByPerson = Object.fromEntries(personNames.map(name => [name, 0]));
+    for (const entry of state.shifts) {
+      if (!isWorkShift(entry) || !String(entry.shift_date || '').startsWith(`${state.year}-${String(state.month + 1).padStart(2, '0')}-`)) continue;
+      const startMinutes = parseToMinutes(entry.start_time);
+      const endMinutes = parseToMinutes(entry.end_time);
+      if (startMinutes === 9999 || endMinutes === 9999) continue;
+      let duration = endMinutes - startMinutes;
+      if (duration < 0) duration += 1440;
+      if (duration <= 0 || duration > 24 * 60) continue;
+      const person = String(entry.person || myName).trim();
+      monthlyHoursByPerson[person] = (monthlyHoursByPerson[person] || 0) + duration / 60;
+      monthlyWorkShiftsByPerson[person] = (monthlyWorkShiftsByPerson[person] || 0) + 1;
+    }
+    const monthlyHoursTotal = Object.values(monthlyHoursByPerson).reduce((sum, value) => sum + value, 0);
+    const monthlyHoursHtml = `
+      <section class="roster-month-insights" aria-label="Monthly roster hours">
+        <div class="roster-insights-head"><div><span class="roster-insights-eyebrow">MONTH AT A GLANCE</span><strong>Scheduled hours</strong></div><span class="roster-insights-total">${monthlyHoursTotal.toFixed(1)}h total</span></div>
+        <div class="roster-insights-people">
+          ${personNames.map((person) => {
+            const hours = monthlyHoursByPerson[person] || 0;
+            const shifts = monthlyWorkShiftsByPerson[person] || 0;
+            const width = monthlyHoursTotal > 0 ? Math.max(0, Math.min(100, hours / monthlyHoursTotal * 100)) : 0;
+            const personClass = person === 'Sandhya' ? 'sandhya' : 'sachet';
+            return `<div class="roster-insights-person ${personClass}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
+          }).join('')}
+        </div>
+        <p class="roster-insights-note">Based on scheduled start and finish times. Unpaid breaks are not deducted.</p>
+      </section>`;
     container.innerHTML = `
+      ${monthlyHoursHtml}
       <div class="summary-strip">
         ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
         <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
