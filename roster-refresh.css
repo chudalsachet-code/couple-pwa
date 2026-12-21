@@ -141,3 +141,23 @@
 /* Shift conflict feedback remains visually consistent with the refreshed roster. */
 #view-roster #roster-save-error .roster-toast { border:1px solid #f3c7c7; box-shadow:0 22px 70px rgba(70,24,24,.2); }
 #view-roster #roster-save-error .roster-toast-icon { background:#fff0f0; color:#c43d3d; }
+
+
+/* Compact seven-day household agenda. */
+#view-roster .roster-agenda-card { padding:17px; border:1px solid #e7ebf2; border-radius:19px; background:#fff; box-shadow:0 7px 22px rgba(28,43,70,.04); }
+#view-roster .roster-agenda-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:11px; }
+#view-roster .roster-agenda-kicker { color:#8995a7; font-size:9px; font-weight:900; letter-spacing:.14em; }
+#view-roster .roster-agenda-heading h3 { margin:3px 0 0; color:#253248; font-size:16px; letter-spacing:-.035em; }
+#view-roster .roster-agenda-count { padding:6px 9px; border-radius:999px; background:#f0f5ff; color:#4b6fae; font-size:10px; font-weight:800; white-space:nowrap; }
+#view-roster .roster-agenda-item { display:grid; grid-template-columns:76px 28px minmax(0,1fr); align-items:center; gap:9px; padding:10px 0; border-top:1px solid #f0f2f6; }
+#view-roster .roster-agenda-date { display:grid; gap:2px; }
+#view-roster .roster-agenda-date strong { color:#34445c; font-size:11px; }
+#view-roster .roster-agenda-date span { color:#8a96a8; font-size:9px; }
+#view-roster .roster-agenda-type { display:grid; place-items:center; width:28px; height:28px; border-radius:9px; background:#f1f5fb; font-size:14px; }
+#view-roster .roster-agenda-item.sachet .roster-agenda-type { background:#edf4ff; }
+#view-roster .roster-agenda-item.sandhya .roster-agenda-type { background:#fff0f6; }
+#view-roster .roster-agenda-copy { display:grid; gap:3px; min-width:0; }
+#view-roster .roster-agenda-copy strong { overflow:hidden; color:#2b3a50; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+#view-roster .roster-agenda-copy small { color:#8793a5; font-size:9px; }
+#view-roster .roster-agenda-empty { margin:0; padding:13px 0 3px; color:#8b96a7; font-size:11px; }
+@media(max-width:420px) { #view-roster .roster-agenda-card { padding:14px; } #view-roster .roster-agenda-item { grid-template-columns:68px 26px minmax(0,1fr); gap:7px; } }
