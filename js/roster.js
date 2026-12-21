@@ -53,6 +53,7 @@
     editingShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
+    calendarView: 'month',
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -300,8 +301,10 @@
     const end = new Date(`${todayStr}T12:00:00`);
     end.setDate(end.getDate() + 7);
     const endStr = fmtDate(end.getFullYear(), end.getMonth(), end.getDate());
+    const currentPerson = window.DB.currentPersonName || 'Sachet';
+    // Work shifts belong to one person; non-shift household events and appointments stay shared.
     const items = state.shifts
-      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && !((s.entry_type || 'Shift') === 'Shift' && s.person === 'Sandhya') && (state.filterPerson === 'Both' || s.person === state.filterPerson || (s.entry_type || 'Shift') !== 'Shift'))
+      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && ((s.entry_type || 'Shift') !== 'Shift' || s.person === currentPerson))
       .sort((a,b) => a.shift_date.localeCompare(b.shift_date) || bySortTime(a,b))
       .slice(0, 6);
     const rows = items.map(s => {
@@ -320,6 +323,29 @@
       <div class="roster-agenda-heading"><div><span class="roster-agenda-kicker">THE WEEK AHEAD</span><h3>Upcoming agenda</h3></div><span class="roster-agenda-count">${items.length} upcoming</span></div>
       ${rows || '<p class="roster-agenda-empty">Nothing planned in the next 7 days. Enjoy the breathing room.</p>'}
     </section>`;
+  }
+
+  function renderAgendaList(byDate, year, month) {
+    const prefix = year + '-' + String(month + 1).padStart(2,'0') + '-';
+    const groups = Object.entries(byDate).filter(([date, entries]) => date.startsWith(prefix) && entries.length).sort(([a],[b]) => a.localeCompare(b));
+    if (!groups.length) return '<div class="roster-agenda-full-empty"><span>🗓️</span><strong>No entries this month</strong><small>Add a shift, appointment or event to start your agenda.</small></div>';
+    const sections = groups.map(([date, entries]) => {
+      const d = new Date(date + 'T12:00:00');
+      const heading = d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+      const rows = entries.sort(bySortTime).map(s => {
+        const work = isWorkShift(s), meta = typeMeta(s.entry_type);
+        const time = work || (s.start_time || s.end_time) ? formatTimeRange(s) : 'All day';
+        const who = s.person || 'Household';
+        const color = s.color || (who === 'Sandhya' ? '#db2777' : '#2563eb');
+        return '<article class="roster-agenda-full-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span class="roster-agenda-full-icon">' + meta.icon + '</span><div><strong>' + escapeHtml(s.company || s.label || s.entry_type || 'Entry') + '</strong><small>' + escapeHtml(work ? 'Work shift' : (s.entry_type || 'Event')) + ' · ' + escapeHtml(time) + ' · ' + escapeHtml(who) + '</small>' + (s.label ? '<p>' + escapeHtml(s.label) + '</p>' : '') + '</div></article>';
+      }).join('');
+      return '<section class="roster-agenda-date-group"><header><strong>' + heading + '</strong><span>' + entries.length + ' item' + (entries.length === 1 ? '' : 's') + '</span></header>' + rows + '</section>';
+    }).join('');
+    return '<div class="roster-agenda-list" aria-label="Monthly agenda">' + sections + '</div>';
+  }
+
+  function renderCalendarMonth(cells, legendItems) {
+    return '<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span></div><div class="cal-grid">' + cells.join("") + '</div><div class="legend-row">' + legendItems + '</div>';
   }
 
   async function render() {
@@ -574,29 +600,23 @@
 
       ${renderNextShiftBanner(todayStr)}
       ${renderUpcomingAgenda(todayStr)}
-      <div class="card">
+      <div class="roster-calendar-layout">
+      <div class="card roster-calendar-main">
         <div class="filter-bar">
           <div class="cal-month-title">${monthLabel}</div>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-            <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
+            <button type="button" id="calendar-view-toggle" class="calendar-view-toggle">Agenda / Month</button><button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
           </div>
         </div>
 
         ${renderCalendarWeatherStrip(todayStr)}
 
-        <div class="cal-weekdays">
-          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span>
-        </div>
-        <div class="cal-grid">${cells.join('')}</div>
-
-        <div class="legend-row">
-          ${legendItems}
-        </div>
+        ${state.calendarView === "month" ? renderCalendarMonth(cells,legendItems) : renderAgendaList(filteredByDate,state.year,state.month)}
       </div>
 
-      <div class="card">
+      <div class="card roster-day-panel">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
           <div class="selected-day-heading"><button type="button" id="selected-day-today" class="today-jump">Today</button><span class="selected-day-date"><strong>${formatDateAU(state.selectedDate)}</strong></span><span class="selected-day-scope">${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</span></div>
           <span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">Adding as: ${escapeHtml(myName)}</span>
@@ -746,8 +766,14 @@
             : ''
         }
       </div>
+      </div>
     `;
 
+    container.querySelector('#calendar-view-toggle')?.addEventListener('click', () => { state.calendarView = state.calendarView === 'month' ? 'agenda' : 'month'; render(); });
+    const calendarSurface = container.querySelector('.roster-calendar-main');
+    let swipeStartX = 0, swipeStartY = 0;
+    calendarSurface?.addEventListener('touchstart', e => { const t=e.touches?.[0]; if(t){swipeStartX=t.clientX;swipeStartY=t.clientY;} }, {passive:true});
+    calendarSurface?.addEventListener('touchend', e => { const t=e.changedTouches?.[0]; if(!t)return; const dx=t.clientX-swipeStartX,dy=t.clientY-swipeStartY; if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.25){ const next=new Date(state.year,state.month+(dx<0?1:-1),1);state.year=next.getFullYear();state.month=next.getMonth();state.selectedShiftId=null;state.editingShiftId=null;render(); } }, {passive:true});
     container.querySelector('#cal-today')?.addEventListener('click', () => {
       const n = new Date();
       state.year = n.getFullYear();
