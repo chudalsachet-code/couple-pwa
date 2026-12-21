@@ -2,6 +2,7 @@
   'use strict';
 
   const MSG_STORAGE = 'couple_pwa_ai_messages';
+  const CHAT_ARCHIVE_STORAGE = 'couple_pwa_ai_conversations';
   const MODEL_STORAGE = 'couple_pwa_gemini_model';
   const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
   const MAX_HISTORY = 18;
@@ -15,17 +16,20 @@
     if (nextScope === activeStorageScope) return;
     activeStorageScope = nextScope;
     state.messages = loadMessages();
+    state.conversations = loadConversations();
+    state.conversationId = null;
     state.pendingConfirmation = null;
     state.pendingImage = null;
   }
   try { localStorage.removeItem('couple_pwa_gemini_key'); } catch (_) {}
 
   const QUICK_PROMPTS = [
+    'Give us our weekly household briefing',
+    'Analyse our expenses this month and show the biggest categories',
     'What shifts do I have this week?',
     'How much will I earn this week?',
     'When are we both free next?',
     'Add milk, eggs and bread to shopping',
-    'Give us our weekly household report',
     'Help us plan next week'
   ];
 
@@ -33,6 +37,8 @@
     showKeyBox: false,
     busy: false,
     messages: loadMessages(),
+    conversations: loadConversations(),
+    conversationId: null,
     voiceReplies: false,
     recognition: null,
     reminderTimer: null,
@@ -54,10 +60,44 @@
     }];
   }
 
+  function loadConversations() {
+    try { const value = JSON.parse(localStorage.getItem(scopedStorageKey(CHAT_ARCHIVE_STORAGE)) || '[]'); return Array.isArray(value) ? value.filter(x => x && typeof x.id === 'string' && Array.isArray(x.messages)).slice(-40) : []; } catch (_) { return []; }
+  }
+
   function saveMessages() {
-    const trimmed = state.messages.slice(-30);
-    try { localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(trimmed)); } catch (_) {}
-    // Keep chat history local to this device; do not sync private conversation text by default.
+    const trimmed = state.messages.slice(-40);
+    try {
+      localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(trimmed));
+      localStorage.setItem(scopedStorageKey(CHAT_ARCHIVE_STORAGE), JSON.stringify((state.conversations || []).slice(-40)));
+    } catch (_) {}
+    // Conversation text stays private to this signed-in account on this device.
+  }
+
+  function archiveCurrentConversation() {
+    const messages = state.messages.filter(m => ['user','assistant'].includes(m.role) && m.text);
+    if (!messages.length) return;
+    const first = messages.find(m => m.role === 'user');
+    const title = String(first?.text || 'Conversation').replace(/\s+/g, ' ').slice(0, 56);
+    const id = state.conversationId || `chat-${Date.now()}`;
+    state.conversations = (state.conversations || []).filter(x => x.id !== id);
+    state.conversations.push({ id, title, updated_at: new Date().toISOString(), messages: state.messages.slice(-40) });
+    state.conversations = state.conversations.slice(-40);
+  }
+
+  function startNewConversation() {
+    archiveCurrentConversation();
+    state.conversationId = `chat-${Date.now()}`;
+    state.messages = [{ role: 'assistant', text: 'New conversation started. I can help with your roster, pay, expenses, shopping, reminders and household plans. What would you like to do?' }];
+    saveMessages(); render();
+  }
+
+  function openArchivedConversation(id) {
+    archiveCurrentConversation();
+    const found = (state.conversations || []).find(x => x.id === id);
+    if (!found) return;
+    state.conversationId = found.id;
+    state.messages = found.messages.slice(-40);
+    saveMessages(); render();
   }
 
   // Google has retired the Gemini 1.x and 2.x families for new keys; any saved value from those families is replaced.
