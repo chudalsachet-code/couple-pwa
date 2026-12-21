@@ -405,6 +405,8 @@
   async function render() {
     const container = document.getElementById('view-roster');
     if (!container) return;
+    if (dateTapTimer) { clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null; }
+    closeDatePopover();
 
     const myName = window.DB.currentPersonName || 'Sachet';
     if (!state.colorInitialized) {
