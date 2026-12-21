@@ -995,6 +995,8 @@ Rules:
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
           <select id="ai-history-select" class="ai-history-select" aria-label="Previous conversations"><option value="">History (${state.conversations.length})</option>${state.conversations.slice().reverse().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('')}</select>
+          <button type="button" id="ai-briefing-btn" class="ai-key-btn">Weekly briefing</button>
+          <button type="button" id="ai-open-widget" class="ai-key-btn">Floating chat</button>
           <button type="button" id="ai-toggle-key" class="ai-key-btn">AI service</button>
         </div>
       </div>
@@ -1045,6 +1047,8 @@ Rules:
 
     container.querySelector('#ai-new-chat')?.addEventListener('click', startNewConversation);
     container.querySelector('#ai-history-select')?.addEventListener('change', e => openArchivedConversation(e.target.value));
+    container.querySelector('#ai-briefing-btn')?.addEventListener('click', () => handleSend('Give us a practical weekly household briefing using our saved roster, gross earnings estimates, expenses, shopping list and upcoming reminders. Highlight conflicts and useful actions.'));
+    container.querySelector('#ai-open-widget')?.addEventListener('click', () => window.AIWidget?.open?.());
 
     container.querySelector('#ai-toggle-key')?.addEventListener('click', () => {
       state.showKeyBox = !state.showKeyBox;
@@ -1084,9 +1088,19 @@ Rules:
       handleSend(value,image);
     });
 
+    if (container.id === 'view-ai') {
+      const key = scopedStorageKey('couple_pwa_ai_last_briefing');
+      const last = Number(localStorage.getItem(key) || 0);
+      if (window.APP_CONFIG?.AI_PROXY_ENABLED && Date.now() - last > 7 * 24 * 60 * 60 * 1000) {
+        localStorage.setItem(key, String(Date.now()));
+        const intro = container.querySelector('#ai-chat-box');
+        if (intro) intro.insertAdjacentHTML('beforeend', '<div class="ai-msg action">Your weekly household briefing is ready to generate. I’m checking your saved household data…</div>');
+        handleSend('Prepare our weekly household briefing from saved roster, pay estimates, expenses, shopping and reminders.');
+      }
+    }
     if (window.DB?.listReminders) startReminderChecks();
   }
 
   function renderWidget() { const target = document.getElementById('ai-widget-body'); if (target) return render(target); }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks };
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation };
 })();
