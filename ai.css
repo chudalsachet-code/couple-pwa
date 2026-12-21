@@ -330,3 +330,39 @@
  .ai-widget-launcher { min-height:46px; padding:0 14px; }
 }
 @media(prefers-reduced-motion:reduce) { .ai-widget-panel,.ai-widget-launcher { transition:none; } }
+
+
+/* Advanced AI workspace */
+.ai-history-select {
+  min-width: 110px;
+  max-width: min(220px, 34vw);
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(255,255,255,.16);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.ai-history-select option { color: #172033; background: #fff; }
+#view-ai { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+#view-ai .ai-hero { margin-bottom: 12px; }
+#view-ai .ai-hero-actions { flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+#view-ai .ai-chat-box { min-height: 42dvh; max-height: min(62dvh, 760px); }
+#view-ai .ai-confirm-card { border-width: 1px; }
+#view-ai .ai-confirm-actions button { min-width: 120px; }
+.ai-msg.action { white-space: pre-wrap; }
+.ai-widget-body .ai-history-select,
+.ai-widget-body #ai-briefing-btn,
+.ai-widget-body #ai-open-widget { display: none; }
+@media (max-width: 680px) {
+  #view-ai { padding: 0 10px calc(100px + env(safe-area-inset-bottom)); }
+  #view-ai .ai-hero { padding: 15px; border-radius: 18px; }
+  #view-ai .ai-hero-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+  #view-ai .ai-hero-actions > * { min-width: 0; max-width: 100%; }
+  #view-ai .ai-history-select { width: 100%; max-width: none; }
+  #view-ai .ai-chat-box { min-height: 46dvh; max-height: 56dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-msg, .ai-confirm-card { scroll-behavior: auto; }
+}
