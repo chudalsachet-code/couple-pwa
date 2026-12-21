@@ -3,7 +3,7 @@
   if (!PayUtils) throw new Error('Pay utilities must load before the Pay screen.');
   const getDayType = PayUtils.getDayType;
 
-  const state = {  const state = {
+  const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
