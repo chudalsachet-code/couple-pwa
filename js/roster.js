@@ -570,7 +570,9 @@
           </div>
         </div>
 
-        ${renderCalendarWeatherStrip(todayStr)}\n\n        <div class="cal-weekdays">
+        ${renderCalendarWeatherStrip(todayStr)}
+
+        <div class="cal-weekdays">
           <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span>
         </div>
         <div class="cal-grid">${cells.join('')}</div>
