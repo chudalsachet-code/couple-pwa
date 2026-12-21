@@ -4,14 +4,14 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and opens the right page when tapped.
-const CACHE_NAME = 'couple-pwa-v38';
+const CACHE_NAME = 'couple-pwa-v39';
 const APP_SHELL = [
   './', './index.html',
-  './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css',
+  './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css', './home.css',
   './manifest.json', './icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './js/vendor/supabase-js-2.95.0.js',
-  './js/config.js', './js/icons.js', './js/db.js', './js/roster.js',
+  './js/config.js', './js/icons.js', './js/db.js', './js/roster.js', './js/home.js',
   './js/pay-utils.js', './js/pay.js', './js/ai.js', './js/shopping.js',
   './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/app.js'
 ];

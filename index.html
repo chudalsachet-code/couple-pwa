@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./ai.css" />
   <link rel="stylesheet" href="./ui-refresh.css" />
   <link rel="stylesheet" href="./roster-refresh.css" />
+  <link rel="stylesheet" href="./home.css" />
 </head>
 <body>
   <main id="auth-screen" class="auth-wrapper">
@@ -82,7 +83,8 @@
       </div>
     </header>
 
-    <section id="view-roster" class="tab-view"></section>
+    <section id="view-home" class="tab-view"></section>
+    <section id="view-roster" class="tab-view hidden"></section>
     <section id="view-pay" class="tab-view hidden"></section>
     <section id="view-shopping" class="tab-view hidden"></section>
     <section id="view-expenses" class="tab-view hidden"></section>
@@ -90,15 +92,15 @@
     <section id="view-reminders" class="tab-view hidden"></section>
 
     <nav class="bottom-nav bottom-nav-6" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="home" type="button"><span class="nav-ico" data-icon="home" aria-hidden="true"></span><span>Home</span></button>
       <button class="nav-item" data-tab="pay" type="button"><span class="nav-ico" data-icon="pay" aria-hidden="true"></span><span>Pay</span></button>
       <button class="nav-item" data-tab="shopping" type="button"><span class="nav-ico" data-icon="cart" aria-hidden="true"></span><span>Shopping</span></button>
       <button class="nav-item active nav-roster" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar" aria-hidden="true"></span><span>Roster</span></button>
       <button class="nav-item" data-tab="expenses" type="button"><span class="nav-ico" data-icon="wallet" aria-hidden="true"></span><span>Expenses</span></button>
-      <button class="nav-item ai-nav-trigger" data-open-ai type="button" aria-label="Open household AI assistant" aria-controls="ai-widget-panel"><span class="nav-ico" data-icon="sparkle" aria-hidden="true"></span><span>AI</span></button>
       <button class="nav-item" data-tab="reminders" type="button"><span class="nav-ico" data-icon="bell" aria-hidden="true"></span><span>Reminders</span></button>
     </nav>
     <div id="ai-widget-root" class="ai-widget-root" aria-live="off">
-      <button id="ai-widget-launcher" class="ai-widget-launcher" type="button" aria-label="Open AI assistant" aria-controls="ai-widget-panel" aria-expanded="false"><span class="ai-widget-launcher-icon" aria-hidden="true">✦</span><span>Ask AI</span></button>
+      <button id="ai-widget-launcher" class="ai-widget-launcher" type="button" aria-label="Open AI assistant" aria-controls="ai-widget-panel" aria-expanded="false"><span class="ai-widget-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M5 7.5 3.8 6.3M19 7.5l1.2-1.2"/><rect x="3.5" y="7" width="17" height="13" rx="5"/><path d="M8.5 13h.01M15.5 13h.01M9 16h6"/></svg></span></button>
       <section id="ai-widget-panel" class="ai-widget-panel" role="dialog" aria-label="Household AI assistant" aria-modal="false" hidden>
         <header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-brand-icon" aria-hidden="true">✦</span><span><strong>Household assistant</strong><small>Roster · Pay · Shopping · Home</small></span></div><div class="ai-widget-controls"><button type="button" id="ai-widget-minimize" aria-label="Minimize assistant" title="Minimize">−</button><button type="button" id="ai-widget-close" aria-label="Close assistant" title="Close">×</button></div></header>
         <div id="ai-widget-body" class="ai-widget-body"></div>
@@ -111,6 +113,7 @@
   <script src="./js/icons.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/roster.js"></script>
+  <script src="./js/home.js"></script>
   <script src="./js/pay-utils.js"></script>
   <script src="./js/pay.js"></script>
   <script src="./js/ai.js"></script>
