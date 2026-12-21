@@ -1,12 +1,23 @@
 (() => {
   'use strict';
 
-  const KEY_STORAGE = 'couple_pwa_gemini_key';
   const MSG_STORAGE = 'couple_pwa_ai_messages';
   const MODEL_STORAGE = 'couple_pwa_gemini_model';
   const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
   const MAX_HISTORY = 18;
   const MAX_TOOL_ROUNDS = 5;
+  let activeStorageScope = window.DB?.currentUser?.id || 'guest';
+
+  function scopedStorageKey(key) { return `${key}_${activeStorageScope}`; }
+  function ensureAccountStorage() {
+    const nextScope = window.DB?.currentUser?.id || 'guest';
+    if (nextScope === activeStorageScope) return;
+    activeStorageScope = nextScope;
+    state.messages = loadMessages();
+    state.pendingConfirmation = null;
+    state.pendingImage = null;
+  }
+  try { localStorage.removeItem('couple_pwa_gemini_key'); } catch (_) {}
 
   const QUICK_PROMPTS = [
     'What shifts do I have this week?',
@@ -31,7 +42,7 @@
 
   function loadMessages() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(MSG_STORAGE) || 'null');
+      const parsed = JSON.parse(localStorage.getItem(scopedStorageKey(MSG_STORAGE)) || 'null');
       if (Array.isArray(parsed) && parsed.length) {
         return parsed.filter(m => m && ['user', 'assistant', 'action', 'error'].includes(m.role) && typeof m.text === 'string').slice(-30);
       }
@@ -44,19 +55,8 @@
 
   function saveMessages() {
     const trimmed = state.messages.slice(-30);
-    try { localStorage.setItem(MSG_STORAGE, JSON.stringify(trimmed)); } catch (_) {}
+    try { localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(trimmed)); } catch (_) {}
     // Keep chat history local to this device; do not sync private conversation text by default.
-  }
-
-  function getApiKey() {
-    try { return localStorage.getItem(KEY_STORAGE) || ''; } catch (_) { return ''; }
-  }
-
-  function setApiKey(key) {
-    try {
-      if (key) localStorage.setItem(KEY_STORAGE, key.trim());
-      else localStorage.removeItem(KEY_STORAGE);
-    } catch (_) {}
   }
 
   // Google has retired the Gemini 1.x and 2.x families for new keys; any saved value from those families is replaced.
@@ -66,9 +66,9 @@
 
   function getModel() {
     try {
-      const saved = (localStorage.getItem(MODEL_STORAGE) || '').trim().replace(/^models\//i, '');
+      const saved = (localStorage.getItem(scopedStorageKey(MODEL_STORAGE)) || '').trim().replace(/^models\//i, '');
       if (!saved || isRetiredModel(saved)) {
-        localStorage.setItem(MODEL_STORAGE, DEFAULT_MODEL);
+        localStorage.setItem(scopedStorageKey(MODEL_STORAGE), DEFAULT_MODEL);
         return DEFAULT_MODEL;
       }
       return saved;
@@ -78,8 +78,8 @@
   function setModel(model) {
     const clean = String(model || '').trim().replace(/^models\//i, '');
     try {
-      if (clean) localStorage.setItem(MODEL_STORAGE, clean);
-      else localStorage.removeItem(MODEL_STORAGE);
+      if (clean) localStorage.setItem(scopedStorageKey(MODEL_STORAGE), clean);
+      else localStorage.removeItem(scopedStorageKey(MODEL_STORAGE));
     } catch (_) {}
   }
 
@@ -174,12 +174,7 @@
   }
 
   function durationHours(start, end) {
-    const a = parseTimeMinutes(start);
-    const b = parseTimeMinutes(end);
-    if (a === null || b === null) return null;
-    let minutes = b - a;
-    if (minutes <= 0) minutes += 1440;
-    return minutes / 60;
+    return window.PayUtils.durationHours(start, end);
   }
 
   function formatMoney(value) {
@@ -221,8 +216,7 @@
 
   function getRate(company, date) {
     const db = requireDB();
-    const day = new Date(`${date}T12:00:00`).getDay();
-    const type = day === 0 || day === 6 ? 'weekend' : 'weekday';
+    const type = window.PayUtils.getDayType(date);
     return Number(db.getRateForCompany?.(company, type)) || 0;
   }
 
@@ -255,7 +249,7 @@
       shift_count: rows.length, total_hours: Number(totalHours.toFixed(2)),
       known_gross_estimate: Number(knownGross.toFixed(2)),
       incomplete_shift_count: missing,
-      disclaimer: 'Gross earnings estimate only. Uses saved weekday/weekend hourly rates; public-holiday rates, unpaid breaks, overtime, award penalties, allowances, superannuation and tax withholding are not included.',
+      disclaimer: 'Gross earnings estimate only. Uses saved weekday, weekend and public-holiday hourly rates. It does not account for unpaid breaks, overtime, award penalties, allowances, superannuation or tax withholding.',
       shifts: rows
     };
   }
@@ -370,7 +364,7 @@
           if (matches.length > 1) throw new Error('There are multiple matching items. Please specify which one.');
           throw new Error('That item is not on your shopping list.');
         }
-        await db.removeShopping(matches[0].id);
+        await db.deleteShopping(matches[0].id);
         refreshViews();
         return { success: true, removed: matches[0].name };
       }
@@ -634,57 +628,53 @@ Rules:
     return data?.candidates?.[0]?.content?.parts || [];
   }
 
-  async function requestGemini(apiKey, model, contents) {
-    const proxyEnabled=Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
-    if(proxyEnabled) {
-      try {
-        const sessionResult=await window.supabaseClient?.auth?.getSession?.();
-        const accessToken=sessionResult?.data?.session?.access_token;
-        if(!accessToken) throw new Error('Sign in again to use the shared AI service.');
-        const proxyResponse=await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/gemini-proxy`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${accessToken}`,'apikey':window.APP_CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({model,contents,systemInstruction:{parts:[{text:getSystemInstruction()}]},tools:[{functionDeclarations:FUNCTION_DECLARATIONS}],toolConfig:{functionCallingConfig:{mode:'AUTO'}},generationConfig:{temperature:0.25,maxOutputTokens:2048}})});
-        const proxyData=await proxyResponse.json().catch(()=>({}));
-        if(!proxyResponse.ok) throw new Error(proxyData?.error||`Shared AI service error (${proxyResponse.status}).`);
-        return proxyData;
-      } catch(proxyError) { if(!apiKey) throw new Error(`${proxyError?.message||'Shared AI service unavailable.'} The administrator must deploy the Gemini proxy and set its GEMINI_API_KEY secret.`); console.warn('AI proxy unavailable; using this device key as fallback.',proxyError); }
+  async function requestGemini(_apiKey, model, contents) {
+    if (!window.APP_CONFIG?.AI_PROXY_ENABLED) {
+      throw new Error('The secure Gemini proxy is not enabled. The administrator must deploy and configure it before AI can be used.');
     }
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const body = {
-      systemInstruction: { parts: [{ text: getSystemInstruction() }] },
-      contents,
-      tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],
-      toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-      generationConfig: { temperature: 0.25, maxOutputTokens: 2048 }
-    };
+    const sessionResult = await window.supabaseClient?.auth?.getSession?.();
+    const accessToken = sessionResult?.data?.session?.access_token;
+    if (!accessToken) throw new Error('Sign in again to use the shared AI service.');
     let response;
     try {
-      response = await fetch(url, {
+      response = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/gemini-proxy`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(body)
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+          'apikey': window.APP_CONFIG.SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({
+          model, contents,
+          systemInstruction: { parts: [{ text: getSystemInstruction() }] },
+          tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],
+          toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+          generationConfig: { temperature: 0.25, maxOutputTokens: 2048 }
+        })
       });
     } catch (_) {
-      throw new Error('Could not connect to Gemini. Check your internet connection and try again.');
+      throw new Error('Could not connect to the secure AI service. Check your internet connection and try again.');
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const message = data?.error?.message || `Gemini API error (${response.status}). Check the API key and model name.`;
+      const message = data?.error || `Shared AI service error (${response.status}).`;
       const error = new Error(message);
       error.status = response.status;
-      error.modelUnavailable = /no longer available|not found|is not supported|deprecated|retired|decommission/i.test(message) && (response.status === 404 || response.status === 400 || response.status === 410);
+      error.modelUnavailable = /no longer available|not found|not supported|deprecated|retired/i.test(message) && [400, 404, 410].includes(response.status);
       throw error;
     }
     return data;
   }
 
-  // If the saved model has been retired, switch this device to the current default once and retry.
-  async function requestGeminiWithFallback(apiKey, contents) {
+  // If the saved model has been retired  // If the saved model has been retired, switch this device to the current default once and retry.
+  async function requestGeminiWithFallback(contents) {
     const model = getModel();
     try {
-      return await requestGemini(apiKey, model, contents);
+      return await requestGemini('', model, contents);
     } catch (error) {
       if (error?.modelUnavailable && model !== DEFAULT_MODEL) {
         setModel(DEFAULT_MODEL);
-        return await requestGemini(apiKey, DEFAULT_MODEL, contents);
+        return await requestGemini('', DEFAULT_MODEL, contents);
       }
       if (error?.modelUnavailable) throw new Error(`Google reports that the model “${model}” is unavailable. Open API Key settings and choose a current Gemini model. (${error.message})`);
       throw error;
@@ -692,15 +682,14 @@ Rules:
   }
 
   async function callGemini(userText, imagePart = null) {
-    const apiKey = getApiKey();
-    if (!apiKey && !window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('Please open API Key settings and add your Gemini API key.');
+    if (!window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('The secure Gemini proxy is not enabled.');
     let contents = getConversationContents(userText);
     if (imagePart && contents.length) contents[contents.length - 1].parts.push(imagePart);
     let finalText = '';
     const completedActions = [];
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const data = await requestGeminiWithFallback(apiKey, contents);
+      const data = await requestGeminiWithFallback(contents);
       const candidate = data?.candidates?.[0];
       const parts = candidate?.content?.parts || [];
       const calls = parts.filter(p => p?.functionCall?.name);
@@ -831,6 +820,7 @@ Rules:
   }
 
   async function handleSend(text, imagePart = null) {
+    ensureAccountStorage();
     const prompt = String(text || '').trim() || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and ask me to confirm the whole batch. Do not save any shift until I explicitly confirm the complete draft.' : '');
     if ((!prompt && !imagePart) || state.busy) return;
     state.messages.push({ role: 'user', text: prompt });
@@ -873,7 +863,8 @@ Rules:
   async function render() {
     const container = document.getElementById('view-ai');
     if (!container) return;
-    const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED || getApiKey());
+    ensureAccountStorage();
+    const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
     if (!hasKey) state.showKeyBox = true;
 
     container.innerHTML = `
@@ -884,22 +875,13 @@ Rules:
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
-          <button type="button" id="ai-toggle-key" class="ai-key-btn">${hasKey?'AI settings':'Set API key'}</button>
+          <button type="button" id="ai-toggle-key" class="ai-key-btn">AI service</button>
         </div>
       </div>
 
       ${state.showKeyBox ? `
         <div class="ai-setup-card">
-          <p>Enter your Gemini API key. It is stored only on this device. The shared proxy is currently disabled until its deployment is verified.</p>
-          <div class="ai-key-row">
-            <input id="ai-api-key-input" type="password" autocomplete="off" value="${escapeHtml(getApiKey())}" placeholder="Gemini API key" />
-            <button type="button" id="ai-save-key" class="btn-primary">Save</button>
-          </div>
-          <div class="ai-key-row" style="margin-top:8px;">
-            <input id="ai-model-input" type="text" value="${escapeHtml(getModel())}" placeholder="${DEFAULT_MODEL}" />
-            <button type="button" id="ai-reset-model" class="btn-ghost">Default</button>
-          </div>
-          <small>Default model: ${DEFAULT_MODEL}. You can change this if your Google AI Studio account uses another supported model.</small>
+          <p>AI requests are sent through the authenticated server-side Gemini proxy. Your Gemini API key is never stored in this browser. The active model is managed by the app administrator.</p>
         </div>
       ` : ''}
 
@@ -949,18 +931,6 @@ Rules:
 
     container.querySelector('#ai-toggle-key')?.addEventListener('click', () => {
       state.showKeyBox = !state.showKeyBox;
-      render();
-    });
-
-    container.querySelector('#ai-save-key')?.addEventListener('click', () => {
-      setApiKey(container.querySelector('#ai-api-key-input')?.value || '');
-      setModel(container.querySelector('#ai-model-input')?.value || DEFAULT_MODEL);
-      state.showKeyBox = false;
-      render();
-    });
-
-    container.querySelector('#ai-reset-model')?.addEventListener('click', () => {
-      setModel(DEFAULT_MODEL);
       render();
     });
 
