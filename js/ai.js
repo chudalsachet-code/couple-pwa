@@ -307,6 +307,8 @@
           s.start_time === start && s.end_time === end
         );
         if (duplicate) return { success: true, message: 'That shift already exists.', shift_id: duplicate.id, duplicate: true };
+        state.pendingConfirmation = { type: 'add_shift', action: { shift_date: date, company, start_time: start, end_time: end }, title: company + ' — ' + date, detail: start + ' – ' + end };
+        return { success: false, requires_confirmation: true, message: 'Please review and confirm this shift for ' + date + ', ' + start + '–' + end + ' at ' + company + '.' };
         const color = db.getSavedColorForCompany?.(company, existing) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb');
         const created = await db.addShift({
           shift_date: date, company, start_time: start, end_time: end,
@@ -337,6 +339,8 @@
           patch.end_time = args.end_time;
         }
         if (!Object.keys(patch).length) throw new Error('There are no valid shift changes to save.');
+        state.pendingConfirmation = { type: 'update_shift', id, action: patch, title: (target.company || target.label) + ' — ' + target.shift_date, detail: 'Proposed changes: ' + JSON.stringify(patch) };
+        return { success: false, requires_confirmation: true, message: 'Please review and confirm these shift changes.' };
         const updated = await db.updateShift(id, patch);
         if (!updated) throw new Error('The shift could not be updated.');
         refreshViews();
@@ -367,6 +371,9 @@
         const items = Array.isArray(args.items) ? args.items : [];
         if (!items.length || items.length > 20) throw new Error('Please add between 1 and 20 items at a time.');
         const existing = await db.listShopping();
+        const cleanItems = [...new Set(items.map(raw => String(raw || '').trim().slice(0,100)).filter(Boolean))];
+        state.pendingConfirmation = { type: 'add_shopping_items', action: cleanItems, title: 'Add ' + cleanItems.length + ' shopping item(s)', detail: cleanItems.join(', ') };
+        return { success: false, requires_confirmation: true, message: 'Please confirm adding: ' + cleanItems.join(', ') + '.' };
         const added = [];
         for (const raw of items) {
           const name = String(raw || '').trim().slice(0, 100);
@@ -388,6 +395,8 @@
           if (matches.length > 1) throw new Error('There are multiple matching items. Please specify which one.');
           throw new Error('That item is not on your shopping list.');
         }
+        state.pendingConfirmation = { type: 'remove_shopping_item', id: matches[0].id, title: matches[0].name, detail: 'Remove this item from the shared shopping list?' };
+        return { success: false, requires_confirmation: true, message: 'Please confirm removing ' + matches[0].name + ' from shopping.' };
         await db.deleteShopping(matches[0].id);
         refreshViews();
         return { success: true, removed: matches[0].name };
@@ -398,6 +407,8 @@
         const items = await db.listShopping();
         const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
         if (matches.length !== 1) throw new Error(matches.length ? 'There are multiple matching items.' : 'I could not find that shopping item.');
+        state.pendingConfirmation = { type: 'mark_shopping_item', id: matches[0].id, action: Boolean(args.checked), title: matches[0].name, detail: 'Mark as ' + (args.checked ? 'completed' : 'not completed') + '?' };
+        return { success: false, requires_confirmation: true, message: 'Please confirm updating ' + matches[0].name + '.' };
         await db.toggleShopping(matches[0].id, Boolean(args.checked));
         refreshViews();
         return { success: true, item: matches[0].name, checked: Boolean(args.checked) };
@@ -472,6 +483,8 @@
           description: '',
           notified: false
         };
+        state.pendingConfirmation = { type: 'create_reminder', action: reminder, title, detail: formatDateTimeAU(reminder.remind_at) };
+        return { success: false, requires_confirmation: true, message: 'Please confirm the reminder “' + title + '” for ' + formatDateTimeAU(reminder.remind_at) + '.' };
         await db.saveReminder(reminder);
         startReminderChecks();
         return { success: true, reminder, delivery_note: 'This browser can notify while the app is open. Background delivery while it is closed requires a push-notification backend.' };
@@ -490,6 +503,50 @@
         return { success: false, requires_confirmation: true, message: 'Please confirm the reminder deletion using the confirmation buttons.' };
       }
 
+      case 'get_expense_report': {
+        const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
+        const expenses = (await db.listExpenses()).filter(x => x.spent_on >= range.start && x.spent_on <= range.end);
+        const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), byCategory = {}, byPayer = {};
+        for (const x of expenses) { const cat=String(x.category||'General'); byCategory[cat]=(byCategory[cat]||0)+Number(x.amount||0); const payer=String(x.paid_by||'Unknown'); byPayer[payer]=(byPayer[payer]||0)+Number(x.amount||0); }
+        const payers = Object.keys(byPayer), balance = payers.length >= 2 ? Number(((byPayer[payers[0]]-byPayer[payers[1]])/2).toFixed(2)) : null;
+        return { period: range, count: expenses.length, total: Number(total.toFixed(2)), by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
+      }
+
+      case 'get_household_briefing': {
+        const range = args.period === 'this_month' ? getRange('this_month') : getRange('this_week');
+        const [earnings, shifts, shopping, reminders, expenses] = await Promise.all([calculateEarnings({period:'custom',start_date:range.start,end_date:range.end}),getRoster({start_date:range.start,end_date:range.end,person:'both'}),getShoppingList(),db.listReminders(),db.listExpenses()]);
+        const now=Date.now(), upcoming=reminders.filter(r=>r.status==='pending'&&new Date(r.remind_at).getTime()>=now).slice(0,8);
+        const spent=expenses.filter(x=>x.spent_on>=range.start&&x.spent_on<=range.end).reduce((n,x)=>n+Number(x.amount||0),0);
+        const overlaps=[], timed=shifts.filter(s=>s.entry_type==='Shift'&&s.start_time&&s.end_time);
+        const toMin=v=>{const m=String(v).match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)/i);if(!m)return null;let h=Number(m[1])%12;if(m[3].toUpperCase()==='PM')h+=12;return h*60+Number(m[2]);};
+        for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++){const a=timed[i],b=timed[j];if(a.date!==b.date||a.person!==b.person)continue;const as=toMin(a.start_time),ae=toMin(a.end_time),bs=toMin(b.start_time),be=toMin(b.end_time);if([as,ae,bs,be].every(v=>v!==null)&&as<be&&bs<ae)overlaps.push({date:a.date,person:a.person,first:a.company,second:b.company});}
+        return { period:range, shifts:shifts.length, hours:earnings.total_hours, gross_estimate_aud:earnings.known_gross_estimate, expenses_aud:Number(spent.toFixed(2)), shopping_to_buy:shopping.filter(x=>!x.checked).map(x=>x.name), upcoming_reminders:upcoming.map(r=>({title:r.title,when:r.remind_at,for:r.person})), roster_conflicts:overlaps, caveat:'Gross earnings are estimates using saved rates. Expense totals include only records in this date range. A missing roster entry does not prove someone is free.' };
+      }
+
+      case 'add_expense': {
+        const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
+        if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
+        const existing=await db.listExpenses(), knownPayers=[...new Set(existing.map(x=>x.paid_by).filter(Boolean))];
+        if(knownPayers.length && !knownPayers.includes(paid_by))throw new Error('Please choose a payer name already used in the household expenses.');
+        const action={description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)};
+        state.pendingConfirmation={type:'add_expense',action,title:description,detail:formatMoney(amount)+' · '+category+' · Paid by '+paid_by+' · '+spent_on};
+        return {success:false,requires_confirmation:true,message:'Please confirm this expense: '+description+', '+formatMoney(amount)+', paid by '+paid_by+'.'};
+      }
+
+      case 'delete_expense': {
+        const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
+        if(!target)throw new Error('I could not find that expense.');
+        state.pendingConfirmation={type:'delete_expense',id:target.id,title:target.description,detail:formatMoney(target.amount)+' · '+target.spent_on+' · '+target.paid_by};
+        return {success:false,requires_confirmation:true,message:'Please confirm deleting '+target.description+'.'};
+      }
+
+      case 'add_calendar_event': {
+        const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
+        if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
+        if(Boolean(start)!==Boolean(end)||(start&&(parseTimeMinutes(start)===null||parseTimeMinutes(end)===null)))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
+        state.pendingConfirmation={type:'add_calendar_event',action:{shift_date:date,label:title,start_time:start,end_time:end,entry_type:'Event'},title,detail:date+(start?' · '+start+'–'+end:' · All day')};
+        return {success:false,requires_confirmation:true,message:'Please confirm adding “'+title+'” to the shared calendar on '+date+'.'};
+      }
       default:
         throw new Error(`Unsupported assistant action: ${name}`);
     }
@@ -611,6 +668,11 @@
       description: 'Delete a saved reminder by its exact ID. User confirmation is required.',
       parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' } }, required: ['reminder_id'] }
     }
+    { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
+    { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
+    { name: 'add_expense', description: 'Prepare a new shared expense for confirmation. Ask for missing description, amount or payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
+    { name: 'delete_expense', description: 'Prepare an exact saved expense for deletion. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'add_calendar_event', description: 'Prepare a personal/shared calendar event for confirmation. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
 
   function getConversationContents(currentPrompt) {
@@ -633,14 +695,16 @@
     return `You are the household assistant inside the Our Home Roster app.
 The signed-in person is ${db.currentPersonName || 'the current user'}. Use the actual people and shifts in this household; do not assume fixed names.
 Current Melbourne date/time: ${localNow}. Use Australian date formats and Australia/Melbourne time.
-You can read and manage the saved roster and shared shopping list, calculate gross earnings, prepare household reports, find shared days off, plan gross income goals and manage reminders.
+You can read and manage the saved roster, calendar events, shopping list, household expenses and reminders; calculate gross earnings; prepare weekly/monthly household briefings; analyse spending; find shared days off; and plan gross income goals.
 
 Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
 - If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call add_shift or save any item until the user replies with a clear confirmation. After confirmation, add each approved shift and report any individual failures.
-- Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift. Deletion requires user confirmation in the app.
+- Every write action (add, edit, complete, or delete) must be previewed and confirmed in the app before any database mutation. Never claim a change is saved until the user confirms and the app reports success.
+- Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
+- Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday/weekend rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
