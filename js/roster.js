@@ -232,11 +232,11 @@
     state.weatherStatus='loading';
     try {
       const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:3600000}));
-      const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&daily=weather_code,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=16`;
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=16`;
       const res=await fetch(url); if(!res.ok) throw new Error('Forecast service unavailable.'); const data=await res.json();
       const icons=(code)=>code===0?'☀️':code<=2?'🌤️':code===3?'☁️':code<=48?'🌫️':code<=67||code>=80&&code<=82?'🌧️':(code<=77||code===85||code===86)?'🌨️':code>=95?'⛈️':'🌤️';
       const desc=(code)=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
-      state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],rain:data.daily.precipitation_probability_max?.[i]};});
+      state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],min:data.daily.temperature_2m_min?.[i],feels:data.daily.apparent_temperature_max?.[i],rain:data.daily.precipitation_probability_max?.[i],rainMm:data.daily.precipitation_sum?.[i],wind:data.daily.wind_speed_10m_max?.[i],uv:data.daily.uv_index_max?.[i],sunrise:data.daily.sunrise?.[i],sunset:data.daily.sunset?.[i]};});
       state.weatherStatus='ready';
     } catch(err) { state.weatherStatus='error'; if(!silent) alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
