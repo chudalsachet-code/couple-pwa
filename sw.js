@@ -1,4 +1,4 @@
-const CACHE_NAME = 'couple-pwa-v33';
+const CACHE_NAME = 'couple-pwa-v34';
 const APP_SHELL = ['./','./index.html','./styles.css','./ui-refresh.css','./roster-refresh.css','./pay.css','./ai.css','./manifest.json','./icon.svg','./js/config.js','./js/icons.js','./js/db.js','./js/roster.js','./js/pay.js','./js/ai.js','./js/shopping.js','./js/expenses.js','./js/history.js','./js/reminders.js','./js/push.js','./js/app.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(APP_SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
