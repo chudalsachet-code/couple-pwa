@@ -219,7 +219,7 @@
 @media(prefers-reduced-motion:reduce) { #view-roster .stat-card { transition:none; } }
 
 /* Date detail popover: fixed-positioned so top-row and edge dates stay in the viewport. */
-#view-roster .roster-date-popover {
+.roster-date-popover {
   position:fixed; z-index:28; width:min(320px,calc(100vw - 20px)); max-height:min(270px,calc(100dvh - 20px));
   overflow:auto; border:1px solid #dce5f1; border-radius:17px; background:#fff;
   box-shadow:0 18px 54px rgba(24,39,66,.22); color:#243247; padding:12px;
