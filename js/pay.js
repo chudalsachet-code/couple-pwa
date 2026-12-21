@@ -1,11 +1,7 @@
 (() => {
-  const AU_PUBLIC_HOLIDAYS = new Set([
-    '2026-01-01', '2026-01-26', '2026-03-09', '2026-04-03', '2026-04-04', '2026-04-05',
-    '2026-04-06', '2026-04-25', '2026-06-08', '2026-09-25', '2026-11-03', '2026-12-25',
-    '2026-12-26', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26',
-    '2027-03-27', '2027-03-28', '2027-03-29', '2027-04-25', '2027-04-26', '2027-06-14',
-    '2027-11-02', '2027-12-25', '2027-12-26', '2027-12-27', '2027-12-28'
-  ]);
+  const PayUtils = window.PayUtils;
+  if (!PayUtils) throw new Error('Pay utilities must load before the Pay screen.');
+  const getDayType = PayUtils.getDayType;
 
   const state = {
     year: new Date().getFullYear(),
@@ -15,14 +11,7 @@
     shifts: []
   };
 
-  function getDayType(dateStr) {
-    if (AU_PUBLIC_HOLIDAYS.has(dateStr)) return 'holiday';
-    const d = new Date(`${dateStr}T00:00:00`);
-    const day = d.getDay();
-    return day === 0 || day === 6 ? 'weekend' : 'weekday';
-  }
-
-  function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
+    function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -43,27 +32,7 @@
     return (Math.round((Number(hrs) || 0) * 100) / 100).toFixed(2).replace(/\.00$/, '') + ' hrs';
   }
 
-  function parseToMinutes(timeStr) {
-    if (!timeStr) return null;
-    const m12 = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if (m12) {
-      let h = parseInt(m12[1], 10) % 12;
-      if (m12[3].toUpperCase() === 'PM') h += 12;
-      return h * 60 + parseInt(m12[2], 10);
-    }
-    const m24 = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})$/);
-    if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
-    return null;
-  }
-
-  function calcDurationHours(startStr, endStr) {
-    const start = parseToMinutes(startStr);
-    const end = parseToMinutes(endStr);
-    if (start === null || end === null) return 0;
-    let diff = end - start;
-    if (diff <= 0) diff += 24 * 60;
-    return diff / 60;
-  }
+  const calcDurationHours = PayUtils.durationHours;
 
   function personColor(person,index=0) { if(person==='Sandhya') return '#db2777'; if(person==='Sachet') return '#2563eb'; return ['#0d9488','#7c3aed','#d97706','#0891b2'][index%4]; }
   function buildWeeklyBarChart(shifts, people) {

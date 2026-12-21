@@ -1,39 +1,153 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const MAX_CONTENTS = 40;
+const RATE_LIMIT = 15;
+const RATE_WINDOW_MS = 60_000;
+const requests = new Map<string, { count: number; resetAt: number }>();
+
+function allowedOrigins(): string[] {
+  // Exact GitHub Pages origin for the current production app; never accept wildcard origins.
+  return ["https://chudalsachet-code.github.io"];
+}
+
+function corsHeaders(origin: string) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+
+function jsonError(message: string, status: number, headers: Record<string, string>) {
+  return Response.json({ error: message }, {
+    status,
+    headers: { ...headers, "Cache-Control": "no-store" },
+  });
+}
+
+function isRateLimited(userId: string): boolean {
+  const now = Date.now();
+  const current = requests.get(userId);
+  if (!current || current.resetAt <= now) {
+    requests.set(userId, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+  current.count += 1;
+  return current.count > RATE_LIMIT;
+}
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return Response.json({ error: "POST required" }, { status: 405, headers: corsHeaders });
+  const origin = (req.headers.get("Origin") || "").replace(/\/$/, "");
+  const origins = allowedOrigins();
+  if (!origin || !origins.includes(origin)) {
+    return jsonError("Origin is not allowed. Configure AI_ALLOWED_ORIGINS for this app.", 403, {});
+  }
+  const headers = corsHeaders(origin);
+
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (req.method !== "POST") return jsonError("POST required.", 405, headers);
 
   const authHeader = req.headers.get("Authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return jsonError("Authentication required.", 401, headers);
+  }
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
   const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
-  if (!supabaseUrl || !anonKey || !geminiKey) return Response.json({ error: "Gemini proxy server secrets are not configured." }, { status: 500, headers: corsHeaders });
-  if (!authHeader.startsWith("Bearer ")) return Response.json({ error: "Authentication required." }, { status: 401, headers: corsHeaders });
+  if (!supabaseUrl || !anonKey || !geminiKey) {
+    return jsonError("Gemini proxy server secrets are not configured.", 503, headers);
+  }
 
-  const supabase = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const supabase = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return Response.json({ error: "Invalid session." }, { status: 401, headers: corsHeaders });
-  const { data: approval, error: approvalError } = await supabase.from("account_signup_requests").select("status").eq("user_id", userData.user.id).maybeSingle();
-  if (approvalError) return Response.json({ error: "Could not verify account approval." }, { status: 403, headers: corsHeaders });
-  if (approval?.status === "pending" || approval?.status === "rejected") return Response.json({ error: "This account has not been approved to use the app." }, { status: 403, headers: corsHeaders });
+  const user = userData?.user;
+  if (userError || !user) return jsonError("Invalid session.", 401, headers);
+
+  const { data: approval, error: approvalError } = await supabase
+    .from("account_signup_requests").select("status")
+    .eq("user_id", user.id).maybeSingle();
+  if (approvalError) return jsonError("Could not verify account approval.", 403, headers);
+  if (approval?.status === "pending" || approval?.status === "rejected") {
+    return jsonError("This account has not been approved to use the app.", 403, headers);
+  }
+
+  if (isRateLimited(user.id)) {
+    return jsonError("AI request limit reached. Please wait a minute and try again.", 429, {
+      ...headers, "Retry-After": "60",
+    });
+  }
+
+  const contentLength = Number(req.headers.get("Content-Length") || 0);
+  if (contentLength > MAX_BODY_BYTES) return jsonError("Request is too large.", 413, headers);
+
+  let rawBody: string;
+  try { rawBody = await req.text(); } catch {
+    return jsonError("Could not read request body.", 400, headers);
+  }
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    return jsonError("Request is too large.", 413, headers);
+  }
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return Response.json({ error: "Invalid JSON body." }, { status: 400, headers: corsHeaders }); }
-  const model = String(body.model || "gemini-3.5-flash-lite");
-  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return Response.json({ error: "Invalid model name." }, { status: 400, headers: corsHeaders });
+  try {
+    const parsed = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return jsonError("Invalid JSON body.", 400, headers);
+  }
 
-  const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-    body: JSON.stringify({ systemInstruction: body.systemInstruction, contents: body.contents, tools: body.tools, toolConfig: body.toolConfig, generationConfig: body.generationConfig }),
-  });
+  const model = String(body.model || "gemini-3.5-flash-lite").trim();
+  const permittedModels = (Deno.env.get("GEMINI_ALLOWED_MODELS") || "gemini-3.5-flash-lite")
+    .split(",").map((value) => value.trim()).filter(Boolean);
+  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model) || !permittedModels.includes(model)) {
+    return jsonError("This Gemini model is not enabled for the app.", 400, headers);
+  }
+  if (!Array.isArray(body.contents) || body.contents.length < 1 || body.contents.length > MAX_CONTENTS) {
+    return jsonError("Invalid conversation contents.", 400, headers);
+  }
+  const validContents = body.contents.every((entry) =>
+    entry && typeof entry === "object" && !Array.isArray(entry) &&
+    ["user", "model"].includes(String((entry as Record<string, unknown>).role)) &&
+    Array.isArray((entry as Record<string, unknown>).parts) &&
+    ((entry as Record<string, unknown>).parts as unknown[]).length <= 30
+  );
+  if (!validContents) return jsonError("Invalid conversation message format.", 400, headers);
+
+  const upstreamBody = {
+    systemInstruction: body.systemInstruction,
+    contents: body.contents,
+    tools: body.tools,
+    toolConfig: body.toolConfig,
+    generationConfig: body.generationConfig,
+  };
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify(upstreamBody),
+        signal: AbortSignal.timeout(45_000),
+      },
+    );
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    return jsonError(timedOut ? "Gemini request timed out. Please try again." : "Gemini service is temporarily unavailable.", 502, headers);
+  }
+
   const result = await upstream.json().catch(() => ({}));
-  return Response.json(result, { status: upstream.status, headers: { ...corsHeaders, "Cache-Control": "no-store" } });
+  return Response.json(result, {
+    status: upstream.status,
+    headers: { ...headers, "Cache-Control": "no-store" },
+  });
 });
