@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
+  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders', 'ai'];
   let currentTab = 'roster';
   const aiWidgetState = { open:false, minimized:true, closed:false };
   let aiScrollY = 0;
@@ -31,7 +31,8 @@
     shopping: 'Shopping',
     expenses: 'Expenses',
     history: 'History',
-    reminders: 'Reminders'
+    reminders: 'Reminders',
+    ai: 'AI Assistant'
   };
 
   function hydrateIcons(root = document) {
@@ -119,6 +120,7 @@
     if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
+    if (safeTab === 'ai' && window.AIView) await window.AIView.render($('view-ai'));
   }
 
   async function renderAdminApprovals() {
@@ -184,10 +186,9 @@
     });
 
     // Notification taps open /?tab=reminders (or any tab name).
-    let startTab = 'home'; let openAssistant = false;
-    try { const wanted = new URLSearchParams(location.search).get('tab'); if (wanted === 'ai') openAssistant = true; else if (TABS.includes(wanted)) startTab = wanted; if (/\/ai\/?$/i.test(location.pathname)) { history.replaceState({}, '', './'); openAssistant = true; } } catch (_) {}
+    let startTab = 'home';
+    try { const wanted = new URLSearchParams(location.search).get('tab'); if (TABS.includes(wanted)) startTab = wanted; if (/\/ai\/?$/i.test(location.pathname)) { history.replaceState({}, '', './'); startTab = 'ai'; } } catch (_) {}
     await switchTab(startTab);
-    if (openAssistant) window.AIWidget?.open?.();
   }
 
   document.addEventListener('click', async (e) => {
@@ -195,7 +196,7 @@
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
       if (menu) menu.open = false;
-      window.AIWidget?.open?.();
+      await switchTab('ai');
       return;
     }
     if (e.target.closest('[data-open-history]')) {
