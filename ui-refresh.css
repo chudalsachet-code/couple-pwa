@@ -821,3 +821,9 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-roster .roster-calendar-main{display:flex;flex-direction:column;min-width:0;overflow:visible}
 #view-roster .calendar-weather-strip{display:flex;width:100%;min-width:0;flex:0 0 auto;margin:0 0 13px}
 @media(max-width:600px){#view-roster .calendar-weather-strip{margin-bottom:10px}}
+
+
+/* Consistent iPhone-sized controls for household forms. */
+#view-expenses button,#view-reminders button{min-height:44px}
+#view-expenses input,#view-expenses select,#view-expenses textarea,#view-reminders input,#view-reminders select,#view-reminders textarea{min-height:44px}
+#view-expenses .expense-delete,#view-expenses .expense-edit,#view-reminders .reminder-delete{min-width:44px}
