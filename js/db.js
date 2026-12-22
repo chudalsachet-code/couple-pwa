@@ -474,7 +474,7 @@
       }
       const date = String(shift.shift_date || '');
       const parsedDate = new Date(date + 'T00:00:00Z');
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
         throw new Error('Shift date is invalid.');
       }
       const day = value => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
