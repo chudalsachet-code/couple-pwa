@@ -192,7 +192,8 @@
     let openAIFromRoute = false;
     try {
       const wanted = new URLSearchParams(location.search).get('tab');
-      if (TABS.includes(wanted)) startTab = wanted;
+      if (wanted === 'ai') openAIFromRoute = true;
+      else if (TABS.includes(wanted)) startTab = wanted;
       if (/\/ai\/?$/i.test(location.pathname)) {
         history.replaceState({}, '', './');
         startTab = 'home';
