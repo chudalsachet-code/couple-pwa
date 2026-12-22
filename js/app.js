@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
-  let currentTab = 'roster';
+  let currentTab = 'home';
   const AI_WIDGET_STORAGE = 'couple_pwa_ai_widget_state';
   let savedWidgetState = {};
   try { savedWidgetState = JSON.parse(localStorage.getItem(AI_WIDGET_STORAGE) || '{}') || {}; } catch (_) {}
@@ -190,10 +190,10 @@
 
     // Notification taps open /?tab=reminders (or any tab name).
     let startTab = 'home';
-    let openAIFromRoute = false;
+    let openAIFromRoute = false;\n    let openHouseholdChatFromRoute = false;
     try {
       const wanted = new URLSearchParams(location.search).get('tab');
-      if (wanted === 'ai') openAIFromRoute = true;
+      if (wanted === 'ai') openAIFromRoute = true;\n      if (new URLSearchParams(location.search).get('chat') === 'household') { openAIFromRoute = true; openHouseholdChatFromRoute = true; }
       else if (TABS.includes(wanted)) startTab = wanted;
       if (/\/ai\/?$/i.test(location.pathname)) {
         history.replaceState({}, '', './');
@@ -203,7 +203,7 @@
     } catch (_) {}
     await switchTab(startTab);
     syncAIWidget();
-    if (openAIFromRoute) window.AIWidget?.open?.();
+    if (openAIFromRoute) { if (openHouseholdChatFromRoute) window.AIView?.setMode?.('household'); window.AIWidget?.open?.(); }
   }
 
   document.addEventListener('click', async (e) => {
