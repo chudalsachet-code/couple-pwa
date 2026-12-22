@@ -465,10 +465,41 @@
       }
     },
 
+    async assertNoShiftOverlap(shift, excludeId = null) {
+      if ((shift.entry_type || 'Shift') !== 'Shift') return true;
+      const parse = value => window.PayUtils?.parseTimeMinutes?.(value);
+      const start = parse(shift.start_time), end = parse(shift.end_time);
+      if (start === null || end === null || start === undefined || end === undefined || start === end) {
+        throw new Error('Shift times are invalid. Enter different valid start and end times.');
+      }
+      const date = String(shift.shift_date || '');
+      const parsedDate = new Date(date + 'T00:00:00Z');
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
+        throw new Error('Shift date is invalid.');
+      }
+      const day = value => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
+      const from = day(date) * 1440 + start;
+      const to = day(date) * 1440 + end + (end <= start ? 1440 : 0);
+      const existing = await this.listShifts();
+      const conflict = existing.find(item => {
+        if ((item.entry_type || 'Shift') !== 'Shift' || item.person !== (shift.person || this.currentPersonName) || String(item.id) === String(excludeId || '')) return false;
+        const oldStart = parse(item.start_time), oldEnd = parse(item.end_time);
+        if (oldStart === null || oldEnd === null || oldStart === undefined || oldEnd === undefined) return false;
+        const oldFrom = day(item.shift_date) * 1440 + oldStart;
+        const oldTo = day(item.shift_date) * 1440 + oldEnd + (oldEnd <= oldStart ? 1440 : 0);
+        return from < oldTo && oldFrom < to;
+      });
+      if (conflict) {
+        throw new Error(`Shift conflict: this overlaps ${conflict.company || 'an existing shift'} on ${conflict.shift_date} (${conflict.start_time}–${conflict.end_time}). No changes were saved.`);
+      }
+      return true;
+    },
+
     async addShift(shift) {
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please check your connection and sign in again.');
       const household_id = await this.requireHousehold();
+      if ((shift.entry_type || 'Shift') === 'Shift') await this.assertNoShiftOverlap(shift);
       const record = {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         household_id,
@@ -499,6 +530,10 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected.');
       const household_id = await this.requireHousehold();
+      const current = (await this.listShifts()).find(item => String(item.id) === String(id) && item.owner_id === this.currentUser?.id);
+      if (!current) throw new Error('Shift not found or you do not have permission to edit it.');
+      const proposed = { ...current, ...patch };
+      if ((proposed.entry_type || 'Shift') === 'Shift') await this.assertNoShiftOverlap(proposed, id);
       const changes = {
         shift_date: patch.shift_date,
         company: patch.company,
