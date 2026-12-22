@@ -65,7 +65,7 @@ end;
 $$;
 
 revoke all on function public.enqueue_household_chat_push_deliveries() from public, anon;
-grant execute on function public.enqueue_household_chat_push_deliveries() to authenticated, service_role;
+grant execute on function public.enqueue_household_chat_push_deliveries() to service_role;
 
 drop trigger if exists enqueue_household_chat_push_deliveries_after_insert
   on public.household_chat_messages;
