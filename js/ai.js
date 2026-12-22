@@ -746,7 +746,8 @@ Rules:
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
-- Earnings functions calculate gross estimates from saved shift times and saved weekday/weekend rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
+- Earnings functions calculate gross estimates from saved shift times and saved weekday, weekend and public-holiday rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
+- Expense reports must distinguish recorded totals from estimates. A 50/50 settle-up is only a hypothetical split, never an established debt.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
 - Background push is configured for this project. A device still needs notification permission and a valid saved push subscription; never promise delivery to an unregistered device.
 - Keep responses friendly, concise and practical.`;
@@ -777,7 +778,7 @@ Rules:
           systemInstruction: { parts: [{ text: getSystemInstruction() }] },
           tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],
           toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-          generationConfig: { temperature: 0.25, maxOutputTokens: 2048 }
+          generationConfig: { temperature: 0.2, maxOutputTokens: 4096 }
         })
       });
     } catch (_) {
