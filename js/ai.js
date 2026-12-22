@@ -1155,12 +1155,17 @@ Rules:
 
     if (container.id === 'view-ai') {
       const key = scopedStorageKey('couple_pwa_ai_last_briefing');
+      const attemptKey = scopedStorageKey('couple_pwa_ai_briefing_attempt');
       const last = Number(localStorage.getItem(key) || 0);
-      if (window.APP_CONFIG?.AI_PROXY_ENABLED && Date.now() - last > 7 * 24 * 60 * 60 * 1000) {
-        localStorage.setItem(key, String(Date.now()));
+      const attempted = Number(localStorage.getItem(attemptKey) || 0);
+      if (window.APP_CONFIG?.AI_PROXY_ENABLED && Date.now() - last > 7 * 24 * 60 * 60 * 1000 && Date.now() - attempted > 24 * 60 * 60 * 1000) {
+        localStorage.setItem(attemptKey, String(Date.now()));
         const intro = container.querySelector('#ai-chat-box');
         if (intro) intro.insertAdjacentHTML('beforeend', '<div class="ai-msg action">Your weekly household briefing is ready to generate. I’m checking your saved household data…</div>');
-        handleSend('Prepare our weekly household briefing from saved roster, pay estimates, expenses, shopping and reminders.');
+        const before = state.messages.length;
+        handleSend('Prepare our weekly household briefing from saved roster, pay estimates, expenses, shopping and reminders.').then(() => {
+          if (!state.messages.slice(before).some(message => message.role === 'error')) localStorage.setItem(key, String(Date.now()));
+        });
       }
     }
     if (window.DB?.listReminders) startReminderChecks();
