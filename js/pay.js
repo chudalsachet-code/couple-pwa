@@ -162,6 +162,7 @@
       .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
 
     const monthShifts = monthShiftsAll.filter(s => state.filterPerson==='Both' || s.person===state.filterPerson);
+    const overlapWarnings = PayUtils.findOverlaps(monthShiftsAll);
     const combinedMonthShifts = monthShiftsAll;
     const scheduleSummary = configuredSchedules.map(x => {
       const period=payPeriod(x);
@@ -216,6 +217,8 @@
         </div>
       </div>
 
+      <div class="pay-export-actions"><span>Export this month’s pay and roster details</span><div><button type="button" id="pay-export-csv">Export CSV</button><button type="button" id="pay-export-ics">Export ICS</button></div></div>
+      ${overlapWarnings.length ? `<section class="pay-overlap-warning" role="status"><strong>${overlapWarnings.length} shift overlap${overlapWarnings.length===1?'':'s'} detected</strong><span>${overlapWarnings.slice(0,4).map(x=>escapeHtml(x.first.person)+': '+escapeHtml(x.first.company||'Shift')+' and '+escapeHtml(x.second.company||'Shift')+' on '+escapeHtml(formatDateAU(x.first.shift_date))).join(' · ')}${overlapWarnings.length>4?' · and more':''}</span></section>` : ''}
       <div class="card pay-calendar-card">
         <div class="pay-schedule-heading"><div><h3 class="pay-card-title">Payday planner</h3><p class="pay-card-sub">Set your pay cycle for each company you work for. Fortnightly cycles use your confirmed reference payday, so alternate Thursdays stay in the correct pattern.</p></div><span class="pay-schedule-icon">◷</span></div>
         ${scheduleSummary.length ? `<div class="pay-schedule-list">${scheduleSummary.map(x=>`<div class="pay-schedule-item"><div><strong>${escapeHtml(x.person)} · ${escapeHtml(x.company)}</strong><span>${escapeHtml(x.frequency[0].toUpperCase()+x.frequency.slice(1))} · Period ${escapeHtml(x.from)} – ${escapeHtml(x.to)}</span></div><b>Next payday<br>${escapeHtml(x.next)}<small>${fmtMoney(x.amount)} est. this period</small></b></div>`).join('')}</div>` : '<p class="pay-schedule-empty">No pay cycles set yet. Add a frequency and reference payday under each company below.</p>'}
@@ -330,6 +333,9 @@
         </div>
       </details>
     `;
+
+    container.querySelector('#pay-export-csv')?.addEventListener('click', () => PayUtils.exportCSV(monthShifts, 'our-pay-' + monthPrefix + '.csv'));
+    container.querySelector('#pay-export-ics')?.addEventListener('click', () => PayUtils.exportICS(monthShifts, 'our-roster-' + monthPrefix + '.ics'));
 
     container.querySelector('#pay-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);

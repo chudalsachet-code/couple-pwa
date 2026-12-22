@@ -242,13 +242,11 @@
 #view-roster .next-shift-company { display:inline-flex; margin-left:3px; padding:4px 9px; border-radius:8px; color:#fff; font-size:.9em; line-height:1.2; vertical-align:middle; box-shadow:0 2px 7px rgba(20,35,60,.12); }
 #view-roster .next-shift-title { line-height:1.5; }
 #view-roster .roster-calendar-main { overflow:visible; min-height:0; }
-#view-roster .calendar-weather-strip { display:flex; width:100%; min-width:0; margin:0 0 13px; grid-column:1/-1; }
 #view-roster .cal-grid { min-width:0; overflow:visible; }
 #view-roster .cal-day { min-height:clamp(54px,7.5vw,82px); }
 @media(max-width:600px) {
   #view-roster .roster-calendar-main { padding:12px; }
   #view-roster .cal-grid { gap:3px; }
   #view-roster .cal-day { min-height:54px; padding:5px 3px; border-radius:10px; }
-  #view-roster .calendar-weather-strip { margin-bottom:10px; }
   .roster-date-popover { width:min(300px,calc(100vw - 20px)); }
 }
