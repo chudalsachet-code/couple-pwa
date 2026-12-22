@@ -329,9 +329,34 @@
 .ai-widget-body .ai-photo-btn,.ai-widget-body .ai-mic-btn,.ai-widget-body .ai-input-bar button { min-height:44px; padding:0 8px; font-size:10px; }
 .ai-widget-body .ai-confirm-card { padding:10px; }
 @media(max-width:600px) {
- .ai-widget-root { right:max(10px,env(safe-area-inset-right,0px)); bottom:calc(82px + env(safe-area-inset-bottom,0px)); }
- .ai-widget-panel { position:fixed; right:max(10px,env(safe-area-inset-right,0px)); bottom:calc(10px + env(safe-area-inset-bottom,0px)); width:calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)); height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px); max-height:none; min-height:0; border-radius:20px; }
- .ai-widget-header { min-height:58px; padding:8px 10px; }
+ .ai-widget-root { right:max(12px,env(safe-area-inset-right,0px)); bottom:calc(82px + env(safe-area-inset-bottom,0px)); }
+ /* Keep the composer above the fixed six-item navigation instead of filling the screen. */
+ .ai-widget-panel {
+   position:fixed;
+   right:max(12px,env(safe-area-inset-right,0px));
+   bottom:calc(82px + env(safe-area-inset-bottom,0px));
+   width:min(390px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+   height:min(540px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 118px));
+   max-height:540px;
+   min-height:min(360px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 118px));
+   border-radius:20px;
+ }
+ .ai-widget-header { min-height:54px; padding:7px 10px; }
+ .ai-widget-body { padding:8px; }
+ .ai-widget-body .ai-chat-box { min-height:0; }
+ .ai-widget-body .household-chat-messages { min-height:0; }
+ .ai-widget-body .ai-input-bar { flex:0 0 auto; margin-top:7px; }
+ .ai-widget-body .household-chat-form { flex:0 0 auto; }
+}
+@media(min-width:601px) and (max-width:760px) {
+ .ai-widget-panel {
+   position:fixed;
+   right:16px;
+   bottom:calc(82px + env(safe-area-inset-bottom,0px));
+   width:min(410px,calc(100vw - 32px));
+   height:min(600px,calc(100dvh - 150px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));
+   min-height:380px;
+ }
 }
 @media(min-width:761px) { .ai-widget-panel { height:min(680px,calc(100dvh - 150px)); } }
 .ai-page-locked { overscroll-behavior:none; }
@@ -436,3 +461,11 @@
 .ai-widget-header .ai-mode-switch{margin-right:auto}
 .ai-widget-header .ai-widget-controls{margin-left:auto}
 @media(max-width:380px){.ai-widget-header{gap:8px;padding-inline:10px}}
+
+/* Final composer visibility guard: the input stays inside the panel and above bottom navigation. */
+@media(max-width:600px) {
+ .ai-widget-panel { display:flex; }
+ .ai-widget-body { min-height:0; }
+ .ai-widget-body .ai-input-bar,
+ .ai-widget-body .household-chat-form { position:relative; z-index:1; }
+}
