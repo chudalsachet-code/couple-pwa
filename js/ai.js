@@ -507,11 +507,16 @@
 
       case 'get_expense_report': {
         const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
-        const expenses = (await db.listExpenses()).filter(x => x.spent_on >= range.start && x.spent_on <= range.end);
-        const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), byCategory = {}, byPayer = {};
+        const allExpenses = await db.listExpenses();
+        const expenses = allExpenses.filter(x => x.spent_on >= range.start && x.spent_on <= range.end);
+        const days = Math.max(1, Math.round((parseDateOnly(range.end)-parseDateOnly(range.start))/86400000)+1);
+        const previousEnd = localDateString(addDays(parseDateOnly(range.start),-1));
+        const previousStart = localDateString(addDays(parseDateOnly(previousEnd),-(days-1)));
+        const previousExpenses = allExpenses.filter(x => x.spent_on >= previousStart && x.spent_on <= previousEnd);
+        const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), previousTotal=previousExpenses.reduce((n,x)=>n+Number(x.amount||0),0), changePct=previousTotal>0?Number(((total-previousTotal)/previousTotal*100).toFixed(1)):null, byCategory = {}, byPayer = {};
         for (const x of expenses) { const cat=String(x.category||'General'); byCategory[cat]=(byCategory[cat]||0)+Number(x.amount||0); const payer=String(x.paid_by||'Unknown'); byPayer[payer]=(byPayer[payer]||0)+Number(x.amount||0); }
         const payers = Object.keys(byPayer), balance = payers.length >= 2 ? Number(((byPayer[payers[0]]-byPayer[payers[1]])/2).toFixed(2)) : null;
-        return { period: range, count: expenses.length, total: Number(total.toFixed(2)), by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), recent_expenses: expenses.slice(0,20).map(x=>({id:x.id,description:x.description,amount:Number(x.amount),date:x.spent_on,category:x.category,paid_by:x.paid_by})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
+        return { period: range, count: expenses.length, total: Number(total.toFixed(2)), previous_period: { start: previousStart, end: previousEnd, total: Number(previousTotal.toFixed(2)) }, spending_change_percent: changePct, spending_alert: changePct !== null && changePct >= 25 ? 'Spending is at least 25% higher than the previous equal-length period.' : '', by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), recent_expenses: expenses.slice(0,20).map(x=>({id:x.id,description:x.description,amount:Number(x.amount),date:x.spent_on,category:x.category,paid_by:x.paid_by})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
       }
 
       case 'get_household_briefing': {
