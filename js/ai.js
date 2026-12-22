@@ -85,6 +85,7 @@
   }
 
   function startNewConversation() {
+    if (state.pendingConfirmation) { state.pendingConfirmation = null; state.messages.push({ role: 'action', text: 'Pending change cancelled because a new chat was started. Nothing was saved.' }); }
     archiveCurrentConversation();
     state.conversationId = `chat-${Date.now()}`;
     state.messages = [{ role: 'assistant', text: 'New conversation started. I can help with your roster, pay, expenses, shopping, reminders and household plans. What would you like to do?' }];
@@ -92,6 +93,7 @@
   }
 
   function openArchivedConversation(id) {
+    if (state.pendingConfirmation) { state.pendingConfirmation = null; state.messages.push({ role: 'action', text: 'Pending change cancelled because another conversation was opened. Nothing was saved.' }); }
     archiveCurrentConversation();
     const found = (state.conversations || []).find(x => x.id === id);
     if (!found) return;
@@ -738,7 +740,7 @@ Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
-- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call add_shift or save any item until the user replies with a clear confirmation. After confirmation, add each approved shift and report any individual failures.
+- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call any write function until the user replies with a clear confirmation. After confirmation, use add_shifts_batch once and report any individual failures.
 - Every write action (add, edit, complete, or delete) must be previewed and confirmed in the app before any database mutation. Never claim a change is saved until the user confirms and the app reports success.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
@@ -884,8 +886,8 @@ Rules:
         await db.addShift({ ...pending.action, entry_type:'Shift', color });
         state.messages.push({role:'action',text:`Added shift: ${pending.title} (${pending.detail}).`});
       } else if (pending.type === 'add_shifts_batch') {
-        const db=requireDB(), existing=await db.listShifts(); let added=0, skipped=0, failed=[];
-        for(const item of pending.action){const duplicate=existing.some(s=>s.person===db.currentPersonName&&s.shift_date===item.shift_date&&String(s.company||'').toLowerCase()===item.company.toLowerCase()&&s.start_time===item.start_time&&s.end_time===item.end_time);if(duplicate){skipped++;continue;}try{const color=db.getSavedColorForCompany?.(item.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');await db.addShift({...item,entry_type:'Shift',color});added++;}catch(err){failed.push(item.company+' on '+item.shift_date+': '+(err.message||'failed'));}}
+        const db=requireDB(), existing=await db.listShifts(); let added=0, skipped=0, failed=[]; const seen=new Set(existing.map(s=>[s.person,s.shift_date,String(s.company||'').toLowerCase(),s.start_time,s.end_time].join('|')));
+        for(const item of pending.action){const key=[db.currentPersonName,item.shift_date,item.company.toLowerCase(),item.start_time,item.end_time].join('|');if(seen.has(key)){skipped++;continue;}try{const color=db.getSavedColorForCompany?.(item.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');await db.addShift({...item,entry_type:'Shift',color});added++;seen.add(key);}catch(err){failed.push(item.company+' on '+item.shift_date+': '+(err.message||'failed'));}}
         state.messages.push({role:'action',text:`Roster import finished: ${added} added, ${skipped} duplicates skipped, ${failed.length} failed.${failed.length?'\n'+failed.join('\n'):''}`});
       } else if (pending.type === 'update_shift') {
         await requireDB().updateShift(pending.id,pending.action);
@@ -922,6 +924,8 @@ Rules:
     } catch (error) {
       state.messages.push({ role: 'error', text: error?.message || 'The item could not be deleted.' });
     }
+    refreshViews();
+    try { window.ExpensesView?.render?.(); window.RemindersView?.render?.(); } catch (_) {}
     saveMessages();
     render();
   }
