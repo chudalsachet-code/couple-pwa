@@ -57,12 +57,10 @@
     return true;
   }
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.addEventListener('message', event => {
-      if (event.data?.type !== 'COUPLE_PWA_OPEN_HOUSEHOLD_CHAT') return;
-      applyHouseholdDeepLink(event.data).catch(error => console.warn('Could not open household chat from notification:', error));
-    });
-  }
+  window.openHouseholdChatFromPush = detail => applyHouseholdDeepLink(detail);
+  window.addEventListener('couple-pwa:household-chat-deeplink', event => {
+    applyHouseholdDeepLink(event.detail).catch(error => console.warn('Could not open household chat from notification:', error));
+  });
 
   const TAB_TITLES = {
     home: 'Home',
@@ -250,7 +248,8 @@
     await switchTab(startTab);
     syncAIWidget();
     if (openAIFromRoute) { if (openHouseholdChatFromRoute) { await applyHouseholdDeepLink({ targetTab: 'household', messageId: routeMessageId, threadId: routeThreadId }); } else window.AIWidget?.open?.(); }
-    if (pendingHouseholdDeepLink) await applyHouseholdDeepLink(pendingHouseholdDeepLink);
+    const coldStartDeepLink = window.__pendingHouseholdPushDeepLink || pendingHouseholdDeepLink;
+    if (coldStartDeepLink) { window.__pendingHouseholdPushDeepLink = null; await applyHouseholdDeepLink(coldStartDeepLink); }
   }
 
   // Dismiss the floating assistant only when interaction starts outside both the panel and launcher.
