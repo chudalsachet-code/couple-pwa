@@ -213,6 +213,14 @@
     if (openAIFromRoute) { if (openHouseholdChatFromRoute) window.AIView?.setMode?.('household'); window.AIWidget?.open?.(); }
   }
 
+  // Dismiss the floating assistant only when interaction starts outside both the panel and launcher.
+  document.addEventListener('pointerdown', (event) => {
+    if (!aiWidgetState.open) return;
+    const target = event.target;
+    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher'))) return;
+    window.AIWidget?.close?.();
+  }, true);
+
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-open-history]')) {
       e.preventDefault();
