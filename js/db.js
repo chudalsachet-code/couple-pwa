@@ -552,7 +552,7 @@
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!['Sachet','Sandhya'].includes(record.paid_by)) throw new Error('Choose who paid.');
+      if (!record.paid_by || record.paid_by.length > 100) throw new Error('Choose a valid household member who paid.');
       if (expense.id) {
         const { created_by, ...patch } = record;
         const { data, error } = await client.from('household_expenses').update({ ...patch, updated_at: new Date().toISOString() })

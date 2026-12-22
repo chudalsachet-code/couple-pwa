@@ -14,13 +14,14 @@
     try { rows = await window.DB.listExpenses(); }
     catch (err) { root.innerHTML = `<section class="card expense-error"><strong>Could not load expenses</strong><p>${esc(err.message)}</p><button class="btn-ghost" id="expense-retry">Try again</button></section>`; $('#expense-retry',root)?.addEventListener('click',render); return; }
     const total = rows.reduce((sum,r)=>sum+Number(r.amount),0);
-    const sachet = rows.filter(r=>r.paid_by==='Sachet').reduce((s,r)=>s+Number(r.amount),0);
-    const sandhya = rows.filter(r=>r.paid_by==='Sandhya').reduce((s,r)=>s+Number(r.amount),0);
+    let rosterPeople=[]; try { rosterPeople=(await window.DB.listShifts()).map(s=>String(s.person||'').trim()).filter(Boolean); } catch (_) {}
+    const people=[...new Set([window.DB.currentPersonName,...rosterPeople,...rows.map(r=>String(r.paid_by||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+    const payerTotals=Object.fromEntries(people.map(person=>[person,rows.filter(r=>r.paid_by===person).reduce((sum,r)=>sum+Number(r.amount),0)]));
     root.innerHTML = `
       <section class="expense-hero">
         <div class="expense-hero-top"><div><span class="expense-kicker">OUR HOUSEHOLD</span><h3>Shared expenses</h3><p>Keep track of what you spend together.</p></div><span class="expense-hero-icon">↗</span></div>
         <div class="expense-total-label">Total recorded</div><div class="expense-total">${money(total)}</div>
-        <div class="expense-split"><div><span>Sachet paid</span><strong>${money(sachet)}</strong></div><div><span>Sandhya paid</span><strong>${money(sandhya)}</strong></div></div>
+        <div class="expense-split">${people.map(person=>`<div><span>${esc(person)} paid</span><strong>${money(payerTotals[person]||0)}</strong></div>`).join('')}</div>
       </section>
       <section class="card expense-form-card" id="expense-form-card">
         <div class="expense-section-title"><div><span class="expense-kicker">NEW ENTRY</span><h3 id="expense-form-title">Add an expense</h3></div><span class="expense-plus">＋</span></div>
@@ -30,7 +31,7 @@
             <label class="expense-field"><span>Amount (AUD)</span><div class="expense-money-input"><span>$</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
             <label class="expense-field"><span>Date</span><input id="expense-date" type="date" value="${new Date().toISOString().slice(0,10)}" required /></label>
             <label class="expense-field"><span>Category</span><select id="expense-category"><option>Groceries</option><option>Rent & bills</option><option>Transport</option><option>Eating out</option><option>Home</option><option>Health</option><option>Entertainment</option><option>General</option></select></label>
-            <label class="expense-field"><span>Paid by</span><select id="expense-payer"><option value="Sachet">Sachet</option><option value="Sandhya">Sandhya</option></select></label>
+            <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
           </div>
           <label class="expense-field expense-wide"><span>Note <small>Optional</small></span><input id="expense-notes" maxlength="1000" placeholder="Add a little detail…" /></label>
           <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" hidden>Cancel edit</button><button type="submit" class="btn-primary" id="expense-save">Save expense</button></div>

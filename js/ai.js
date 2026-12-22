@@ -2,6 +2,7 @@
   'use strict';
 
   const MSG_STORAGE = 'couple_pwa_ai_messages';
+  const CHAT_ARCHIVE_STORAGE = 'couple_pwa_ai_conversations';
   const MODEL_STORAGE = 'couple_pwa_gemini_model';
   const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
   const MAX_HISTORY = 18;
@@ -15,17 +16,20 @@
     if (nextScope === activeStorageScope) return;
     activeStorageScope = nextScope;
     state.messages = loadMessages();
+    state.conversations = loadConversations();
+    state.conversationId = null;
     state.pendingConfirmation = null;
     state.pendingImage = null;
   }
   try { localStorage.removeItem('couple_pwa_gemini_key'); } catch (_) {}
 
   const QUICK_PROMPTS = [
+    'Give us our weekly household briefing',
+    'Analyse our expenses this month and show the biggest categories',
     'What shifts do I have this week?',
     'How much will I earn this week?',
     'When are we both free next?',
     'Add milk, eggs and bread to shopping',
-    'Give us our weekly household report',
     'Help us plan next week'
   ];
 
@@ -33,6 +37,8 @@
     showKeyBox: false,
     busy: false,
     messages: loadMessages(),
+    conversations: loadConversations(),
+    conversationId: null,
     voiceReplies: false,
     recognition: null,
     reminderTimer: null,
@@ -50,14 +56,50 @@
     } catch (_) {}
     return [{
       role: 'assistant',
-      text: 'Hi! I’m your household assistant. I can manage your roster and shopping list, calculate estimated gross earnings, prepare reports, plan work hours and help with reminders. What would you like to do?'
+      text: 'Hi! I’m your household assistant. I can help with your roster, earnings estimates, expenses, shopping, calendar events, reminders and household planning. What would you like to do?'
     }];
   }
 
+  function loadConversations() {
+    try { const value = JSON.parse(localStorage.getItem(scopedStorageKey(CHAT_ARCHIVE_STORAGE)) || '[]'); return Array.isArray(value) ? value.filter(x => x && typeof x.id === 'string' && Array.isArray(x.messages)).slice(-40) : []; } catch (_) { return []; }
+  }
+
   function saveMessages() {
-    const trimmed = state.messages.slice(-30);
-    try { localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(trimmed)); } catch (_) {}
-    // Keep chat history local to this device; do not sync private conversation text by default.
+    const trimmed = state.messages.slice(-40);
+    try {
+      localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(trimmed));
+      localStorage.setItem(scopedStorageKey(CHAT_ARCHIVE_STORAGE), JSON.stringify((state.conversations || []).slice(-40)));
+    } catch (_) {}
+    // Conversation text stays private to this signed-in account on this device.
+  }
+
+  function archiveCurrentConversation() {
+    const messages = state.messages.filter(m => ['user','assistant'].includes(m.role) && m.text);
+    if (!messages.length) return;
+    const first = messages.find(m => m.role === 'user');
+    const title = String(first?.text || 'Conversation').replace(/\s+/g, ' ').slice(0, 56);
+    const id = state.conversationId || `chat-${Date.now()}`;
+    state.conversations = (state.conversations || []).filter(x => x.id !== id);
+    state.conversations.push({ id, title, updated_at: new Date().toISOString(), messages: state.messages.slice(-40) });
+    state.conversations = state.conversations.slice(-40);
+  }
+
+  function startNewConversation() {
+    if (state.pendingConfirmation) { state.pendingConfirmation = null; state.messages.push({ role: 'action', text: 'Pending change cancelled because a new chat was started. Nothing was saved.' }); }
+    archiveCurrentConversation();
+    state.conversationId = `chat-${Date.now()}`;
+    state.messages = [{ role: 'assistant', text: 'New conversation started. I can help with your roster, pay, expenses, shopping, reminders and household plans. What would you like to do?' }];
+    saveMessages(); render();
+  }
+
+  function openArchivedConversation(id) {
+    if (state.pendingConfirmation) { state.pendingConfirmation = null; state.messages.push({ role: 'action', text: 'Pending change cancelled because another conversation was opened. Nothing was saved.' }); }
+    archiveCurrentConversation();
+    const found = (state.conversations || []).find(x => x.id === id);
+    if (!found) return;
+    state.conversationId = found.id;
+    state.messages = found.messages.slice(-40);
+    saveMessages(); render();
   }
 
   // Google has retired the Gemini 1.x and 2.x families for new keys; any saved value from those families is replaced.
@@ -246,6 +288,8 @@
 
   async function executeTool(name, args) {
     const db = requireDB();
+    const writes = new Set(['add_shift','add_shifts_batch','update_shift','delete_shift','add_shopping_items','remove_shopping_item','mark_shopping_item','create_reminder','delete_reminder','add_expense','update_expense','delete_expense','add_calendar_event','update_calendar_event']);
+    if (state.pendingConfirmation && writes.has(name)) throw new Error('Please confirm or cancel the pending change before preparing another one.');
     switch (name) {
       case 'get_roster':
         return { shifts: await getRoster(args) };
@@ -267,6 +311,8 @@
           s.start_time === start && s.end_time === end
         );
         if (duplicate) return { success: true, message: 'That shift already exists.', shift_id: duplicate.id, duplicate: true };
+        state.pendingConfirmation = { type: 'add_shift', action: { shift_date: date, company, start_time: start, end_time: end }, title: company + ' — ' + date, detail: start + ' – ' + end };
+        return { success: false, requires_confirmation: true, message: 'Please review and confirm this shift for ' + date + ', ' + start + '–' + end + ' at ' + company + '.' };
         const color = db.getSavedColorForCompany?.(company, existing) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb');
         const created = await db.addShift({
           shift_date: date, company, start_time: start, end_time: end,
@@ -274,6 +320,15 @@
         });
         refreshViews();
         return { success: true, message: 'Shift added.', shift_id: created?.id, person: db.currentPersonName, date, company, start_time: start, end_time: end };
+      }
+
+      case 'add_shifts_batch': {
+        const rows=Array.isArray(args.shifts)?args.shifts:[];
+        if(!rows.length||rows.length>30)throw new Error('Provide between 1 and 30 roster shifts.');
+        const prepared=rows.map((s,i)=>({shift_date:String(s.shift_date||''),company:String(s.company||'').trim().slice(0,80),start_time:String(s.start_time||''),end_time:String(s.end_time||'')}));
+        for(const s of prepared){if(!parseDateOnly(s.shift_date)||!s.company||parseTimeMinutes(s.start_time)===null||parseTimeMinutes(s.end_time)===null)throw new Error('Every batch shift needs a valid date, workplace, start time and end time. Please correct the draft before importing.');}
+        state.pendingConfirmation={type:'add_shifts_batch',action:prepared,title:'Import '+prepared.length+' roster shifts',detail:prepared.map(s=>s.shift_date+' · '+s.company+' · '+s.start_time+'–'+s.end_time).join(' | ')};
+        return {success:false,requires_confirmation:true,message:'Please review and confirm the complete batch of '+prepared.length+' shifts. Nothing has been saved yet.'};
       }
 
       case 'update_shift': {
@@ -297,6 +352,8 @@
           patch.end_time = args.end_time;
         }
         if (!Object.keys(patch).length) throw new Error('There are no valid shift changes to save.');
+        state.pendingConfirmation = { type: 'update_shift', id, action: patch, title: (target.company || target.label) + ' — ' + target.shift_date, detail: 'Proposed changes: ' + JSON.stringify(patch) };
+        return { success: false, requires_confirmation: true, message: 'Please review and confirm these shift changes.' };
         const updated = await db.updateShift(id, patch);
         if (!updated) throw new Error('The shift could not be updated.');
         refreshViews();
@@ -327,6 +384,9 @@
         const items = Array.isArray(args.items) ? args.items : [];
         if (!items.length || items.length > 20) throw new Error('Please add between 1 and 20 items at a time.');
         const existing = await db.listShopping();
+        const cleanItems = [...new Set(items.map(raw => String(raw || '').trim().slice(0,100)).filter(Boolean))];
+        state.pendingConfirmation = { type: 'add_shopping_items', action: cleanItems, title: 'Add ' + cleanItems.length + ' shopping item(s)', detail: cleanItems.join(', ') };
+        return { success: false, requires_confirmation: true, message: 'Please confirm adding: ' + cleanItems.join(', ') + '.' };
         const added = [];
         for (const raw of items) {
           const name = String(raw || '').trim().slice(0, 100);
@@ -348,6 +408,8 @@
           if (matches.length > 1) throw new Error('There are multiple matching items. Please specify which one.');
           throw new Error('That item is not on your shopping list.');
         }
+        state.pendingConfirmation = { type: 'remove_shopping_item', id: matches[0].id, title: matches[0].name, detail: 'Remove this item from the shared shopping list?' };
+        return { success: false, requires_confirmation: true, message: 'Please confirm removing ' + matches[0].name + ' from shopping.' };
         await db.deleteShopping(matches[0].id);
         refreshViews();
         return { success: true, removed: matches[0].name };
@@ -358,6 +420,8 @@
         const items = await db.listShopping();
         const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
         if (matches.length !== 1) throw new Error(matches.length ? 'There are multiple matching items.' : 'I could not find that shopping item.');
+        state.pendingConfirmation = { type: 'mark_shopping_item', id: matches[0].id, action: Boolean(args.checked), title: matches[0].name, detail: 'Mark as ' + (args.checked ? 'completed' : 'not completed') + '?' };
+        return { success: false, requires_confirmation: true, message: 'Please confirm updating ' + matches[0].name + '.' };
         await db.toggleShopping(matches[0].id, Boolean(args.checked));
         refreshViews();
         return { success: true, item: matches[0].name, checked: Boolean(args.checked) };
@@ -432,6 +496,8 @@
           description: '',
           notified: false
         };
+        state.pendingConfirmation = { type: 'create_reminder', action: reminder, title, detail: formatDateTimeAU(reminder.remind_at) };
+        return { success: false, requires_confirmation: true, message: 'Please confirm the reminder “' + title + '” for ' + formatDateTimeAU(reminder.remind_at) + '.' };
         await db.saveReminder(reminder);
         startReminderChecks();
         return { success: true, reminder, delivery_note: 'This browser can notify while the app is open. Background delivery while it is closed requires a push-notification backend.' };
@@ -450,6 +516,75 @@
         return { success: false, requires_confirmation: true, message: 'Please confirm the reminder deletion using the confirmation buttons.' };
       }
 
+      case 'get_expense_report': {
+        const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
+        const allExpenses = await db.listExpenses();
+        const expenses = allExpenses.filter(x => x.spent_on >= range.start && x.spent_on <= range.end);
+        const days = Math.max(1, Math.round((parseDateOnly(range.end)-parseDateOnly(range.start))/86400000)+1);
+        const previousEnd = localDateString(addDays(parseDateOnly(range.start),-1));
+        const previousStart = localDateString(addDays(parseDateOnly(previousEnd),-(days-1)));
+        const previousExpenses = allExpenses.filter(x => x.spent_on >= previousStart && x.spent_on <= previousEnd);
+        const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), previousTotal=previousExpenses.reduce((n,x)=>n+Number(x.amount||0),0), changePct=previousTotal>0?Number(((total-previousTotal)/previousTotal*100).toFixed(1)):null, byCategory = {}, byPayer = {};
+        for (const x of expenses) { const cat=String(x.category||'General'); byCategory[cat]=(byCategory[cat]||0)+Number(x.amount||0); const payer=String(x.paid_by||'Unknown'); byPayer[payer]=(byPayer[payer]||0)+Number(x.amount||0); }
+        const payers = Object.keys(byPayer), balance = payers.length >= 2 ? Number(((byPayer[payers[0]]-byPayer[payers[1]])/2).toFixed(2)) : null;
+        return { period: range, count: expenses.length, total: Number(total.toFixed(2)), previous_period: { start: previousStart, end: previousEnd, total: Number(previousTotal.toFixed(2)) }, spending_change_percent: changePct, spending_alert: changePct !== null && changePct >= 25 ? 'Spending is at least 25% higher than the previous equal-length period.' : '', by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), recent_expenses: expenses.slice(0,20).map(x=>({id:x.id,description:x.description,amount:Number(x.amount),date:x.spent_on,category:x.category,paid_by:x.paid_by})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
+      }
+
+      case 'get_household_briefing': {
+        const range = args.period === 'this_month' ? getRange('this_month') : getRange('this_week');
+        const [earnings, shifts, shopping, reminders, expenses] = await Promise.all([calculateEarnings({period:'custom',start_date:range.start,end_date:range.end}),getRoster({start_date:range.start,end_date:range.end,person:'both'}),getShoppingList(),db.listReminders(),db.listExpenses()]);
+        const now=Date.now(), upcoming=reminders.filter(r=>r.status==='pending'&&new Date(r.remind_at).getTime()>=now).slice(0,8);
+        const today=localDateString(), elapsed=Math.max(0,Math.min(6,Math.round((parseDateOnly(today)-parseDateOnly(range.start))/86400000))), previousStart=localDateString(addDays(parseDateOnly(range.start),-7)), previousEnd=localDateString(addDays(parseDateOnly(previousStart),elapsed));
+        const spent=expenses.filter(x=>x.spent_on>=range.start&&x.spent_on<=today).reduce((n,x)=>n+Number(x.amount||0),0);
+        const lastWeekSpent=expenses.filter(x=>x.spent_on>=previousStart&&x.spent_on<=previousEnd).reduce((n,x)=>n+Number(x.amount||0),0), spendingChange=args.period==='this_month'?null:(lastWeekSpent>0?Number(((spent-lastWeekSpent)/lastWeekSpent*100).toFixed(1)):null);
+        const overlaps=[], timed=shifts.filter(s=>s.entry_type==='Shift'&&s.start_time&&s.end_time);
+        const toMin=v=>{const m=String(v).match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);if(!m)return null;let h=Number(m[1])%12;if(m[3].toUpperCase()==='PM')h+=12;return h*60+Number(m[2]);};
+        for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++){const a=timed[i],b=timed[j];if(a.date!==b.date||a.person!==b.person)continue;const as=toMin(a.start_time),bs=toMin(b.start_time);let ae=toMin(a.end_time),be=toMin(b.end_time);if([as,ae,bs,be].every(v=>v!==null)){if(ae<=as)ae+=1440;if(be<=bs)be+=1440;if(as<be&&bs<ae)overlaps.push({date:a.date,person:a.person,first:a.company,second:b.company});}}
+        return { period:range, shifts:shifts.length, hours:earnings.total_hours, gross_estimate_aud:earnings.known_gross_estimate, expenses_aud:Number(spent.toFixed(2)), previous_week_expenses_aud:Number(lastWeekSpent.toFixed(2)), spending_comparison_period:{start:previousStart,end:previousEnd}, spending_change_percent:spendingChange, spending_alert:spendingChange!==null&&spendingChange>=25?'Current-period household spend is at least 25% above last week. Review the category breakdown before drawing conclusions.':'', shopping_to_buy:shopping.filter(x=>!x.checked).map(x=>x.name), upcoming_reminders:upcoming.map(r=>({title:r.title,when:r.remind_at,for:r.person})), roster_conflicts:overlaps, caveat:'Gross earnings are estimates using saved rates. Expense totals include only records in this date range. A missing roster entry does not prove someone is free.' };
+      }
+
+      case 'add_expense': {
+        const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
+        if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
+        const existing=await db.listExpenses(), roster=await db.listShifts(), knownPayers=[...new Set([db.currentPersonName,...existing.map(x=>x.paid_by),...roster.map(x=>x.person)].filter(Boolean))];
+        if(knownPayers.length && !knownPayers.includes(paid_by))throw new Error('Please choose a payer name already used in the household expenses.');
+        const action={description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)};
+        state.pendingConfirmation={type:'add_expense',action,title:description,detail:formatMoney(amount)+' · '+category+' · Paid by '+paid_by+' · '+spent_on};
+        return {success:false,requires_confirmation:true,message:'Please confirm this expense: '+description+', '+formatMoney(amount)+', paid by '+paid_by+'.'};
+      }
+
+      case 'update_expense': {
+        const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
+        if(!target)throw new Error('I could not find that expense.');
+        const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
+        if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
+        state.pendingConfirmation={type:'update_expense',id:target.id,action,title:action.description,detail:'Updated to '+formatMoney(action.amount)+' · '+action.category+' · '+action.spent_on};
+        return {success:false,requires_confirmation:true,message:'Please confirm updating expense '+target.description+'.'};
+      }
+
+      case 'delete_expense': {
+        const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
+        if(!target)throw new Error('I could not find that expense.');
+        state.pendingConfirmation={type:'delete_expense',id:target.id,title:target.description,detail:formatMoney(target.amount)+' · '+target.spent_on+' · '+target.paid_by};
+        return {success:false,requires_confirmation:true,message:'Please confirm deleting '+target.description+'.'};
+      }
+
+      case 'update_calendar_event': {
+        const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
+        if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
+        const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.label=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
+        if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
+        state.pendingConfirmation={type:'update_calendar_event',id:target.id,action,title:target.label||target.company,detail:'Proposed changes: '+JSON.stringify(action)};
+        return {success:false,requires_confirmation:true,message:'Please confirm these calendar event changes.'};
+      }
+
+      case 'add_calendar_event': {
+        const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
+        if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
+        if(Boolean(start)!==Boolean(end)||(start&&(parseTimeMinutes(start)===null||parseTimeMinutes(end)===null)))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
+        state.pendingConfirmation={type:'add_calendar_event',action:{shift_date:date,label:title,start_time:start,end_time:end,entry_type:'Event'},title,detail:date+(start?' · '+start+'–'+end:' · All day')};
+        return {success:false,requires_confirmation:true,message:'Please confirm adding “'+title+'” to the shared calendar on '+date+'.'};
+      }
       default:
         throw new Error(`Unsupported assistant action: ${name}`);
     }
@@ -570,7 +705,15 @@
       name: 'delete_reminder',
       description: 'Delete a saved reminder by its exact ID. User confirmation is required.',
       parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' } }, required: ['reminder_id'] }
-    }
+    },
+    { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
+    { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
+    { name: 'add_expense', description: 'Prepare a new shared expense for confirmation. Ask for missing description, amount or payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
+    { name: 'add_shifts_batch', description: 'Prepare a batch of roster shifts extracted from a photo for one explicit confirmation. Never use until the user has confirmed the full reviewed batch.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
+    { name: 'update_expense', description: 'Prepare an exact saved expense for editing. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'delete_expense', description: 'Prepare an exact saved expense for deletion. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'update_calendar_event', description: 'Prepare changes to a saved calendar event belonging to the signed-in person. User confirmation is required.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
+    { name: 'add_calendar_event', description: 'Prepare a personal/shared calendar event for confirmation. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
 
   function getConversationContents(currentPrompt) {
@@ -593,16 +736,19 @@
     return `You are the household assistant inside the Our Home Roster app.
 The signed-in person is ${db.currentPersonName || 'the current user'}. Use the actual people and shifts in this household; do not assume fixed names.
 Current Melbourne date/time: ${localNow}. Use Australian date formats and Australia/Melbourne time.
-You can read and manage the saved roster and shared shopping list, calculate gross earnings, prepare household reports, find shared days off, plan gross income goals and manage reminders.
+You can read and manage the saved roster, calendar events, shopping list, household expenses and reminders; calculate gross earnings; prepare weekly/monthly household briefings; analyse spending; find shared days off; and plan gross income goals.
 
 Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
-- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call add_shift or save any item until the user replies with a clear confirmation. After confirmation, add each approved shift and report any individual failures.
-- Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift. Deletion requires user confirmation in the app.
+- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call any write function until the user replies with a clear confirmation. After confirmation, use add_shifts_batch once and report any individual failures.
+- Every write action (add, edit, complete, or delete) must be previewed and confirmed in the app before any database mutation. Never claim a change is saved until the user confirms and the app reports success.
+- Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
+- Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
-- Earnings functions calculate gross estimates from saved shift times and saved weekday/weekend rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
+- Earnings functions calculate gross estimates from saved shift times and saved weekday, weekend and public-holiday rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
+- Expense reports must distinguish recorded totals from estimates. A 50/50 settle-up is only a hypothetical split, never an established debt.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
 - Background push is configured for this project. A device still needs notification permission and a valid saved push subscription; never promise delivery to an unregistered device.
 - Keep responses friendly, concise and practical.`;
@@ -633,7 +779,7 @@ Rules:
           systemInstruction: { parts: [{ text: getSystemInstruction() }] },
           tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],
           toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-          generationConfig: { temperature: 0.25, maxOutputTokens: 2048 }
+          generationConfig: { temperature: 0.2, maxOutputTokens: 4096 }
         })
       });
     } catch (_) {
@@ -718,7 +864,7 @@ Rules:
     if (!pending) return;
     state.pendingConfirmation = null;
     if (!confirmed) {
-      state.messages.push({ role: 'action', text: 'Cancelled. Nothing was deleted.' });
+      state.messages.push({ role: 'action', text: 'Cancelled. No changes were made.' });
       saveMessages();
       render();
       return;
@@ -738,10 +884,51 @@ Rules:
       } else if (pending.type === 'delete_reminder') {
         await requireDB().deleteReminder(pending.id);
         state.messages.push({ role: 'action', text: `Deleted reminder: ${pending.title}` });
+      } else if (pending.type === 'add_shift') {
+        const db=requireDB(), existing=await db.listShifts(), color=db.getSavedColorForCompany?.(pending.action.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');
+        await db.addShift({ ...pending.action, entry_type:'Shift', color });
+        state.messages.push({role:'action',text:`Added shift: ${pending.title} (${pending.detail}).`});
+      } else if (pending.type === 'add_shifts_batch') {
+        const db=requireDB(), existing=await db.listShifts(); let added=0, skipped=0, failed=[]; const seen=new Set(existing.map(s=>[s.person,s.shift_date,String(s.company||'').toLowerCase(),s.start_time,s.end_time].join('|')));
+        for(const item of pending.action){const key=[db.currentPersonName,item.shift_date,item.company.toLowerCase(),item.start_time,item.end_time].join('|');if(seen.has(key)){skipped++;continue;}try{const color=db.getSavedColorForCompany?.(item.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');await db.addShift({...item,entry_type:'Shift',color});added++;seen.add(key);}catch(err){failed.push(item.company+' on '+item.shift_date+': '+(err.message||'failed'));}}
+        state.messages.push({role:'action',text:`Roster import finished: ${added} added, ${skipped} duplicates skipped, ${failed.length} failed.${failed.length?'\n'+failed.join('\n'):''}`});
+      } else if (pending.type === 'update_shift') {
+        await requireDB().updateShift(pending.id,pending.action);
+        state.messages.push({role:'action',text:`Updated shift: ${pending.title}.`});
+      } else if (pending.type === 'add_shopping_items') {
+        const db=requireDB(), existing=await db.listShopping(); let added=0;
+        for(const name of pending.action){if(!existing.some(x=>String(x.name).toLowerCase()===name.toLowerCase()&&!x.checked)){await db.addShopping(name);added++;}}
+        state.messages.push({role:'action',text:`Added ${added} shopping item(s).`});
+      } else if (pending.type === 'remove_shopping_item') {
+        await requireDB().deleteShopping(pending.id);
+        state.messages.push({role:'action',text:`Removed shopping item: ${pending.title}.`});
+      } else if (pending.type === 'mark_shopping_item') {
+        await requireDB().toggleShopping(pending.id,pending.action);
+        state.messages.push({role:'action',text:`Updated shopping item: ${pending.title}.`});
+      } else if (pending.type === 'create_reminder') {
+        const reminder=await requireDB().saveReminder(pending.action);
+        state.messages.push({role:'action',text:`Saved reminder: ${reminder.title} for ${formatDateTimeAU(reminder.remind_at)}.`});
+      } else if (pending.type === 'add_expense') {
+        const expense=await requireDB().saveExpense(pending.action);
+        state.messages.push({role:'action',text:`Saved expense: ${expense.description} (${formatMoney(expense.amount)}).`});
+      } else if (pending.type === 'update_expense') {
+        const expense=await requireDB().saveExpense(pending.action);
+        state.messages.push({role:'action',text:`Updated expense: ${expense.description}.`});
+      } else if (pending.type === 'delete_expense') {
+        await requireDB().deleteExpense(pending.id);
+        state.messages.push({role:'action',text:`Deleted expense: ${pending.title}.`});
+      } else if (pending.type === 'update_calendar_event') {
+        await requireDB().updateShift(pending.id,pending.action);
+        state.messages.push({role:'action',text:`Updated calendar event: ${pending.title}.`});
+      } else if (pending.type === 'add_calendar_event') {
+        await requireDB().addShift({ ...pending.action, company:'', color:'#7c3aed' });
+        state.messages.push({role:'action',text:`Added calendar event: ${pending.title} (${pending.detail}).`});
       }
     } catch (error) {
       state.messages.push({ role: 'error', text: error?.message || 'The item could not be deleted.' });
     }
+    refreshViews();
+    try { window.ExpensesView?.render?.(); window.RemindersView?.render?.(); } catch (_) {}
     saveMessages();
     render();
   }
@@ -849,6 +1036,7 @@ Rules:
     if (!container) return;
     activeRenderContainer = container;
     ensureAccountStorage();
+    ensureAccountStorage();
     const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
     if (!hasKey) state.showKeyBox = true;
 
@@ -856,10 +1044,15 @@ Rules:
       <div class="ai-hero">
         <div>
           <h3>Household AI Assistant</h3>
-          <p>Roster, earnings, shopping, reports, reminders and planning.</p>
+          <p>Roster, earnings, expenses, shopping, calendar events and reminders.</p>
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
+          <input type="search" id="ai-history-search" class="ai-history-search" placeholder="Search chats" aria-label="Search saved conversations" />
+          <select id="ai-history-select" class="ai-history-select" aria-label="Previous conversations"><option value="">History (${state.conversations.length})</option>${state.conversations.slice().reverse().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('')}</select>
+          <button type="button" id="ai-delete-chat" class="ai-key-btn" ${state.conversationId ? '' : 'disabled'}>Delete chat</button>
+          <button type="button" id="ai-briefing-btn" class="ai-key-btn">Weekly briefing</button>
+          <button type="button" id="ai-open-widget" class="ai-key-btn">Floating chat</button>
           <button type="button" id="ai-toggle-key" class="ai-key-btn">AI service</button>
         </div>
       </div>
@@ -884,11 +1077,11 @@ Rules:
         ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
         ${state.pendingConfirmation ? `
           <div class="ai-confirm-card">
-            <strong>Confirm deletion</strong>
+            <strong>Confirm this change</strong>
             <span>${escapeHtml(state.pendingConfirmation.title)}</span>
             <small>${escapeHtml(state.pendingConfirmation.detail || '')}</small>
             <div class="ai-confirm-actions">
-              <button type="button" id="ai-confirm-delete" class="btn-primary">Confirm delete</button>
+              <button type="button" id="ai-confirm-delete" class="btn-primary">Confirm change</button>
               <button type="button" id="ai-cancel-delete" class="btn-ghost">Cancel</button>
             </div>
           </div>
@@ -908,11 +1101,20 @@ Rules:
     const chatBox = container.querySelector('#ai-chat-box');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
-    container.querySelector('#ai-new-chat')?.addEventListener('click', () => {
-      state.messages = [{ role: 'assistant', text: 'New conversation started. What would you like help with?' }];
-      saveMessages();
-      render();
+    container.querySelector('#ai-new-chat')?.addEventListener('click', startNewConversation);
+    container.querySelector('#ai-history-select')?.addEventListener('change', e => openArchivedConversation(e.target.value));
+    container.querySelector('#ai-history-search')?.addEventListener('input', e => {
+      const query=String(e.target.value||'').toLowerCase(); const select=container.querySelector('#ai-history-select'); if(!select)return;
+      const matches=(state.conversations||[]).slice().reverse().filter(x=>String(x.title||'').toLowerCase().includes(query));
+      select.innerHTML='<option value="">History ('+matches.length+')</option>'+matches.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('');
     });
+    container.querySelector('#ai-delete-chat')?.addEventListener('click', () => {
+      if(!state.conversationId)return;
+      state.conversations=(state.conversations||[]).filter(x=>x.id!==state.conversationId); state.conversationId=null;
+      state.messages=[{role:'assistant',text:'Conversation removed from this device.'}]; saveMessages(); render();
+    });
+    container.querySelector('#ai-briefing-btn')?.addEventListener('click', () => handleSend('Give us a practical weekly household briefing using our saved roster, gross earnings estimates, expenses, shopping list and upcoming reminders. Highlight conflicts and useful actions.'));
+    container.querySelector('#ai-open-widget')?.addEventListener('click', () => window.AIWidget?.open?.());
 
     container.querySelector('#ai-toggle-key')?.addEventListener('click', () => {
       state.showKeyBox = !state.showKeyBox;
@@ -952,9 +1154,24 @@ Rules:
       handleSend(value,image);
     });
 
+    if (container.id === 'view-ai') {
+      const key = scopedStorageKey('couple_pwa_ai_last_briefing');
+      const attemptKey = scopedStorageKey('couple_pwa_ai_briefing_attempt');
+      const last = Number(localStorage.getItem(key) || 0);
+      const attempted = Number(localStorage.getItem(attemptKey) || 0);
+      if (window.APP_CONFIG?.AI_PROXY_ENABLED && Date.now() - last > 7 * 24 * 60 * 60 * 1000 && Date.now() - attempted > 24 * 60 * 60 * 1000) {
+        localStorage.setItem(attemptKey, String(Date.now()));
+        const intro = container.querySelector('#ai-chat-box');
+        if (intro) intro.insertAdjacentHTML('beforeend', '<div class="ai-msg action">Your weekly household briefing is ready to generate. I’m checking your saved household data…</div>');
+        const before = state.messages.length;
+        handleSend('Prepare our weekly household briefing from saved roster, pay estimates, expenses, shopping and reminders.').then(() => {
+          if (!state.messages.slice(before).some(message => message.role === 'error')) localStorage.setItem(key, String(Date.now()));
+        });
+      }
+    }
     if (window.DB?.listReminders) startReminderChecks();
   }
 
   function renderWidget() { const target = document.getElementById('ai-widget-body'); if (target) return render(target); }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks };
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation };
 })();
