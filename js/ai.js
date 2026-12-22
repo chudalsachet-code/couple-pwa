@@ -775,7 +775,7 @@ Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
-- If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call any write function until the user replies with a clear confirmation. After confirmation, use add_shifts_batch once and report any individual failures.
+- If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
 - For shifts only: when the user explicitly instructs you to add, edit, or delete a shift (or import a roster), call the matching shift tool and execute directly without a second confirmation. Validate required fields and report real overlap, permission, or database errors. Never force-replace a conflicting shift unless the user explicitly requests force/replace. For every non-shift write, retain the existing in-app preview and confirmation requirement. Never claim a change is saved until the tool reports success.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
@@ -1026,7 +1026,7 @@ Rules:
   async function handleSend(text, imagePart = null) {
     if (activeMode !== 'ai') return;
     ensureAccountStorage();
-    const prompt = String(text || '').trim() || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and ask me to confirm the whole batch. Do not save any shift until I explicitly confirm the complete draft.' : '');
+    const prompt = String(text || '').trim() || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and flag uncertain fields and ask me to clarify them. Only save if I explicitly asked you to add/import the shifts; then save valid rows directly without a second confirmation.' : '');
     if ((!prompt && !imagePart) || state.busy) return;
     state.messages.push({ role: 'user', text: prompt });
     state.busy = true;
@@ -1323,7 +1323,7 @@ Rules:
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>
       </form>
-      <p class="ai-footnote">Earnings are estimates based on saved rates. Background reminders use the secure push service. Attach a roster photo to extract shifts; you will confirm the draft before anything is saved.</p>
+      <p class="ai-footnote">Earnings are estimates based on saved rates. Background reminders use the secure push service. Attach a roster photo to extract shifts; explicitly ask to add/import them to save valid rows directly. Shift conflicts are never overwritten silently.</p>
     `;
 
     const chatBox = container.querySelector('#ai-chat-box');
