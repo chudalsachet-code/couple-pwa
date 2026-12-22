@@ -274,6 +274,7 @@
         try { await client.auth.signOut(); } catch (_) {}
       }
       this.unsubscribeRealtime();
+      this.unsubscribeHouseholdChat();
       this.currentUser = null;
       this.currentHouseholdId = null;
       // Remove the session and every cached copy of household data (pay rates, shifts, chat) from this
@@ -305,6 +306,76 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
           .subscribe();
       } catch (_) {}
+    },
+
+    async listHouseholdChatMessages() {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please sign in again.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('household_chat_messages')
+        .select('id,household_id,sender_id,message,created_at')
+        .eq('household_id', household_id)
+        .order('created_at', { ascending: true })
+        .limit(100);
+      if (error) throw new Error(error.message || 'Could not load household chat.');
+      return data || [];
+    },
+
+    async listHouseholdChatMembers() {
+      const client = window.supabaseClient;
+      if (!client) throw new Error('Supabase is not connected. Please sign in again.');
+      const household_id = await this.requireHousehold();
+      const { data, error } = await client.from('household_members')
+        .select('user_id,display_name')
+        .eq('household_id', household_id);
+      if (error) throw new Error(error.message || 'Could not load household members.');
+      return data || [];
+    },
+
+    async sendHouseholdChatMessage(message) {
+      const client = window.supabaseClient;
+      if (!client || !this.currentUser?.id) throw new Error('Please sign in again before sending a message.');
+      const household_id = await this.requireHousehold();
+      const clean = String(message || '').trim();
+      if (!clean || clean.length > 2000) throw new Error('Messages must be between 1 and 2,000 characters.');
+      const { data, error } = await client.from('household_chat_messages')
+        .insert({ household_id, sender_id: this.currentUser.id, message: clean })
+        .select('id,household_id,sender_id,message,created_at')
+        .single();
+      if (error) throw new Error(error.message || 'Could not send household message.');
+      return data;
+    },
+
+    unsubscribeHouseholdChat() {
+      try {
+        if (this._householdChatChannel && window.supabaseClient) window.supabaseClient.removeChannel(this._householdChatChannel);
+      } catch (_) {}
+      this._householdChatChannel = null;
+    },
+
+    subscribeHouseholdChat(onInsert) {
+      const client = window.supabaseClient;
+      const household_id = this.currentHouseholdId;
+      if (!client || !this.currentUser?.id || !household_id) return false;
+      this.unsubscribeHouseholdChat();
+      try {
+        this._householdChatChannel = client
+          .channel('couple-pwa-household-chat-' + household_id)
+          .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'household_chat_messages',
+            filter: 'household_id=eq.' + household_id
+          }, payload => {
+            if (payload?.new?.household_id === household_id) onInsert?.(payload);
+          })
+          .subscribe();
+        return true;
+      } catch (error) {
+        console.warn('Household chat realtime subscription failed:', error);
+        this._householdChatChannel = null;
+        return false;
+      }
     },
 
     async listReminders() {
