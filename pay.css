@@ -410,3 +410,6 @@
 .pay-overlap-warning{display:grid;gap:5px;padding:13px 15px;border:1px solid #f2d5ad;border-radius:14px;background:#fff8ed;color:#8a4b12}
 .pay-overlap-warning strong{font-size:13px}.pay-overlap-warning span{font-size:11px;line-height:1.5}
 @media(max-width:520px){.pay-export-actions{align-items:stretch;flex-direction:column}.pay-export-actions>div{display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button{width:100%}}
+
+#view-pay .pay-nav-btn{width:44px;height:44px;min-width:44px;min-height:44px}
+#view-pay .pay-person-card{min-height:44px}
