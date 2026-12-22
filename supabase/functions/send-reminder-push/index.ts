@@ -285,7 +285,10 @@ Deno.serve(async (req: Request) => {
           title: `New message from ${job.sender_name || "your household"}`,
           body: "Open Our Roster to read the message.",
           tag: `household-chat-${job.message_id}`,
-          url: "/?tab=ai&chat=household",
+          // Deep-link metadata is repeated in the URL for cold-start PWA launches.
+          url: `/?tab=ai&chat=household&target=household&messageId=${encodeURIComponent(job.message_id)}&threadId=${encodeURIComponent(job.household_id)}`,
+          targetTab: "household",
+          threadId: job.household_id,
           messageId: job.message_id,
           notificationType: "household_chat",
         });
