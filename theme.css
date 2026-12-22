@@ -1,0 +1,83 @@
+/* Design layer for the whole app. Loaded last so it wins over older styles. */
+:root { --ink:#172033; --soft:#667085; --line:#e7eaf2; --paper:#f4f5fa; --card:#fff; --brand:#4f46e5; --brand-2:#0ea5e9;
+  --brand-grad:linear-gradient(135deg,#4f46e5,#2563eb 55%,#0ea5e9); --lift:0 6px 22px rgba(23,32,51,.07);
+  --nav-space:calc(88px + env(safe-area-inset-bottom,0px)); }
+html, body { background:var(--paper); overflow-x:hidden; }
+body { color:var(--ink); }
+.app-shell { padding-bottom:var(--nav-space); }
+.tab-view { padding:14px 14px 24px; }
+.card, .auth-card, .stat-card { border:1px solid var(--line); border-radius:20px; box-shadow:var(--lift); }
+.card { padding:18px; margin-bottom:14px; }
+.btn-primary { min-height:48px; border-radius:14px; background:var(--brand-grad); box-shadow:0 8px 18px rgba(79,70,229,.24); }
+.btn-ghost { min-height:44px; border-radius:13px; }
+button, summary, select { touch-action:manipulation; }
+button:focus-visible, summary:focus-visible { outline:3px solid #a5b4fc; outline-offset:2px; }
+/* 16px stops iPhones zooming into a focused field. */
+input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea { font-size:16px !important; min-height:46px; }
+
+/* Header */
+.app-header { min-height:66px; padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px; }
+.app-header h2 { font-size:22px; }
+.header-actions { flex-wrap:nowrap; }
+.header-more-popover { min-width:210px; border-radius:18px; }
+.header-menu-item { min-height:48px; font-size:14px; }
+
+/* Bottom menu */
+.bottom-nav { position:fixed; left:50%; transform:translateX(-50%); bottom:max(8px,env(safe-area-inset-bottom,0px)); width:min(560px,calc(100% - 16px));
+  margin:0; padding:6px; gap:2px; grid-template-columns:repeat(6,minmax(0,1fr)); border:1px solid var(--line); border-radius:24px;
+  background:rgba(255,255,255,.93); box-shadow:0 14px 40px rgba(23,32,51,.18); }
+.bottom-nav .nav-item { min-height:56px; padding:5px 0; gap:4px; border-radius:18px; background:transparent; box-shadow:none; color:#7b8498; }
+.bottom-nav .nav-item > .nav-ico { width:40px; height:28px; border-radius:14px; transition:background .2s ease, color .2s ease; }
+.bottom-nav .nav-item > span:last-child { font-size:10px; font-weight:750; }
+.bottom-nav .nav-item.active { background:transparent; color:var(--brand); }
+.bottom-nav .nav-item.active > .nav-ico { background:var(--brand-grad); color:#fff; box-shadow:0 6px 14px rgba(79,70,229,.35); }
+@media (max-width:360px) { .bottom-nav .nav-item > span:last-child { font-size:9px; } }
+
+/* AI robot button */
+.ai-widget-root { right:max(8px,env(safe-area-inset-right,0px)); bottom:var(--nav-space); z-index:31; }
+.ai-widget-launcher { width:78px; height:88px; min-width:0; min-height:0; padding:0; border:0; background:none; box-shadow:none; cursor:pointer; }
+.ai-widget-launcher:hover, .ai-widget-launcher:active { box-shadow:none; }
+.ai-bot { display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 8px 10px rgba(30,41,110,.28)); }
+.ai-bot * { transform-box:fill-box; }
+.ai-bot .bot-float { animation:bot-float 3.2s ease-in-out infinite; }
+.ai-bot .bot-head { transform-origin:50% 90%; animation:bot-tilt 6s ease-in-out infinite; }
+.ai-bot .bot-eyes { transform-origin:center; animation:bot-blink 4.5s infinite; }
+.ai-bot .bot-arm { transform-box:view-box; transform-origin:73px 68px; animation:bot-hello 2.8s ease-in-out infinite; }
+.ai-bot .bot-shadow { transform-origin:center; animation:bot-shadow 3.2s ease-in-out infinite; }
+@keyframes bot-float { 50% { transform:translateY(-5px); } }
+@keyframes bot-shadow { 50% { transform:scaleX(.8); opacity:.6; } }
+@keyframes bot-tilt { 0%,100% { transform:rotate(-3deg); } 50% { transform:rotate(4deg); } }
+@keyframes bot-blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
+@keyframes bot-hello { 0%,55%,100% { transform:rotate(0); } 62%,78% { transform:rotate(-28deg); } 70%,86% { transform:rotate(14deg); } }
+@media (prefers-reduced-motion:reduce) { .ai-bot * { animation:none !important; } }
+
+/* Assistant: near full screen on phones, a whole page when opened from the menu */
+.ai-widget-header button, .ai-mode-switch button { min-height:40px; }
+@media (max-width:760px) {
+  .ai-widget-root .ai-widget-panel { position:fixed; left:8px; right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px)); width:auto; max-width:none; min-height:0;
+    height:calc(var(--ai-visual-height,100dvh) - env(safe-area-inset-top,0px) - 72px); max-height:none; border-radius:22px; }
+}
+.ai-widget-root.is-page .ai-widget-panel { position:fixed; inset:0 0 auto 0; width:100%; max-width:none; min-height:0; height:var(--ai-visual-height,100dvh); max-height:none; border-radius:0; }
+.ai-widget-root.is-page .ai-widget-header { padding-top:calc(8px + env(safe-area-inset-top,0px)); }
+.ai-widget-root.is-page .ai-widget-body { width:100%; max-width:760px; margin:0 auto; padding-bottom:max(8px,env(safe-area-inset-bottom,0px)); }
+.ai-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:0 0 auto; margin-bottom:8px; font-size:12px; color:var(--soft); }
+.ai-toolbar button { min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font-weight:700; color:var(--ink); }
+.ai-widget-root.is-page .ai-widget-body .ai-chips { display:flex; flex:0 0 auto; flex-wrap:nowrap; overflow-x:auto; gap:7px; margin-bottom:8px; }
+.ai-widget-root.is-page .ai-chip { flex:0 0 auto; min-height:38px; white-space:nowrap; }
+.ai-msg { overflow-wrap:anywhere; }
+.ai-widget-body .ai-msg { font-size:14px; line-height:1.45; }
+
+/* Roster */
+.roster-calendar-layout { margin-bottom:14px; }
+.summary-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); gap:8px; margin-bottom:12px; }
+.cal-nav-btn, .cal-today-btn, .calendar-view-toggle { min-height:42px; }
+
+/* Shopping, expenses, history */
+.shop-row { min-height:52px; }
+.shop-item-main { flex:1; min-height:44px; display:flex; align-items:center; gap:10px; font-size:15px; }
+.shop-check { width:22px; height:22px; }
+.shop-delete, .expense-row-end button { min-width:40px; min-height:40px; }
+.shop-clear { width:100%; margin-top:12px; }
+.expense-month { margin-top:4px; font-size:13px; opacity:.85; }
+.history-row { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.history-row small { flex:0 0 auto; }

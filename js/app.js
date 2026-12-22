@@ -30,12 +30,20 @@
       launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
     }
     $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
+    if (!aiWidgetState.open) setAIPage(false);
     setAIPageLock(aiWidgetState.open);
     $('ai-widget-root')?.classList.toggle('is-minimized', aiWidgetState.minimized);
     window.AIView?.setWidgetState?.(aiWidgetState.open, aiWidgetState.closed);
     try { localStorage.setItem(AI_WIDGET_STORAGE, JSON.stringify({ open:aiWidgetState.open, minimized:aiWidgetState.minimized, closed:aiWidgetState.closed })); } catch (_) {}
   }
+  // The same assistant, shown as a full page when opened from the menu.
+  function setAIPage(on) {
+    $('ai-widget-root')?.classList.toggle('is-page', on);
+    const back = $('ai-widget-minimize');
+    if (back) { back.textContent = on ? '✕' : '−'; back.setAttribute('aria-label', on ? 'Close AI page' : 'Minimize assistant'); }
+  }
   window.AIWidget = {
+    openPage() { setAIPage(true); window.AIView?.setMode?.('ai'); this.open(); },
     open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); },
     minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); },
     close() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); }
@@ -206,7 +214,7 @@
     // Realtime: batch bursts of changes (e.g. an AI roster import) into one refresh, only redraw the page
     // that is open, and never redraw while someone is typing or a dialog is open (that would wipe their input).
     const TAB_TABLES = {
-      home: ['shifts', 'settings'], roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
+      home: ['shifts', 'settings', 'reminders', 'shopping'], roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
       shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders']
     };
     const pendingTables = new Set();
@@ -272,6 +280,13 @@
   }, true);
 
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-open-ai]')) {
+      e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
+      window.AIWidget?.openPage?.();
+      return;
+    }
     if (e.target.closest('[data-open-history]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');

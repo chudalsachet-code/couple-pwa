@@ -329,6 +329,7 @@
       const { data, error } = await client.from('household_chat_messages')
         .select('id,household_id,sender_id,message,created_at')
         .eq('household_id', household_id)
+        .gte('created_at', new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString())
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw new Error(error.message || 'Could not load household chat.');

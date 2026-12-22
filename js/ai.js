@@ -2,7 +2,7 @@
   'use strict';
 
   const MSG_STORAGE = 'couple_pwa_ai_messages';
-  const CHAT_ARCHIVE_STORAGE = 'couple_pwa_ai_conversations';
+  const MESSAGE_LIFETIME_MS = 48 * 60 * 60 * 1000;
   const MODEL_STORAGE = 'couple_pwa_gemini_model';
   const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
   const MAX_HISTORY = 18;
@@ -21,8 +21,6 @@
     if (nextScope === activeStorageScope) return;
     activeStorageScope = nextScope;
     state.messages = loadMessages();
-    state.conversations = loadConversations();
-    state.conversationId = null;
     state.pendingConfirmation = null;
     state.pendingImage = null;
   }
@@ -42,8 +40,6 @@
     showKeyBox: false,
     busy: false,
     messages: loadMessages(),
-    conversations: loadConversations(),
-    conversationId: null,
     voiceReplies: false,
     recognition: null,
     reminderTimer: null,
@@ -52,58 +48,35 @@
     pendingImage: null
   };
 
-  function loadMessages() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(scopedStorageKey(MSG_STORAGE)) || 'null');
-      if (Array.isArray(parsed) && parsed.length) {
-        return parsed.filter(m => m && ['user', 'assistant', 'action', 'error'].includes(m.role) && typeof m.text === 'string').slice(-30);
-      }
-    } catch (_) {}
-    return [{
-      role: 'assistant',
-      text: 'Hi! I’m your household assistant. I can help with your roster, earnings estimates, expenses, shopping, calendar events, reminders and household planning. What would you like to do?'
-    }];
+  function freshMessage() { return { role: 'assistant', at: Date.now(), text: 'Hi! I’m your household assistant. Ask me about your roster, pay, expenses, shopping or reminders.' }; }
+
+  // Messages are only kept for two days. Anything older (or saved before this rule) is dropped.
+  function recentOnly(messages) {
+    const cutoff = Date.now() - MESSAGE_LIFETIME_MS;
+    return messages.filter(m => m && ['user', 'assistant', 'action', 'error'].includes(m.role) && typeof m.text === 'string' && m.at > cutoff).slice(-40);
   }
 
-  function loadConversations() {
-    try { const value = JSON.parse(localStorage.getItem(scopedStorageKey(CHAT_ARCHIVE_STORAGE)) || '[]'); return Array.isArray(value) ? value.filter(x => x && typeof x.id === 'string' && Array.isArray(x.messages)).slice(-40) : []; } catch (_) { return []; }
+  function loadMessages() {
+    try {
+      // Remove the old saved-conversation archive.
+      Object.keys(localStorage).filter(k => k.startsWith('couple_pwa_ai_conversations')).forEach(k => localStorage.removeItem(k));
+      const kept = recentOnly(JSON.parse(localStorage.getItem(scopedStorageKey(MSG_STORAGE)) || '[]'));
+      localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(kept));
+      if (kept.length) return kept;
+    } catch (_) {}
+    return [freshMessage()];
   }
 
   function saveMessages() {
-    const trimmed = state.messages.slice(-40);
-    try {
-      localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(trimmed));
-      localStorage.setItem(scopedStorageKey(CHAT_ARCHIVE_STORAGE), JSON.stringify((state.conversations || []).slice(-40)));
-    } catch (_) {}
-    // Conversation text stays private to this signed-in account on this device.
+    state.messages.forEach(m => { if (!m.at) m.at = Date.now(); });
+    state.messages = recentOnly(state.messages);
+    try { localStorage.setItem(scopedStorageKey(MSG_STORAGE), JSON.stringify(state.messages)); } catch (_) {}
   }
 
-  function archiveCurrentConversation() {
-    const messages = state.messages.filter(m => ['user','assistant'].includes(m.role) && m.text);
-    if (!messages.length) return;
-    const first = messages.find(m => m.role === 'user');
-    const title = String(first?.text || 'Conversation').replace(/\s+/g, ' ').slice(0, 56);
-    const id = state.conversationId || `chat-${Date.now()}`;
-    state.conversations = (state.conversations || []).filter(x => x.id !== id);
-    state.conversations.push({ id, title, updated_at: new Date().toISOString(), messages: state.messages.slice(-40) });
-    state.conversations = state.conversations.slice(-40);
-  }
-
-  function startNewConversation() {
-    if (state.pendingConfirmation) { state.pendingConfirmation = null; state.messages.push({ role: 'action', text: 'Pending change cancelled because a new chat was started. Nothing was saved.' }); }
-    archiveCurrentConversation();
-    state.conversationId = `chat-${Date.now()}`;
-    state.messages = [{ role: 'assistant', text: 'New conversation started. I can help with your roster, pay, expenses, shopping, reminders and household plans. What would you like to do?' }];
-    saveMessages(); render();
-  }
-
-  function openArchivedConversation(id) {
-    if (state.pendingConfirmation) { state.pendingConfirmation = null; state.messages.push({ role: 'action', text: 'Pending change cancelled because another conversation was opened. Nothing was saved.' }); }
-    archiveCurrentConversation();
-    const found = (state.conversations || []).find(x => x.id === id);
-    if (!found) return;
-    state.conversationId = found.id;
-    state.messages = found.messages.slice(-40);
+  function clearChat() {
+    state.pendingConfirmation = null;
+    state.pendingImage = null;
+    state.messages = [freshMessage()];
     saveMessages(); render();
   }
 
@@ -958,10 +931,6 @@ Rules:
     return;
   }
 
-  function requestNotificationPermission() {
-    alert('Use the Enable notifications control in the app header to register this device for background push notifications.');
-  }
-
   function startVoiceRecognition(container) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -1199,7 +1168,7 @@ Rules:
     if (householdChat.loaded && householdChatScope) subscribeHouseholdChat();
     container.innerHTML = `
       <section class="household-chat-view" aria-label="Household conversation">
-        <div class="household-chat-intro"><strong>Household chat</strong><span>Messages are shared only with signed-in members of this household.</span></div>
+        <div class="household-chat-intro"><strong>Household chat</strong><span>Only your household sees these. Messages delete after 2 days.</span></div>
         <div class="household-chat-messages" id="household-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
           ${householdChat.messages.length ? householdChat.messages.map(message => `
             <article class="household-chat-message ${message.sender_id === window.DB?.currentUser?.id ? 'is-mine' : ''}" data-message-id="${escapeHtml(message.id)}">
@@ -1246,35 +1215,13 @@ Rules:
       renderHouseholdChat(container);
       return;
     }
-    const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
-    if (!hasKey) state.showKeyBox = true;
+    state.messages = recentOnly(state.messages);
+    if (!state.messages.length) state.messages = [freshMessage()];
 
     container.innerHTML = `
-      <div class="ai-hero">
-        <div>
-          <h3>Household AI Assistant</h3>
-          <p>Roster, earnings, expenses, shopping, calendar events and reminders.</p>
-        </div>
-        <div class="ai-hero-actions">
-          <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
-          <input type="search" id="ai-history-search" class="ai-history-search" placeholder="Search chats" aria-label="Search saved conversations" />
-          <select id="ai-history-select" class="ai-history-select" aria-label="Previous conversations"><option value="">History (${state.conversations.length})</option>${state.conversations.slice().reverse().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('')}</select>
-          <button type="button" id="ai-delete-chat" class="ai-key-btn" ${state.conversationId ? '' : 'disabled'}>Delete chat</button>
-          <button type="button" id="ai-briefing-btn" class="ai-key-btn">Weekly briefing</button>
-          <button type="button" id="ai-open-widget" class="ai-key-btn">Floating chat</button>
-          <button type="button" id="ai-toggle-key" class="ai-key-btn">AI service</button>
-        </div>
-      </div>
-
-      ${state.showKeyBox ? `
-        <div class="ai-setup-card">
-          <p>${hasKey ? 'AI requests are sent through the authenticated server-side Gemini proxy. Your Gemini API key is never stored in this browser.' : 'The secure AI proxy is not active in this build yet. It must be deployed and configured by the administrator before AI can be used.'} The active model is managed by the app administrator.</p>
-        </div>
-      ` : ''}
-
-      <div class="ai-tools-row">
-        <button type="button" class="ai-tool-btn" id="ai-notification-btn">Enable reminders</button>
-        <label class="ai-voice-toggle"><input type="checkbox" id="ai-voice-replies" ${state.voiceReplies ? 'checked' : ''}/> Speak replies</label>
+      <div class="ai-toolbar">
+        <span>Messages delete after 2 days</span>
+        <button type="button" id="ai-clear-chat">Clear chat</button>
       </div>
 
       <div class="ai-chips">
@@ -1304,39 +1251,15 @@ Rules:
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>
       </form>
-      <p class="ai-footnote">Earnings are estimates based on saved rates. Background reminders use the secure push service. Attach a roster photo to extract shifts; explicitly ask to add/import them to save valid rows directly. Shift conflicts are never overwritten silently.</p>
     `;
 
     const chatBox = container.querySelector('#ai-chat-box');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
-    container.querySelector('#ai-new-chat')?.addEventListener('click', startNewConversation);
-    container.querySelector('#ai-history-select')?.addEventListener('change', e => openArchivedConversation(e.target.value));
-    container.querySelector('#ai-history-search')?.addEventListener('input', e => {
-      const query=String(e.target.value||'').toLowerCase(); const select=container.querySelector('#ai-history-select'); if(!select)return;
-      const matches=(state.conversations||[]).slice().reverse().filter(x=>String(x.title||'').toLowerCase().includes(query));
-      select.innerHTML='<option value="">History ('+matches.length+')</option>'+matches.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('');
-    });
-    container.querySelector('#ai-delete-chat')?.addEventListener('click', () => {
-      if(!state.conversationId)return;
-      state.conversations=(state.conversations||[]).filter(x=>x.id!==state.conversationId); state.conversationId=null;
-      state.messages=[{role:'assistant',text:'Conversation removed from this device.'}]; saveMessages(); render();
-    });
-    container.querySelector('#ai-briefing-btn')?.addEventListener('click', () => handleSend('Give us a practical weekly household briefing using our saved roster, gross earnings estimates, expenses, shopping list and upcoming reminders. Highlight conflicts and useful actions.'));
-    container.querySelector('#ai-open-widget')?.addEventListener('click', () => window.AIWidget?.open?.());
+    container.querySelector('#ai-clear-chat')?.addEventListener('click', clearChat);
 
-    container.querySelector('#ai-toggle-key')?.addEventListener('click', () => {
-      state.showKeyBox = !state.showKeyBox;
-      render();
-    });
-
-    container.querySelector('#ai-notification-btn')?.addEventListener('click', requestNotificationPermission);
     container.querySelector('#ai-confirm-delete')?.addEventListener('click', () => confirmPendingAction(true));
     container.querySelector('#ai-cancel-delete')?.addEventListener('click', () => confirmPendingAction(false));
-    container.querySelector('#ai-voice-replies')?.addEventListener('change', e => {
-      state.voiceReplies = Boolean(e.target.checked);
-      if (!state.voiceReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    });
     container.querySelector('#ai-roster-photo')?.addEventListener('change', async e => {
       const file=e.target.files?.[0]; if(!file) return;
       if(file.size>8*1024*1024){ alert('Please choose an image smaller than 8 MB.'); e.target.value=''; return; }
@@ -1363,21 +1286,6 @@ Rules:
       handleSend(value,image);
     });
 
-    if (container.id === 'view-ai') {
-      const key = scopedStorageKey('couple_pwa_ai_last_briefing');
-      const attemptKey = scopedStorageKey('couple_pwa_ai_briefing_attempt');
-      const last = Number(localStorage.getItem(key) || 0);
-      const attempted = Number(localStorage.getItem(attemptKey) || 0);
-      if (window.APP_CONFIG?.AI_PROXY_ENABLED && Date.now() - last > 7 * 24 * 60 * 60 * 1000 && Date.now() - attempted > 24 * 60 * 60 * 1000) {
-        localStorage.setItem(attemptKey, String(Date.now()));
-        const intro = container.querySelector('#ai-chat-box');
-        if (intro) intro.insertAdjacentHTML('beforeend', '<div class="ai-msg action">Your weekly household briefing is ready to generate. I’m checking your saved household data…</div>');
-        const before = state.messages.length;
-        handleSend('Prepare our weekly household briefing from saved roster, pay estimates, expenses, shopping and reminders.').then(() => {
-          if (!state.messages.slice(before).some(message => message.role === 'error')) localStorage.setItem(key, String(Date.now()));
-        });
-      }
-    }
     if (window.DB?.listReminders) startReminderChecks();
   }
 
@@ -1421,5 +1329,5 @@ Rules:
     const target = document.getElementById('ai-widget-body');
     if (target) return render(target);
   }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation, setWidgetState, setMode, openHouseholdMessage };
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage };
 })();

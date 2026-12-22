@@ -62,7 +62,6 @@
     weather: {},
     weatherStatus: 'off',
     weatherEnabled: (() => { try { return localStorage.getItem('roster_calendar_weather') !== '0'; } catch (_) { return true; } })(),
-    nextWeatherEnabled: (() => { try { return localStorage.getItem('roster_next_weather') === '1'; } catch (_) { return false; } })(),
     legacyMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })(),
     saving: false
   };
@@ -275,62 +274,6 @@
       '<div class="selected-weather-stats"><div><small>RAIN CHANCE</small><strong>' + value(wx.rain,'%') + '</strong><em>' + value(wx.rainMm,' mm') + '</em></div><div><small>WIND</small><strong>' + value(wx.wind,' km/h') + '</strong></div><div><small>UV MAX</small><strong>' + value(wx.uv) + '</strong></div><div><small>SUNRISE</small><strong>' + clock(wx.sunrise) + '</strong></div><div><small>SUNSET</small><strong>' + clock(wx.sunset) + '</strong></div></div></section>';
   }
 
-  function renderNextShiftBanner(todayStr) {
-    const now = new Date();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const me = window.DB.currentPersonName;
-    const next = state.shifts
-      .filter(x => x.person === me && isWorkShift(x) && (x.shift_date > todayStr || (x.shift_date === todayStr && parseToMinutes(x.start_time) >= nowMinutes)))
-      .sort((a, b) => a.shift_date.localeCompare(b.shift_date) || parseToMinutes(a.start_time) - parseToMinutes(b.start_time))[0];
-    const user = escapeHtml(me);
-    if (!next) {
-      return `<section class="next-shift-banner next-shift-empty"><div class="next-shift-main"><div class="next-shift-head"><span class="next-shift-icon" aria-hidden="true">✓</span><small>NEXT SHIFT</small></div><strong class="next-shift-title">No upcoming shifts</strong><span class="next-shift-when">Your roster is clear for now.</span></div></section>`;
-    }
-    const wx = state.nextWeatherEnabled ? state.weather[next.shift_date] : null;
-    const shiftColor = /^#[0-9a-f]{6}$/i.test(String(next.color || '')) ? next.color : (next.person === 'Sandhya' ? '#db2777' : '#2563eb');
-    let weatherInner;
-    if (!state.nextWeatherEnabled) {
-      weatherInner = `<span class="next-weather-icon" aria-hidden="true">🌙</span><small>Weather is off</small><button type="button" id="next-weather-toggle" class="weather-link" aria-pressed="false">Turn on</button>`;
-    } else {
-      let body;
-      if (wx) body = `<span class="next-weather-icon">${wx.icon}</span><strong>${Number.isFinite(Number(wx.temp)) ? `${Math.round(wx.temp)}°` : 'Forecast'}</strong><small>${escapeHtml(wx.description)}</small>`;
-      else if (state.weatherStatus === 'loading') body = '<span class="next-weather-icon">◌</span><small>Loading…</small>';
-      else if (state.weatherStatus === 'error') body = '<span class="next-weather-icon">!</span><small>Check location access</small>';
-      else if (state.weatherStatus === 'ready') body = '<span class="next-weather-icon">—</span><small>Beyond 16-day forecast</small>';
-      else body = '<span class="next-weather-icon">☀️</span><small>Loading…</small>';
-      weatherInner = `${body}<button type="button" id="next-weather-toggle" class="weather-link" aria-pressed="true">Turn off</button>`;
-    }
-    return `<section class="next-shift-banner" aria-label="${user} next shift"><div class="next-shift-main"><div class="next-shift-head"><span class="next-shift-icon" aria-hidden="true">➜</span><small>NEXT SHIFT</small></div><strong class="next-shift-title">${user}, your next shift is at <span class="tag-pill next-shift-company" style="background:${escapeHtml(shiftColor)};">${escapeHtml(next.company || next.entry_type || 'Shift')}</span></strong><span class="next-shift-when">${escapeHtml(formatDateAU(next.shift_date))} · ${escapeHtml(formatTimeRange(next) || 'Time not set')}</span></div><div class="next-shift-weather-card">${weatherInner}</div></section>`;
-  }
-
-  function renderUpcomingAgenda(todayStr) {
-    const end = new Date(`${todayStr}T12:00:00`);
-    end.setDate(end.getDate() + 7);
-    const endStr = fmtDate(end.getFullYear(), end.getMonth(), end.getDate());
-    const currentPerson = window.DB.currentPersonName || 'Sachet';
-    // Work shifts belong to one person; non-shift household events and appointments stay shared.
-    const items = state.shifts
-      .filter(s => s.shift_date >= todayStr && s.shift_date <= endStr && ((s.entry_type || 'Shift') !== 'Shift' || s.person === currentPerson))
-      .sort((a,b) => a.shift_date.localeCompare(b.shift_date) || bySortTime(a,b))
-      .slice(0, 6);
-    const rows = items.map(s => {
-      const date = new Date(`${s.shift_date}T12:00:00`);
-      const dateLabel = date.toLocaleDateString('en-AU', { weekday:'short', day:'numeric', month:'short' });
-      const work = isWorkShift(s);
-      const meta = typeMeta(s.entry_type);
-      const time = work || (s.start_time || s.end_time) ? formatTimeRange(s) : 'All day';
-      return `<div class="roster-agenda-item ${s.person === 'Sandhya' ? 'sandhya' : 'sachet'}">
-        <div class="roster-agenda-date"><strong>${escapeHtml(dateLabel)}</strong><span>${escapeHtml(s.person || 'Household')}</span></div>
-        <span class="roster-agenda-type" aria-hidden="true">${meta.icon}</span>
-        <div class="roster-agenda-copy"><strong>${escapeHtml(s.company || s.label || s.entry_type || 'Entry')}</strong><small>${escapeHtml(work ? 'Work shift' : (s.entry_type || 'Event'))} · ${escapeHtml(time)}</small></div>
-      </div>`;
-    }).join('');
-    return `<section class="roster-agenda-card" aria-label="Upcoming 7-day agenda">
-      <div class="roster-agenda-heading"><div><span class="roster-agenda-kicker">THE WEEK AHEAD</span><h3>Upcoming agenda</h3></div><span class="roster-agenda-count">${items.length} upcoming</span></div>
-      ${rows || '<p class="roster-agenda-empty">Nothing planned in the next 7 days. Enjoy the breathing room.</p>'}
-    </section>`;
-  }
-
   function renderAgendaList(byDate, year, month) {
     const prefix = year + '-' + String(month + 1).padStart(2,'0') + '-';
     const groups = Object.entries(byDate).filter(([date, entries]) => date.startsWith(prefix) && entries.length).sort(([a],[b]) => a.localeCompare(b));
@@ -414,7 +357,7 @@
     }
 
     state.shifts = await window.DB.listShifts();
-    if ((state.weatherEnabled || state.nextWeatherEnabled) && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather(true);
+    if (state.weatherEnabled && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather(true);
     const personNames = [...new Set([myName, ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if (state.filterPerson !== 'Both' && !personNames.includes(state.filterPerson)) state.filterPerson = 'Both';
     const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
@@ -647,14 +590,11 @@
         <p class="roster-insights-note">Based on scheduled start and finish times. Unpaid breaks are not deducted.</p>
       </section>`;
     container.innerHTML = `
-      ${monthlyHoursHtml}
       <div class="summary-strip">
         ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
         <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
-      ${renderNextShiftBanner(todayStr)}
-      ${renderUpcomingAgenda(todayStr)}
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar">
@@ -822,6 +762,7 @@
         }
       </div>
       </div>
+      ${monthlyHoursHtml}
     `;
 
     container.querySelector('#calendar-view-toggle')?.addEventListener('click', () => { state.calendarView = state.calendarView === 'month' ? 'agenda' : 'month'; render(); });
@@ -923,14 +864,7 @@
     container.querySelector('#weather-toggle')?.addEventListener('click', async () => {
       state.weatherEnabled = !state.weatherEnabled;
       if (state.weatherEnabled && state.weatherStatus === 'error') state.weatherStatus = 'off';
-      if ((state.weatherEnabled || state.nextWeatherEnabled) && !Object.keys(state.weather).length) { state.weatherStatus = 'loading'; render(); await loadWeather(); }
-      await render();
-    });
-    container.querySelector('#next-weather-toggle')?.addEventListener('click', async () => {
-      state.nextWeatherEnabled = !state.nextWeatherEnabled;
-      try { localStorage.setItem('roster_next_weather', state.nextWeatherEnabled ? '1' : '0'); } catch (_) {}
-      if (state.nextWeatherEnabled && state.weatherStatus === 'error') state.weatherStatus = 'off';
-      if ((state.weatherEnabled || state.nextWeatherEnabled) && !Object.keys(state.weather).length) { state.weatherStatus = 'loading'; render(); await loadWeather(); }
+      if (state.weatherEnabled && !Object.keys(state.weather).length) { state.weatherStatus = 'loading'; render(); await loadWeather(); }
       await render();
     });
     container.querySelector('#legacy-marks-import')?.addEventListener('click', async (e) => {
@@ -1222,7 +1156,7 @@
 
   // Refresh: reload shifts from Supabase and the forecast (if enabled), then redraw.
   async function refresh() {
-    if (state.weatherEnabled || state.nextWeatherEnabled) { state.weather = {}; state.weatherStatus = 'off'; }
+    if (state.weatherEnabled) { state.weather = {}; state.weatherStatus = 'off'; }
     await render();
   }
 

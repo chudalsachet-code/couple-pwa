@@ -7,6 +7,7 @@ household-scoped data, realtime sync and push reminders.
 - Shared roster, shifts, calendar events, notes and company labels (with optional local weather)
 - Pay estimates per company (weekday / weekend / public-holiday rates), pay cycles and tax view
 - AI assistant (Gemini via a Supabase Edge Function) including roster-photo import
+- Household chat and AI messages are deleted after 2 days
 - Shopping list, shared expenses, history and reminders with Web Push
 - Household isolation through Supabase Row Level Security, with admin approval for new accounts
 
