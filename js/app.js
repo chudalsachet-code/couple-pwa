@@ -1,8 +1,11 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders', 'ai'];
+  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
   let currentTab = 'roster';
-  const aiWidgetState = { open:false, minimized:true, closed:false };
+  const AI_WIDGET_STORAGE = 'couple_pwa_ai_widget_state';
+  let savedWidgetState = {};
+  try { savedWidgetState = JSON.parse(localStorage.getItem(AI_WIDGET_STORAGE) || '{}') || {}; } catch (_) {}
+  const aiWidgetState = { open:savedWidgetState.open === true, minimized:savedWidgetState.minimized !== false, closed:false };
   let aiScrollY = 0;
   function setAIPageLock(locked) {
     if (locked) { aiScrollY = window.scrollY || 0; document.body.style.position='fixed'; document.body.style.top=`-${aiScrollY}px`; document.body.style.width='100%'; document.body.classList.add('ai-page-locked'); }
@@ -18,6 +21,7 @@
     $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
     setAIPageLock(aiWidgetState.open);
     $('ai-widget-root')?.classList.toggle('is-minimized', aiWidgetState.minimized);
+    try { localStorage.setItem(AI_WIDGET_STORAGE, JSON.stringify({ open:aiWidgetState.open, minimized:aiWidgetState.minimized })); } catch (_) {}
   }
   window.AIWidget = {
     open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); },
@@ -32,7 +36,6 @@
     expenses: 'Expenses',
     history: 'History',
     reminders: 'Reminders',
-    ai: 'AI Assistant'
   };
 
   function hydrateIcons(root = document) {
@@ -120,7 +123,6 @@
     if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
-    if (safeTab === 'ai' && window.AIView) await window.AIView.render($('view-ai'));
   }
 
   async function renderAdminApprovals() {
@@ -161,7 +163,7 @@
     // that is open, and never redraw while someone is typing or a dialog is open (that would wipe their input).
     const TAB_TABLES = {
       home: ['shifts', 'settings'], roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
-      shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders'], ai: ['shifts','shopping','expenses','history','settings','reminders']
+      shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders']
     };
     const pendingTables = new Set();
     let realtimeTimer = null;
@@ -187,19 +189,22 @@
 
     // Notification taps open /?tab=reminders (or any tab name).
     let startTab = 'home';
-    try { const wanted = new URLSearchParams(location.search).get('tab'); if (TABS.includes(wanted)) startTab = wanted; if (/\/ai\/?$/i.test(location.pathname)) { history.replaceState({}, '', './'); startTab = 'ai'; } } catch (_) {}
+    let openAIFromRoute = false;
+    try {
+      const wanted = new URLSearchParams(location.search).get('tab');
+      if (TABS.includes(wanted)) startTab = wanted;
+      if (/\/ai\/?$/i.test(location.pathname)) {
+        history.replaceState({}, '', './');
+        startTab = 'home';
+        openAIFromRoute = true;
+      }
+    } catch (_) {}
     await switchTab(startTab);
+    syncAIWidget();
+    if (openAIFromRoute) window.AIWidget?.open?.();
   }
 
   document.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-open-ai]')) {
-      e.preventDefault();
-      const menu = e.target.closest('.header-more-menu');
-      if (menu) menu.open = false;
-      window.AIWidget?.minimize?.();
-      await switchTab('ai');
-      return;
-    }
     if (e.target.closest('[data-open-history]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
@@ -239,13 +244,6 @@
   document.addEventListener('click', (e) => {
     document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { if (!menu.contains(e.target)) menu.open = false; });
   });
-  // Dismiss the assistant when the user taps anywhere outside its panel/launcher.
-  document.addEventListener('click', (e) => {
-    if (!aiWidgetState.open) return;
-    if (e.target.closest('#ai-widget-root') || e.target.closest('[data-open-ai]')) return;
-    window.AIWidget?.minimize?.();
-  });
-
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { menu.open = false; }); if (aiWidgetState.open) window.AIWidget?.minimize?.(); }
   });
