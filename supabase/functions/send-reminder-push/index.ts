@@ -281,11 +281,22 @@ Deno.serve(async (req: Request) => {
   } else {
     for (const job of chatJobs) {
       try {
+        const { data: chatMessage, error: chatMessageError } = await supabase
+          .from("household_chat_messages")
+          .select("household_id")
+          .eq("id", job.message_id)
+          .maybeSingle();
+        if (chatMessageError || !chatMessage?.household_id) {
+          throw chatMessageError || new Error("Could not resolve household for chat notification.");
+        }
         const payload = JSON.stringify({
           title: `New message from ${job.sender_name || "your household"}`,
           body: "Open Our Roster to read the message.",
           tag: `household-chat-${job.message_id}`,
-          url: "/?tab=ai&chat=household",
+          // Deep-link metadata is repeated in the URL for cold-start PWA launches.
+          url: `/?tab=ai&chat=household&target=household&messageId=${encodeURIComponent(job.message_id)}&threadId=${encodeURIComponent(chatMessage.household_id)}`,
+          targetTab: "household",
+          threadId: chatMessage.household_id,
           messageId: job.message_id,
           notificationType: "household_chat",
         });

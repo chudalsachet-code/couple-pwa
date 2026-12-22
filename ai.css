@@ -506,3 +506,8 @@
 @keyframes bot-wave{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
 .ai-widget-root.is-open .ai-widget-wave{display:none}
 @media(prefers-reduced-motion:reduce){.ai-widget-launcher.is-waving .ai-widget-wave,.ai-widget-launcher.is-waving .ai-wave-arm{animation:none!important}.ai-widget-wave{display:none!important}}
+
+/* Push deep-link target highlight in the Household conversation. */
+.household-chat-message.is-notification-target{outline:3px solid #5b8def;outline-offset:2px;box-shadow:0 0 0 6px rgba(91,141,239,.13);animation:household-message-arrival 1.2s ease-in-out 2}
+@keyframes household-message-arrival{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.household-chat-message.is-notification-target{animation:none}}

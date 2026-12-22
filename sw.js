@@ -3,8 +3,8 @@
 // - Network-first for same-origin files (fresh when online, cached when offline).
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
-// - Shows Web Push reminders and opens the right page when tapped.
-const CACHE_NAME = 'couple-pwa-v44';
+// - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
+const CACHE_NAME = 'couple-pwa-v45';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css', './home.css',
@@ -74,7 +74,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(payload.title || 'Our Roster reminder', {
     body: payload.body || 'You have a reminder.',
     tag: payload.tag || (payload.reminderId ? `reminder-${payload.reminderId}` : 'couple-pwa-reminder'),
-    data: { url: payload.url || './' },
+    data: { ...payload, url: payload.url || './' },
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png'
   }));
@@ -82,16 +82,32 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = resolveTarget(event.notification.data && event.notification.data.url);
+  const data = event.notification.data || {};
+  const target = resolveTarget(data.url);
   event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of windows) {
-      if ('focus' in client) {
-        await client.focus();
-        if ('navigate' in client) await client.navigate(target);
-        return;
+    const message = {
+      type: 'COUPLE_PWA_OPEN_HOUSEHOLD_CHAT',
+      payload: {
+        targetTab: data.targetTab || (data.notificationType === 'household_chat' ? 'household' : null),
+        notificationType: data.notificationType || null,
+        messageId: data.messageId || null,
+        threadId: data.threadId || null,
+        url: target
       }
+    };
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find(client => {
+      try { return new URL(client.url).origin === self.location.origin; } catch (_) { return false; }
+    });
+    if (existing) {
+      await existing.focus();
+      existing.postMessage(message);
+      return;
     }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
+    if (self.clients.openWindow) {
+      const opened = await self.clients.openWindow(target);
+      // The URL query is the durable cold-start fallback; postMessage handles already-mounted apps.
+      if (opened) opened.postMessage(message);
+    }
   })());
 });
