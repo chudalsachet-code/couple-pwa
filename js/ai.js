@@ -1060,6 +1060,7 @@ Rules:
       if (mode === 'ai') {
         window.DB?.unsubscribeHouseholdChat?.();
         householdChat.subscribed = false;
+        householdChat.loaded = false;
       }
       updateModeSwitcher();
       renderWidget();
