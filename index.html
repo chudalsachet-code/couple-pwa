@@ -91,10 +91,10 @@
                 data-icon="history"></span><span>History</span></button>
             <button type="button" class="header-menu-item" data-open-labels><span data-icon="tag"></span><span>Edit
                 labels</span></button>
-            <div class="ai-logout-widget-bar">
-              <button type="button" class="ai-logout-btn" data-ai-widget-show>Show AI Widget</button>
-              <button type="button" class="ai-logout-btn" data-ai-switch-mode="ai">AI Chat</button>
-              <button type="button" class="ai-logout-btn" data-ai-switch-mode="household">Household Chat</button>
+            <div class="bot-settings">
+              <label class="bot-switch"><span>AI widget</span><input type="checkbox" role="switch" data-bot-toggle checked /></label>
+              <div class="bot-picker" role="radiogroup" aria-label="Robot style" data-bot-picker></div>
+              <small>Hold the robot for 3 seconds to move it.</small>
             </div>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
                 data-icon="logout"></span><span>Log out</span></button>
@@ -128,53 +128,6 @@
     <div id="ai-widget-root" class="ai-widget-root" aria-live="off">
       <button id="ai-widget-launcher" class="ai-widget-launcher" type="button" aria-label="Open AI assistant"
         aria-controls="ai-widget-panel" aria-expanded="false">
-        <span class="ai-widget-launcher-icon" aria-hidden="true">
-          <svg class="ai-bot" viewBox="0 0 100 112" xmlns="http://www.w3.org/2000/svg" focusable="false">
-            <defs>
-              <radialGradient id="botShell" cx="35%" cy="25%" r="80%">
-                <stop offset="0" stop-color="#fff" />
-                <stop offset=".55" stop-color="#dbe7ff" />
-                <stop offset="1" stop-color="#7f93d9" />
-              </radialGradient>
-              <radialGradient id="botAccent" cx="35%" cy="30%" r="80%">
-                <stop offset="0" stop-color="#a5f3fc" />
-                <stop offset=".5" stop-color="#38bdf8" />
-                <stop offset="1" stop-color="#4338ca" />
-              </radialGradient>
-              <linearGradient id="botGlass" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#33406e" />
-                <stop offset="1" stop-color="#0b1026" />
-              </linearGradient>
-            </defs>
-            <ellipse class="bot-shadow" cx="50" cy="106" rx="24" ry="5" fill="#1e2959" opacity=".22" />
-            <g class="bot-float">
-              <ellipse cx="22" cy="78" rx="7" ry="12" transform="rotate(22 22 78)" fill="url(#botShell)" />
-              <path d="M30 66q20-8 40 0 4 26-20 32-24-6-20-32Z" fill="url(#botShell)" />
-              <circle cx="50" cy="80" r="7" fill="url(#botAccent)" />
-              <g class="bot-arm">
-                <path d="M72 70q11-3 13-19" fill="none" stroke="url(#botAccent)" stroke-width="9"
-                  stroke-linecap="round" />
-                <circle cx="86" cy="45" r="9" fill="url(#botShell)" />
-                <path d="M81 40l-2-7M87 37V29M92 41l4-6" stroke="#aebdf0" stroke-width="4.5" stroke-linecap="round" />
-              </g>
-              <g class="bot-head">
-                <path d="M50 17V7" stroke="#8ea0e0" stroke-width="3" stroke-linecap="round" />
-                <circle cx="50" cy="6" r="5" fill="url(#botAccent)" />
-                <circle cx="17" cy="41" r="8" fill="url(#botAccent)" />
-                <circle cx="79" cy="41" r="8" fill="url(#botAccent)" />
-                <rect x="17" y="15" width="62" height="51" rx="24" fill="url(#botShell)" />
-                <rect x="25" y="27" width="46" height="29" rx="14" fill="url(#botGlass)" />
-                <g class="bot-eyes" fill="#67e8f9">
-                  <ellipse cx="38" cy="40" rx="4.5" ry="6" />
-                  <ellipse cx="58" cy="40" rx="4.5" ry="6" />
-                </g>
-                <path d="M42 49q6 4 12 0" fill="none" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round" />
-                <path d="M28 23q9-7 22-6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"
-                  opacity=".9" />
-              </g>
-            </g>
-          </svg>
-        </span>
       </button>
       <section id="ai-widget-panel" class="ai-widget-panel" role="dialog" aria-label="AI and household chat"
         aria-modal="false" hidden>
@@ -204,6 +157,7 @@
   <script src="./js/history.js"></script>
   <script src="./js/reminders.js"></script>
   <script src="./js/push.js"></script>
+  <script src="./js/widget.js"></script>
   <script src="./js/app.js"></script>
 </body>
 

@@ -99,18 +99,32 @@
 
   function upcomingHtml(today, now) {
     const me = String(window.DB.currentPersonName || '').toLowerCase();
+    const at = date => new Date(date + 'T12:00:00');
     const reminders = state.reminders
       .filter(r => r.status === 'pending' && new Date(r.remind_at) >= now && ['both', me].includes(String(r.for_person || 'both').toLowerCase()))
-      .map(r => ({ when: new Date(r.remind_at), name: r.title, go: 'reminders', icon: 'bell',
-        meta: dayLabel(iso(new Date(r.remind_at)), today) + ' · ' + new Date(r.remind_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }));
-    const events = state.rows
-      .filter(s => !isShift(s) && s.shift_date >= today && s.shift_date <= plusDays(today, 30))
-      .map(s => ({ when: span(s)?.from || new Date(s.shift_date + 'T00:00:00'), name: title(s), go: 'roster', icon: 'calendar', meta: dayLabel(s.shift_date, today) + ' · ' + timeRange(s) }));
-    const items = [...reminders, ...events].sort((a, b) => a.when - b.when).slice(0, 4);
+      .map(r => ({ date: iso(new Date(r.remind_at)), name: r.title, kind: 'reminder', go: 'reminders',
+        meta: 'Reminder · ' + new Date(r.remind_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }));
+    const events = state.rows.filter(s => !isShift(s)).map(s => {
+      let date = s.shift_date;
+      // Birthdays come round every year.
+      if (s.entry_type === 'Birthday') { let y = Number(today.slice(0, 4)); date = y + s.shift_date.slice(4); if (date < today) date = (y + 1) + s.shift_date.slice(4); }
+      return { date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) };
+    }).filter(x => x.date >= today);
+    const holidays = Object.entries(window.AU_HOLIDAYS || {}).filter(([d]) => d >= today).sort().slice(0, 2)
+      .map(([date, name]) => ({ date, name, kind: 'holiday', go: 'roster', meta: 'Public holiday' }));
+    const paydays = (window.PayView?.upcomingPaydays?.() || []).map(p => ({ date: p.date, name: 'Payday: ' + p.company, kind: 'payday', go: 'pay', meta: 'Pay cycle' }));
+    const sorted = [...reminders, ...events, ...holidays, ...paydays].sort((a, b) => a.date.localeCompare(b.date));
+    // Your own things first, so holidays never push an event off the list.
+    const own = sorted.filter(x => x.kind !== 'holiday').slice(0, 5);
+    const items = [...own, ...sorted.filter(x => x.kind === 'holiday')].sort((a, b) => a.date.localeCompare(b.date));
+    const away = date => { const n = Math.round((at(date) - at(today)) / 86400000); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; };
     return `<section class="hm-card">
-      <div class="hm-card-head"><h2>Coming up</h2></div>
-      ${items.length ? items.map(x => `<button type="button" class="hm-item" data-go="${x.go}"><span>${icon(x.icon, 18)}</span><span><strong>${esc(x.name)}</strong><small>${esc(x.meta)}</small></span></button>`).join('')
-        : '<p class="hm-empty">No reminders or events coming up.</p>'}
+      <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders">+ Reminder</button></div>
+      ${items.length ? items.map(x => `<button type="button" class="hm-event is-${x.kind}" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${x.date}"` : ''}>
+          <span class="hm-date-badge"><b>${at(x.date).getDate()}</b><small>${at(x.date).toLocaleDateString('en-AU', { month: 'short' })}</small></span>
+          <span class="hm-event-text"><strong>${esc(x.name)}</strong><small>${esc(x.meta)}${x.date.slice(0, 4) !== today.slice(0, 4) ? ' · ' + x.date.slice(0, 4) : ''}</small></span>
+          <em>${away(x.date)}</em></button>`).join('')
+        : '<p class="hm-empty">Nothing coming up yet.</p>'}
     </section>`;
   }
 
@@ -158,6 +172,7 @@
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const go = button.dataset.go;
+      if (button.dataset.date) window.RosterView?.goTo?.(button.dataset.date);
       if (go === 'ai') return window.AIWidget?.openPage?.();
       if (go === 'chat') { window.AIView?.setMode?.('household'); return window.AIWidget?.open?.(); }
       document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();

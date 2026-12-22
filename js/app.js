@@ -35,37 +35,22 @@
   window.visualViewport?.addEventListener('scroll', syncAIVisualViewport, { passive: true });
   window.addEventListener('resize', syncAIVisualViewport, { passive: true });
 
-  function syncAILogoutControls() {
-    const hidden = Boolean(window.AIView?.isWidgetHidden?.());
-    document.querySelectorAll('[data-ai-widget-show]').forEach((btn) => {
-      btn.textContent = hidden ? 'Show AI Widget' : 'AI Widget Visible';
-      btn.setAttribute('aria-pressed', String(!hidden));
-    });
-  }
-
   function syncAIWidget() {
     const panel = $('ai-widget-panel');
     const launcher = $('ai-widget-launcher');
-    const hiddenByLongPress = Boolean(window.AIView?.isWidgetHidden?.());
-    if (panel) panel.hidden = !aiWidgetState.open || hiddenByLongPress;
+    const off = Boolean(window.AIBot?.isHidden?.()); // only hides the floating robot, never the assistant itself
+    if (panel) panel.hidden = !aiWidgetState.open;
     if (launcher) {
-      launcher.hidden = aiWidgetState.open || hiddenByLongPress;
-      launcher.setAttribute('aria-expanded', String(aiWidgetState.open && !hiddenByLongPress));
-      if (!launcher.hidden) window.AIView?.applySavedPosition?.(launcher);
+      launcher.hidden = aiWidgetState.open || off;
+      launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
+      window.AIBot?.place?.();
     }
-    $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open && !hiddenByLongPress);
-    if (!aiWidgetState.open || hiddenByLongPress) setAIPage(false);
-    setAIPageLock(aiWidgetState.open && !hiddenByLongPress);
+    $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
+    if (!aiWidgetState.open) setAIPage(false);
+    setAIPageLock(aiWidgetState.open);
     $('ai-widget-root')?.classList.toggle('is-minimized', aiWidgetState.minimized);
-    window.AIView?.setWidgetState?.(aiWidgetState.open && !hiddenByLongPress, aiWidgetState.closed || hiddenByLongPress);
-    syncAILogoutControls();
-    try {
-      localStorage.setItem(AI_WIDGET_STORAGE, JSON.stringify({
-        open: aiWidgetState.open,
-        minimized: aiWidgetState.minimized,
-        closed: aiWidgetState.closed
-      }));
-    } catch (_) {}
+    window.AIView?.setWidgetState?.(aiWidgetState.open, aiWidgetState.closed);
+    try { localStorage.setItem(AI_WIDGET_STORAGE, JSON.stringify(aiWidgetState)); } catch (_) {}
   }
 
   // The same assistant, shown as a full page when opened from the menu.
@@ -79,17 +64,13 @@
   }
 
   window.AIWidget = {
+    sync: syncAIWidget,
     openPage() {
-      window.AIView?.showWidget?.();
       setAIPage(true);
       window.AIView?.setMode?.('ai');
       this.open();
     },
     open() {
-      if (window.AIView?.isWidgetHidden?.()) {
-        syncAILogoutControls();
-        return;
-      }
       aiWidgetState.open = true;
       aiWidgetState.minimized = false;
       aiWidgetState.closed = false;
@@ -102,26 +83,7 @@
       aiWidgetState.closed = true;
       syncAIWidget();
     },
-    close() {
-      aiWidgetState.open = false;
-      aiWidgetState.minimized = true;
-      aiWidgetState.closed = true;
-      syncAIWidget();
-    },
-    showFromLogout() {
-      window.AIView?.showWidget?.();
-      aiWidgetState.closed = false;
-      syncAIWidget();
-    },
-    openModeFromLogout(mode) {
-      window.AIView?.showWidget?.();
-      window.AIView?.setMode?.(mode);
-      aiWidgetState.open = true;
-      aiWidgetState.minimized = false;
-      aiWidgetState.closed = false;
-      syncAIWidget();
-      window.AIView?.renderWidget?.();
-    }
+    close() { this.minimize(); }
   };
 
   let pendingHouseholdDeepLink = null;
@@ -137,7 +99,6 @@
     if (!ai?.openHouseholdMessage) return false;
     const pending = pendingHouseholdDeepLink;
     pendingHouseholdDeepLink = null;
-    window.AIWidget?.showFromLogout?.();
     window.AIWidget?.open?.();
     await ai.openHouseholdMessage(pending.messageId, pending.threadId);
     return true;
@@ -233,7 +194,6 @@
   function setLoggedIn(loggedIn) {
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
-    syncAILogoutControls();
   }
 
   async function switchTab(tab) {
@@ -313,7 +273,7 @@
     setLoggedIn(true);
     await window.PushNotifications?.init?.();
     window.AIView?.renderWidget?.();
-    window.AIView?.initLauncherGestures?.();
+    window.AIBot?.init?.();
     window.AIView?.startReminderChecks?.();
     if ($('sync-status')) {
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
@@ -403,26 +363,11 @@
   document.addEventListener('pointerdown', (event) => {
     if (!aiWidgetState.open) return;
     const target = event.target;
-    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher') || target.closest('[data-ai-widget-show]') || target.closest('[data-ai-switch-mode]'))) return;
+    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher'))) return;
     window.AIWidget?.close?.();
   }, true);
 
   document.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-ai-widget-show]')) {
-      e.preventDefault();
-      const menu = e.target.closest('.header-more-menu');
-      if (menu) menu.open = false;
-      window.AIWidget?.showFromLogout?.();
-      return;
-    }
-    if (e.target.closest('[data-ai-switch-mode]')) {
-      e.preventDefault();
-      const modeBtn = e.target.closest('[data-ai-switch-mode]');
-      const menu = e.target.closest('.header-more-menu');
-      if (menu) menu.open = false;
-      window.AIWidget?.openModeFromLogout?.(modeBtn.dataset.aiSwitchMode);
-      return;
-    }
     if (e.target.closest('[data-open-ai]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
@@ -457,7 +402,7 @@
       await refreshCurrent();
       return;
     }
-    // Launcher click is handled by AIView.initLauncherGestures() so 3s drag / 5s hide don't double-toggle.
+    // The launcher handles its own clicks (see widget.js).
     if (e.target.closest('#ai-widget-launcher')) return;
     if (e.target.closest('#ai-widget-minimize')) {
       e.preventDefault();
@@ -554,7 +499,6 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     hydrateIcons();
-    syncAILogoutControls();
     try {
       const session = await window.DB.getSession();
       if (session) await bootApp();

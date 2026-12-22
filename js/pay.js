@@ -7,7 +7,6 @@
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
-    taxMode: 'gross', // 'gross' | 'net'
     shifts: []
   };
 
@@ -99,8 +98,6 @@
       month: 'long',
       year: 'numeric'
     });
-    const taxPct = window.DB.getTaxPercent ? window.DB.getTaxPercent() : 0;
-    const taxFactor = state.taxMode === 'net' ? (1 - taxPct / 100) : 1;
 
     // Only collect companies from actual Shifts
     const companyMap = new Map();
@@ -156,7 +153,7 @@
           _dayType: dayType,
           _rate: rate,
           _gross: gross,
-          _displayPay: gross * taxFactor
+          _displayPay: gross
         };
       })
       .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
@@ -166,9 +163,9 @@
     const combinedMonthShifts = monthShiftsAll;
     const scheduleSummary = configuredSchedules.map(x => {
       const period=payPeriod(x);
-      const amount=state.shifts.filter(s=>s.person===x.person && String(s.company||'').trim().toLowerCase()===String(x.company||'').trim().toLowerCase() && s.shift_date>=period.from && s.shift_date<=period.to && (s.entry_type||'Shift')==='Shift').reduce((sum,s)=>sum+calcDurationHours(s.start_time,s.end_time)*(window.DB.getRateForCompany?.(s.company,getDayType(s.shift_date))||0)*taxFactor,0);
+      const amount=state.shifts.filter(s=>s.person===x.person && String(s.company||'').trim().toLowerCase()===String(x.company||'').trim().toLowerCase() && s.shift_date>=period.from && s.shift_date<=period.to && (s.entry_type||'Shift')==='Shift').reduce((sum,s)=>sum+calcDurationHours(s.start_time,s.end_time)*(window.DB.getRateForCompany?.(s.company,getDayType(s.shift_date))||0),0);
       return {...x,...period,amount};
-    });
+    }).sort((a,b)=>a.next.localeCompare(b.next));
 
     const totalPay = monthShifts.reduce((sum, s) => sum + s._displayPay, 0);
     const combinedTotalPay = combinedMonthShifts.reduce((sum,s)=>sum+s._displayPay,0);
@@ -202,7 +199,7 @@
       <div class="pay-hero-card">
         <div class="pay-hero-top">
           <div>
-            <div class="pay-hero-label">Estimated ${state.taxMode === 'net' ? 'After-Tax (Net)' : 'Before-Tax (Gross)'} Pay · ${escapeHtml(monthLabel)}</div>
+            <div class="pay-hero-label">Estimated pay · ${escapeHtml(monthLabel)}</div>
             <div class="pay-hero-amount">${fmtMoney(totalPay)}</div>
           </div>
           <div class="pay-month-nav">
@@ -219,23 +216,17 @@
 
       <div class="pay-export-actions"><span>Export this month’s pay and roster details</span><div><button type="button" id="pay-export-csv">Export CSV</button><button type="button" id="pay-export-ics">Export ICS</button></div></div>
       ${overlapWarnings.length ? `<section class="pay-overlap-warning" role="status"><strong>${overlapWarnings.length} shift overlap${overlapWarnings.length===1?'':'s'} detected</strong><span>${overlapWarnings.slice(0,4).map(x=>escapeHtml(x.first.person)+': '+escapeHtml(x.first.company||'Shift')+' and '+escapeHtml(x.second.company||'Shift')+' on '+escapeHtml(formatDateAU(x.first.shift_date))).join(' · ')}${overlapWarnings.length>4?' · and more':''}</span></section>` : ''}
-      <div class="card pay-calendar-card">
-        <div class="pay-schedule-heading"><div><h3 class="pay-card-title">Payday planner</h3><p class="pay-card-sub">Set your pay cycle for each company you work for. Fortnightly cycles use your confirmed reference payday, so alternate Thursdays stay in the correct pattern.</p></div><span class="pay-schedule-icon">◷</span></div>
-        ${scheduleSummary.length ? `<div class="pay-schedule-list">${scheduleSummary.map(x=>`<div class="pay-schedule-item"><div><strong>${escapeHtml(x.person)} · ${escapeHtml(x.company)}</strong><span>${escapeHtml(x.frequency[0].toUpperCase()+x.frequency.slice(1))} · Period ${escapeHtml(x.from)} – ${escapeHtml(x.to)}</span></div><b>Next payday<br>${escapeHtml(x.next)}<small>${fmtMoney(x.amount)} est. this period</small></b></div>`).join('')}</div>` : '<p class="pay-schedule-empty">No pay cycles set yet. Add a frequency and reference payday under each company below.</p>'}
-      </div>
-
-      <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <label for="pay-tax-input" style="font-size:0.85rem;font-weight:700;">Tax Deduction (%)</label>
-            <input id="pay-tax-input" type="number" step="0.1" min="0" max="100" inputmode="decimal" value="${taxPct}" style="width:82px;min-height:36px;padding:6px 8px;" />
-          </div>
-          <div class="segmented" role="tablist" aria-label="Tax display mode">
-            <button type="button" class="seg-btn ${state.taxMode === 'gross' ? 'active' : ''}" data-tax-mode="gross">Without Tax</button>
-            <button type="button" class="seg-btn ${state.taxMode === 'net' ? 'active' : ''}" data-tax-mode="net">With Tax</button>
-          </div>
-        </div>
-      </div>
+      <section class="card pd-card">
+        <h3 class="pay-card-title">Payday planner</h3>
+        ${scheduleSummary.length ? scheduleSummary.map(x=>{
+          const short=v=>new Date(v+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+          const next=new Date(x.next+'T12:00:00');
+          const away=Math.round((next-new Date(localDateOnly(new Date())+'T12:00:00'))/86400000);
+          return `<article class="pd-item"><div class="pd-date"><b>${next.getDate()}</b><span>${next.toLocaleDateString('en-AU',{month:'short'})}</span></div>
+            <div class="pd-info"><strong>${escapeHtml(x.company)}</strong><span>${escapeHtml(x.frequency[0].toUpperCase()+x.frequency.slice(1))}</span><span>${short(x.from)} to ${short(x.to)}</span></div>
+            <div class="pd-amt"><b>${fmtMoney(x.amount)}</b><em>${away===0?'Today':away===1?'Tomorrow':'in '+away+' days'}</em></div></article>`;
+        }).join('') : '<p class="pay-schedule-empty">No paydays yet. Set a pay cycle under your company below.</p>'}
+      </section>
 
       <div class="pay-person-strip">
         ${people.map((person,i)=>`<button type="button" class="pay-person-card ${state.filterPerson===person?'is-active':''}" data-pay-filter="${escapeHtml(person)}"><span class="dot" style="background:${personColor(person,i)}"></span><div><div class="label">${escapeHtml(person)}</div><div class="val">${fmtMoney(personPay[person]||0)}</div></div></button>`).join('')}
@@ -251,7 +242,7 @@
         <div class="pay-accuracy-head"><div><span class="pay-insight-kicker">MONTHLY CHECK-IN</span><h3 class="pay-card-title">Pay accuracy &amp; breakdown</h3></div><span class="pay-accuracy-icon">↗</span></div>
         ${unpricedShifts.length ? `<div class="pay-unpriced-warning" role="status"><strong>${fmtHrs(unpricedHours)} need a rate</strong><span>${unpricedShifts.length} shift${unpricedShifts.length===1?'':'s'} have no hourly rate configured, so they currently contribute $0 to this estimate. Add the correct company rate below.</span></div>` : `<div class="pay-priced-ok"><strong>All logged shifts have a rate</strong><span>Every shift in this month has a configured hourly rate.</span></div>`}
         <div class="pay-daytype-grid">${dayTypeStats.map(x=>`<div class="pay-daytype-item"><span>${x.type==='weekday'?'Weekdays':x.type==='weekend'?'Weekends':'Public holidays'}</span><strong>${fmtMoney(x.pay)}</strong><small>${fmtHrs(x.hours)} · ${x.count} shift${x.count===1?'':'s'}</small></div>`).join('')}</div>
-        <p class="pay-accuracy-note">Estimates use your saved company rates and the selected tax display. Actual payslips may differ due to breaks, penalties, allowances or payroll adjustments.</p>
+        <p class="pay-accuracy-note">Estimates use your saved company rates, before tax. Actual payslips may differ due to breaks, penalties, allowances or payroll adjustments.</p>
       </section>
 
       <div class="card">
@@ -294,7 +285,7 @@
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>${escapeHtml(person)} pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(person)} at ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
+                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>Pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;
@@ -359,17 +350,6 @@
       });
     });
 
-    container.querySelectorAll('[data-tax-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.taxMode = btn.dataset.taxMode;
-        render();
-      });
-    });
-
-    container.querySelector('#pay-tax-input')?.addEventListener('change', async (e) => {
-      try { await window.DB.setTaxPercent(e.target.value); await render(); } catch (err) { alert(err.message || 'Could not sync tax setting.'); }
-    });
-
     container.querySelectorAll('.pay-rate-input').forEach((input) => {
       input.addEventListener('change', async () => {
         const company = input.dataset.company || '';
@@ -395,5 +375,12 @@
     });
   }
 
-  window.PayView = { render };
+  // Next payday per company for the signed-in person (used by Home).
+  function upcomingPaydays() {
+    const me = String(window.DB.currentPersonName || 'Member');
+    return Object.values(window.DB.getPaySchedules?.() || {}).filter(x => x && x.person === me && x.company && x.frequency && x.frequency !== 'daily')
+      .map(x => ({ company: x.company, date: nextPayDate(x) }));
+  }
+
+  window.PayView = { render, upcomingPaydays };
 })();

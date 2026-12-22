@@ -42,6 +42,8 @@
     '2027-12-28': 'Boxing Day (Observed)'
   };
 
+  window.AU_HOLIDAYS = AU_PUBLIC_HOLIDAYS;
+
   const MINUTE_STEPS = ['00', '15', '30', '45'];
 
   let dateTapTimer = null;
@@ -217,7 +219,7 @@
     document.body.appendChild(overlay);
     let h=hour,m=minute,ap=period;
     const update=()=>{ overlay.querySelector('[data-preview-hour]').textContent=h; overlay.querySelector('[data-preview-minute]').textContent=m; overlay.querySelector('[data-preview-period]').textContent=ap; overlay.querySelectorAll('[data-hour]').forEach(b=>b.classList.toggle('active',b.dataset.hour===h)); overlay.querySelectorAll('[data-minute]').forEach(b=>b.classList.toggle('active',b.dataset.minute===m)); overlay.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===ap)); };
-    overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();return;} const b=e.target.closest('button'); if(!b)return; if(b.dataset.hour){h=b.dataset.hour;update();} else if(b.dataset.minute){m=b.dataset.minute;update();} else if(b.dataset.period){ap=b.dataset.period;update();} else if(b.classList.contains('time-modal-close')||b===overlay){overlay.remove();} else if(b.classList.contains('time-modal-apply')){root.querySelector(`#${prefix}-hr`).value=h;root.querySelector(`#${prefix}-min`).value=m;root.querySelector(`#${prefix}-ap`).value=ap; const v=root.querySelector(`[data-time-open="${prefix}"] .time-open-value`) || root.querySelector(`[data-time-open-edit="${prefix}"] .time-open-value`); if(v)v.textContent=`${h}:${m} ${ap}`; overlay.remove();}});
+    overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();return;} const b=e.target.closest('button'); if(!b)return; if(b.dataset.hour){h=b.dataset.hour;update();} else if(b.dataset.minute){m=b.dataset.minute;update();} else if(b.dataset.period){ap=b.dataset.period;update();} else if(b.classList.contains('time-modal-close')||b===overlay){overlay.remove();} else if(b.classList.contains('time-modal-apply')){root.querySelector(`#${prefix}-hr`).value=h;root.querySelector(`#${prefix}-min`).value=m;root.querySelector(`#${prefix}-ap`).value=ap; const v=root.querySelector(`[data-time-open="${prefix}"] .time-open-value`) || root.querySelector(`[data-time-open-edit="${prefix}"] .time-open-value`); if(v)v.textContent=`${h}:${m} ${ap}`; overlay.remove(); state.afterTime?.();}});
   }
 
   function openTimePickerForEdit(prefix, form) {
@@ -243,35 +245,26 @@
     } catch(err) { state.weatherStatus='error'; if(!silent) alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
 
-  function renderCalendarWeatherStrip(todayStr) {
+  // One weather card above the calendar: the selected day in detail plus the days ahead.
+  function renderWeatherCard(dateStr, todayStr) {
     if (!state.weatherEnabled) return '';
-    const days = Object.entries(state.weather)
-      .filter(([date]) => date >= todayStr)
-      .sort(([a],[b]) => a.localeCompare(b))
-      .slice(0, 5);
-    if (state.weatherStatus === 'loading') return '<div class="calendar-weather-strip is-loading"><span class="weather-strip-symbol">◌</span><div><strong>Getting your local forecast</strong><small>Weather for your calendar dates</small></div></div>';
-    if (state.weatherStatus === 'error') return '<div class="calendar-weather-strip is-error"><span class="weather-strip-symbol">!</span><div><strong>Weather unavailable</strong><small>Allow location access, then tap the weather button to retry.</small></div></div>';
-    if (!days.length) return '<div class="calendar-weather-strip"><span class="weather-strip-symbol">☀️</span><div><strong>Forecast not available yet</strong><small>Open-Meteo provides up to 16 days of forecast data.</small></div></div>';
-    return `<div class="calendar-weather-strip" aria-label="Upcoming local weather forecast">
-      <div class="weather-strip-heading"><div><span class="weather-strip-eyebrow">YOUR LOCAL FORECAST</span><strong>Weather ahead</strong></div><span class="weather-live-dot">LIVE FORECAST</span></div>
-      <div class="weather-strip-days">${days.map(([date,w])=>{const d=new Date(date+'T12:00:00');return `<div class="weather-strip-day"><small>${d.toLocaleDateString('en-AU',{weekday:'short'})}</small><span>${w.icon}</span><strong>${Number.isFinite(Number(w.temp))?`${Math.round(w.temp)}°`:'—'}</strong><em>${Number.isFinite(Number(w.rain))?`${Math.round(w.rain)}% rain`:w.description}</em></div>`;}).join('')}</div>
-    </div>`;
-  }
-
-  function renderSelectedDayWeather(dateStr) {
-    if (!state.weatherEnabled) return '';
-    const date = new Date(dateStr + 'T12:00:00');
-    const label = date.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' });
-    const wx = state.weather[dateStr];
-    if (!wx) {
-      const status = state.weatherStatus === 'loading' ? 'Loading your local forecast…' : state.weatherStatus === 'error' ? 'Location access is needed to show this forecast.' : 'Forecast is available for dates within the next 16 days.';
-      return `<section class="selected-weather-card is-muted" aria-label="Weather for ${escapeHtml(label)}"><div class="selected-weather-main"><span class="selected-weather-icon">${state.weatherStatus==='loading'?'◌':'🌤️'}</span><div><small>WEATHER · ${escapeHtml(label.toUpperCase())}</small><strong>${escapeHtml(status)}</strong></div></div></section>`;
+    const days = Object.keys(state.weather).filter(d => d >= todayStr).sort();
+    if (state.weatherStatus !== 'ready' || !days.length) {
+      const loading = state.weatherStatus === 'loading';
+      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
     }
-    const value = (n, suffix) => Number.isFinite(Number(n)) ? String(Math.round(Number(n))) + (suffix || '') : '—';
-    const clock = v => v ? new Date(v).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}) : '—';
-    return '<section class="selected-weather-card" aria-label="Weather for ' + escapeHtml(label) + '">' +
-      '<div class="selected-weather-top"><div class="selected-weather-main"><span class="selected-weather-icon">' + wx.icon + '</span><div><small>LOCAL FORECAST · ' + escapeHtml(label.toUpperCase()) + '</small><strong>' + escapeHtml(wx.description) + '</strong><span class="selected-weather-range">' + value(wx.min,'°C') + ' low · ' + value(wx.temp,'°C') + ' high</span></div></div><div class="selected-weather-feels"><small>FEELS LIKE</small><strong>' + value(wx.feels,'°') + '</strong></div></div>' +
-      '<div class="selected-weather-stats"><div><small>RAIN CHANCE</small><strong>' + value(wx.rain,'%') + '</strong><em>' + value(wx.rainMm,' mm') + '</em></div><div><small>WIND</small><strong>' + value(wx.wind,' km/h') + '</strong></div><div><small>UV MAX</small><strong>' + value(wx.uv) + '</strong></div><div><small>SUNRISE</small><strong>' + clock(wx.sunrise) + '</strong></div><div><small>SUNSET</small><strong>' + clock(wx.sunset) + '</strong></div></div></section>';
+    const shown = state.weather[dateStr] ? dateStr : days[0];
+    const wx = state.weather[shown];
+    const n = (v, suffix = '') => Number.isFinite(Number(v)) && v !== null ? Math.round(Number(v)) + suffix : '—';
+    const clock = v => v ? new Date(v).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : '—';
+    const at = d => new Date(d + 'T12:00:00');
+    const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
+    return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
+      <div class="wx-now"><div><small>${escapeHtml(label)}</small><strong>${n(wx.temp, '°')}</strong><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
+      ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
+      <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
+      <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
+    </section>`;
   }
 
   function renderAgendaList(byDate, year, month) {
@@ -318,7 +311,7 @@
         const title = item.company || item.label || item.entry_type || 'Calendar entry';
         const meta = (item.entry_type || 'Shift') + ' · ' + (item.person || 'Household') + ' · ' + (formatTimeRange(item) || 'All day');
         return '<article class="roster-date-popover-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span>' + escapeHtml(typeMeta(item.entry_type).icon) + '</span><div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(meta) + '</small>' + (item.label && work ? '<p>' + escapeHtml(item.label) + '</p>' : '') + '</div></article>';
-      }).join('') + '</div>' : '<p class="roster-date-popover-empty">No shifts or events on this date.</p>') +
+      }).join('') + '</div>' : '') +
       '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
@@ -407,8 +400,6 @@
       if (workingPeople.length) workingPeople.forEach(person => { personDayCounts[person] = (personDayCounts[person] || 0) + 1; });
       else bothOffDays++;
 
-      const weather = state.weather[dateStr];
-      const shownWeather = state.weatherEnabled ? weather : null;
       const visibleEntries = (filteredByDate[dateStr] || []).sort(bySortTime);
       const specialEntry = visibleEntries.find(e => !isWorkShift(e));
 
@@ -451,7 +442,7 @@
 
       cells.push(`
         <button type="button" class="${cls}" data-date="${dateStr}">
-          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">♧</span>' : ''}${specialEntry ? `<span class="calendar-mark" title="${escapeHtml(typeMeta(specialEntry.entry_type).value)}: ${escapeHtml(specialEntry.company || '')}">${escapeHtml(typeMeta(specialEntry.entry_type).icon)}</span>` : ''}${shownWeather ? `<span class="day-weather" title="${escapeHtml(shownWeather.description)}${Number.isFinite(Number(shownWeather.temp))?` · ${Math.round(shownWeather.temp)}°`:''}${Number.isFinite(Number(shownWeather.rain))?` · ${Math.round(shownWeather.rain)}% rain chance`:''}">${shownWeather.icon}<small>${Number.isFinite(Number(shownWeather.temp))?`${Math.round(shownWeather.temp)}°`:''}</small></span>` : ''}</span>
+          <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">♧</span>' : ''}${specialEntry ? `<span class="calendar-mark" title="${escapeHtml(typeMeta(specialEntry.entry_type).value)}: ${escapeHtml(specialEntry.company || '')}">${escapeHtml(typeMeta(specialEntry.entry_type).icon)}</span>` : ''}</span>
           <span class="cal-dots-lanes">
             <span class="dot-lane start">${earlyDots}</span>
             <span class="dot-lane mid">${dayDots}</span>
@@ -462,27 +453,6 @@
     }
 
     const selectedHoliday = AU_PUBLIC_HOLIDAYS[state.selectedDate] || '';
-    const selectedAllEntries = (allByDate[state.selectedDate] || []).sort(bySortTime);
-
-    const dayBannerHtml = selectedAllEntries.length
-      ? `
-          <div class="day-summary-banner">
-            ${selectedAllEntries
-              .map((s) => {
-                const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
-                const timePart = formatTimeRange(s) ? ` (${formatTimeRange(s)})` : (isWorkShift(s) ? '' : ' (all day)');
-                const typeIcon = isWorkShift(s) ? '' : `${typeMeta(s.entry_type).icon} `;
-                return `
-                  <div class="day-summary-item ${personClass}">
-                    <strong>${escapeHtml(s.person || 'Sachet')}:</strong>
-                    <span>${escapeHtml(typeIcon)}${escapeHtml(s.company || s.entry_type || 'Shift')}${escapeHtml(timePart)}</span>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        `
-      : '<div class="day-summary-banner"><div class="day-summary-item">No shifts or events entered for this date.</div></div>';
 
     const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
 
@@ -530,6 +500,16 @@
     const uniqueCompanies = Array.from(uniqueCompanyMap.values()).sort((a, b) =>
       a.name.localeCompare(b.name)
     );
+
+    // Quick picks built from your own earlier shifts, most used first.
+    const myShifts = state.shifts.filter(x => isWorkShift(x) && x.person === myName && x.start_time && x.end_time);
+    const timeCounts = new Map();
+    for (const x of myShifts) {
+      const t = { start: to12Hour(x.start_time), end: to12Hour(x.end_time) };
+      const key = t.start + t.end;
+      timeCounts.set(key, { ...t, count: (timeCounts.get(key)?.count || 0) + 1 });
+    }
+    const usualTimes = [...timeCounts.values()].sort((a, b) => b.count - a.count).slice(0, 3);
 
     const datalistOptions = uniqueCompanies
       .map((item) => `<option value="${escapeHtml(item.name)}"></option>`)
@@ -595,10 +575,12 @@
         <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
+      ${renderWeatherCard(state.selectedDate, todayStr)}
+
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar">
-          <div class="cal-month-title">${monthLabel}</div>
+          <div class="cal-month-title"><span>${first.toLocaleString('en-AU', { month: 'long' })}</span><small>${state.year}</small></div>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
@@ -606,62 +588,17 @@
           </div>
         </div>
 
-        ${renderCalendarWeatherStrip(todayStr)}
-
         ${state.calendarView === "month" ? renderCalendarMonth(cells,legendItems) : renderAgendaList(filteredByDate,state.year,state.month)}
       </div>
 
       <div class="card roster-day-panel">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-          <div class="selected-day-heading"><button type="button" id="selected-day-today" class="today-jump">Today</button><span class="selected-day-date"><strong>${formatDateAU(state.selectedDate)}</strong></span><span class="selected-day-scope">${state.filterPerson === 'Both' ? 'All Shifts & Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</span></div>
-          <span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">Adding as: ${escapeHtml(myName)}</span>
+        <div class="day-head">
+          <div><h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
+            <p>${state.filterPerson === 'Both' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p></div>
+          <button type="button" id="selected-day-today" class="today-jump">Today</button>
         </div>
-
-        ${renderSelectedDayWeather(state.selectedDate)}
-        ${dayBannerHtml}
         ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
         ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so both devices can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
-        <form id="shift-form" class="shift-form-grid">
-          <div class="field full">
-            <label for="shift-type">Type</label>
-            <select id="shift-type">
-              ${ENTRY_TYPES.map(t => `<option value="${t.value}">${t.icon} ${t.value}</option>`).join('')}
-            </select>
-          </div>
-          <div class="field full company-field">
-            <label for="shift-company" id="shift-company-label">Company / Label</label>
-            ${companyChipsHtml}
-            <input id="shift-company" list="company-suggestions" type="text" placeholder="e.g. Rose Lodge, Opal" required />
-            <datalist id="company-suggestions">${datalistOptions}</datalist>
-          </div>
-          <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
-          <div class="field time-field" data-time-field>
-            <label>Start Time</label>
-            ${renderTimeStepper('start', '7', '00', 'AM')}
-          </div>
-          <div class="field time-field" data-time-field>
-            <label>End Time</label>
-            ${renderTimeStepper('end', '3', '00', 'PM')}
-          </div>
-          <div class="field full">
-            <label for="shift-label">Notes (optional)</label>
-            <input id="shift-label" type="text" placeholder="e.g. Morning shift" />
-          </div>
-          <div class="field full" id="shift-color-field">
-            <label>Colour <span class="edit-hint">(remembered for each company)</span></label>
-            <div class="color-picker-row">
-              ${PRESET_COLORS.map(
-                (c) =>
-                  `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
-              ).join('')}
-              <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:42px;height:30px;padding:2px;border-radius:8px;" title="Custom color" />
-            </div>
-            <div id="company-color-note" class="company-auto-note">Type a company name to automatically reuse its saved color.</div>
-          </div>
-          <div class="full">
-            <button type="submit" class="btn-primary" id="shift-save-btn">Save to ${formatDateAU(state.selectedDate)}</button>
-          </div>
-        </form>
 
         <div id="shift-list" style="display:flex;flex-direction:column;gap:8px;">
           ${
@@ -738,7 +675,7 @@
                     `;
                   })
                   .join('')
-              : '<p style="margin:0;color:#64748b;font-size:0.9rem;">No shifts or events matching this filter.</p>'
+              : ''
           }
         </div>
 
@@ -760,6 +697,56 @@
             `
             : ''
         }
+
+        <div class="add-head"><h4>Add new</h4><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span></div>
+        <form id="shift-form" class="shift-form-grid">
+          <div class="field full type-field">
+            <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
+            <select id="shift-type" hidden>${ENTRY_TYPES.map(t => `<option value="${t.value}">${t.value}</option>`).join('')}</select>
+          </div>
+          <div class="field full company-field">
+            <label for="shift-company" id="shift-company-label">Company / Label</label>
+            ${companyChipsHtml}
+            <input id="shift-company" list="company-suggestions" type="text" placeholder="e.g. Rose Lodge, Opal" required />
+            <datalist id="company-suggestions">${datalistOptions}</datalist>
+          </div>
+          <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
+          ${usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(t.start)} – ${escapeHtml(t.end)}</button>`).join('')}</div></div>` : ''}
+          <div class="field time-field" data-time-field>
+            <label>Start</label>
+            ${renderTimeStepper('start', '7', '00', 'AM')}
+          </div>
+          <div class="field time-field" data-time-field>
+            <label>End</label>
+            ${renderTimeStepper('end', '3', '00', 'PM')}
+          </div>
+          <p class="full duration-line" data-time-field id="shift-duration" aria-live="polite"></p>
+          <details class="full more-options">
+            <summary>Notes, colour and repeat</summary>
+            <div class="field">
+              <label for="shift-label">Notes (optional)</label>
+              <input id="shift-label" type="text" placeholder="e.g. Morning shift" />
+            </div>
+            <div class="field">
+              <label for="shift-repeat">Repeat</label>
+              <select id="shift-repeat"><option value="1">Does not repeat</option><option value="2">Weekly for 2 weeks</option><option value="4">Weekly for 4 weeks</option><option value="8">Weekly for 8 weeks</option></select>
+            </div>
+            <div class="field" id="shift-color-field">
+              <label>Colour <span class="edit-hint">(remembered for each company)</span></label>
+              <div class="color-picker-row">
+                ${PRESET_COLORS.map(
+                  (c) =>
+                    `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
+                ).join('')}
+                <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:42px;height:30px;padding:2px;border-radius:8px;" title="Custom color" />
+              </div>
+              <div id="company-color-note" class="company-auto-note">Type a company name to automatically reuse its saved color.</div>
+            </div>
+          </details>
+          <div class="full">
+            <button type="submit" class="btn-primary" id="shift-save-btn">Save to ${formatDateAU(state.selectedDate)}</button>
+          </div>
+        </form>
       </div>
       </div>
       ${monthlyHoursHtml}
@@ -838,6 +825,40 @@
       btn.addEventListener('dblclick', event => { event.preventDefault(); clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null; state.selectedDate = btn.dataset.date; openDatePopover(btn, btn.dataset.date); });
     });
 
+    const updateDuration = () => {
+      const line = container.querySelector('#shift-duration'); if (!line) return;
+      let mins = parseToMinutes(readTime12('end', container)) - parseToMinutes(readTime12('start', container));
+      if (mins < 0) mins += 1440;
+      const overnight = parseToMinutes(readTime12('end', container)) < parseToMinutes(readTime12('start', container));
+      line.textContent = mins ? `${Math.floor(mins / 60)}h${mins % 60 ? ' ' + (mins % 60) + 'm' : ''}${overnight ? ' · ends next day' : ''}` : 'Start and end are the same';
+    };
+    state.afterTime = updateDuration;
+    const setTimes = (start, end) => {
+      for (const [prefix, value] of [['start', start], ['end', end]]) {
+        const p = parseTime12Parts(value, '7', '00', 'AM');
+        const set = (part, v) => { const el = container.querySelector(`#${prefix}-${part}`); if (el) el.value = v; };
+        set('hr', p.hr); set('min', p.min); set('ap', p.ap);
+        const text = container.querySelector(`[data-time-open="${prefix}"] .time-open-value`); if (text) text.textContent = `${p.hr}:${p.min} ${p.ap}`;
+      }
+      updateDuration();
+    };
+    updateDuration();
+    container.querySelectorAll('[data-usual]').forEach(b => b.addEventListener('click', () => setTimes(...b.dataset.usual.split('|'))));
+    container.querySelectorAll('[data-type-chip]').forEach(b => b.addEventListener('click', () => {
+      const select = container.querySelector('#shift-type');
+      select.value = b.dataset.typeChip;
+      select.dispatchEvent(new Event('change'));
+      container.querySelectorAll('[data-type-chip]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    }));
+    container.querySelectorAll('[data-wx-date]').forEach(b => b.addEventListener('click', () => {
+      const d = b.dataset.wxDate;
+      state.selectedDate = d; state.year = Number(d.slice(0, 4)); state.month = Number(d.slice(5, 7)) - 1;
+      state.selectedShiftId = null; state.editingShiftId = null;
+      const scroll = container.querySelector('.wx-days')?.scrollLeft || 0;
+      render().then(() => { const strip = container.querySelector('.wx-days'); if (strip) strip.scrollLeft = scroll; });
+    }));
+    container.querySelector('[data-wx-retry]')?.addEventListener('click', async () => { state.weatherStatus = 'off'; await loadWeather(); await render(); });
+
     // Tap a saved company chip to fill name + color
     container.querySelectorAll('.company-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -855,6 +876,9 @@
         });
         const custom = container.querySelector('#shift-color-custom');
         if (custom) custom.value = color;
+        // Fill in the times last used with this company.
+        const last = [...myShifts].reverse().find(x => String(x.company || '').trim().toLowerCase() === name.trim().toLowerCase());
+        if (last) setTimes(last.start_time, last.end_time);
       });
     });
 
@@ -971,12 +995,17 @@
       const end_time = allDay ? '' : readTime12('end', container);
       const label = container.querySelector('#shift-label').value.trim();
       if (!company) return;
+      const weeks = Number(container.querySelector('#shift-repeat')?.value) || 1;
+      const dates = Array.from({ length: weeks }, (_, i) => { const d = new Date(state.selectedDate + 'T12:00:00'); d.setDate(d.getDate() + i * 7); return fmtDate(d.getFullYear(), d.getMonth(), d.getDate()); });
       if (entry_type === 'Shift') {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
-        const conflict = findShiftConflict(state.selectedDate, start_time, end_time, window.DB.currentPersonName);
-        if (conflict) {
-          showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
-          return;
+        // Check every week before saving any of them.
+        for (const date of dates) {
+          const conflict = findShiftConflict(date, start_time, end_time, window.DB.currentPersonName);
+          if (conflict) {
+            showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
+            return;
+          }
         }
       }
       state.saving = true;
@@ -986,24 +1015,21 @@
         (typeof window.DB.getSavedColorForCompany === 'function'
           ? window.DB.getSavedColorForCompany(company, state.shifts)
           : null) || state.selectedColor;
+      let saved = 0;
       try {
         clearRosterError();
-        await window.DB.addShift({
-          shift_date: state.selectedDate,
-          entry_type,
-          company,
-          start_time,
-          end_time,
-          label,
-          color: colorToUse
-        });
+        for (const shift_date of dates) {
+          await window.DB.addShift({ shift_date, entry_type, company, start_time, end_time, label, color: colorToUse });
+          saved += 1;
+        }
         state.saving = false;
         await render();
         if (window.HistoryView) window.HistoryView.render();
       } catch (error) {
         state.saving = false;
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
         console.error('Could not add shift:', error);
+        if (saved) { await render(); showRosterError(new Error(`Saved ${saved} of ${dates.length}. ${error?.message || 'The rest could not be saved.'}`)); return; }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
         showRosterError(error);
       }
     });
@@ -1160,5 +1186,10 @@
     await render();
   }
 
-  window.RosterView = { render, refresh, openLabelEditor, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  function goTo(date) {
+    state.selectedDate = date; state.year = Number(date.slice(0, 4)); state.month = Number(date.slice(5, 7)) - 1;
+    state.selectedShiftId = null; state.editingShiftId = null;
+  }
+
+  window.RosterView = { render, refresh, openLabelEditor, goTo, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();
