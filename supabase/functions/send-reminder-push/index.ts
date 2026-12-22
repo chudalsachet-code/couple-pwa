@@ -3,10 +3,14 @@ import * as WebPush from "npm:@portable/web-push@latest";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
+  // Cron / server-to-server only — do not allow browser origins
   "Access-Control-Allow-Headers":
     "authorization, apikey, content-type, x-client-info, x-push-cron-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+// CORS is intentionally limited to server-to-server cron requests.
+// The OPTIONS request is handled inside Deno.serve below.
 
 function response(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
