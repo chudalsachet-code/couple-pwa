@@ -1,60 +1,62 @@
 (() => {
   'use strict';
+  const state = { entries: [], filter: 'all', date: '', search: '' };
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
 
-  function formatDateAU(value) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-    return `${String(date.getDate()).padStart(2, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+  function heading(day) {
+    if (day === daysAgo(0)) return 'Today';
+    if (day === daysAgo(1)) return 'Yesterday';
+    return new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  // Saved messages contain dates like 2026-12-23; show them as "23 Dec".
+  const readable = text => String(text ?? '').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,
+    (m) => new Date(m + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }));
+  function kind(text) {
+    if (/\b(deleted|removed|cleared)\b/i.test(text)) return ['del', '−'];
+    if (/\b(updated|renamed|edited|changed)\b/i.test(text)) return ['edit', '✎'];
+    if (/\b(added|created|saved)\b/i.test(text)) return ['add', '+'];
+    return ['other', '•'];
   }
 
-  function createHistoryRow(entry) {
-    const row = document.createElement('div');
-    row.className = 'history-row';
+  function listHtml() {
+    const q = state.search.trim().toLowerCase();
+    const wanted = state.filter === 'today' ? daysAgo(0) : state.filter === 'yesterday' ? daysAgo(1) : state.filter === 'date' ? state.date : '';
+    const groups = new Map();
+    for (const entry of state.entries) {
+      const when = new Date(entry.created_at);
+      if (Number.isNaN(when.getTime())) continue;
+      const day = iso(when), text = readable(entry.message);
+      if (wanted && day !== wanted) continue;
+      if (q && !text.toLowerCase().includes(q)) continue;
+      if (!groups.has(day)) groups.set(day, []);
+      groups.get(day).push({ text, time: when.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
+    }
+    if (!groups.size) return '<p class="hx-empty">Nothing to show for this choice.</p>';
+    return [...groups].sort((a, b) => b[0].localeCompare(a[0])).map(([day, rows]) => `<section class="hx-group">
+      <header><h3>${esc(heading(day))}</h3><span>${rows.length}</span></header>
+      ${rows.map(r => { const [cls, mark] = kind(r.text); return `<div class="hx-row"><i class="hx-${cls}">${mark}</i><p>${esc(r.text)}</p><time>${esc(r.time)}</time></div>`; }).join('')}
+    </section>`).join('');
+  }
 
-    const message = document.createElement('span');
-    // History messages are user-controlled database content. Never parse them as HTML.
-    message.textContent = String(entry?.message ?? '');
-
-    const date = document.createElement('small');
-    date.style.color = '#64748b';
-    date.textContent = formatDateAU(entry?.created_at);
-
-    row.append(message, date);
-    return row;
+  function draw(root) {
+    const chip = (id, label) => `<button type="button" data-hx="${id}" aria-pressed="${state.filter === id}">${label}</button>`;
+    root.innerHTML = `<div class="hx">
+      <div class="hx-chips">${chip('all', 'All')}${chip('today', 'Today')}${chip('yesterday', 'Yesterday')}
+        <label class="${state.filter === 'date' ? 'is-on' : ''}"><span class="sr-only">Pick a date</span><input type="date" data-hx-date value="${esc(state.date)}" max="${daysAgo(0)}"></label></div>
+      <input type="search" class="hx-search" placeholder="Search activity" aria-label="Search activity" value="${esc(state.search)}">
+      <div data-hx-list>${listHtml()}</div></div>`;
+    root.querySelectorAll('[data-hx]').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.hx; state.date = ''; draw(root); }));
+    root.querySelector('[data-hx-date]').addEventListener('change', e => { state.date = e.target.value; state.filter = state.date ? 'date' : 'all'; draw(root); });
+    root.querySelector('.hx-search').addEventListener('input', e => { state.search = e.target.value; root.querySelector('[data-hx-list]').innerHTML = listHtml(); });
   }
 
   async function render() {
-    const container = document.getElementById('view-history');
-    if (!container) return;
-
-    const entries = await window.DB.listHistory();
-
-    const card = document.createElement('div');
-    card.className = 'card';
-
-    const heading = document.createElement('h3');
-    heading.style.margin = '0 0 10px';
-    heading.style.fontSize = '1rem';
-    heading.textContent = 'Recent Activity';
-
-    const list = document.createElement('div');
-    list.style.display = 'flex';
-    list.style.flexDirection = 'column';
-    list.style.gap = '8px';
-
-    if (entries.length) {
-      entries.forEach(entry => list.appendChild(createHistoryRow(entry)));
-    } else {
-      const empty = document.createElement('p');
-      empty.style.margin = '0';
-      empty.style.color = '#64748b';
-      empty.style.fontSize = '0.9rem';
-      empty.textContent = 'No history entries yet.';
-      list.appendChild(empty);
-    }
-
-    card.append(heading, list);
-    container.replaceChildren(card);
+    const root = document.getElementById('view-history');
+    if (!root) return;
+    state.entries = await window.DB.listHistory();
+    draw(root);
   }
 
   window.HistoryView = { render };

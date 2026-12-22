@@ -44,3 +44,15 @@
 .home-page .hm-tools button { min-height:40px; padding:0 13px; border:1px solid var(--line); border-radius:12px; background:#fff; font-size:12px; font-weight:750; }
 .hm-row { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
 .hm-row-date { flex:0 0 52px; font-size:12px; font-weight:800; color:var(--brand); }
+.home-page .hm-add { min-height:34px; padding:0 12px; border:0; border-radius:99px; background:#eef0ff; color:var(--brand); font-size:12px; font-weight:800; }
+.home-page .hm-event { display:flex; align-items:center; gap:12px; width:100%; margin-top:8px; padding:10px; border:0; border-radius:16px; background:var(--paper); text-align:left; }
+.hm-date-badge { flex:0 0 46px; display:grid; justify-items:center; padding:6px 0; border-radius:13px; background:#fff; border-top:4px solid var(--brand); }
+.hm-date-badge b { font-size:17px; line-height:1.15; }
+.hm-date-badge small { font-size:10px; font-weight:800; text-transform:uppercase; color:var(--soft); }
+.hm-event.is-holiday .hm-date-badge { border-top-color:#e8912d; }
+.hm-event.is-payday .hm-date-badge { border-top-color:#16a36a; }
+.hm-event.is-reminder .hm-date-badge { border-top-color:#db2777; }
+.hm-event-text { flex:1; display:grid; gap:2px; min-width:0; }
+.hm-event-text strong { font-size:14px; overflow-wrap:anywhere; }
+.hm-event-text small { font-size:12px; color:var(--soft); }
+.hm-event em { font-style:normal; font-size:11px; font-weight:800; color:var(--brand); white-space:nowrap; }
