@@ -1,4 +1,17 @@
 (() => {
+  // Bridge service-worker notification taps into the app shell. Keep one pending
+  // payload when the app modules have not mounted yet (cold-start PWA launch).
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data?.type !== 'COUPLE_PWA_OPEN_HOUSEHOLD_CHAT') return;
+      const detail = event.data.payload || {};
+      if (typeof window.openHouseholdChatFromPush !== 'function') {
+        window.__pendingHouseholdPushDeepLink = detail;
+      }
+      window.dispatchEvent(new CustomEvent('couple-pwa:household-chat-deeplink', { detail }));
+    });
+  }
+
   function decodeBase64Url(value) {
     const pad = '='.repeat((4 - value.length % 4) % 4);
     const raw = atob((value + pad).replace(/-/g, '+').replace(/_/g, '/'));
