@@ -553,7 +553,7 @@
 
       case 'update_calendar_event': {
         const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
-        if(!target||target.person!==db.currentPersonName)throw new Error('I could not find an editable calendar item for your account.');
+        if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
         const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.label=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
         state.pendingConfirmation={type:'update_calendar_event',id:target.id,action,title:target.label||target.company,detail:'Proposed changes: '+JSON.stringify(action)};
@@ -1022,7 +1022,9 @@ Rules:
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
+          <input type="search" id="ai-history-search" class="ai-history-search" placeholder="Search chats" aria-label="Search saved conversations" />
           <select id="ai-history-select" class="ai-history-select" aria-label="Previous conversations"><option value="">History (${state.conversations.length})</option>${state.conversations.slice().reverse().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('')}</select>
+          <button type="button" id="ai-delete-chat" class="ai-key-btn" ${state.conversationId ? '' : 'disabled'}>Delete chat</button>
           <button type="button" id="ai-briefing-btn" class="ai-key-btn">Weekly briefing</button>
           <button type="button" id="ai-open-widget" class="ai-key-btn">Floating chat</button>
           <button type="button" id="ai-toggle-key" class="ai-key-btn">AI service</button>
@@ -1075,6 +1077,16 @@ Rules:
 
     container.querySelector('#ai-new-chat')?.addEventListener('click', startNewConversation);
     container.querySelector('#ai-history-select')?.addEventListener('change', e => openArchivedConversation(e.target.value));
+    container.querySelector('#ai-history-search')?.addEventListener('input', e => {
+      const query=String(e.target.value||'').toLowerCase(); const select=container.querySelector('#ai-history-select'); if(!select)return;
+      const matches=(state.conversations||[]).slice().reverse().filter(x=>String(x.title||'').toLowerCase().includes(query));
+      select.innerHTML='<option value="">History ('+matches.length+')</option>'+matches.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)}</option>`).join('');
+    });
+    container.querySelector('#ai-delete-chat')?.addEventListener('click', () => {
+      if(!state.conversationId)return;
+      state.conversations=(state.conversations||[]).filter(x=>x.id!==state.conversationId); state.conversationId=null;
+      state.messages=[{role:'assistant',text:'Conversation removed from this device.'}]; saveMessages(); render();
+    });
     container.querySelector('#ai-briefing-btn')?.addEventListener('click', () => handleSend('Give us a practical weekly household briefing using our saved roster, gross earnings estimates, expenses, shopping list and upcoming reminders. Highlight conflicts and useful actions.'));
     container.querySelector('#ai-open-widget')?.addEventListener('click', () => window.AIWidget?.open?.());
 
