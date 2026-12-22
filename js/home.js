@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { rows: [], from: '', to: '', pay: 'all', person: 'all', type: 'all', status: 'all', search: '', rosterCollapsed: localStorage.getItem('couple_pwa_home_roster_collapsed') === 'true' };
+  let rosterCollapsed = false;\n  try { rosterCollapsed = localStorage.getItem('couple_pwa_home_roster_collapsed') === 'true'; } catch (_) {}\n  const state = { rows: [], from: '', to: '', pay: 'all', person: 'all', type: 'all', status: 'all', search: '', rosterCollapsed };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
   const plusDays = (s,n) => { const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
