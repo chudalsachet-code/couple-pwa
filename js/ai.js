@@ -286,7 +286,7 @@
 
   async function executeTool(name, args) {
     const db = requireDB();
-    const writes = new Set(['add_shift','update_shift','delete_shift','add_shopping_items','remove_shopping_item','mark_shopping_item','create_reminder','delete_reminder','add_expense','update_expense','delete_expense','add_calendar_event','update_calendar_event']);
+    const writes = new Set(['add_shift','add_shifts_batch','update_shift','delete_shift','add_shopping_items','remove_shopping_item','mark_shopping_item','create_reminder','delete_reminder','add_expense','update_expense','delete_expense','add_calendar_event','update_calendar_event']);
     if (state.pendingConfirmation && writes.has(name)) throw new Error('Please confirm or cancel the pending change before preparing another one.');
     switch (name) {
       case 'get_roster':
@@ -318,6 +318,15 @@
         });
         refreshViews();
         return { success: true, message: 'Shift added.', shift_id: created?.id, person: db.currentPersonName, date, company, start_time: start, end_time: end };
+      }
+
+      case 'add_shifts_batch': {
+        const rows=Array.isArray(args.shifts)?args.shifts:[];
+        if(!rows.length||rows.length>30)throw new Error('Provide between 1 and 30 roster shifts.');
+        const prepared=rows.map((s,i)=>({shift_date:String(s.shift_date||''),company:String(s.company||'').trim().slice(0,80),start_time:String(s.start_time||''),end_time:String(s.end_time||'')}));
+        for(const s of prepared){if(!parseDateOnly(s.shift_date)||!s.company||parseTimeMinutes(s.start_time)===null||parseTimeMinutes(s.end_time)===null)throw new Error('Every batch shift needs a valid date, workplace, start time and end time. Please correct the draft before importing.');}
+        state.pendingConfirmation={type:'add_shifts_batch',action:prepared,title:'Import '+prepared.length+' roster shifts',detail:prepared.map(s=>s.shift_date+' · '+s.company+' · '+s.start_time+'–'+s.end_time).join(' | ')};
+        return {success:false,requires_confirmation:true,message:'Please review and confirm the complete batch of '+prepared.length+' shifts. Nothing has been saved yet.'};
       }
 
       case 'update_shift': {
@@ -533,7 +542,7 @@
       case 'add_expense': {
         const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
         if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
-        const existing=await db.listExpenses(), knownPayers=[...new Set(existing.map(x=>x.paid_by).filter(Boolean))];
+        const existing=await db.listExpenses(), roster=await db.listShifts(), knownPayers=[...new Set([db.currentPersonName,...existing.map(x=>x.paid_by),...roster.map(x=>x.person)].filter(Boolean))];
         if(knownPayers.length && !knownPayers.includes(paid_by))throw new Error('Please choose a payer name already used in the household expenses.');
         const action={description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)};
         state.pendingConfirmation={type:'add_expense',action,title:description,detail:formatMoney(amount)+' · '+category+' · Paid by '+paid_by+' · '+spent_on};
@@ -696,6 +705,7 @@
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
     { name: 'add_expense', description: 'Prepare a new shared expense for confirmation. Ask for missing description, amount or payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
+    { name: 'add_shifts_batch', description: 'Prepare a batch of roster shifts extracted from a photo for one explicit confirmation. Never use until the user has confirmed the full reviewed batch.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
     { name: 'update_expense', description: 'Prepare an exact saved expense for editing. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'delete_expense', description: 'Prepare an exact saved expense for deletion. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'update_calendar_event', description: 'Prepare changes to a saved calendar event belonging to the signed-in person. User confirmation is required.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
@@ -873,6 +883,10 @@ Rules:
         const db=requireDB(), existing=await db.listShifts(), color=db.getSavedColorForCompany?.(pending.action.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');
         await db.addShift({ ...pending.action, entry_type:'Shift', color });
         state.messages.push({role:'action',text:`Added shift: ${pending.title} (${pending.detail}).`});
+      } else if (pending.type === 'add_shifts_batch') {
+        const db=requireDB(), existing=await db.listShifts(); let added=0, skipped=0, failed=[];
+        for(const item of pending.action){const duplicate=existing.some(s=>s.person===db.currentPersonName&&s.shift_date===item.shift_date&&String(s.company||'').toLowerCase()===item.company.toLowerCase()&&s.start_time===item.start_time&&s.end_time===item.end_time);if(duplicate){skipped++;continue;}try{const color=db.getSavedColorForCompany?.(item.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');await db.addShift({...item,entry_type:'Shift',color});added++;}catch(err){failed.push(item.company+' on '+item.shift_date+': '+(err.message||'failed'));}}
+        state.messages.push({role:'action',text:`Roster import finished: ${added} added, ${skipped} duplicates skipped, ${failed.length} failed.${failed.length?'\n'+failed.join('\n'):''}`});
       } else if (pending.type === 'update_shift') {
         await requireDB().updateShift(pending.id,pending.action);
         state.messages.push({role:'action',text:`Updated shift: ${pending.title}.`});
