@@ -9,6 +9,13 @@
   const MAX_TOOL_ROUNDS = 5;
   let activeRenderContainer = null;
   let activeStorageScope = window.DB?.currentUser?.id || 'guest';
+  let activeMode = 'ai';
+  let householdChatScope = '';
+  const householdChat = { messages: [], members: [], loaded: false, loading: false, sending: false, error: '', subscribed: false };
+  let hiBadgeInterval = null;
+  let hiBadgeTimeout = null;
+  let hiBadgeDismissed = false;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   function scopedStorageKey(key) { return `${key}_${activeStorageScope}`; }
   function ensureAccountStorage() {
@@ -991,6 +998,7 @@ Rules:
   }
 
   async function handleSend(text, imagePart = null) {
+    if (activeMode !== 'ai') return;
     ensureAccountStorage();
     const prompt = String(text || '').trim() || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and ask me to confirm the whole batch. Do not save any shift until I explicitly confirm the complete draft.' : '');
     if ((!prompt && !imagePart) || state.busy) return;
@@ -1031,12 +1039,221 @@ Rules:
     }
   }
 
+  function updateModeSwitcher() {
+    document.querySelectorAll('#ai-mode-switch [data-ai-mode]').forEach(button => {
+      const selected = button.dataset.aiMode === activeMode;
+      button.setAttribute('aria-pressed', String(selected));
+      button.classList.toggle('is-active', selected);
+    });
+  }
+
+  function bindModeSwitcher() {
+    const switcher = document.getElementById('ai-mode-switch');
+    if (!switcher || switcher.dataset.bound === 'true') return;
+    switcher.dataset.bound = 'true';
+    switcher.addEventListener('click', event => {
+      const button = event.target.closest('[data-ai-mode]');
+      if (!button) return;
+      const mode = button.dataset.aiMode === 'household' ? 'household' : 'ai';
+      if (mode === activeMode) return;
+      activeMode = mode;
+      if (mode === 'ai') {
+        window.DB?.unsubscribeHouseholdChat?.();
+        householdChat.subscribed = false;
+        householdChat.loaded = false;
+      }
+      updateModeSwitcher();
+      renderWidget();
+    });
+  }
+
+  function currentHouseholdChatScope() {
+    return window.DB?.currentUser?.id && window.DB?.currentHouseholdId
+      ? window.DB.currentUser.id + ':' + window.DB.currentHouseholdId : '';
+  }
+
+  function ensureHouseholdChatScope() {
+    const next = currentHouseholdChatScope();
+    if (next === householdChatScope) return;
+    window.DB?.unsubscribeHouseholdChat?.();
+    householdChatScope = next;
+    householdChat.messages = [];
+    householdChat.members = [];
+    householdChat.loaded = false;
+    householdChat.loading = false;
+    householdChat.sending = false;
+    householdChat.error = '';
+    householdChat.subscribed = false;
+  }
+
+  function householdMemberName(senderId) {
+    if (senderId === window.DB?.currentUser?.id) return window.DB?.currentPersonName || 'You';
+    const member = householdChat.members.find(item => item.user_id === senderId);
+    return String(member?.display_name || 'Household member').trim();
+  }
+
+  function appendHouseholdChatMessage(message) {
+    if (!message?.id || householdChat.messages.some(item => item.id === message.id)) return;
+    householdChat.messages.push(message);
+    householdChat.messages = householdChat.messages.slice(-100);
+    const list = document.getElementById('household-chat-messages');
+    if (!list) return;
+    list.querySelector('.household-chat-empty')?.remove();
+    const item = document.createElement('article');
+    const mine = message.sender_id === window.DB?.currentUser?.id;
+    item.className = 'household-chat-message' + (mine ? ' is-mine' : '');
+    const meta = document.createElement('div');
+    meta.className = 'household-chat-meta';
+    meta.textContent = householdMemberName(message.sender_id) + ' · ' +
+      new Date(message.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+    const body = document.createElement('p');
+    body.textContent = message.message || '';
+    item.append(meta, body);
+    list.appendChild(item);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function subscribeHouseholdChat() {
+    if (householdChat.subscribed || activeMode !== 'household' || document.getElementById('ai-widget-panel')?.hidden !== false) return;
+    householdChat.subscribed = Boolean(window.DB?.subscribeHouseholdChat?.(payload => {
+      const row = payload?.new;
+      if (!row || row.household_id !== window.DB?.currentHouseholdId) return;
+      appendHouseholdChatMessage(row);
+    }));
+  }
+
+  async function loadHouseholdChat() {
+    ensureHouseholdChatScope();
+    if (!householdChatScope) {
+      householdChat.error = 'Sign in to use your household chat.';
+      householdChat.loaded = true;
+      return;
+    }
+    if (householdChat.loading || householdChat.loaded) return;
+    householdChat.loading = true;
+    householdChat.error = '';
+    try {
+      const [messages, members] = await Promise.all([
+        window.DB.listHouseholdChatMessages(),
+        window.DB.listHouseholdChatMembers()
+      ]);
+      if (householdChatScope !== currentHouseholdChatScope()) return;
+      householdChat.messages = messages.slice(-100);
+      householdChat.members = members;
+      householdChat.loaded = true;
+      if (activeMode === 'household') subscribeHouseholdChat();
+    } catch (error) {
+      householdChat.error = error?.message || 'Could not load household chat.';
+      householdChat.loaded = true;
+    } finally {
+      householdChat.loading = false;
+      if (activeMode === 'household' && activeRenderContainer) renderHouseholdChat(activeRenderContainer);
+    }
+  }
+
+  async function sendHouseholdChatMessage(value, form) {
+    const clean = String(value || '').trim();
+    if (!clean || householdChat.sending) return;
+    if (clean.length > 2000) {
+      householdChat.error = 'Messages must be 2,000 characters or fewer.';
+      renderHouseholdChat(activeRenderContainer);
+      return;
+    }
+    householdChat.sending = true;
+    householdChat.error = '';
+    const input = form?.querySelector('#household-chat-input');
+    const send = form?.querySelector('button[type="submit"]');
+    if (input) input.disabled = true;
+    if (send) send.disabled = true;
+    try {
+      const row = await window.DB.sendHouseholdChatMessage(clean);
+      appendHouseholdChatMessage(row);
+      if (input) input.value = '';
+    } catch (error) {
+      householdChat.error = error?.message || 'Could not send message.';
+      const status = document.getElementById('household-chat-status');
+      if (status) status.textContent = householdChat.error;
+    } finally {
+      householdChat.sending = false;
+      if (input) input.disabled = false;
+      if (send) send.disabled = false;
+    }
+  }
+
+  function renderHouseholdChat(container) {
+    if (!container) return;
+    ensureHouseholdChatScope();
+    if (!householdChat.loaded && !householdChat.loading) {
+      container.innerHTML = '<div class="household-chat-loading" role="status">Loading household messages…</div>';
+      loadHouseholdChat();
+      return;
+    }
+    if (householdChat.loaded && householdChatScope) subscribeHouseholdChat();
+    container.innerHTML = `
+      <section class="household-chat-view" aria-label="Household conversation">
+        <div class="household-chat-intro"><strong>Household chat</strong><span>Messages are shared only with signed-in members of this household.</span></div>
+        <div class="household-chat-messages" id="household-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
+          ${householdChat.messages.length ? householdChat.messages.map(message => `
+            <article class="household-chat-message ${message.sender_id === window.DB?.currentUser?.id ? 'is-mine' : ''}">
+              <div class="household-chat-meta">${escapeHtml(householdMemberName(message.sender_id))} · ${escapeHtml(new Date(message.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }))}</div>
+              <p>${escapeHtml(message.message)}</p>
+            </article>
+          `).join('') : '<div class="household-chat-empty">No messages yet. Say hello to your household.</div>'}
+        </div>
+        <p id="household-chat-status" class="household-chat-status" role="status">${escapeHtml(householdChat.error || '')}</p>
+        <form id="household-chat-form" class="household-chat-form">
+          <input id="household-chat-input" type="text" maxlength="2000" autocomplete="off" placeholder="Message your household…" aria-label="Household message" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}/>
+          <button type="submit" class="btn-primary" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}>Send</button>
+        </form>
+      </section>
+    `;
+    const list = container.querySelector('#household-chat-messages');
+    if (list) list.scrollTop = list.scrollHeight;
+    container.querySelector('#household-chat-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const input = form.querySelector('#household-chat-input');
+      sendHouseholdChatMessage(input?.value || '', form);
+    });
+  }
+
+  function setWidgetState(isOpen, dismissed = false) {
+    hiBadgeDismissed = Boolean(dismissed);
+    if (isOpen || hiBadgeDismissed || reducedMotion?.matches) {
+      if (hiBadgeInterval) window.clearInterval(hiBadgeInterval);
+      if (hiBadgeTimeout) window.clearTimeout(hiBadgeTimeout);
+      hiBadgeInterval = null;
+      hiBadgeTimeout = null;
+      document.querySelector('.ai-widget-hi')?.classList.remove('is-visible');
+    } else if (!hiBadgeInterval) {
+      const pulse = () => {
+        if (hiBadgeDismissed || reducedMotion?.matches || document.getElementById('ai-widget-panel')?.hidden === false) return;
+        const pill = document.querySelector('.ai-widget-hi');
+        if (!pill) return;
+        pill.classList.add('is-visible');
+        if (hiBadgeTimeout) window.clearTimeout(hiBadgeTimeout);
+        hiBadgeTimeout = window.setTimeout(() => pill.classList.remove('is-visible'), 1700);
+      };
+      pulse();
+      hiBadgeInterval = window.setInterval(pulse, 8500);
+    }
+    if (!isOpen) {
+      window.DB?.unsubscribeHouseholdChat?.();
+      householdChat.subscribed = false;
+      if (activeMode === 'household') householdChat.loaded = false;
+    }
+  }
+
   async function render(target = null) {
     const container = target || activeRenderContainer || document.getElementById('ai-widget-body') || document.getElementById('view-ai');
     if (!container) return;
     activeRenderContainer = container;
     ensureAccountStorage();
-    ensureAccountStorage();
+    updateModeSwitcher();
+    if (activeMode === 'household') {
+      renderHouseholdChat(container);
+      return;
+    }
     const hasKey = Boolean(window.APP_CONFIG?.AI_PROXY_ENABLED);
     if (!hasKey) state.showKeyBox = true;
 
@@ -1172,6 +1389,10 @@ Rules:
     if (window.DB?.listReminders) startReminderChecks();
   }
 
-  function renderWidget() { const target = document.getElementById('ai-widget-body'); if (target) return render(target); }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation };
+  function renderWidget() {
+    bindModeSwitcher();
+    const target = document.getElementById('ai-widget-body');
+    if (target) return render(target);
+  }
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation, setWidgetState };
 })();

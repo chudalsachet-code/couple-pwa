@@ -5,7 +5,7 @@
   const AI_WIDGET_STORAGE = 'couple_pwa_ai_widget_state';
   let savedWidgetState = {};
   try { savedWidgetState = JSON.parse(localStorage.getItem(AI_WIDGET_STORAGE) || '{}') || {}; } catch (_) {}
-  const aiWidgetState = { open:savedWidgetState.open === true, minimized:savedWidgetState.minimized !== false, closed:false };
+  const aiWidgetState = { open:savedWidgetState.open === true, minimized:savedWidgetState.minimized !== false, closed:savedWidgetState.closed === true };
   let aiScrollY = 0;
   function setAIPageLock(locked) {
     if (locked) { aiScrollY = window.scrollY || 0; document.body.style.position='fixed'; document.body.style.top=`-${aiScrollY}px`; document.body.style.width='100%'; document.body.classList.add('ai-page-locked'); }
@@ -21,12 +21,13 @@
     $('ai-widget-root')?.classList.toggle('is-open', aiWidgetState.open);
     setAIPageLock(aiWidgetState.open);
     $('ai-widget-root')?.classList.toggle('is-minimized', aiWidgetState.minimized);
-    try { localStorage.setItem(AI_WIDGET_STORAGE, JSON.stringify({ open:aiWidgetState.open, minimized:aiWidgetState.minimized })); } catch (_) {}
+    window.AIView?.setWidgetState?.(aiWidgetState.open, aiWidgetState.closed);
+    try { localStorage.setItem(AI_WIDGET_STORAGE, JSON.stringify({ open:aiWidgetState.open, minimized:aiWidgetState.minimized, closed:aiWidgetState.closed })); } catch (_) {}
   }
   window.AIWidget = {
     open() { aiWidgetState.open = true; aiWidgetState.minimized = false; aiWidgetState.closed = false; syncAIWidget(); window.AIView?.renderWidget?.(); },
-    minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = false; syncAIWidget(); },
-    close() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = false; syncAIWidget(); }
+    minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); },
+    close() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); }
   };
   const TAB_TITLES = {
     home: 'Home',
