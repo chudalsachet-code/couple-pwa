@@ -443,9 +443,11 @@
       const local = readLocal('shifts', []);
       if (!client) return local;
       try {
+        const household_id = await this.requireHousehold();
         const { data, error } = await client
           .from('shifts')
           .select('*')
+          .eq('household_id', household_id)
           .order('shift_date', { ascending: true });
         if (error) throw error;
         writeLocal('shifts', data || []);
