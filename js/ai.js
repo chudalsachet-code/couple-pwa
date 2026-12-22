@@ -56,7 +56,7 @@
     } catch (_) {}
     return [{
       role: 'assistant',
-      text: 'Hi! I’m your household assistant. I can manage your roster and shopping list, calculate estimated gross earnings, prepare reports, plan work hours and help with reminders. What would you like to do?'
+      text: 'Hi! I’m your household assistant. I can help with your roster, earnings estimates, expenses, shopping, calendar events, reminders and household planning. What would you like to do?'
     }];
   }
 
@@ -1044,7 +1044,7 @@ Rules:
       <div class="ai-hero">
         <div>
           <h3>Household AI Assistant</h3>
-          <p>Roster, earnings, shopping, reports, reminders and planning.</p>
+          <p>Roster, earnings, expenses, shopping, calendar events and reminders.</p>
         </div>
         <div class="ai-hero-actions">
           <button type="button" id="ai-new-chat" class="ai-key-btn">New chat</button>
