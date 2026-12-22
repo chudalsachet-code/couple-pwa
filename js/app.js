@@ -190,10 +190,12 @@
 
     // Notification taps open /?tab=reminders (or any tab name).
     let startTab = 'home';
-    let openAIFromRoute = false;\n    let openHouseholdChatFromRoute = false;
+    let openAIFromRoute = false;
+    let openHouseholdChatFromRoute = false;\n    let openHouseholdChatFromRoute = false;
     try {
       const wanted = new URLSearchParams(location.search).get('tab');
-      if (wanted === 'ai') openAIFromRoute = true;\n      if (new URLSearchParams(location.search).get('chat') === 'household') { openAIFromRoute = true; openHouseholdChatFromRoute = true; }
+      if (wanted === 'ai') openAIFromRoute = true;
+      if (new URLSearchParams(location.search).get('chat') === 'household') { openAIFromRoute = true; openHouseholdChatFromRoute = true; }\n      if (new URLSearchParams(location.search).get('chat') === 'household') { openAIFromRoute = true; openHouseholdChatFromRoute = true; }
       else if (TABS.includes(wanted)) startTab = wanted;
       if (/\/ai\/?$/i.test(location.pathname)) {
         history.replaceState({}, '', './');
