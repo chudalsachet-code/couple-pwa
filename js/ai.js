@@ -1100,6 +1100,7 @@ Rules:
     const item = document.createElement('article');
     const mine = message.sender_id === window.DB?.currentUser?.id;
     item.className = 'household-chat-message' + (mine ? ' is-mine' : '');
+    item.dataset.messageId = String(message.id);
     const meta = document.createElement('div');
     meta.className = 'household-chat-meta';
     meta.textContent = householdMemberName(message.sender_id) + ' · ' +
@@ -1192,7 +1193,7 @@ Rules:
         <div class="household-chat-intro"><strong>Household chat</strong><span>Messages are shared only with signed-in members of this household.</span></div>
         <div class="household-chat-messages" id="household-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
           ${householdChat.messages.length ? householdChat.messages.map(message => `
-            <article class="household-chat-message ${message.sender_id === window.DB?.currentUser?.id ? 'is-mine' : ''}">
+            <article class="household-chat-message ${message.sender_id === window.DB?.currentUser?.id ? 'is-mine' : ''}" data-message-id="${escapeHtml(message.id)}">
               <div class="household-chat-meta">${escapeHtml(householdMemberName(message.sender_id))} · ${escapeHtml(new Date(message.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }))}</div>
               <p>${escapeHtml(message.message)}</p>
             </article>
@@ -1380,10 +1381,35 @@ Rules:
     renderWidget();
   }
 
+  async function openHouseholdMessage(messageId = null, threadId = null) {
+    const currentHousehold = window.DB?.currentHouseholdId;
+    if (threadId && currentHousehold && String(threadId) !== String(currentHousehold)) {
+      throw new Error('This notification belongs to a different household and cannot be opened here.');
+    }
+    setMode('household');
+    ensureHouseholdChatScope();
+    if (!householdChat.loaded) await loadHouseholdChat();
+    renderWidget();
+    if (!messageId) return true;
+    const findAndFocus = () => {
+      const list = document.getElementById('household-chat-messages');
+      const target = list?.querySelector(`[data-message-id="${CSS.escape(String(messageId))}"]`);
+      if (!target) return false;
+      target.scrollIntoView({ block: 'center', behavior: reducedMotion?.matches ? 'auto' : 'smooth' });
+      target.classList.add('is-notification-target');
+      window.setTimeout(() => target.classList.remove('is-notification-target'), 5000);
+      return true;
+    };
+    if (findAndFocus()) return true;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    findAndFocus();
+    return true;
+  }
+
   function renderWidget() {
     bindModeSwitcher();
     const target = document.getElementById('ai-widget-body');
     if (target) return render(target);
   }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation, setWidgetState, setMode };
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation, setWidgetState, setMode, openHouseholdMessage };
 })();
