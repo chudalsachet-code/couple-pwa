@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and opens the right page when tapped.
-const CACHE_NAME = 'couple-pwa-v43';
+const CACHE_NAME = 'couple-pwa-v44';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css', './home.css',
@@ -73,7 +73,7 @@ self.addEventListener('push', (event) => {
   catch (_) { payload = { body: (event.data && event.data.text && event.data.text()) || 'You have a reminder.' }; }
   event.waitUntil(self.registration.showNotification(payload.title || 'Our Roster reminder', {
     body: payload.body || 'You have a reminder.',
-    tag: payload.reminderId ? `reminder-${payload.reminderId}` : 'couple-pwa-reminder',
+    tag: payload.tag || (payload.reminderId ? `reminder-${payload.reminderId}` : 'couple-pwa-reminder'),
     data: { url: payload.url || './' },
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png'
