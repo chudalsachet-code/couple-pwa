@@ -401,3 +401,12 @@
 .pay-daytype-item small { color:#8b96a6; font-size:9px; line-height:1.35; }
 .pay-accuracy-note { margin:0; color:#929cad; font-size:10px; line-height:1.5; }
 @media(max-width:420px) { .pay-daytype-grid { gap:6px; } .pay-daytype-item { padding:10px 7px; } .pay-daytype-item strong { font-size:14px; } }
+
+
+/* Pay exports and overlap warnings */
+.pay-export-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #e3e9f2;border-radius:15px;background:#fff;color:#68758a;font-size:11px}
+.pay-export-actions>div{display:flex;gap:8px;flex-wrap:wrap}
+.pay-export-actions button{min-height:44px;padding:0 13px;border:1px solid #dce3ef;border-radius:11px;background:#f8faff;color:#33445f;font-size:12px;font-weight:800}
+.pay-overlap-warning{display:grid;gap:5px;padding:13px 15px;border:1px solid #f2d5ad;border-radius:14px;background:#fff8ed;color:#8a4b12}
+.pay-overlap-warning strong{font-size:13px}.pay-overlap-warning span{font-size:11px;line-height:1.5}
+@media(max-width:520px){.pay-export-actions{align-items:stretch;flex-direction:column}.pay-export-actions>div{display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button{width:100%}}
