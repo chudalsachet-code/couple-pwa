@@ -247,7 +247,7 @@
     } catch (_) {}
     await switchTab(startTab);
     syncAIWidget();
-    if (openAIFromRoute) { if (openHouseholdChatFromRoute) { await applyHouseholdDeepLink({ targetTab: 'household', messageId: routeMessageId, threadId: routeThreadId }); } else window.AIWidget?.open?.(); }
+    if (openAIFromRoute) { if (openHouseholdChatFromRoute) { window.__pendingHouseholdPushDeepLink = null; await applyHouseholdDeepLink({ targetTab: 'household', messageId: routeMessageId, threadId: routeThreadId }); } else window.AIWidget?.open?.(); }
     const coldStartDeepLink = window.__pendingHouseholdPushDeepLink || pendingHouseholdDeepLink;
     if (coldStartDeepLink) { window.__pendingHouseholdPushDeepLink = null; await applyHouseholdDeepLink(coldStartDeepLink); }
   }
