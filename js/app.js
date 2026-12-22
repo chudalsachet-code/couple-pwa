@@ -161,7 +161,7 @@
     // that is open, and never redraw while someone is typing or a dialog is open (that would wipe their input).
     const TAB_TABLES = {
       home: ['shifts', 'settings'], roster: ['shifts', 'settings'], pay: ['shifts', 'settings'],
-      shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders']
+      shopping: ['shopping'], expenses: ['expenses'], history: ['history'], reminders: ['reminders'], ai: ['shifts','shopping','expenses','history','settings','reminders']
     };
     const pendingTables = new Set();
     let realtimeTimer = null;
