@@ -27,3 +27,20 @@
 .home-presets button[aria-pressed="true"]{background:#eef2ff;border-color:#bfcaff;color:#4054b8}
 @media(max-width:760px){.home-spotlight{grid-template-columns:1fr;gap:9px}.home-next-card,.home-shortcuts-card{padding:14px}.home-shortcuts{gap:7px}}
 @media(prefers-reduced-motion:reduce){.home-shortcuts button{transition:none}}
+
+/* Roster overview collapse control and cohesive home card rhythm. */
+.home-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.home-collapse-toggle{min-height:44px;padding:0 13px;border:1px solid #dce5f2;border-radius:12px;background:#f7f9ff;color:#4055a5;font-size:12px;font-weight:800;cursor:pointer}
+.home-collapse-toggle:hover{background:#edf2ff;border-color:#c7d3fb}
+.home-roster-content[hidden]{display:none!important}
+.home-roster-content{min-width:0}
+.home-list-card{overflow:hidden}
+.home-roster-row{min-height:68px}
+.home-presets button,.home-export button,.home-reset,.home-collapse-toggle,.home-shortcuts button{min-height:44px}
+@media(max-width:760px){
+ .home-list-actions{width:100%;justify-content:stretch}
+ .home-export{flex:1 1 100%}
+ .home-collapse-toggle{width:100%}
+ .home-welcome{flex-wrap:wrap}
+ .home-add{width:100%;justify-content:center}
+}
