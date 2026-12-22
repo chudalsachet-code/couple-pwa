@@ -294,7 +294,8 @@
   async function executeTool(name, args) {
     const db = requireDB();
     const writes = new Set(['add_shift','add_shifts_batch','update_shift','delete_shift','add_shopping_items','remove_shopping_item','mark_shopping_item','create_reminder','delete_reminder','add_expense','update_expense','delete_expense','add_calendar_event','update_calendar_event']);
-    if (state.pendingConfirmation && writes.has(name)) throw new Error('Please confirm or cancel the pending change before preparing another one.');
+    const directShiftWrites = new Set(['add_shift','add_shifts_batch','update_shift','delete_shift']);
+    if (state.pendingConfirmation && writes.has(name) && !directShiftWrites.has(name)) throw new Error('Please confirm or cancel the pending change before preparing another one.');
     switch (name) {
       case 'get_roster':
         return { shifts: await getRoster(args) };
