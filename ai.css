@@ -430,3 +430,9 @@
 .ai-widget-root.is-open .ai-widget-hi { opacity:0; }
 @media(max-width:380px) { .ai-widget-header { gap:6px; padding-inline:8px; } .ai-widget-brand { gap:6px; } .ai-widget-brand-icon { width:29px; height:29px; flex-basis:29px; } .ai-mode-switch button { min-width:37px; padding-inline:7px; } .ai-widget-controls button { width:40px; min-width:40px; } }
 @media(prefers-reduced-motion:reduce) { .ai-widget-hi { display:none !important; transition:none; } }
+
+/* Compact AI / Household-only header control */
+.ai-widget-header{justify-content:space-between;gap:10px}
+.ai-widget-header .ai-mode-switch{margin-right:auto}
+.ai-widget-header .ai-widget-controls{margin-left:auto}
+@media(max-width:380px){.ai-widget-header{gap:8px;padding-inline:10px}}
