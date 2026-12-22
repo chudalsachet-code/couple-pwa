@@ -196,6 +196,7 @@
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
       if (menu) menu.open = false;
+      window.AIWidget?.minimize?.();
       await switchTab('ai');
       return;
     }
