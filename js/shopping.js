@@ -20,7 +20,15 @@
               <button type="button" class="shop-delete" data-delete-id="${String(item.id).replace(/[^a-zA-Z0-9-]/g,'')}" aria-label="Delete ${escapeHtml(item.name)}" title="Delete item">×</button>
             </div>`).join('') : '<div class="shopping-empty"><span class="shopping-empty-icon">' + (window.UIIcons?.cart?.(34) || '') + '</span><strong>Your list is clear</strong><p>Add something you need and it will appear on both devices.</p></div>'}
         </div>
+        ${items.some(i => i.checked) ? '<button type="button" id="shop-clear" class="btn-ghost shop-clear">Remove ticked items</button>' : ''}
       </div>`;
+    container.querySelector('#shop-clear')?.addEventListener('click', async e => {
+      const done = items.filter(i => i.checked);
+      if (!confirm(`Remove ${done.length} ticked item${done.length === 1 ? '' : 's'}?`)) return;
+      e.currentTarget.disabled = true;
+      try { for (const item of done) await window.DB.deleteShopping(item.id); } catch (err) { alert(err.message || 'Could not remove every item.'); }
+      await render();
+    });
     container.querySelector('#shop-retry')?.addEventListener('click', render);
     container.querySelector('#shop-form')?.addEventListener('submit', async e => {
       e.preventDefault(); const input=container.querySelector('#shop-input'); const name=input.value.trim(); if(!name)return;

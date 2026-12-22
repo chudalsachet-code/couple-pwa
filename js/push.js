@@ -40,6 +40,7 @@
       button.setAttribute('aria-label', 'Toggle push notifications for this device');
       button.addEventListener('click', () => this.toggle(button));
       host.insertBefore(button, host.firstChild);
+      paint(button, false, true);
       let enabled = false;
       try {
         const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), 5000))]);

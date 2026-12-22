@@ -21,6 +21,7 @@
       <section class="expense-hero">
         <div class="expense-hero-top"><div><span class="expense-kicker">OUR HOUSEHOLD</span><h3>Shared expenses</h3><p>Keep track of what you spend together.</p></div><span class="expense-hero-icon">↗</span></div>
         <div class="expense-total-label">Total recorded</div><div class="expense-total">${money(total)}</div>
+        <div class="expense-month">This month: ${money(rows.filter(r=>String(r.spent_on).startsWith(localDate().slice(0,7))).reduce((sum,r)=>sum+Number(r.amount),0))}</div>
         <div class="expense-split">${people.map(person=>`<div><span>${esc(person)} paid</span><strong>${money(payerTotals[person]||0)}</strong></div>`).join('')}</div>
       </section>
       <section class="card expense-form-card" id="expense-form-card">

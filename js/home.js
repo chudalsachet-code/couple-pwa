@@ -1,55 +1,200 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  let rosterCollapsed = false;
-  try { rosterCollapsed = localStorage.getItem('couple_pwa_home_roster_collapsed') === 'true'; } catch (_) {}
-  const state = { rows: [], from: '', to: '', pay: 'all', person: 'all', type: 'all', status: 'all', search: '', rosterCollapsed };
+  const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  // The household-wide roster overview stays hidden until the person asks to see it.
+  const state = { rows: [], reminders: [], shopping: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true' };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const today = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
-  const plusDays = (s,n) => { const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
+  const iso = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  const plusDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
   const parseTime = (s) => window.PayUtils.parseTimeMinutes(s);
-  const hours = s => { const a=parseTime(s.start_time),b=parseTime(s.end_time); if(a==null||b==null)return 0; return Math.max(0,(b<=a?b+1440:b)-a)/60; };
-  const isShift = s => (s.entry_type||'Shift')==='Shift';
-  const conflicts = rows => { const out=new Set(); const shifts=rows.filter(s=>isShift(s)&&parseTime(s.start_time)!=null&&parseTime(s.end_time)!=null); for(let i=0;i<shifts.length;i++)for(let j=i+1;j<shifts.length;j++){const a=shifts[i],b=shifts[j];if(a.shift_date!==b.shift_date||a.person!==b.person||!a.person)continue;let as=parseTime(a.start_time),ae=parseTime(a.end_time),bs=parseTime(b.start_time),be=parseTime(b.end_time);if(ae<=as)ae+=1440;if(be<=bs)be+=1440;if(as<be&&bs<ae){out.add(a.id);out.add(b.id);}} return out; };
-  const dateLabel = s => new Date(s+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
-  function filtered(){let rows=[...state.rows];const t=today();if(state.pay==='week'){const d=new Date(t+'T12:00:00');const dow=(d.getDay()+6)%7;const start=plusDays(t,-dow);rows=rows.filter(s=>s.shift_date>=start&&s.shift_date<=plusDays(start,6));}else if(state.pay==='fortnight'){const d=new Date(t+'T12:00:00');const start=plusDays(t,-((d.getDay()+6)%7));const anchor=plusDays(start,-((Math.floor((d.getDate()-1)/14))*0));rows=rows.filter(s=>s.shift_date>=start&&s.shift_date<=plusDays(start,13));}if(state.from)rows=rows.filter(s=>s.shift_date>=state.from);if(state.to)rows=rows.filter(s=>s.shift_date<=state.to);if(state.person!=='all')rows=rows.filter(s=>(s.person||'')===state.person||(s.role||'')===state.person);if(state.type!=='all')rows=rows.filter(s=>(s.entry_type||'Shift')===state.type);if(state.status==='unassigned')rows=rows.filter(s=>!s.person);if(state.status==='assigned')rows=rows.filter(s=>!!s.person);if(state.search){const q=state.search.toLowerCase();rows=rows.filter(s=>[s.company,s.label,s.person,s.entry_type].some(v=>String(v||'').toLowerCase().includes(q)));}return rows.sort((a,b)=>a.shift_date.localeCompare(b.shift_date)||(parseTime(a.start_time)||0)-(parseTime(b.start_time)||0));}
-  function download(name,type,content){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-  function exportCSV(rows){const cols=['Date','Person','Type','Company / label','Start','End','Hours'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const body=[cols,...rows.map(s=>[s.shift_date,s.person,s.entry_type||'Shift',s.company||s.label,s.start_time,s.end_time,hours(s).toFixed(2)])].map(r=>r.map(quote).join(',')).join('\r\n');download('our-roster.csv','text/csv;charset=utf-8',body);}
-  function exportICS(rows){const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const fmt=(date,time)=>{const min=parseTime(time);if(min==null)return date.replace(/-/g,'')+'T090000';return date.replace(/-/g,'')+'T'+String(Math.floor(min/60)).padStart(2,'0')+String(min%60).padStart(2,'0')+'00';};const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Our Roster//Home//EN'];rows.forEach(s=>{if(!s.start_time||!s.end_time)return;lines.push('BEGIN:VEVENT','UID:'+String(s.id||Math.random()).replace(/[^a-z0-9-]/gi,'')+'@our-roster','DTSTAMP:'+stamp(new Date()),'DTSTART:'+fmt(s.shift_date,s.start_time),'DTEND:'+fmt(s.shift_date,s.end_time),'SUMMARY:'+String(s.company||s.label||s.entry_type||'Shift').replace(/[\\,;]/g,'\\$&').replace(/\n/g,'\\n'),'DESCRIPTION:'+String(s.person||'Unassigned').replace(/[\\,;]/g,'\\$&'),'END:VEVENT');});lines.push('END:VCALENDAR');download('our-roster.ics','text/calendar;charset=utf-8',lines.join('\r\n'));}
-  function render(){const root=$('view-home');if(!root)return;const rows=filtered(), clash=conflicts(rows), total=rows.filter(isShift).reduce((n,s)=>n+hours(s),0), todayKey=today(), nowMinutes=new Date().getHours()*60+new Date().getMinutes(), upcoming=[...state.rows].filter(s=>s.shift_date>=todayKey&&(s.shift_date>todayKey||parseTime(s.start_time)==null||parseTime(s.start_time)>=nowMinutes)).sort((a,b)=>a.shift_date.localeCompare(b.shift_date)||(parseTime(a.start_time)??0)-(parseTime(b.start_time)??0))[0], people=[...new Set(state.rows.flatMap(s=>[s.person,s.role]).filter(Boolean))].sort(),types=[...new Set(state.rows.map(s=>s.entry_type||'Shift'))].sort();root.innerHTML=`
-    <div class="home-page"><div class="home-welcome"><div><p class="home-eyebrow">HOUSEHOLD OVERVIEW</p><h1>Your home, at a glance</h1><p>Roster, hours and upcoming plans in one place.</p></div><button type="button" class="btn-primary home-add" data-home-add><span aria-hidden="true">＋</span> Add Roster</button></div>
-    <section class="home-spotlight">
-      <article class="home-next-card">
-        <div class="home-next-top"><span class="home-next-kicker">UP NEXT</span><span class="home-next-date">${upcoming?esc(dateLabel(upcoming.shift_date)):'ALL CLEAR'}</span></div>
-        ${upcoming?`<strong>${esc(upcoming.company||upcoming.label||upcoming.entry_type||'Roster entry')}</strong><span>${esc(upcoming.person||upcoming.role||'Unassigned')} · ${esc(upcoming.entry_type||'Shift')}</span><small>${esc(upcoming.start_time||'All day')}${upcoming.end_time?' – '+esc(upcoming.end_time):''}</small>`:'<strong>Nothing scheduled next</strong><span>Your household calendar is clear. Add a shift or event when plans change.</span>'}
-      </article>
-      <article class="home-shortcuts-card">
-        <span class="home-next-kicker">QUICK ACTIONS</span>
-        <div class="home-shortcuts">
-          <button type="button" data-home-action="roster"><span>＋</span>Add shift</button>
-          <button type="button" data-home-action="shopping"><span>▤</span>Shopping</button>
-          <button type="button" data-home-action="reminders"><span>◷</span>Reminders</button>
-          <button type="button" data-home-action="chat"><span>↗</span>Household chat</button>
-        </div>
-      </article>
-    </section>
-    <div class="home-presets" aria-label="Quick filters"><button type="button" data-preset="today">Today</button><button type="button" data-preset="week">This Week</button><button type="button" data-preset="unassigned">Unassigned</button></div>
-    <section class="home-stats"><article class="home-stat"><span>Scheduled hours</span><strong>${total.toFixed(1)}h</strong><small>Filtered work shifts</small></article><article class="home-stat"><span>Roster entries</span><strong>${rows.length}</strong><small>Matching entries</small></article><article class="home-stat"><span>Unassigned</span><strong>${rows.filter(s=>!s.person).length}</strong><small>Need a person</small></article><article class="home-stat ${clash.size?'has-conflict':''}"><span>Shift conflicts</span><strong>${clash.size}</strong><small>${clash.size?'Overlapping entries':'No overlaps found'}</small></article></section>
-    <section class="home-filter-card"><div class="home-filter-head"><div><h2>Filter roster</h2><p>Refine the overview by date, person and shift.</p></div><button type="button" class="home-reset" data-home-reset>↺ Reset filters</button></div><div class="home-filter-grid">
-    <label>Date from<input type="date" data-filter="from" value="${esc(state.from)}"></label><label>Date to<input type="date" data-filter="to" value="${esc(state.to)}"></label><label>Pay period<select data-filter="pay"><option value="all" ${state.pay==='all'?'selected':''}>All dates</option><option value="week" ${state.pay==='week'?'selected':''}>This week</option><option value="fortnight" ${state.pay==='fortnight'?'selected':''}>Current fortnight</option></select></label>
-    <label>Person / role<select data-filter="person"><option value="all">Everyone</option>${people.map(p=>'<option '+(state.person===p?'selected':'')+'>'+esc(p)+'</option>').join('')}</select></label>
-    <label>Shift type<select data-filter="type"><option value="all">All types</option>${types.map(p=>'<option '+(state.type===p?'selected':'')+'>'+esc(p)+'</option>').join('')}</select></label>
-    <label>Status<select data-filter="status"><option value="all">All statuses</option><option value="assigned" ${state.status==='assigned'?'selected':''}>Assigned</option><option value="unassigned" ${state.status==='unassigned'?'selected':''}>Unassigned</option></select></label>
-    <label class="home-search">Search<input type="search" data-filter="search" placeholder="Person, company or label" value="${esc(state.search)}"></label></div></section>
-    <section class="home-list-card"><div class="home-list-head"><div><h2>Roster overview</h2><p>${rows.length} matching entries · ${total.toFixed(1)} work hours</p></div><div class="home-list-actions"><div class="home-export"><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export ICS</button></div><button type="button" class="home-collapse-toggle" data-roster-toggle aria-expanded="${!state.rosterCollapsed}">${state.rosterCollapsed ? "Show roster" : "Hide roster"}</button></div></div><div class="home-roster-content" ${state.rosterCollapsed ? "hidden" : ""}><div class="home-roster-list">${rows.length?rows.map(s=>'<article class="home-roster-row '+(clash.has(s.id)?'is-conflict':'')+'"><div class="home-date">'+esc(dateLabel(s.shift_date))+'</div><div class="home-entry"><strong>'+esc(s.company||s.label||s.entry_type||'Roster entry')+'</strong><span>'+esc(s.person||s.role||'Unassigned')+' · '+esc(s.entry_type||'Shift')+'</span><small>'+esc(s.start_time||'All day')+(s.end_time?' – '+esc(s.end_time):'')+'</small></div><div class="home-row-meta">'+(clash.has(s.id)?'<span class="home-conflict-pill">Overlap</span>':'')+'<strong>'+(isShift(s)?hours(s).toFixed(1)+'h':'—')+'</strong></div></article>').join(''):'<div class="home-empty"><strong>No matching roster entries</strong><span>Try resetting filters or choose another date range.</span></div>'}</div></div></section>
-    </div>`;
-    root.querySelector('[data-roster-toggle]')?.addEventListener('click',()=>{state.rosterCollapsed=!state.rosterCollapsed;try{localStorage.setItem('couple_pwa_home_roster_collapsed',String(state.rosterCollapsed));}catch(_){}render();});
-    root.querySelector('[data-home-add]')?.addEventListener('click',()=>document.querySelector('.nav-item[data-tab="roster"]')?.click());
-    root.querySelectorAll('[data-home-action]').forEach(button=>button.addEventListener('click',()=>{const action=button.dataset.homeAction;if(action==='chat'){window.AIView?.setMode?.('household');window.AIWidget?.open?.();return;}document.querySelector(`.nav-item[data-tab="${action}"]`)?.click();}));
-    root.querySelector('[data-home-reset]')?.addEventListener('click',()=>{Object.assign(state,{from:'',to:'',pay:'all',person:'all',type:'all',status:'all',search:''});render();});
-    root.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.preset;Object.assign(state,{from:'',to:'',pay:'all',person:'all',type:'all',status:'all',search:''});if(p==='today'){state.from=today();state.to=today();}if(p==='week')state.pay='week';if(p==='unassigned')state.status='unassigned';render();}));
-    root.querySelectorAll('[data-filter]').forEach(el=>el.addEventListener(el.dataset.filter==='search'?'input':'change',()=>{state[el.dataset.filter]=el.value;const pos=el.selectionStart;render();if(el.dataset.filter==='search'){const next=root.querySelector('[data-filter="search"]');next?.focus();next?.setSelectionRange(pos,pos);}}));
-    root.querySelectorAll('[data-export]').forEach(b=>b.addEventListener('click',()=>{const data=filtered();if(b.dataset.export==='csv')exportCSV(data);else exportICS(data);}));
+  const isShift = (s) => (s.entry_type || 'Shift') === 'Shift';
+  const hours = (s) => window.PayUtils.durationHours(s.start_time, s.end_time);
+  const byStart = (a, b) => a.shift_date.localeCompare(b.shift_date) || (parseTime(a.start_time) ?? -1) - (parseTime(b.start_time) ?? -1);
+  const title = (s) => s.company || s.label || s.entry_type || 'Roster entry';
+  const clock = (t) => {
+    const m = parseTime(t);
+    if (m === null || m === undefined || Number.isNaN(m)) return 'on';
+    const h = Math.floor(m / 60), min = m % 60;
+    return (h % 12 || 12) + (min ? ':' + String(min).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm');
+  };
+  const timeRange = (s) => s.start_time ? s.start_time + (s.end_time ? ' – ' + s.end_time : '') : 'All day';
+  const dayLabel = (date, today) => date === today ? 'Today' : date === plusDays(today, 1) ? 'Tomorrow'
+    : new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const icon = (name, size) => window.UIIcons?.[name]?.(size) || '';
+
+  // "Mine" is always the signed-in person, never the other household member.
+  function isMine(s) {
+    const id = window.DB.currentUser?.id;
+    return s.owner_id ? s.owner_id === id : s.person === window.DB.currentPersonName;
   }
-  async function refresh(){const root=$('view-home');if(!root)return;root.innerHTML='<div class="home-loading">Loading your household overview…</div>';try{state.rows=await window.DB.listShifts();render();}catch(err){root.innerHTML='<div class="home-empty"><strong>Could not load roster</strong><span>'+esc(err?.message||'Please refresh and try again.')+'</span></div>';}}
-  window.HomeView={render:refresh,refresh};
+
+  // Start/end of a shift as real Date objects, so overnight shifts still count while running.
+  function span(s) {
+    const start = parseTime(s.start_time), end = parseTime(s.end_time);
+    if (start === null) return null;
+    const from = new Date(s.shift_date + 'T00:00:00'); from.setMinutes(start);
+    const to = new Date(s.shift_date + 'T00:00:00'); to.setMinutes(end === null ? start : end);
+    if (to <= from) to.setDate(to.getDate() + 1);
+    return { from, to };
+  }
+
+  function countdown(ms) {
+    const mins = Math.max(1, Math.round(ms / 60000));
+    if (mins < 60) return `${mins} min`;
+    if (mins < 1440) return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    const days = Math.round(mins / 1440);
+    return `${days} day${days === 1 ? '' : 's'}`;
+  }
+
+  function heroHtml(mine, today, now) {
+    const next = mine.filter(isShift).map(s => ({ s, t: span(s) })).filter(x => x.t && x.t.to > now).sort((a, b) => a.t.from - b.t.from)[0];
+    const hour = now.getHours();
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const running = next && next.t.from <= now;
+    return `<section class="hm-hero">
+      <p class="hm-date">${esc(now.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
+      <h1>${greeting}, ${esc(window.DB.currentPersonName || 'there')}</h1>
+      <button type="button" class="hm-next" data-go="roster">
+        <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
+        ${next ? `<strong>${esc(title(next.s))}</strong>
+          <span>${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>
+          <em>${running ? 'Ends in ' + countdown(next.t.to - now) : 'Starts in ' + countdown(next.t.from - now)}</em>`
+        : '<strong>Nothing scheduled</strong><span>Tap to add your next shift.</span>'}
+      </button>
+    </section>`;
+  }
+
+  function weekHtml(mine, today) {
+    const monday = plusDays(today, -((new Date(today + 'T12:00:00').getDay() + 6) % 7));
+    const week = Array.from({ length: 7 }, (_, i) => plusDays(monday, i));
+    const shifts = mine.filter(s => isShift(s) && s.shift_date >= week[0] && s.shift_date <= week[6]);
+    const total = shifts.reduce((n, s) => n + hours(s), 0);
+    const pay = shifts.reduce((n, s) => n + hours(s) * (window.DB.getRateForCompany(s.company, window.PayUtils.getDayType(s.shift_date)) || 0), 0);
+    const toBuy = state.shopping.filter(i => !i.checked).length;
+    const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
+    return `<section class="hm-stats" aria-label="This week">
+        ${stat('roster', 'My hours this week', total.toFixed(1) + 'h')}
+        ${stat('pay', 'Est. gross pay', pay > 0 ? '$' + pay.toFixed(0) : 'Set rates')}
+        ${stat('shopping', 'To buy', toBuy)}
+      </section>
+      <section class="hm-card">
+        <div class="hm-card-head"><h2>My week</h2><span>${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span></div>
+        <div class="hm-week">${week.map(date => {
+          const day = shifts.filter(s => s.shift_date === date).sort(byStart);
+          const d = new Date(date + 'T12:00:00');
+          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ''}" data-go="roster" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
+            <small>${d.toLocaleDateString('en-AU', { weekday: 'narrow' })}</small><b>${d.getDate()}</b>
+            <i>${day.length ? esc(clock(day[0].start_time)) : 'off'}</i></button>`;
+        }).join('')}</div>
+      </section>`;
+  }
+
+  function actionsHtml() {
+    const item = (action, name, label) => `<button type="button" data-go="${action}"><span>${icon(name, 22)}</span>${label}</button>`;
+    return `<section class="hm-actions" aria-label="Quick actions">
+      ${item('roster', 'calendar', 'Add shift')}${item('shopping', 'cart', 'Shopping')}${item('expenses', 'wallet', 'Expense')}
+      ${item('reminders', 'bell', 'Reminder')}${item('chat', 'chat', 'Chat')}${item('ai', 'sparkle', 'Ask AI')}
+    </section>`;
+  }
+
+  function upcomingHtml(today, now) {
+    const me = String(window.DB.currentPersonName || '').toLowerCase();
+    const reminders = state.reminders
+      .filter(r => r.status === 'pending' && new Date(r.remind_at) >= now && ['both', me].includes(String(r.for_person || 'both').toLowerCase()))
+      .map(r => ({ when: new Date(r.remind_at), name: r.title, go: 'reminders', icon: 'bell',
+        meta: dayLabel(iso(new Date(r.remind_at)), today) + ' · ' + new Date(r.remind_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }));
+    const events = state.rows
+      .filter(s => !isShift(s) && s.shift_date >= today && s.shift_date <= plusDays(today, 30))
+      .map(s => ({ when: span(s)?.from || new Date(s.shift_date + 'T00:00:00'), name: title(s), go: 'roster', icon: 'calendar', meta: dayLabel(s.shift_date, today) + ' · ' + timeRange(s) }));
+    const items = [...reminders, ...events].sort((a, b) => a.when - b.when).slice(0, 4);
+    return `<section class="hm-card">
+      <div class="hm-card-head"><h2>Coming up</h2></div>
+      ${items.length ? items.map(x => `<button type="button" class="hm-item" data-go="${x.go}"><span>${icon(x.icon, 18)}</span><span><strong>${esc(x.name)}</strong><small>${esc(x.meta)}</small></span></button>`).join('')
+        : '<p class="hm-empty">No reminders or events coming up.</p>'}
+    </section>`;
+  }
+
+  function filtered() {
+    const q = state.search.trim().toLowerCase();
+    return state.rows.filter(s => (!state.from || s.shift_date >= state.from) && (!state.to || s.shift_date <= state.to)
+      && (state.person === 'all' || s.person === state.person)
+      && (state.type === 'all' || (s.entry_type || 'Shift') === state.type)
+      && (!q || [s.person, s.company, s.label].join(' ').toLowerCase().includes(q))).sort(byStart);
+  }
+
+  function listHtml() {
+    const rows = filtered();
+    const total = rows.filter(isShift).reduce((n, s) => n + hours(s), 0);
+    const clashes = window.PayUtils.findOverlaps(rows).length;
+    return `<p class="hm-summary">${rows.length} entries · ${total.toFixed(1)} work hours${clashes ? ` · <b>${clashes} overlap${clashes === 1 ? '' : 's'}</b>` : ''}</p>
+      <div class="hm-list">${rows.slice(0, 60).map(s => `<div class="hm-row"><span class="hm-row-date">${esc(new Date(s.shift_date + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }))}</span>
+        <span><strong>${esc(title(s))}</strong><small>${esc(s.person || 'Household')} · ${esc(timeRange(s))}</small></span></div>`).join('') || '<p class="hm-empty">No entries match.</p>'}</div>
+      ${rows.length > 60 ? '<p class="hm-empty">Showing the first 60. Narrow the dates to see others.</p>' : ''}`;
+  }
+
+  function overviewHtml() {
+    const options = (values, selected) => values.map(v => `<option ${selected === v ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    const people = [...new Set(state.rows.map(s => s.person).filter(Boolean))].sort();
+    const types = [...new Set(state.rows.map(s => s.entry_type || 'Shift'))].sort();
+    return `<section class="hm-card">
+      <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>Roster overview</h2><small>Everyone's entries, filters and export</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
+      ${state.open ? `<div class="hm-filters">
+          <label>From<input type="date" data-filter="from" value="${esc(state.from)}"></label>
+          <label>To<input type="date" data-filter="to" value="${esc(state.to)}"></label>
+          <label>Person<select data-filter="person"><option value="all">Everyone</option>${options(people, state.person)}</select></label>
+          <label>Type<select data-filter="type"><option value="all">All types</option>${options(types, state.type)}</select></label>
+          <label class="hm-wide">Search<input type="search" data-filter="search" placeholder="Company, person or note" value="${esc(state.search)}"></label>
+        </div>
+        <div class="hm-tools"><button type="button" data-reset>Reset</button><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button></div>
+        <div data-overview-list>${listHtml()}</div>` : ''}
+    </section>`;
+  }
+
+  function render() {
+    const root = $('view-home'); if (!root) return;
+    const now = new Date(), today = iso(now);
+    const mine = state.rows.filter(isMine);
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+
+    root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
+      const go = button.dataset.go;
+      if (go === 'ai') return window.AIWidget?.openPage?.();
+      if (go === 'chat') { window.AIView?.setMode?.('household'); return window.AIWidget?.open?.(); }
+      document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();
+    }));
+    root.querySelector('[data-overview]')?.addEventListener('click', () => {
+      state.open = !state.open;
+      try { localStorage.setItem('couple_pwa_home_overview_open', String(state.open)); } catch (_) {}
+      render();
+    });
+    const redrawList = () => { const list = root.querySelector('[data-overview-list]'); if (list) list.innerHTML = listHtml(); };
+    root.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('input', () => { state[el.dataset.filter] = el.value; redrawList(); }));
+    root.querySelector('[data-reset]')?.addEventListener('click', () => { Object.assign(state, { from: '', to: '', person: 'all', type: 'all', search: '' }); render(); });
+    root.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
+      const rows = filtered().map(s => ({ ...s, company: title(s) }));
+      if (b.dataset.export === 'ics') return window.PayUtils.exportICS(rows);
+      const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [['Date','Person','Type','Company / label','Start','End','Hours'], ...rows.map(s => [s.shift_date, s.person, s.entry_type || 'Shift', s.company, s.start_time, s.end_time, hours(s).toFixed(2)])];
+      const url = URL.createObjectURL(new Blob([lines.map(r => r.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'our-roster.csv'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }));
+  }
+
+  async function refresh() {
+    const root = $('view-home'); if (!root) return;
+    if (!root.querySelector('.home-page')) root.innerHTML = '<div class="hm-empty">Loading your day…</div>';
+    try {
+      const [rows, reminders, shopping] = await Promise.all([
+        window.DB.listShifts(),
+        window.DB.listReminders().catch(() => []),
+        window.DB.listShopping().catch(() => [])
+      ]);
+      Object.assign(state, { rows, reminders, shopping });
+      render();
+    } catch (err) {
+      root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';
+    }
+  }
+  window.HomeView = { render: refresh, refresh };
 })();
