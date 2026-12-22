@@ -395,7 +395,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .calendar-mark-editor button { min-height:39px; padding:7px 10px; }
 .bottom-nav { grid-template-columns:repeat(6,minmax(0,1fr)); width:min(820px,calc(100% - 20px)); }
 .bottom-nav .nav-item { min-height:46px; font-size:11px; font-weight:850; letter-spacing:-.01em; }
-.bottom-nav .nav-roster { background:#edf4ff; color:#145fc4; box-shadow:inset 0 0 0 1px #c8dcfb; }
 .bottom-nav .nav-roster.active { background:#dceaff; color:#0759c5; }
 .ai-input-bar { display:flex !important; align-items:center; gap:7px; }
 .ai-input-bar #ai-prompt-input { flex:1 1 auto; width:100%; min-width:0; order:2; }

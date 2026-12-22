@@ -34,7 +34,6 @@
     '2027-03-28': 'Easter Sunday (VIC)',
     '2027-03-29': 'Easter Monday',
     '2027-04-25': 'ANZAC Day',
-    '2027-04-26': 'ANZAC Day (Observed)',
     '2027-06-14': "King's Birthday (VIC)",
     '2027-11-02': 'Melbourne Cup Day (VIC)',
     '2027-12-25': 'Christmas Day',

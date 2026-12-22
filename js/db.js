@@ -49,6 +49,20 @@
     return 'Sachet';
   }
 
+  // Times are stored as "h:mm AM/PM" whichever screen (or the AI) saved them.
+  function toStoredTime(value) {
+    const match = String(value || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (!match) return String(value || '').trim();
+    const hour = Number(match[1]);
+    return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? 'PM' : 'AM'}`;
+  }
+
+  // Dates follow the device's calendar day, not UTC (which is "yesterday" on Australian mornings).
+  function localToday() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   window.DB = {
     isConfigured: Boolean(hasConfig),
     client: () => window.supabaseClient,
@@ -109,7 +123,7 @@
       const key=`${String(person||'').trim().toLowerCase()}|${String(company||'').trim().toLowerCase()}`;
       if(!key.includes('|') || !company) throw new Error('Choose a company first.');
       if(!['daily','weekly','fortnightly','monthly'].includes(frequency)) throw new Error('Choose a valid pay frequency.');
-      const map=this.getPaySchedules(); map[key]={person,company,frequency,anchorDate:anchorDate||new Date().toISOString().slice(0,10)};
+      const map=this.getPaySchedules(); map[key]={person,company,frequency,anchorDate:anchorDate||localToday()};
       await this.syncSetting('pay_schedules',map); return map[key];
     },
 
@@ -315,10 +329,10 @@
       const { data, error } = await client.from('household_chat_messages')
         .select('id,household_id,sender_id,message,created_at')
         .eq('household_id', household_id)
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw new Error(error.message || 'Could not load household chat.');
-      return data || [];
+      return (data || []).reverse();
     },
 
     async listHouseholdChatMembers() {
@@ -450,6 +464,7 @@
           .eq('household_id', household_id)
           .order('shift_date', { ascending: true });
         if (error) throw error;
+        (data || []).forEach((s) => { if (s.color && !/^#[0-9a-f]{6}$/i.test(s.color)) s.color = ''; });
         writeLocal('shifts', data || []);
         // Sync remembered company colors from existing records
         const colorMap = this.getCompanyColors();
@@ -511,8 +526,8 @@
         label: shift.label || '',
         company: shift.company || '',
         color: shift.color || (this.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb'),
-        start_time: shift.start_time || '',
-        end_time: shift.end_time || '',
+        start_time: toStoredTime(shift.start_time),
+        end_time: toStoredTime(shift.end_time),
         entry_type: shift.entry_type || 'Shift',
         created_at: new Date().toISOString()
       };
@@ -546,6 +561,7 @@
         entry_type: patch.entry_type
       };
       Object.keys(changes).forEach(k => changes[k] === undefined && delete changes[k]);
+      ['start_time', 'end_time'].forEach(k => { if (k in changes) changes[k] = toStoredTime(changes[k]); });
       const { data, error } = await client.from('shifts')
         .update(changes).eq('id', id).eq('owner_id', this.currentUser.id)
         .eq('household_id', household_id).select().maybeSingle();
@@ -631,7 +647,7 @@
       if (error) throw new Error(`Could not delete shopping item: ${error.message}`);
       if (!data?.length) throw new Error('Item was not deleted. Please refresh and try again.');
       writeLocal('shopping', readLocal('shopping', []).filter(item => item.id !== id));
-      await this.addHistory(`${this.currentPersonName} deleted a shopping item`);
+      await this.addHistorySafe(`${this.currentPersonName} deleted a shopping item`);
       return true;
     },
 
@@ -655,7 +671,7 @@
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
         paid_by: expense.paid_by,
-        spent_on: expense.spent_on || new Date().toISOString().slice(0, 10),
+        spent_on: expense.spent_on || localToday(),
         notes: String(expense.notes || '').trim()
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');

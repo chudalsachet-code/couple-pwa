@@ -217,6 +217,7 @@
     try { window.PayView?.render(); } catch (_) {}
     try { window.ShoppingView?.render(); } catch (_) {}
     try { window.HistoryView?.render(); } catch (_) {}
+    try { window.HomeView?.render(); } catch (_) {}
   }
 
   function requireDB() {
@@ -416,20 +417,9 @@
       case 'add_shopping_items': {
         const items = Array.isArray(args.items) ? args.items : [];
         if (!items.length || items.length > 20) throw new Error('Please add between 1 and 20 items at a time.');
-        const existing = await db.listShopping();
         const cleanItems = [...new Set(items.map(raw => String(raw || '').trim().slice(0,100)).filter(Boolean))];
         state.pendingConfirmation = { type: 'add_shopping_items', action: cleanItems, title: 'Add ' + cleanItems.length + ' shopping item(s)', detail: cleanItems.join(', ') };
         return { success: false, requires_confirmation: true, message: 'Please confirm adding: ' + cleanItems.join(', ') + '.' };
-        const added = [];
-        for (const raw of items) {
-          const name = String(raw || '').trim().slice(0, 100);
-          if (!name) continue;
-          if (existing.some(i => String(i.name).toLowerCase() === name.toLowerCase() && !i.checked)) continue;
-          await db.addShopping(name);
-          added.push(name);
-        }
-        refreshViews();
-        return { success: true, added, skipped_duplicates: items.length - added.length };
       }
 
       case 'remove_shopping_item': {
@@ -443,9 +433,6 @@
         }
         state.pendingConfirmation = { type: 'remove_shopping_item', id: matches[0].id, title: matches[0].name, detail: 'Remove this item from the shared shopping list?' };
         return { success: false, requires_confirmation: true, message: 'Please confirm removing ' + matches[0].name + ' from shopping.' };
-        await db.deleteShopping(matches[0].id);
-        refreshViews();
-        return { success: true, removed: matches[0].name };
       }
 
       case 'mark_shopping_item': {
@@ -455,9 +442,6 @@
         if (matches.length !== 1) throw new Error(matches.length ? 'There are multiple matching items.' : 'I could not find that shopping item.');
         state.pendingConfirmation = { type: 'mark_shopping_item', id: matches[0].id, action: Boolean(args.checked), title: matches[0].name, detail: 'Mark as ' + (args.checked ? 'completed' : 'not completed') + '?' };
         return { success: false, requires_confirmation: true, message: 'Please confirm updating ' + matches[0].name + '.' };
-        await db.toggleShopping(matches[0].id, Boolean(args.checked));
-        refreshViews();
-        return { success: true, item: matches[0].name, checked: Boolean(args.checked) };
       }
 
       case 'get_household_report': {
@@ -531,9 +515,6 @@
         };
         state.pendingConfirmation = { type: 'create_reminder', action: reminder, title, detail: formatDateTimeAU(reminder.remind_at) };
         return { success: false, requires_confirmation: true, message: 'Please confirm the reminder “' + title + '” for ' + formatDateTimeAU(reminder.remind_at) + '.' };
-        await db.saveReminder(reminder);
-        startReminderChecks();
-        return { success: true, reminder, delivery_note: 'This browser can notify while the app is open. Background delivery while it is closed requires a push-notification backend.' };
       }
 
       case 'delete_reminder': {
@@ -605,9 +586,9 @@
       case 'update_calendar_event': {
         const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
         if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
-        const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.label=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
+        const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.company=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
-        state.pendingConfirmation={type:'update_calendar_event',id:target.id,action,title:target.label||target.company,detail:'Proposed changes: '+JSON.stringify(action)};
+        state.pendingConfirmation={type:'update_calendar_event',id:target.id,action,title:target.company||target.label,detail:'Proposed changes: '+JSON.stringify(action)};
         return {success:false,requires_confirmation:true,message:'Please confirm these calendar event changes.'};
       }
 
@@ -615,7 +596,7 @@
         const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
         if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
         if(Boolean(start)!==Boolean(end)||(start&&(parseTimeMinutes(start)===null||parseTimeMinutes(end)===null)))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
-        state.pendingConfirmation={type:'add_calendar_event',action:{shift_date:date,label:title,start_time:start,end_time:end,entry_type:'Event'},title,detail:date+(start?' · '+start+'–'+end:' · All day')};
+        state.pendingConfirmation={type:'add_calendar_event',action:{shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event'},title,detail:date+(start?' · '+start+'–'+end:' · All day')};
         return {success:false,requires_confirmation:true,message:'Please confirm adding “'+title+'” to the shared calendar on '+date+'.'};
       }
       default:
@@ -954,7 +935,7 @@ Rules:
         await requireDB().updateShift(pending.id,pending.action);
         state.messages.push({role:'action',text:`Updated calendar event: ${pending.title}.`});
       } else if (pending.type === 'add_calendar_event') {
-        await requireDB().addShift({ ...pending.action, company:'', color:'#7c3aed' });
+        await requireDB().addShift({ ...pending.action, color:'#7c3aed' });
         state.messages.push({role:'action',text:`Added calendar event: ${pending.title} (${pending.detail}).`});
       }
     } catch (error) {

@@ -8,6 +8,7 @@
   const aiWidgetState = { open:savedWidgetState.open === true, minimized:savedWidgetState.minimized !== false, closed:savedWidgetState.closed === true };
   let aiScrollY = 0;
   function setAIPageLock(locked) {
+    if (locked === document.body.classList.contains('ai-page-locked')) return;
     if (locked) { aiScrollY = window.scrollY || 0; document.body.style.position='fixed'; document.body.style.top=`-${aiScrollY}px`; document.body.style.width='100%'; document.body.classList.add('ai-page-locked'); }
     else { document.body.classList.remove('ai-page-locked'); document.body.style.position=''; document.body.style.top=''; document.body.style.width=''; window.scrollTo(0, aiScrollY); }
   }
@@ -120,6 +121,15 @@
     setTimeout(() => t.remove(), 3600);
   }
 
+  // True when the open page holds input that a redraw would throw away.
+  function hasUnsavedInput() {
+    const view = document.querySelector('.tab-view:not(.hidden)');
+    if (!view) return false;
+    if (view.querySelector('.edit-shift-form')) return true;
+    return [...view.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea')]
+      .some((el) => el.value !== el.defaultValue);
+  }
+
   function setLoggedIn(loggedIn) {
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
@@ -204,7 +214,7 @@
     const userIsEditing = () => {
       const a = document.activeElement;
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.tab-view')) return true;
-      return Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop'));
+      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop'));
     };
     const flushRealtime = async () => {
       realtimeTimer = null;
@@ -244,6 +254,7 @@
         startTab = 'home';
         openAIFromRoute = true;
       }
+      if (location.search) history.replaceState(history.state, '', location.pathname); // a reload must not replay the link
     } catch (_) {}
     await switchTab(startTab);
     syncAIWidget();
@@ -312,7 +323,7 @@
     if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open]')) return false;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
-    return true;
+    return !hasUnsavedInput();
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
