@@ -304,8 +304,8 @@
         if (!parseDateOnly(date)) throw new Error('Please provide a valid shift date.');
         const start = String(args.start_time || '').trim();
         const end = String(args.end_time || '').trim();
-        if (parseTimeMinutes(start) === null || parseTimeMinutes(end) === null) {
-          throw new Error('Please provide valid start and end times, such as 6:00 AM and 2:00 PM.');
+        if (parseTimeMinutes(start) === null || parseTimeMinutes(end) === null || parseTimeMinutes(start) === parseTimeMinutes(end)) {
+          throw new Error('Please provide valid, different start and end times, such as 6:00 AM and 2:00 PM.');
         }
         const company = String(args.company || '').trim().slice(0, 80);
         if (!company) throw new Error('Please provide the workplace or company name.');
@@ -316,8 +316,6 @@
           s.start_time === start && s.end_time === end
         );
         if (duplicate) return { success: true, message: 'That shift already exists.', shift_id: duplicate.id, duplicate: true };
-        state.pendingConfirmation = { type: 'add_shift', action: { shift_date: date, company, start_time: start, end_time: end }, title: company + ' — ' + date, detail: start + ' – ' + end };
-        return { success: false, requires_confirmation: true, message: 'Please review and confirm this shift for ' + date + ', ' + start + '–' + end + ' at ' + company + '.' };
         const color = db.getSavedColorForCompany?.(company, existing) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb');
         const created = await db.addShift({
           shift_date: date, company, start_time: start, end_time: end,
@@ -328,12 +326,42 @@
       }
 
       case 'add_shifts_batch': {
-        const rows=Array.isArray(args.shifts)?args.shifts:[];
-        if(!rows.length||rows.length>30)throw new Error('Provide between 1 and 30 roster shifts.');
-        const prepared=rows.map((s,i)=>({shift_date:String(s.shift_date||''),company:String(s.company||'').trim().slice(0,80),start_time:String(s.start_time||''),end_time:String(s.end_time||'')}));
-        for(const s of prepared){if(!parseDateOnly(s.shift_date)||!s.company||parseTimeMinutes(s.start_time)===null||parseTimeMinutes(s.end_time)===null)throw new Error('Every batch shift needs a valid date, workplace, start time and end time. Please correct the draft before importing.');}
-        state.pendingConfirmation={type:'add_shifts_batch',action:prepared,title:'Import '+prepared.length+' roster shifts',detail:prepared.map(s=>s.shift_date+' · '+s.company+' · '+s.start_time+'–'+s.end_time).join(' | ')};
-        return {success:false,requires_confirmation:true,message:'Please review and confirm the complete batch of '+prepared.length+' shifts. Nothing has been saved yet.'};
+        const rows = Array.isArray(args.shifts) ? args.shifts : [];
+        if (!rows.length || rows.length > 30) throw new Error('Provide between 1 and 30 roster shifts.');
+        const added = [];
+        const failed = [];
+        for (let index = 0; index < rows.length; index++) {
+          const raw = rows[index] || {};
+          const row = {
+            shift_date: String(raw.shift_date || ''),
+            company: String(raw.company || '').trim().slice(0, 80),
+            start_time: String(raw.start_time || '').trim(),
+            end_time: String(raw.end_time || '').trim()
+          };
+          try {
+            if (!parseDateOnly(row.shift_date) || !row.company || parseTimeMinutes(row.start_time) === null || parseTimeMinutes(row.end_time) === null || parseTimeMinutes(row.start_time) === parseTimeMinutes(row.end_time)) {
+              throw new Error('Invalid date, workplace, or time fields.');
+            }
+            const created = await db.addShift({
+              ...row, entry_type: 'Shift', label: '',
+              color: db.getSavedColorForCompany?.(row.company, await db.listShifts()) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb')
+            });
+            added.push({ shift_id: created?.id, ...row });
+          } catch (error) {
+            failed.push({ row: index + 1, ...row, error: error?.message || 'Save failed.' });
+          }
+        }
+        if (added.length) refreshViews();
+        return {
+          success: failed.length === 0,
+          added_count: added.length,
+          failed_count: failed.length,
+          added,
+          failed,
+          message: failed.length
+            ? `Saved ${added.length} of ${rows.length} shifts. ${failed.length} failed; see each row's error. No saved shift was rolled back.`
+            : `Successfully added all ${added.length} shifts.`
+        };
       }
 
       case 'update_shift': {
@@ -341,24 +369,26 @@
         const shifts = await db.listShifts();
         const target = shifts.find(s => String(s.id) === id);
         if (!target) throw new Error('I could not find that shift. Please ask me to show your roster first.');
-        if (target.person !== db.currentPersonName) throw new Error('You can only edit shifts belonging to the currently signed-in person.');
+        if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only edit shifts belonging to the currently signed-in person.');
         const patch = {};
-        if (args.shift_date) {
+        if (args.shift_date !== undefined) {
           if (!parseDateOnly(args.shift_date)) throw new Error('The new shift date is invalid.');
           patch.shift_date = args.shift_date;
         }
-        if (args.company) patch.company = String(args.company).trim().slice(0, 80);
-        if (args.start_time) {
-          if (parseTimeMinutes(args.start_time) === null) throw new Error('The new start time is invalid.');
-          patch.start_time = args.start_time;
+        if (args.company !== undefined) {
+          const company = String(args.company || '').trim().slice(0, 80);
+          if (!company) throw new Error('The workplace or company name cannot be empty.');
+          patch.company = company;
         }
-        if (args.end_time) {
+        if (args.start_time !== undefined) {
+          if (parseTimeMinutes(args.start_time) === null) throw new Error('The new start time is invalid.');
+          patch.start_time = String(args.start_time).trim();
+        }
+        if (args.end_time !== undefined) {
           if (parseTimeMinutes(args.end_time) === null) throw new Error('The new end time is invalid.');
-          patch.end_time = args.end_time;
+          patch.end_time = String(args.end_time).trim();
         }
         if (!Object.keys(patch).length) throw new Error('There are no valid shift changes to save.');
-        state.pendingConfirmation = { type: 'update_shift', id, action: patch, title: (target.company || target.label) + ' — ' + target.shift_date, detail: 'Proposed changes: ' + JSON.stringify(patch) };
-        return { success: false, requires_confirmation: true, message: 'Please review and confirm these shift changes.' };
         const updated = await db.updateShift(id, patch);
         if (!updated) throw new Error('The shift could not be updated.');
         refreshViews();
@@ -370,13 +400,10 @@
         const shifts = await db.listShifts();
         const target = shifts.find(s => String(s.id) === id);
         if (!target) throw new Error('I could not find that shift.');
-        if (target.person !== db.currentPersonName) throw new Error('You can only delete shifts belonging to the currently signed-in person.');
-        state.pendingConfirmation = {
-          type: 'delete_shift', id: target.id,
-          title: `${target.company || target.label} — ${target.shift_date}`,
-          detail: `${target.start_time || ''} – ${target.end_time || ''}`
-        };
-        return { success: false, requires_confirmation: true, message: 'Please confirm the shift deletion using the confirmation buttons.' };
+        if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only delete shifts belonging to the currently signed-in person.');
+        await db.deleteShift(target);
+        refreshViews();
+        return { success: true, message: 'Shift deleted.', shift_id: target.id, date: target.shift_date, company: target.company };
       }
 
       case 'get_earnings':
@@ -628,7 +655,7 @@
     },
     {
       name: 'delete_shift',
-      description: 'Delete an existing shift belonging to the currently signed-in person. Call get_roster first to find the exact shift_id. User confirmation is required.',
+      description: 'Delete an existing shift belonging to the currently signed-in person. Call get_roster first to find the exact shift_id. When the user explicitly asks to delete it, execute directly; report ownership or database errors.',
       parameters: { type: 'OBJECT', properties: { shift_id: { type: 'STRING' } }, required: ['shift_id'] }
     },
     {
@@ -714,7 +741,7 @@
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
     { name: 'add_expense', description: 'Prepare a new shared expense for confirmation. Ask for missing description, amount or payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
-    { name: 'add_shifts_batch', description: 'Prepare a batch of roster shifts extracted from a photo for one explicit confirmation. Never use until the user has confirmed the full reviewed batch.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
+    { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
     { name: 'update_expense', description: 'Prepare an exact saved expense for editing. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'delete_expense', description: 'Prepare an exact saved expense for deletion. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'update_calendar_event', description: 'Prepare changes to a saved calendar event belonging to the signed-in person. User confirmation is required.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
@@ -748,7 +775,7 @@ Rules:
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
 - If the user attaches a roster photo, read the dates, company names, start/end times and any notes carefully. First extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Check for unreadable/ambiguous cells and ask the user to correct them. Then ask for one explicit confirmation to import the complete batch. Do not call any write function until the user replies with a clear confirmation. After confirmation, use add_shifts_batch once and report any individual failures.
-- Every write action (add, edit, complete, or delete) must be previewed and confirmed in the app before any database mutation. Never claim a change is saved until the user confirms and the app reports success.
+- For shifts only: when the user explicitly instructs you to add, edit, or delete a shift (or import a roster), call the matching shift tool and execute directly without a second confirmation. Validate required fields and report real overlap, permission, or database errors. Never force-replace a conflicting shift unless the user explicitly requests force/replace. For every non-shift write, retain the existing in-app preview and confirmation requirement. Never claim a change is saved until the tool reports success.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
