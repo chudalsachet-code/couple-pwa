@@ -1417,11 +1417,12 @@ Rules:
     setMode('household');
     ensureHouseholdChatScope();
     if (!householdChat.loaded) await loadHouseholdChat();
+    while (householdChat.loading) await new Promise(resolve => window.setTimeout(resolve, 40));
     renderWidget();
     if (!messageId) return true;
     const findAndFocus = () => {
       const list = document.getElementById('household-chat-messages');
-      const target = list?.querySelector(`[data-message-id="${CSS.escape(String(messageId))}"]`);
+      const target = list ? Array.from(list.querySelectorAll('[data-message-id]')).find(item => item.dataset.messageId === String(messageId)) : null;
       if (!target) return false;
       target.scrollIntoView({ block: 'center', behavior: reducedMotion?.matches ? 'auto' : 'smooth' });
       target.classList.add('is-notification-target');
