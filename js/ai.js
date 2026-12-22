@@ -1389,10 +1389,19 @@ Rules:
     if (window.DB?.listReminders) startReminderChecks();
   }
 
+  function setMode(mode) {
+    const nextMode = mode === 'household' ? 'household' : 'ai';
+    if (nextMode === activeMode) return;
+    activeMode = nextMode;
+    if (nextMode === 'ai') { window.DB?.unsubscribeHouseholdChat?.(); householdChat.subscribed = false; householdChat.loaded = false; }
+    updateModeSwitcher();
+    renderWidget();
+  }
+
   function renderWidget() {
     bindModeSwitcher();
     const target = document.getElementById('ai-widget-body');
     if (target) return render(target);
   }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation, setWidgetState };
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, openArchivedConversation, startNewConversation, setWidgetState, setMode };
 })();
