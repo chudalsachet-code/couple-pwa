@@ -39,6 +39,31 @@
     minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); },
     close() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); }
   };
+  let pendingHouseholdDeepLink = null;
+  async function applyHouseholdDeepLink(detail) {
+    const payload = detail?.payload || detail || {};
+    if (payload.targetTab !== 'household' && payload.notificationType !== 'household_chat') return false;
+    pendingHouseholdDeepLink = {
+      targetTab: 'household',
+      messageId: payload.messageId ? String(payload.messageId) : null,
+      threadId: payload.threadId ? String(payload.threadId) : null
+    };
+    const ai = window.AIView;
+    if (!ai?.openHouseholdMessage) return false;
+    const pending = pendingHouseholdDeepLink;
+    pendingHouseholdDeepLink = null;
+    window.AIWidget?.open?.();
+    await ai.openHouseholdMessage(pending.messageId, pending.threadId);
+    return true;
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data?.type !== 'COUPLE_PWA_OPEN_HOUSEHOLD_CHAT') return;
+      applyHouseholdDeepLink(event.data).catch(error => console.warn('Could not open household chat from notification:', error));
+    });
+  }
+
   const TAB_TITLES = {
     home: 'Home',
     roster: 'Roster',
@@ -202,13 +227,17 @@
     let startTab = 'home';
     let openAIFromRoute = false;
     let openHouseholdChatFromRoute = false;
+    let routeMessageId = null;
+    let routeThreadId = null;
     try {
       const params = new URLSearchParams(location.search);
       const wanted = params.get('tab');
       if (wanted === 'ai') openAIFromRoute = true;
-      if (params.get('chat') === 'household') {
+      if (params.get('chat') === 'household' || params.get('target') === 'household') {
         openAIFromRoute = true;
         openHouseholdChatFromRoute = true;
+        routeMessageId = params.get('messageId');
+        routeThreadId = params.get('threadId');
       } else if (TABS.includes(wanted)) {
         startTab = wanted;
       }
@@ -220,7 +249,8 @@
     } catch (_) {}
     await switchTab(startTab);
     syncAIWidget();
-    if (openAIFromRoute) { if (openHouseholdChatFromRoute) window.AIView?.setMode?.('household'); window.AIWidget?.open?.(); }
+    if (openAIFromRoute) { if (openHouseholdChatFromRoute) { await applyHouseholdDeepLink({ targetTab: 'household', messageId: routeMessageId, threadId: routeThreadId }); } else window.AIWidget?.open?.(); }
+    if (pendingHouseholdDeepLink) await applyHouseholdDeepLink(pendingHouseholdDeepLink);
   }
 
   // Dismiss the floating assistant only when interaction starts outside both the panel and launcher.
