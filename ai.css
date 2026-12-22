@@ -366,3 +366,21 @@
 @media (prefers-reduced-motion: reduce) {
   .ai-msg, .ai-confirm-card { scroll-behavior: auto; }
 }
+
+.ai-history-search {
+  width: 145px;
+  min-width: 90px;
+  max-width: min(180px, 30vw);
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(255,255,255,.12);
+  font-size: .76rem;
+}
+.ai-history-search::placeholder { color: rgba(255,255,255,.76); }
+.ai-history-search:focus { outline: 2px solid rgba(255,255,255,.7); outline-offset: 1px; }
+.ai-key-btn:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 680px) {
+  #view-ai .ai-history-search { width: 100%; max-width: none; }
+}
