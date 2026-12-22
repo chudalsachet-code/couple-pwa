@@ -1329,5 +1329,208 @@ Rules:
     const target = document.getElementById('ai-widget-body');
     if (target) return render(target);
   }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage };
+  const WIDGET_POS_KEY = 'couple_pwa_ai_widget_pos_v1';
+  const WIDGET_HIDDEN_KEY = 'couple_pwa_ai_widget_hidden_v1';
+
+  function loadWidgetPos() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(scopedStorageKey(WIDGET_POS_KEY)) || 'null');
+      if (raw && typeof raw.left === 'number' && typeof raw.top === 'number') return raw;
+    } catch (_) {}
+    return null;
+  }
+
+  function saveWidgetPos(left, top) {
+    try {
+      localStorage.setItem(scopedStorageKey(WIDGET_POS_KEY), JSON.stringify({ left, top }));
+    } catch (_) {}
+  }
+
+  function isWidgetHidden() {
+    try {
+      return localStorage.getItem(scopedStorageKey(WIDGET_HIDDEN_KEY)) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setWidgetHidden(hidden) {
+    try {
+      localStorage.setItem(scopedStorageKey(WIDGET_HIDDEN_KEY), hidden ? '1' : '0');
+    } catch (_) {}
+    syncLogoutControls();
+  }
+
+  function applySavedPosition(launcher) {
+    const pos = loadWidgetPos();
+    if (!pos || !launcher) return;
+    const maxLeft = Math.max(8, window.innerWidth - launcher.offsetWidth - 8);
+    const maxTop = Math.max(8, window.innerHeight - launcher.offsetHeight - 8);
+    launcher.style.left = `${Math.min(Math.max(8, pos.left), maxLeft)}px`;
+    launcher.style.top = `${Math.min(Math.max(8, pos.top), maxTop)}px`;
+    launcher.style.right = 'auto';
+    launcher.style.bottom = 'auto';
+  }
+
+  function syncLogoutControls() {
+    const hidden = isWidgetHidden();
+    document.querySelectorAll('[data-ai-widget-show]').forEach(btn => {
+      btn.textContent = hidden ? 'Show AI Widget' : 'AI Widget Visible';
+      btn.setAttribute('aria-pressed', String(!hidden));
+    });
+  }
+
+  function showWidget() {
+    setWidgetHidden(false);
+    const launcher = document.getElementById('ai-widget-launcher');
+    if (launcher) {
+      launcher.hidden = false;
+      applySavedPosition(launcher);
+    }
+    setWidgetState(false, false);
+  }
+
+  function hideWidget() {
+    setWidgetHidden(true);
+    const panel = document.getElementById('ai-widget-panel');
+    const launcher = document.getElementById('ai-widget-launcher');
+    if (panel) panel.hidden = true;
+    if (launcher) launcher.hidden = true;
+    setWidgetState(false, true);
+  }
+
+  function initLauncherGestures() {
+    const launcher = document.getElementById('ai-widget-launcher');
+    const panel = document.getElementById('ai-widget-panel');
+    if (!launcher || launcher.dataset.gestureBound === 'true') return;
+    launcher.dataset.gestureBound = 'true';
+
+    if (!launcher.querySelector('.ai-3d-bot')) {
+      launcher.innerHTML = `
+        <span class="ai-3d-bot" aria-hidden="true">
+          <span class="ai-3d-face">
+            <span class="ai-3d-eye"></span>
+            <span class="ai-3d-eye"></span>
+          </span>
+          <span class="ai-widget-wave">👋</span>
+        </span>
+      `;
+    }
+
+    if (isWidgetHidden()) {
+      launcher.hidden = true;
+      if (panel) panel.hidden = true;
+    } else {
+      launcher.hidden = false;
+      applySavedPosition(launcher);
+    }
+    syncLogoutControls();
+
+    let moveTimer = null;
+    let hideTimer = null;
+    let mode = 'idle'; // 'idle' | 'dragging'
+    let startX = 0;
+    let startY = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let suppressClick = false;
+
+    const clearTimers = () => {
+      clearTimeout(moveTimer);
+      clearTimeout(hideTimer);
+      moveTimer = null;
+      hideTimer = null;
+      launcher.classList.remove('is-arming-move', 'is-arming-hide');
+    };
+
+    launcher.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      const rect = launcher.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      mode = 'idle';
+      suppressClick = false;
+
+      launcher.classList.add('is-arming-move');
+
+      moveTimer = window.setTimeout(() => {
+        mode = 'dragging';
+        suppressClick = true;
+        launcher.classList.remove('is-arming-move');
+        launcher.classList.add('is-dragging');
+        launcher.setPointerCapture?.(e.pointerId);
+      }, 3000);
+
+      hideTimer = window.setTimeout(() => {
+        clearTimers();
+        mode = 'idle';
+        suppressClick = true;
+        launcher.classList.remove('is-dragging');
+        hideWidget();
+      }, 5000);
+    });
+
+    launcher.addEventListener('pointermove', e => {
+      const moved = Math.hypot(e.clientX - startX, e.clientY - startY);
+      if (mode !== 'dragging') {
+        if (moved > 10) clearTimers();
+        return;
+      }
+      const maxLeft = Math.max(8, window.innerWidth - launcher.offsetWidth - 8);
+      const maxTop = Math.max(8, window.innerHeight - launcher.offsetHeight - 8);
+      const nextLeft = Math.min(Math.max(8, e.clientX - offsetX), maxLeft);
+      const nextTop = Math.min(Math.max(8, e.clientY - offsetY), maxTop);
+      launcher.style.left = `${nextLeft}px`;
+      launcher.style.top = `${nextTop}px`;
+      launcher.style.right = 'auto';
+      launcher.style.bottom = 'auto';
+    });
+
+    const finishPointer = e => {
+      const wasDragging = mode === 'dragging';
+      clearTimers();
+      if (wasDragging) {
+        launcher.classList.remove('is-dragging');
+        const rect = launcher.getBoundingClientRect();
+        saveWidgetPos(rect.left, rect.top);
+        mode = 'idle';
+        try { launcher.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      }
+    };
+
+    launcher.addEventListener('pointerup', finishPointer);
+    launcher.addEventListener('pointercancel', finishPointer);
+
+    launcher.addEventListener('click', e => {
+      if (suppressClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClick = false;
+        return;
+      }
+      if (panel) {
+        const nextOpen = panel.hidden;
+        panel.hidden = !nextOpen;
+        document.getElementById('ai-widget-root')?.classList.toggle('is-open', nextOpen);
+        setWidgetState(nextOpen, false);
+        if (nextOpen) renderWidget();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!launcher.hidden) applySavedPosition(launcher);
+    });
+  }
+  function toggleWidgetFromLogout(forceShow = false) {
+    const hidden = isWidgetHidden();
+    if (forceShow || hidden) {
+      showWidget();
+      return false; // now visible
+    }
+    hideWidget();
+    return true; // now hidden
+  }
+  window.AIView = { render, renderWidget, handleSend, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage,initLauncherGestures, showWidget, hideWidget, toggleWidgetFromLogout, isWidgetHidden, applySavedPosition };
 })();
