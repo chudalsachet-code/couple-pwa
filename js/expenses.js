@@ -29,7 +29,7 @@
           <label class="expense-field expense-wide"><span>What was it for?</span><input id="expense-description" maxlength="180" placeholder="e.g. Weekly groceries" required /></label>
           <div class="expense-form-grid">
             <label class="expense-field"><span>Amount (AUD)</span><div class="expense-money-input"><span>$</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
-            <label class="expense-field"><span>Date</span><input id="expense-date" type="date" value="${new Date().toISOString().slice(0,10)}" required /></label>
+            <label class="expense-field"><span>Date</span><input id="expense-date" type="date" value="${localDate()}" required /></label>
             <label class="expense-field"><span>Category</span><select id="expense-category"><option>Groceries</option><option>Rent & bills</option><option>Transport</option><option>Eating out</option><option>Home</option><option>Health</option><option>Entertainment</option><option>General</option></select></label>
             <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
           </div>
