@@ -1114,7 +1114,7 @@ Rules:
   }
 
   function subscribeHouseholdChat() {
-    if (householdChat.subscribed || activeMode !== 'household') return;
+    if (householdChat.subscribed || activeMode !== 'household' || document.getElementById('ai-widget-panel')?.hidden !== false) return;
     householdChat.subscribed = Boolean(window.DB?.subscribeHouseholdChat?.(payload => {
       const row = payload?.new;
       if (!row || row.household_id !== window.DB?.currentHouseholdId) return;
