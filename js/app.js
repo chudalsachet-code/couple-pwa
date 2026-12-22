@@ -188,15 +188,20 @@
       if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
     });
 
-    // Notification taps open /?tab=reminders (or any tab name).
+    // Notification taps open the relevant tab and, for chat, the Household conversation.
     let startTab = 'home';
     let openAIFromRoute = false;
-    let openHouseholdChatFromRoute = false;\n    let openHouseholdChatFromRoute = false;
+    let openHouseholdChatFromRoute = false;
     try {
-      const wanted = new URLSearchParams(location.search).get('tab');
+      const params = new URLSearchParams(location.search);
+      const wanted = params.get('tab');
       if (wanted === 'ai') openAIFromRoute = true;
-      if (new URLSearchParams(location.search).get('chat') === 'household') { openAIFromRoute = true; openHouseholdChatFromRoute = true; }\n      if (new URLSearchParams(location.search).get('chat') === 'household') { openAIFromRoute = true; openHouseholdChatFromRoute = true; }
-      else if (TABS.includes(wanted)) startTab = wanted;
+      if (params.get('chat') === 'household') {
+        openAIFromRoute = true;
+        openHouseholdChatFromRoute = true;
+      } else if (TABS.includes(wanted)) {
+        startTab = wanted;
+      }
       if (/\/ai\/?$/i.test(location.pathname)) {
         history.replaceState({}, '', './');
         startTab = 'home';
