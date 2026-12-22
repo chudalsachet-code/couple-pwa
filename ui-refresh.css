@@ -815,3 +815,9 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
  .cal-day { transition:none; }
  .cal-day:active { transform:none; }
 }
+
+
+/* Calendar weather is a full-width block above the month/agenda grid. */
+#view-roster .roster-calendar-main{display:flex;flex-direction:column;min-width:0;overflow:visible}
+#view-roster .calendar-weather-strip{display:flex;width:100%;min-width:0;flex:0 0 auto;margin:0 0 13px}
+@media(max-width:600px){#view-roster .calendar-weather-strip{margin-bottom:10px}}
