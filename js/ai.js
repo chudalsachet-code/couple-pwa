@@ -635,7 +635,7 @@
     },
     {
       name: 'add_shift',
-      description: 'Add a shift for the currently signed-in person. Ask for missing date, workplace, start or end time instead of guessing.',
+      description: 'Add a shift for the currently signed-in person. When the user explicitly asks, save directly without another confirmation. Ask for missing date, workplace, start or end time instead of guessing; report overlap errors without replacing existing shifts.',
       parameters: { type: 'OBJECT', properties: {
         shift_date: { type: 'STRING', description: 'Shift date YYYY-MM-DD' },
         company: { type: 'STRING', description: 'Workplace or company name' },
