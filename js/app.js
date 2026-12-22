@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
-  let currentTab = 'roster';
+  let currentTab = 'home';
   const AI_WIDGET_STORAGE = 'couple_pwa_ai_widget_state';
   let savedWidgetState = {};
   try { savedWidgetState = JSON.parse(localStorage.getItem(AI_WIDGET_STORAGE) || '{}') || {}; } catch (_) {}
@@ -11,6 +11,16 @@
     if (locked) { aiScrollY = window.scrollY || 0; document.body.style.position='fixed'; document.body.style.top=`-${aiScrollY}px`; document.body.style.width='100%'; document.body.classList.add('ai-page-locked'); }
     else { document.body.classList.remove('ai-page-locked'); document.body.style.position=''; document.body.style.top=''; document.body.style.width=''; window.scrollTo(0, aiScrollY); }
   }
+  function syncAIVisualViewport() {
+    const viewport = window.visualViewport;
+    const height = viewport?.height || window.innerHeight || document.documentElement.clientHeight;
+    document.documentElement.style.setProperty('--ai-visual-height', `${Math.round(height)}px`);
+  }
+  syncAIVisualViewport();
+  window.visualViewport?.addEventListener('resize', syncAIVisualViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncAIVisualViewport, { passive: true });
+  window.addEventListener('resize', syncAIVisualViewport, { passive: true });
+
   function syncAIWidget() {
     const panel = $('ai-widget-panel'), launcher = $('ai-widget-launcher');
     if (panel) panel.hidden = !aiWidgetState.open;
@@ -29,6 +39,29 @@
     minimize() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); },
     close() { aiWidgetState.open = false; aiWidgetState.minimized = true; aiWidgetState.closed = true; syncAIWidget(); }
   };
+  let pendingHouseholdDeepLink = null;
+  async function applyHouseholdDeepLink(detail) {
+    const payload = detail?.payload || detail || {};
+    if (payload.targetTab !== 'household' && payload.notificationType !== 'household_chat') return false;
+    pendingHouseholdDeepLink = {
+      targetTab: 'household',
+      messageId: payload.messageId ? String(payload.messageId) : null,
+      threadId: payload.threadId ? String(payload.threadId) : null
+    };
+    const ai = window.AIView;
+    if (!ai?.openHouseholdMessage) return false;
+    const pending = pendingHouseholdDeepLink;
+    pendingHouseholdDeepLink = null;
+    window.AIWidget?.open?.();
+    await ai.openHouseholdMessage(pending.messageId, pending.threadId);
+    return true;
+  }
+
+  window.openHouseholdChatFromPush = detail => applyHouseholdDeepLink(detail);
+  window.addEventListener('couple-pwa:household-chat-deeplink', event => {
+    applyHouseholdDeepLink(event.detail).catch(error => console.warn('Could not open household chat from notification:', error));
+  });
+
   const TAB_TITLES = {
     home: 'Home',
     roster: 'Roster',
@@ -188,13 +221,24 @@
       if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
     });
 
-    // Notification taps open /?tab=reminders (or any tab name).
+    // Notification taps open the relevant tab and, for chat, the Household conversation.
     let startTab = 'home';
     let openAIFromRoute = false;
+    let openHouseholdChatFromRoute = false;
+    let routeMessageId = null;
+    let routeThreadId = null;
     try {
-      const wanted = new URLSearchParams(location.search).get('tab');
+      const params = new URLSearchParams(location.search);
+      const wanted = params.get('tab');
       if (wanted === 'ai') openAIFromRoute = true;
-      else if (TABS.includes(wanted)) startTab = wanted;
+      if (params.get('chat') === 'household' || params.get('target') === 'household') {
+        openAIFromRoute = true;
+        openHouseholdChatFromRoute = true;
+        routeMessageId = params.get('messageId');
+        routeThreadId = params.get('threadId');
+      } else if (TABS.includes(wanted)) {
+        startTab = wanted;
+      }
       if (/\/ai\/?$/i.test(location.pathname)) {
         history.replaceState({}, '', './');
         startTab = 'home';
@@ -203,8 +247,18 @@
     } catch (_) {}
     await switchTab(startTab);
     syncAIWidget();
-    if (openAIFromRoute) window.AIWidget?.open?.();
+    if (openAIFromRoute) { if (openHouseholdChatFromRoute) { window.__pendingHouseholdPushDeepLink = null; await applyHouseholdDeepLink({ targetTab: 'household', messageId: routeMessageId, threadId: routeThreadId }); } else window.AIWidget?.open?.(); }
+    const coldStartDeepLink = window.__pendingHouseholdPushDeepLink || pendingHouseholdDeepLink;
+    if (coldStartDeepLink) { window.__pendingHouseholdPushDeepLink = null; await applyHouseholdDeepLink(coldStartDeepLink); }
   }
+
+  // Dismiss the floating assistant only when interaction starts outside both the panel and launcher.
+  document.addEventListener('pointerdown', (event) => {
+    if (!aiWidgetState.open) return;
+    const target = event.target;
+    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher'))) return;
+    window.AIWidget?.close?.();
+  }, true);
 
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-open-history]')) {

@@ -1039,6 +1039,7 @@
       const label = container.querySelector('#shift-label').value.trim();
       if (!company) return;
       if (entry_type === 'Shift') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
         const conflict = findShiftConflict(state.selectedDate, start_time, end_time, window.DB.currentPersonName);
         if (conflict) {
           showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
@@ -1128,6 +1129,7 @@
         const label = form.querySelector('.edit-label')?.value.trim() || '';
         const color = form.querySelector('.edit-color')?.value || '#2563eb';
         if (entry_type === 'Shift') {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(shift_date) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
           const conflict = findShiftConflict(shift_date, start_time, end_time, window.DB.currentPersonName, id);
           if (conflict) {
             showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));

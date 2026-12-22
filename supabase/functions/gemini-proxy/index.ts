@@ -121,8 +121,20 @@ Deno.serve(async (req: Request) => {
   );
   if (!validContents) return jsonError("Invalid conversation message format.", 400, headers);
 
+  // Server-side instruction keeps shift mutations direct after an explicit user request.
+  // Other write tools retain their existing preview/confirmation UX in the client.
+  const suppliedInstruction = body.systemInstruction && typeof body.systemInstruction === "object" && !Array.isArray(body.systemInstruction)
+    ? body.systemInstruction as Record<string, unknown>
+    : {};
+  const suppliedParts = Array.isArray(suppliedInstruction.parts) ? suppliedInstruction.parts : [];
   const upstreamBody = {
-    systemInstruction: body.systemInstruction,
+    systemInstruction: {
+      ...suppliedInstruction,
+      parts: [
+        ...suppliedParts,
+        { text: "For shift tools only: when the user explicitly asks to add, edit, delete, or import roster shifts, call the appropriate tool and execute directly without asking for a second confirmation. Do not bypass required fields, household permissions, or shift overlap checks. Never force-replace a conflict unless the user explicitly requests it. Report partial bulk success accurately. All non-shift writes retain their existing confirmation flow." },
+      ],
+    },
     contents: body.contents,
     tools: body.tools,
     toolConfig: body.toolConfig,

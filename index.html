@@ -95,7 +95,7 @@
       <button class="nav-item active" data-tab="home" type="button"><span class="nav-ico" data-icon="home" aria-hidden="true"></span><span>Home</span></button>
       <button class="nav-item" data-tab="pay" type="button"><span class="nav-ico" data-icon="pay" aria-hidden="true"></span><span>Pay</span></button>
       <button class="nav-item" data-tab="shopping" type="button"><span class="nav-ico" data-icon="cart" aria-hidden="true"></span><span>Shopping</span></button>
-      <button class="nav-item active nav-roster" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar" aria-hidden="true"></span><span>Roster</span></button>
+      <button class="nav-item nav-roster" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar" aria-hidden="true"></span><span>Roster</span></button>
       <button class="nav-item" data-tab="expenses" type="button"><span class="nav-ico" data-icon="wallet" aria-hidden="true"></span><span>Expenses</span></button>
       <button class="nav-item" data-tab="reminders" type="button"><span class="nav-ico" data-icon="bell" aria-hidden="true"></span><span>Reminders</span></button>
     </nav>
@@ -126,10 +126,10 @@
             <circle cx="12" cy="25" r="2" fill="#D7FCFF"/><circle cx="52" cy="25" r="2" fill="#D7FCFF"/>
           </svg>
         </span>
-        <span class="ai-widget-hi" aria-hidden="true">Hi!</span>
+        <span class="ai-widget-wave" aria-hidden="true"><span class="ai-wave-arm">✋</span></span>
       </button>
-      <section id="ai-widget-panel" class="ai-widget-panel" role="dialog" aria-label="Household AI assistant" aria-modal="false" hidden>
-        <header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-brand-icon" aria-hidden="true">✦</span><span class="ai-widget-brand-copy"><strong>Household assistant</strong><small>Roster · Pay · Shopping · Home</small></span></div><div class="ai-mode-switch" id="ai-mode-switch" role="group" aria-label="Choose conversation"><button type="button" data-ai-mode="ai" aria-pressed="true">AI</button><button type="button" data-ai-mode="household" aria-pressed="false">Household</button></div><div class="ai-widget-controls"><button type="button" id="ai-widget-minimize" aria-label="Minimize assistant" title="Minimize">−</button></div></header>
+      <section id="ai-widget-panel" class="ai-widget-panel" role="dialog" aria-label="AI and household chat" aria-modal="false" hidden>
+        <header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-brand-icon" aria-hidden="true">✦</span><span class="ai-widget-brand-copy"><strong>Household assistant</strong><small>Choose a conversation</small></span></div><div class="ai-mode-switch" id="ai-mode-switch" role="group" aria-label="Choose conversation"><button type="button" data-ai-mode="ai" aria-pressed="true">AI</button><button type="button" data-ai-mode="household" aria-pressed="false">Household</button></div><div class="ai-widget-controls"><button type="button" id="ai-widget-minimize" aria-label="Minimize assistant" title="Minimize">−</button></div></header>
         <div id="ai-widget-body" class="ai-widget-body"></div>
       </section>
     </div>

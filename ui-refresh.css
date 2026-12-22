@@ -827,3 +827,11 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-expenses button,#view-reminders button{min-height:44px}
 #view-expenses input,#view-expenses select,#view-expenses textarea,#view-reminders input,#view-reminders select,#view-reminders textarea{min-height:44px}
 #view-expenses .expense-delete,#view-expenses .expense-edit,#view-reminders .reminder-delete{min-width:44px}
+
+/* Home page surfaces share the app's current responsive visual language. */
+#view-home{min-width:0}
+#view-home .home-page{padding-top:clamp(4px,1.2vw,14px)}
+#view-home .home-filter-card,#view-home .home-list-card,#view-home .home-stat,#view-home .home-next-card,#view-home .home-shortcuts-card{box-shadow:0 8px 26px rgba(30,48,78,.055)}
+#view-home button:focus-visible{outline:3px solid rgba(67,104,214,.35);outline-offset:2px}
+@media(min-width:761px){#view-home .home-page{padding-bottom:56px}#view-home .home-filter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#view-home .home-search{grid-column:span 2}}
+@media(max-width:520px){#view-home .home-page{padding-left:1px;padding-right:1px}#view-home .home-stat,#view-home .home-filter-card,#view-home .home-list-card{border-radius:16px}}
