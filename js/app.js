@@ -11,6 +11,16 @@
     if (locked) { aiScrollY = window.scrollY || 0; document.body.style.position='fixed'; document.body.style.top=`-${aiScrollY}px`; document.body.style.width='100%'; document.body.classList.add('ai-page-locked'); }
     else { document.body.classList.remove('ai-page-locked'); document.body.style.position=''; document.body.style.top=''; document.body.style.width=''; window.scrollTo(0, aiScrollY); }
   }
+  function syncAIVisualViewport() {
+    const viewport = window.visualViewport;
+    const height = viewport?.height || window.innerHeight || document.documentElement.clientHeight;
+    document.documentElement.style.setProperty('--ai-visual-height', `${Math.round(height)}px`);
+  }
+  syncAIVisualViewport();
+  window.visualViewport?.addEventListener('resize', syncAIVisualViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncAIVisualViewport, { passive: true });
+  window.addEventListener('resize', syncAIVisualViewport, { passive: true });
+
   function syncAIWidget() {
     const panel = $('ai-widget-panel'), launcher = $('ai-widget-launcher');
     if (panel) panel.hidden = !aiWidgetState.open;
@@ -212,6 +222,14 @@
     syncAIWidget();
     if (openAIFromRoute) { if (openHouseholdChatFromRoute) window.AIView?.setMode?.('household'); window.AIWidget?.open?.(); }
   }
+
+  // Dismiss the floating assistant only when interaction starts outside both the panel and launcher.
+  document.addEventListener('pointerdown', (event) => {
+    if (!aiWidgetState.open) return;
+    const target = event.target;
+    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher'))) return;
+    window.AIWidget?.close?.();
+  }, true);
 
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-open-history]')) {

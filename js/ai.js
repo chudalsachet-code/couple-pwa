@@ -12,8 +12,6 @@
   let activeMode = 'ai';
   let householdChatScope = '';
   const householdChat = { messages: [], members: [], loaded: false, loading: false, sending: false, error: '', subscribed: false };
-  let hiBadgeInterval = null;
-  let hiBadgeTimeout = null;
   let hiBadgeDismissed = false;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -1219,24 +1217,8 @@ Rules:
 
   function setWidgetState(isOpen, dismissed = false) {
     hiBadgeDismissed = Boolean(dismissed);
-    if (isOpen || hiBadgeDismissed || reducedMotion?.matches) {
-      if (hiBadgeInterval) window.clearInterval(hiBadgeInterval);
-      if (hiBadgeTimeout) window.clearTimeout(hiBadgeTimeout);
-      hiBadgeInterval = null;
-      hiBadgeTimeout = null;
-      document.querySelector('.ai-widget-hi')?.classList.remove('is-visible');
-    } else if (!hiBadgeInterval) {
-      const pulse = () => {
-        if (hiBadgeDismissed || reducedMotion?.matches || document.getElementById('ai-widget-panel')?.hidden === false) return;
-        const pill = document.querySelector('.ai-widget-hi');
-        if (!pill) return;
-        pill.classList.add('is-visible');
-        if (hiBadgeTimeout) window.clearTimeout(hiBadgeTimeout);
-        hiBadgeTimeout = window.setTimeout(() => pill.classList.remove('is-visible'), 1700);
-      };
-      pulse();
-      hiBadgeInterval = window.setInterval(pulse, 8500);
-    }
+    const launcher = document.getElementById('ai-widget-launcher');
+    launcher?.classList.toggle('is-waving', !isOpen && !hiBadgeDismissed && !reducedMotion?.matches);
     if (!isOpen) {
       window.DB?.unsubscribeHouseholdChat?.();
       householdChat.subscribed = false;
