@@ -1194,7 +1194,7 @@ Rules:
       for (const action of actions) {
         const result = action.result || {};
         if (result.success && result.message) {
-          state.messages.push({ role: 'action', text: result.message });
+          state.messages.push({ role: 'action', text: result.message, undo: result.undo || null });
         } else if (result.success && result.added) {
           state.messages.push({ role: 'action', text: result.added.length ? `Added: ${result.added.join(', ')}` : 'Those items were already on the list.' });
         } else if (result.success && result.deleted) {
@@ -1433,7 +1433,13 @@ Rules:
       </div>
 
       <div class="ai-chat-box" id="ai-chat-box" aria-live="polite">
-        ${state.messages.map(m => `<div class="ai-msg ${escapeHtml(m.role)}">${escapeHtml(m.text)}</div>`).join('')}
+        ${state.messages.map((m, index) => {
+          const undoButton = m.undo
+            ? '<button type="button" class="ai-undo-btn" data-undo-index="' + index + '"' + (m.undoing ? ' disabled' : '') + '>' + (m.undoing ? 'Undoing…' : 'Undo') + '</button>'
+            : '';
+          const undoError = m.undoError ? '<p class="ai-undo-error" role="alert">' + escapeHtml(m.undoError) + '</p>' : '';
+          return '<div class="ai-msg ' + escapeHtml(m.role) + '">' + escapeHtml(m.text) + undoButton + undoError + '</div>';
+        }).join('')}
         ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
       </div>
 
@@ -1450,6 +1456,12 @@ Rules:
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
     container.querySelector('#ai-clear-chat')?.addEventListener('click', clearChat);
+    container.querySelectorAll('[data-undo-index]').forEach(button => {
+      button.addEventListener('click', () => {
+        const message = state.messages[Number(button.dataset.undoIndex)];
+        handleUndo(message, button);
+      });
+    });
 
     container.querySelector('#ai-roster-photo')?.addEventListener('change', async e => {
       const file=e.target.files?.[0]; if(!file) return;
