@@ -262,6 +262,181 @@
     }));
   }
 
+  const SHIFT_UNDO_FIELDS = ['shift_date', 'person', 'company', 'label', 'start_time', 'end_time', 'entry_type', 'color'];
+  const EXPENSE_UNDO_FIELDS = ['description', 'amount', 'spent_on', 'category', 'paid_by', 'notes'];
+
+  function pickRecordFields(record, fields) {
+    return Object.fromEntries(fields.map(key => [key, record?.[key] ?? '']));
+  }
+
+  function recordMatches(record, expected) {
+    return Object.entries(expected || {}).every(([key, value]) =>
+      String(record?.[key] ?? '') === String(value ?? '')
+    );
+  }
+
+  function shiftUndoSnapshot(row) { return pickRecordFields(row, SHIFT_UNDO_FIELDS); }
+  function expenseUndoSnapshot(row) { return pickRecordFields(row, EXPENSE_UNDO_FIELDS); }
+  function reminderUndoSnapshot(row) {
+    return {
+      title: String(row?.title || ''),
+      remind_at: String(row?.remind_at || ''),
+      person: String(row?.person || row?.for_person || 'both'),
+      description: String(row?.description || '')
+    };
+  }
+
+  // Undo is a compensating write, not a blind rollback. Updates are reversed
+  // only while the live row still matches the after-snapshot from the AI action.
+  async function performUndo(action) {
+    const db = requireDB();
+    switch (action?.type) {
+      case 'delete_added_shift':
+      case 'delete_added_event': {
+        const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (row.owner_id !== db.currentUser?.id || !recordMatches(shiftUndoSnapshot(row), action.expected)) {
+          throw new Error('This record has changed since the AI action. Refresh and try again; Undo was not applied.');
+        }
+        if (action.type === 'delete_added_event' && (row.entry_type || 'Shift') === 'Shift') {
+          throw new Error('This is now a work shift, so the event Undo was not applied.');
+        }
+        await db.deleteShift(row);
+        break;
+      }
+      case 'delete_added_shifts': {
+        const rows = await db.listShifts();
+        for (const item of action.items || []) {
+          const row = rows.find(entry => String(entry.id) === String(item.id));
+          if (!row) continue;
+          if (row.owner_id !== db.currentUser?.id || !recordMatches(pickRecordFields(row, Object.keys(item.expected)), item.expected)) {
+            throw new Error('One of the imported shifts has changed. Undo stopped before changing that shift.');
+          }
+          await db.deleteShift(row);
+        }
+        break;
+      }
+      case 'restore_shift_update': {
+        const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
+        if (!row || row.owner_id !== db.currentUser?.id || !recordMatches(shiftUndoSnapshot(row), action.after)) {
+          throw new Error('This shift has changed since the AI edit. Undo was not applied.');
+        }
+        await db.updateShift(row.id, action.before); // Re-runs overlap validation, excluding this shift.
+        break;
+      }
+      case 'restore_deleted_shift': {
+        if (action.before?.person !== db.currentPersonName) throw new Error('Only the original shift owner can restore this shift.');
+        const rows = await db.listShifts();
+        const duplicate = rows.some(row =>
+          row.owner_id === db.currentUser?.id &&
+          row.shift_date === action.before.shift_date &&
+          String(row.company || '') === String(action.before.company || '') &&
+          String(row.start_time || '') === String(action.before.start_time || '') &&
+          String(row.end_time || '') === String(action.before.end_time || '') &&
+          (row.entry_type || 'Shift') === (action.before.entry_type || 'Shift')
+        );
+        if (duplicate) throw new Error('An equivalent shift now exists. Refresh the roster before restoring the deleted shift.');
+        await db.addShift(action.before);
+        break;
+      }
+      case 'delete_added_shopping': {
+        const row = (await db.listShopping()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (!recordMatches({ name: row.name, checked: Boolean(row.checked) }, action.expected)) {
+          throw new Error('This shopping item has changed since it was added. Undo was not applied.');
+        }
+        await db.deleteShopping(row.id);
+        break;
+      }
+      case 'delete_added_shopping_items': {
+        const rows = await db.listShopping();
+        for (const item of action.items || []) {
+          const row = rows.find(entry => String(entry.id) === String(item.id));
+          if (!row) continue;
+          if (!recordMatches({ name: row.name, checked: Boolean(row.checked) }, item.expected)) {
+            throw new Error('A shopping item has changed since it was added. Undo stopped.');
+          }
+          await db.deleteShopping(row.id);
+        }
+        break;
+      }
+      case 'restore_deleted_shopping': {
+        const restored = await db.addShopping(action.before.name);
+        if (action.before.checked) await db.toggleShopping(restored.id, true);
+        break;
+      }
+      case 'restore_shopping_check': {
+        const row = (await db.listShopping()).find(item => String(item.id) === String(action.id));
+        if (!row || Boolean(row.checked) !== Boolean(action.after)) {
+          throw new Error('This shopping item has changed since the AI action. Undo was not applied.');
+        }
+        await db.toggleShopping(row.id, Boolean(action.before));
+        break;
+      }
+      case 'delete_added_reminder': {
+        const row = (await db.listReminders()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (!recordMatches(reminderUndoSnapshot(row), action.expected)) {
+          throw new Error('This reminder has changed since it was created. Undo was not applied.');
+        }
+        await db.deleteReminder(row.id);
+        break;
+      }
+      case 'restore_deleted_reminder':
+        await db.saveReminder(action.before);
+        break;
+      case 'delete_added_expense': {
+        const row = (await db.listExpenses()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (!recordMatches(expenseUndoSnapshot(row), action.expected)) {
+          throw new Error('This expense has changed since it was created. Undo was not applied.');
+        }
+        await db.deleteExpense(row.id);
+        break;
+      }
+      case 'restore_expense_update': {
+        const row = (await db.listExpenses()).find(item => String(item.id) === String(action.id));
+        if (!row || !recordMatches(expenseUndoSnapshot(row), action.after)) {
+          throw new Error('This expense has changed since the AI edit. Undo was not applied.');
+        }
+        await db.saveExpense({ id: row.id, ...action.before });
+        break;
+      }
+      case 'restore_deleted_expense':
+        await db.saveExpense(action.before);
+        break;
+      case 'restore_calendar_event_update': {
+        const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
+        if (!row || row.owner_id !== db.currentUser?.id || !recordMatches(shiftUndoSnapshot(row), action.after)) {
+          throw new Error('This calendar event has changed since the AI edit. Undo was not applied.');
+        }
+        await db.updateShift(row.id, action.before);
+        break;
+      }
+      default:
+        throw new Error('This action cannot be undone safely.');
+    }
+    refreshViews();
+  }
+
+  async function handleUndo(message, button) {
+    if (!message?.undo || message.undoing || state.busy) return;
+    message.undoing = true;
+    message.undoError = '';
+    if (button) { button.disabled = true; button.textContent = 'Undoing…'; }
+    try {
+      await performUndo(message.undo);
+      message.undo = null;
+      message.undoing = false;
+      message.text = message.text + ' · Undone';
+    } catch (error) {
+      message.undoing = false;
+      message.undoError = error?.message || 'Undo could not be completed.';
+    }
+    saveMessages();
+    await render();
+  }
+
   async function executeTool(name, args) {
     const db = requireDB();
     switch (name) {
