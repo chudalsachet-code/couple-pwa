@@ -263,3 +263,20 @@
 #view-roster .roster-insights .stat-card .stat-value { font-size:clamp(21px,3vw,28px); }
 #view-roster .roster-insights-people .stat-card { box-shadow:none; }
 @media(max-width:520px) { #view-roster .roster-insights-people { gap:8px; } #view-roster .roster-insights-people > * { padding:11px; border-radius:15px; } }
+
+
+/* The month overview is a compact, clearly grouped analytics card. */
+#view-roster .roster-month-insights { overflow:hidden; position:relative; background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,var(--surface)),var(--surface) 60%); box-shadow:0 8px 24px rgba(28,43,70,.055); }
+#view-roster .roster-month-insights::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--accent),var(--p2)); }
+#view-roster .roster-insights-head { align-items:center; }
+#view-roster .roster-insights-head strong { font-size:17px; }
+#view-roster .roster-insights-total { border:1px solid color-mix(in srgb,var(--accent) 20%,transparent); }
+#view-roster .roster-insights-person { min-width:0; padding:12px; border:1px solid var(--line); border-radius:14px; background:color-mix(in srgb,var(--surface) 90%,var(--fill)); }
+#view-roster .roster-insights-person.sachet { border-top:3px solid var(--accent); }
+#view-roster .roster-insights-person.sandhya { border-top:3px solid var(--p2); }
+#view-roster .roster-insights-person-top { align-items:center; margin-bottom:10px; }
+#view-roster .roster-insights-person-top strong { font-size:13px; }
+#view-roster .roster-insights-person-top > span { color:var(--text); font-size:13px; }
+#view-roster .roster-insights-track { height:9px; background:var(--fill-2); }
+#view-roster .roster-insights-track span { box-shadow:0 1px 3px rgba(20,30,50,.12); }
+#view-roster .roster-insights-note { margin-top:10px; }
