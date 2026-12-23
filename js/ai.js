@@ -919,7 +919,8 @@ Rules:
         } else if (result.success && result.deleted) {
           state.messages.push({ role: 'action', text: `Deleted reminder: ${result.deleted}` });
         } else if (result.success && result.reminder) {
-          state.messages.push({ role: 'action', text: `Reminder saved for ${formatDateTimeAU(result.reminder.remind_at)}.` });        } else if (result.cancelled) {
+          state.messages.push({ role: 'action', text: `Reminder saved for ${formatDateTimeAU(result.reminder.remind_at)}.` });
+        } else if (result.cancelled) {
           state.messages.push({ role: 'action', text: result.message });
         } else if (result.error) {
           state.messages.push({ role: 'error', text: result.error });
@@ -1152,7 +1153,8 @@ Rules:
 
       <div class="ai-chat-box" id="ai-chat-box" aria-live="polite">
         ${state.messages.map(m => `<div class="ai-msg ${escapeHtml(m.role)}">${escapeHtml(m.text)}</div>`).join('')}
-        ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}      </div>
+        ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
+      </div>
 
       <form id="ai-form" class="ai-input-bar">
         <label class="ai-photo-btn" for="ai-roster-photo" title="Attach a roster photo">＋ Photo</label>

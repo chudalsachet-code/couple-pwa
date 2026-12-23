@@ -295,7 +295,7 @@
 .ai-widget-body .ai-input-bar { position:sticky; bottom:0; grid-template-columns:auto minmax(0,1fr) auto auto; gap:5px; margin-top:8px; padding:5px; border-radius:13px; background:#fff; }
 .ai-widget-body .ai-input-bar input[type="text"] { min-width:0; min-height:44px; font-size:16px; }
 .ai-widget-body .ai-photo-btn,.ai-widget-body .ai-mic-btn,.ai-widget-body .ai-input-bar button { min-height:44px; padding:0 8px; font-size:10px; }
-.ai-widget-body @media(max-width:600px) {
+@media(max-width:600px) {
  .ai-widget-root { right:max(12px,env(safe-area-inset-right,0px)); bottom:calc(82px + env(safe-area-inset-bottom,0px)); }
  /* Keep the composer above the fixed six-item navigation instead of filling the screen. */
  .ai-widget-panel {
@@ -347,7 +347,7 @@
 #view-ai .ai-hero { margin-bottom: 12px; }
 #view-ai .ai-hero-actions { flex-wrap: wrap; align-items: center; justify-content: flex-end; }
 #view-ai .ai-chat-box { min-height: 42dvh; max-height: min(62dvh, 760px); }
-#view-ai #view-ai .ai-msg.action { white-space: pre-wrap; }
+.ai-msg.action { white-space: pre-wrap; }
 .ai-widget-body .ai-history-select,
 .ai-widget-body #ai-briefing-btn,
 .ai-widget-body #ai-open-widget { display: none; }
@@ -360,7 +360,8 @@
   #view-ai .ai-chat-box { min-height: 46dvh; max-height: 56dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-msg, }
+  .ai-msg { scroll-behavior: auto; }
+}
 
 .ai-history-search {
   width: 145px;
