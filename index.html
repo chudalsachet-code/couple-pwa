@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#f2f2f7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="./roster-refresh.css" />
   <link rel="stylesheet" href="./home.css" />
   <link rel="stylesheet" href="./theme.css" />
+  <link rel="stylesheet" href="./ios.css" />
+  <script src="./js/ui.js"></script>
 </head>
 
 <body>
@@ -72,7 +74,7 @@
   <div id="app-screen" class="app-shell hidden">
     <header class="app-header">
       <div class="header-left">
-        <div id="user-badge" class="greeting-text"></div>
+        <span id="header-date" class="header-date"></span>
         <div class="header-title-row">
           <h2 id="header-title">Roster</h2>
           <span id="sync-status" class="sync-pill">Synced</span>
@@ -96,6 +98,7 @@
               <div class="bot-picker" role="radiogroup" aria-label="Robot style" data-bot-picker></div>
               <small>Hold the robot for 3 seconds to move it.</small>
             </div>
+            <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
                 data-icon="logout"></span><span>Log out</span></button>
           </div>

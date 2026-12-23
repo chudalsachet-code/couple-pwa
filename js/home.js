@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   // The household-wide roster overview stays hidden until the person asks to see it.
-  const state = { rows: [], reminders: [], shopping: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true' };
+  const state = { rows: [], reminders: [], shopping: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const iso = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
   const plusDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
@@ -48,13 +48,9 @@
 
   function heroHtml(mine, today, now) {
     const next = mine.filter(isShift).map(s => ({ s, t: span(s) })).filter(x => x.t && x.t.to > now).sort((a, b) => a.t.from - b.t.from)[0];
-    const hour = now.getHours();
-    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     const running = next && next.t.from <= now;
     return `<section class="hm-hero">
-      <p class="hm-date">${esc(now.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
-      <h1>${greeting}, ${esc(window.DB.currentPersonName || 'there')}</h1>
-      <button type="button" class="hm-next" data-go="roster">
+      <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${next.s.shift_date}"` : 'data-add="shift"'}>
         <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
         ${next ? `<strong>${esc(title(next.s))}</strong>
           <span>${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>
@@ -82,7 +78,7 @@
         <div class="hm-week">${week.map(date => {
           const day = shifts.filter(s => s.shift_date === date).sort(byStart);
           const d = new Date(date + 'T12:00:00');
-          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ''}" data-go="roster" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
+          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ''}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
             <small>${d.toLocaleDateString('en-AU', { weekday: 'narrow' })}</small><b>${d.getDate()}</b>
             <i>${day.length ? esc(clock(day[0].start_time)) : 'off'}</i></button>`;
         }).join('')}</div>
@@ -90,10 +86,10 @@
   }
 
   function actionsHtml() {
-    const item = (action, name, label) => `<button type="button" data-go="${action}"><span>${icon(name, 22)}</span>${label}</button>`;
+    const item = (action, name, label, add) => `<button type="button" data-go="${action}"${add ? ` data-add="${add}"` : ''}><span>${icon(name, 22)}</span>${label}</button>`;
     return `<section class="hm-actions" aria-label="Quick actions">
-      ${item('roster', 'calendar', 'Add shift')}${item('shopping', 'cart', 'Shopping')}${item('expenses', 'wallet', 'Expense')}
-      ${item('reminders', 'bell', 'Reminder')}${item('chat', 'chat', 'Chat')}${item('ai', 'sparkle', 'Ask AI')}
+      ${item('roster', 'calendar', 'Add shift', 'shift')}${item('shopping', 'cart', 'Shopping', 'shopping')}${item('expenses', 'wallet', 'Expense', 'expense')}
+      ${item('reminders', 'bell', 'Reminder', 'reminder')}${item('chat', 'chat', 'Chat')}${item('ai', 'sparkle', 'Ask AI')}
     </section>`;
   }
 
@@ -114,17 +110,18 @@
       .map(([date, name]) => ({ date, name, kind: 'holiday', go: 'roster', meta: 'Public holiday' }));
     const paydays = (window.PayView?.upcomingPaydays?.() || []).map(p => ({ date: p.date, name: 'Payday: ' + p.company, kind: 'payday', go: 'pay', meta: 'Pay cycle' }));
     const sorted = [...reminders, ...events, ...holidays, ...paydays].sort((a, b) => a.date.localeCompare(b.date));
-    // Your own things first, so holidays never push an event off the list.
-    const own = sorted.filter(x => x.kind !== 'holiday').slice(0, 5);
-    const items = [...own, ...sorted.filter(x => x.kind === 'holiday')].sort((a, b) => a.date.localeCompare(b.date));
+    const items = sorted;
+    const UPCOMING = 3;
+    const shown = state.moreUpcoming ? items : items.slice(0, UPCOMING);
     const away = date => { const n = Math.round((at(date) - at(today)) / 86400000); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; };
     return `<section class="hm-card">
-      <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders">+ Reminder</button></div>
-      ${items.length ? items.map(x => `<button type="button" class="hm-event is-${x.kind}" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${x.date}"` : ''}>
+      <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders" data-add="reminder">+ Reminder</button></div>
+      ${items.length ? shown.map(x => `<button type="button" class="hm-event is-${x.kind}" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${x.date}"` : ''}>
           <span class="hm-date-badge"><b>${at(x.date).getDate()}</b><small>${at(x.date).toLocaleDateString('en-AU', { month: 'short' })}</small></span>
           <span class="hm-event-text"><strong>${esc(x.name)}</strong><small>${esc(x.meta)}${x.date.slice(0, 4) !== today.slice(0, 4) ? ' · ' + x.date.slice(0, 4) : ''}</small></span>
           <em>${away(x.date)}</em></button>`).join('')
         : '<p class="hm-empty">Nothing coming up yet.</p>'}
+      ${items.length > UPCOMING ? `<button type="button" class="hm-more" data-more aria-expanded="${state.moreUpcoming}">${state.moreUpcoming ? 'Show less' : `Show ${items.length - UPCOMING} more`}</button>` : ''}
     </section>`;
   }
 
@@ -164,6 +161,20 @@
     </section>`;
   }
 
+  function focusBridge() {
+    const input = document.createElement('input');
+    input.setAttribute('aria-hidden', 'true');
+    input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(input); input.focus();
+    return input;
+  }
+  function focusWhenReady(selector, bridge, tries = 40) {
+    const target = document.querySelector(selector);
+    if (target && target.offsetParent) { target.focus(); bridge.remove(); }
+    else if (tries) setTimeout(() => focusWhenReady(selector, bridge, tries - 1), 100);
+    else bridge.remove();
+  }
+
   function render() {
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
@@ -171,12 +182,21 @@
     root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
-      const go = button.dataset.go;
-      if (button.dataset.date) window.RosterView?.goTo?.(button.dataset.date);
+      const { go, add, date } = button.dataset;
       if (go === 'ai') return window.AIWidget?.openPage?.();
       if (go === 'chat') { window.AIView?.setMode?.('household'); return window.AIWidget?.open?.(); }
+      // Shortcuts open the exact form, not just the page.
+      if (add === 'shift') window.RosterView?.openAdd?.();
+      else if (add === 'expense') window.ExpensesView?.openAdd?.();
+      else if (add === 'reminder') window.RemindersView?.openAdd?.();
+      else if (date) window.RosterView?.goTo?.(date);
+      // Focused inside the tap so the iPhone keyboard can open.
+      const bridge = add === 'shopping' ? focusBridge() : null;
+      if (bridge) { const view = $('view-shopping'); if (view) view.innerHTML = ''; }
       document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();
+      if (bridge) focusWhenReady('#shop-input', bridge);
     }));
+    root.querySelector('[data-more]')?.addEventListener('click', () => { state.moreUpcoming = !state.moreUpcoming; render(); });
     root.querySelector('[data-overview]')?.addEventListener('click', () => {
       state.open = !state.open;
       try { localStorage.setItem('couple_pwa_home_overview_open', String(state.open)); } catch (_) {}

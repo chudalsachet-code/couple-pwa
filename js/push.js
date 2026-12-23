@@ -37,7 +37,7 @@
 
   window.PushNotifications = {
     async init() {
-      const host = document.querySelector('.header-actions');
+      const host = document.querySelector('.header-more-popover');
       if (!host || document.getElementById('push-enable-btn')) return;
       const button = document.createElement('button');
       button.id = 'push-enable-btn';
@@ -45,7 +45,7 @@
       button.className = 'push-toggle';
       button.setAttribute('aria-label', 'Toggle push notifications for this device');
       button.addEventListener('click', () => this.toggle(button));
-      host.insertBefore(button, host.firstChild);
+      host.insertBefore(button, host.querySelector('.theme-switch'));
       paint(button, false, true);
       let enabled = false;
       let statusError = '';

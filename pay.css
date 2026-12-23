@@ -7,7 +7,7 @@
 }
 
 .pay-hero-card {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
+  background: var(--accent-fill);
   color: #ffffff;
   border-radius: 22px;
   padding: 18px 18px 16px;
@@ -45,7 +45,7 @@
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   font-size: 0.75rem;
@@ -58,7 +58,7 @@
   gap: 10px;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid var(--line);
 }
 
 .pay-hero-stats span {
@@ -90,7 +90,7 @@
   padding: 11px 9px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: #ffffff;
+  background: var(--surface);
   cursor: pointer;
   text-align: left;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
@@ -98,7 +98,7 @@
 
 .pay-person-card.is-active {
   border-color: var(--primary);
-  background: #eff6ff;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
 }
 
@@ -134,9 +134,9 @@
 .pay-saved-badge {
   font-size: 0.68rem;
   font-weight: 800;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+  border: 1px solid var(--success);
   padding: 3px 8px;
   border-radius: 999px;
 }
@@ -162,14 +162,14 @@
 .pay-bar-val {
   font-size: 0.68rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--text);
 }
 
 .pay-bar-track {
   width: 100%;
   max-width: 36px;
   flex: 1;
-  background: #f1f5f9;
+  background: var(--fill);
   border-radius: 10px;
   display: flex;
   align-items: flex-end;
@@ -185,8 +185,8 @@
   transition: height 0.25s ease;
 }
 
-.pay-bar-seg.sachet { background: #2563eb; }
-.pay-bar-seg.sandhya { background: #db2777; }
+.pay-bar-seg.sachet { background: var(--accent); }
+.pay-bar-seg.sandhya { background: var(--p2); }
 
 .pay-bar-label {
   font-size: 0.72rem;
@@ -241,7 +241,7 @@
 .pay-progress-track {
   width: 100%;
   height: 8px;
-  background: #f1f5f9;
+  background: var(--fill);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -273,7 +273,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  background: #f8fafc;
+  background: var(--fill);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -282,7 +282,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0 8px;
@@ -343,17 +343,17 @@
   padding: 10px 12px;
   border-radius: 13px;
   border: 1px solid var(--border);
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .pay-shift-item.is-sachet {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .pay-shift-item.is-sandhya {
-  background: #fdf2f8;
-  border-color: #fbcfe8;
+  background: color-mix(in srgb, var(--p2) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--p2) 30%, transparent);
 }
 
 .pay-shift-left,
@@ -371,7 +371,7 @@
 .pay-shift-left span,
 .pay-shift-right span {
   font-size: 0.74rem;
-  color: #475569;
+  color: var(--text);
 }
 
 .pay-shift-right {
@@ -387,27 +387,12 @@
 
 
 /* Monthly pay confidence and rate coverage insights. */
-.pay-accuracy-card { display:grid; gap:14px; }
-.pay-accuracy-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.pay-insight-kicker { display:block; margin-bottom:5px; color:#8290a5; font-size:9px; font-weight:900; letter-spacing:.14em; }
-.pay-accuracy-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:13px; background:#edf4ff; color:#2563eb; font-size:20px; font-weight:900; }
-.pay-unpriced-warning,.pay-priced-ok { display:grid; gap:4px; padding:12px 14px; border-radius:13px; background:#fff7e8; border:1px solid #f5dfb6; color:#8a5a12; }
-.pay-priced-ok { background:#edfaf4; border-color:#ccebd9; color:#16734a; }
-.pay-unpriced-warning strong,.pay-priced-ok strong { font-size:13px; }
-.pay-unpriced-warning span,.pay-priced-ok span { font-size:11px; line-height:1.45; }
-.pay-daytype-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
-.pay-daytype-item { display:grid; gap:5px; min-width:0; padding:12px 10px; border:1px solid #e8edf4; border-radius:13px; background:#fbfcfe; }
-.pay-daytype-item>span { color:#7b8798; font-size:10px; font-weight:750; }
-.pay-daytype-item strong { color:#243248; font-size:clamp(15px,3vw,19px); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
-.pay-daytype-item small { color:#8b96a6; font-size:9px; line-height:1.35; }
-.pay-accuracy-note { margin:0; color:#929cad; font-size:10px; line-height:1.5; }
-@media(max-width:420px) { .pay-daytype-grid { gap:6px; } .pay-daytype-item { padding:10px 7px; } .pay-daytype-item strong { font-size:14px; } }
 
 
 /* Pay exports and overlap warnings */
-.pay-export-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #e3e9f2;border-radius:15px;background:#fff;color:#68758a;font-size:11px}
+.pay-export-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text-2);font-size:11px}
 .pay-export-actions>div{display:flex;gap:8px;flex-wrap:wrap}
-.pay-export-actions button{min-height:44px;padding:0 13px;border:1px solid #dce3ef;border-radius:11px;background:#f8faff;color:#33445f;font-size:12px;font-weight:800}
-.pay-overlap-warning{display:grid;gap:5px;padding:13px 15px;border:1px solid #f2d5ad;border-radius:14px;background:#fff8ed;color:#8a4b12}
+.pay-export-actions button{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font-size:12px;font-weight:800}
+.pay-overlap-warning{display:grid;gap:5px;padding:13px 15px;border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);border-radius:14px;background:color-mix(in srgb, var(--warn) 10%, var(--surface));color:var(--warn)}
 .pay-overlap-warning strong{font-size:13px}.pay-overlap-warning span{font-size:11px;line-height:1.5}
 @media(max-width:520px){.pay-export-actions{align-items:stretch;flex-direction:column}.pay-export-actions>div{display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button{width:100%}}
