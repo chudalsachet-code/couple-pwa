@@ -48,6 +48,7 @@
 
   const LONG_PRESS_MS = 500;
   let activeDatePopover = null;
+  let lastCalendarTap = { date: '', at: 0 };
 
   const state = {
     year: new Date().getFullYear(),
@@ -129,6 +130,10 @@
     const period = hour >= 12 ? 'PM' : 'AM';
     hour = hour % 12 || 12;
     return `${hour}:${min} ${period}`;
+  }
+
+  function compactUsualTime(value) {
+    return String(value || '').replace(/:00(?=\\s*(?:AM|PM)$)/i, '').replace(/\\b(AM|PM)\\b/i, (_, period) => period.toUpperCase());
   }
 
   function parseTime12Parts(timeStr, fallbackHr, fallbackMin, fallbackAp) {
@@ -578,11 +583,11 @@
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-            <button type="button" id="calendar-view-toggle" class="calendar-view-toggle">${state.calendarView === 'agenda' ? 'Month view' : 'Agenda view'}</button><button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
+<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
           </div>
         </div>
 
-        ${state.calendarView === "month" ? renderCalendarMonth(cells,legendItems) : renderAgendaList(filteredByDate,state.year,state.month)}
+        ${renderCalendarMonth(cells,legendItems)}
       </div>
 
       <div class="card roster-day-panel">
@@ -692,7 +697,7 @@
             : ''
         }
 
-        <div id="add-sheet"><div class="add-head"><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span></div>
+        <div id="add-sheet"><div class="add-head"></div>
         <form id="shift-form" class="shift-form-grid">
           <div class="field full type-field">
             <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
@@ -705,7 +710,7 @@
             <datalist id="company-suggestions">${datalistOptions}</datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
-          ${usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(t.start)} – ${escapeHtml(t.end)}</button>`).join('')}</div></div>` : ''}
+          ${usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(compactUsualTime(t.start))} – ${escapeHtml(compactUsualTime(t.end))}</button>`).join('')}</div></div>` : ''}
           <div class="field time-field" data-time-field>
             <label>Start</label>
             ${renderTimeStepper('start', '7', '00', 'AM')}
@@ -746,7 +751,7 @@
       ${monthlyHoursHtml}
     `;
 
-    container.querySelector('#calendar-view-toggle')?.addEventListener('click', () => { state.calendarView = state.calendarView === 'month' ? 'agenda' : 'month'; render(); });
+    state.calendarView = 'month';
     const calendarSurface = container.querySelector('.roster-calendar-main');
     let swipeStartX = 0, swipeStartY = 0;
     calendarSurface?.addEventListener('touchstart', e => { const t=e.touches?.[0]; if(t){swipeStartX=t.clientX;swipeStartY=t.clientY;} }, {passive:true});
@@ -800,6 +805,10 @@
 
     window.UI.sheet(container.querySelector('#add-sheet'), { id: 'shift', button: '+ Add shift or event',
       title: 'Add · ' + new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) });
+    const shiftSheetBar = container.querySelector('#add-sheet .sheet-bar');
+    const personBadge = container.querySelector('#add-sheet .person-lock');
+    const sheetDismiss = shiftSheetBar?.querySelector('.sheet-close');
+    if (shiftSheetBar && personBadge && sheetDismiss) shiftSheetBar.insertBefore(personBadge, sheetDismiss);
     window.UI.syncLock();
 
     container.querySelectorAll('.cal-day').forEach((btn) => {
@@ -819,22 +828,18 @@
       btn.addEventListener('pointermove', event => { if (holdTimer && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) endHold(); });
       for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, () => {
         endHold();
-        // After a hold, redraw once the finger lifts so the selected date matches the open details.
-        if (held && type === 'pointerup') setTimeout(async () => {
-          held = false;
-          const open = activeDatePopover;
-          if (!open) return;
-          await render();
-          const cell = container.querySelector(`.cal-day[data-date="${state.selectedDate}"]`);
-          if (cell) openDatePopover(cell, state.selectedDate);
-        }, 60);
+        // Keep the popover mounted; rerendering after a hold caused a visible flash.
+        if (held && type === 'pointerup') held = false;
       });
       btn.addEventListener('contextmenu', event => event.preventDefault());
       btn.addEventListener('selectstart', event => event.preventDefault());
       btn.addEventListener('click', event => {
         if (held) { event.preventDefault(); return; }
-        state.selectedDate = btn.dataset.date; state.selectedShiftId = null; state.editingShiftId = null;
-        if (event.detail === 0) return openDatePopover(btn, btn.dataset.date);
+        const date = btn.dataset.date, now = Date.now();
+        const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 360;
+        lastCalendarTap = { date, at: now };
+        state.selectedDate = date; state.selectedShiftId = null; state.editingShiftId = null;
+        if (isDoubleTap || event.detail === 0) { lastCalendarTap = { date: '', at: 0 }; openDatePopover(btn, date); return; }
         render();
       });
     });
