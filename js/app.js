@@ -262,9 +262,38 @@
     hydrateIcons();
     if ('serviceWorker' in navigator) {
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
+      let reloadAfterUpdate = false;
+      const showPwaUpdate = registration => {
+        if (!registration?.waiting || !navigator.serviceWorker.controller) return;
+        let banner = $('pwa-update-banner');
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = 'pwa-update-banner';
+          banner.setAttribute('role', 'status');
+          banner.innerHTML = '<span>A new version of Our Roster is ready.</span><button type="button">Update now</button>';
+          document.body.appendChild(banner);
+          banner.querySelector('button').addEventListener('click', () => {
+            reloadAfterUpdate = true;
+            banner.querySelector('button').disabled = true;
+            banner.querySelector('button').textContent = 'Updating…';
+            registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+          });
+        }
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloadAfterUpdate) window.location.reload();
+      });
       try {
-        await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
+        const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
         await withTimeout(navigator.serviceWorker.ready, 5000);
+        showPwaUpdate(registration);
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          installing?.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) showPwaUpdate(registration);
+          });
+        });
+        registration.update().catch(err => console.warn('PWA update check failed:', err));
       } catch (err) {
         console.warn('Service worker registration failed:', err);
       }
