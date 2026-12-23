@@ -310,9 +310,11 @@
         const color = item.color || (item.person === 'Sandhya' ? '#db2777' : '#2563eb');
         const title = item.company || item.label || item.entry_type || 'Calendar entry';
         const meta = (item.entry_type || 'Shift') + ' · ' + (item.person || 'Household') + ' · ' + (formatTimeRange(item) || 'All day');
-        return '<article class="roster-date-popover-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span>' + escapeHtml(typeMeta(item.entry_type).icon) + '</span><div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(meta) + '</small>' + (item.label && work ? '<p>' + escapeHtml(item.label) + '</p>' : '') + '</div></article>';
-      }).join('') + '</div>' : '') +
-      '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
+        const canManage = item.person === window.DB.currentPersonName || (item.owner_id && item.owner_id === window.DB.currentUser?.id);
+        return '<article class="roster-date-popover-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span>' + escapeHtml(typeMeta(item.entry_type).icon) + '</span><div class="roster-date-popover-copy"><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(meta) + '</small>' + (item.label && work ? '<p>' + escapeHtml(item.label) + '</p>' : '') + '</div>' +
+          (canManage ? '<div class="roster-date-popover-actions"><button type="button" data-popover-edit="' + escapeHtml(item.id) + '">Edit</button><button type="button" data-popover-delete="' + escapeHtml(item.id) + '">Delete</button></div>' : '<small class="roster-date-view-only">View only</small>') + '</article>';
+      }).join('') + '</div>' : '<div class="roster-date-popover-empty">Nothing scheduled for this date.</div>') +
+      '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-add">+ Add shift or event</button><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
     const bounds = popover.getBoundingClientRect();
@@ -331,6 +333,36 @@
       state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
       closeDatePopover(); render();
     });
+    popover.querySelector('.roster-date-popover-add')?.addEventListener('click', async () => {
+      closeDatePopover(); window.RosterView.openAdd(dateStr); await render();
+    });
+    popover.querySelectorAll('[data-popover-edit]').forEach(button => button.addEventListener('click', async () => {
+      const id = button.dataset.popoverEdit;
+      state.selectedDate = dateStr; state.selectedShiftId = id; state.editingShiftId = id;
+      closeDatePopover(); await render();
+      containerScrollToShiftEditor();
+    }));
+    popover.querySelectorAll('[data-popover-delete]').forEach(button => button.addEventListener('click', async () => {
+      const target = state.shifts.find(item => String(item.id) === String(button.dataset.popoverDelete));
+      if (!target) return;
+      if (!await window.UI.confirm('Delete “' + (target.company || target.label || target.entry_type || 'entry') + '” on ' + formatDateAU(target.shift_date) + '?')) return;
+      button.disabled = true;
+      try {
+        await window.DB.deleteShift(target);
+        state.shifts = state.shifts.filter(item => String(item.id) !== String(target.id));
+        if (state.selectedShiftId === target.id) state.selectedShiftId = null;
+        if (state.editingShiftId === target.id) state.editingShiftId = null;
+        closeDatePopover(); await render();
+        window.HistoryView?.render?.();
+      } catch (error) {
+        button.disabled = false;
+        window.alert(error?.message || 'Could not delete this entry.');
+      }
+    }));
+  }
+
+  function containerScrollToShiftEditor() {
+    document.querySelector('#view-roster .edit-shift-form')?.scrollIntoView({ block:'nearest', behavior:'smooth' });
   }
 
   function renderCalendarMonth(cells, legendItems) {
