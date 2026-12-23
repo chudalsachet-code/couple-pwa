@@ -56,3 +56,16 @@
 .hm-event-text strong { font-size:14px; overflow-wrap:anywhere; }
 .hm-event-text small { font-size:12px; color:var(--soft); }
 .hm-event em { font-style:normal; font-size:11px; font-weight:800; color:var(--brand); white-space:nowrap; }
+
+
+.hm-tools { align-items:center; }
+.hm-tools > [data-reset] { min-height:40px; }
+.hm-export { position:relative; }
+.hm-export > summary { display:flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--brand); font-size:12px; font-weight:750; list-style:none; cursor:pointer; }
+.hm-export > summary::-webkit-details-marker { display:none; }
+.hm-export > summary::after { content:"⌄"; margin-left:8px; font-size:14px; }
+.hm-export[open] > summary::after { content:"⌃"; }
+.hm-export > div { position:absolute; top:calc(100% + 6px); right:0; z-index:5; display:grid; gap:5px; min-width:165px; padding:7px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:var(--lift); }
+.home-page .hm-export > div button { min-height:40px; padding:0 12px; border:0; border-radius:10px; background:var(--paper); text-align:left; color:var(--ink); font-size:12px; font-weight:750; }
+.hm-hero .hm-date { margin:0 0 4px; color:rgba(255,255,255,.82); }
+.hm-hero h1 { margin:0 0 15px; color:#fff; font-size:26px; letter-spacing:-.035em; }
