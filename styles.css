@@ -128,6 +128,52 @@ button {
   gap: 14px;
 }
 
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  padding-right: 52px;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.password-visibility-toggle:hover,
+.password-visibility-toggle:focus-visible {
+  background: var(--fill-2);
+  color: var(--text);
+  outline: none;
+}
+
+.auth-signup-feedback {
+  margin: 12px 0;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--success) 9%, var(--surface));
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
 .auth-error {
   margin: 0;
   padding: 10px 12px;
