@@ -129,7 +129,7 @@
       if(error) throw error;
       if(data.session) await client.auth.signOut();
       this.currentUser=null; this.currentHouseholdId=null;
-      return {needsEmailConfirmation:!data.session,needsApproval:true};
+      return {needsEmailConfirmation:!data.session,needsApproval:!cleanInviteCode,joinedViaInvite:Boolean(cleanInviteCode)};
     },
 
     getPaySchedules() { return readLocal('pay_schedules', {}); },
