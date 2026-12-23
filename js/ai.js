@@ -565,11 +565,23 @@
       }
 
       case 'delete_shift': {
-        const id = String(args.shift_id || '');
         const shifts = await db.listShifts();
-        const target = shifts.find(s => String(s.id) === id);
-        if (!target) throw new Error('I could not find that shift.');
-        if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only delete shifts belonging to the currently signed-in person.');
+        const own = shifts.filter(s => s.owner_id === db.currentUser?.id && s.person === db.currentPersonName);
+        const criteria = ['shift_date', 'company', 'start_time', 'end_time'];
+        const hasCriteria = criteria.some(key => args[key] !== undefined && String(args[key]).trim() !== '');
+        const matches = hasCriteria
+          ? own.filter(s => criteria.every(key => args[key] === undefined || String(s[key] || '').trim().toLowerCase() === String(args[key]).trim().toLowerCase()))
+          : own.filter(s => String(s.id) === String(args.shift_id || ''));
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((s, index) =>
+              (index + 1) + '. ' + s.shift_date + ' — ' + s.company + ' (' + s.start_time + '–' + s.end_time + ', shift ID: ' + s.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching shifts. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(s => ({ id: s.id, shift_date: s.shift_date, company: s.company, start_time: s.start_time, end_time: s.end_time })) };
+          }
+          throw new Error('I could not find that shift. Show the roster and choose an exact shift.');
+        }
+        const target = matches[0];
         const before = shiftUndoSnapshot(target);
         await db.deleteShift(target);
         refreshViews();
@@ -888,7 +900,11 @@
     {
       name: 'delete_shift',
       description: 'Delete an existing shift belonging to the currently signed-in person. Call get_roster first to find the exact shift_id. When the user explicitly asks to delete it, execute directly; report ownership or database errors.',
-      parameters: { type: 'OBJECT', properties: { shift_id: { type: 'STRING' } }, required: ['shift_id'] }
+      parameters: { type: 'OBJECT', properties: {
+        shift_id: { type: 'STRING', description: 'Exact shift ID from get_roster when the user has clearly identified one.' },
+        shift_date: { type: 'STRING' }, company: { type: 'STRING' },
+        start_time: { type: 'STRING' }, end_time: { type: 'STRING' }
+      } }
     },
     {
       name: 'get_earnings',
@@ -1010,7 +1026,7 @@ Rules:
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
 - When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
 - Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.
-- Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
+- Before update_shift or delete_shift, call get_roster to inspect the signed-in person's shifts. For delete requests, match exact identifying fields; if more than one record matches, show all candidates and ask. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - For a delete request described by a name/title rather than an ID, inspect the relevant list and match exactly. If there are multiple matches, do not delete any: show every candidate with date/time, status, amount or payer and ID, then ask which one. If a tool returns ambiguous_matches, present all candidates and wait for the user's selection; pass the selected exact ID on the next turn. When there is exactly one unambiguous match, delete it directly without a second confirmation.
 - Never call a destructive function without an exact, unambiguous record.
