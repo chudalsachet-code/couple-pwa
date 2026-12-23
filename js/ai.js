@@ -854,6 +854,33 @@
         return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.',undo:{type:'restore_calendar_event_update',id:target.id,before,after:shiftUndoSnapshot(updated)}};
       }
 
+      case 'delete_calendar_event': {
+        const entries = (await db.listShifts()).filter(row => (row.entry_type || 'Shift') !== 'Shift' && row.owner_id === db.currentUser?.id);
+        const hasCriteria = ['date', 'title', 'start_time', 'end_time'].some(key => args[key] !== undefined && String(args[key]).trim() !== '');
+        const matches = hasCriteria
+          ? entries.filter(row =>
+              (args.date === undefined || row.shift_date === String(args.date)) &&
+              (args.title === undefined || String(row.company || row.label || '').trim().toLowerCase() === String(args.title).trim().toLowerCase()) &&
+              (args.start_time === undefined || String(row.start_time || '').trim().toLowerCase() === String(args.start_time).trim().toLowerCase()) &&
+              (args.end_time === undefined || String(row.end_time || '').trim().toLowerCase() === String(args.end_time).trim().toLowerCase())
+            )
+          : entries.filter(row => String(row.id) === String(args.event_id || ''));
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((row, index) =>
+              (index + 1) + '. ' + row.shift_date + ' — ' + (row.company || row.label) + ' (' + (row.start_time || 'all day') + (row.end_time ? '–' + row.end_time : '') + ', event ID: ' + row.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching calendar events. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(row => ({ id: row.id, date: row.shift_date, title: row.company || row.label, start_time: row.start_time, end_time: row.end_time })) };
+          }
+          throw new Error('I could not find that calendar event.');
+        }
+        const target = matches[0];
+        const before = shiftUndoSnapshot(target);
+        await db.deleteShift(target);
+        refreshViews();
+        return { success: true, message: 'Deleted calendar event: ' + (target.company || target.label) + '.', undo: { type: 'restore_deleted_shift', before } };
+      }
+
       case 'add_calendar_event': {
         const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
         if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
@@ -994,6 +1021,7 @@
     { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },
     { name: 'update_calendar_event', description: 'Edit a saved calendar event belonging to the signed-in person immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
+    { name: 'delete_calendar_event', description: 'Delete one exact calendar event belonging to the signed-in person. If the date/title/time criteria match more than one event, list every candidate and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } } } },
     { name: 'add_calendar_event', description: 'Add a personal/shared calendar event immediately. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
 
