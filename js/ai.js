@@ -503,7 +503,14 @@
               ...row, entry_type: 'Shift', label: '',
               color: db.getSavedColorForCompany?.(row.company, await db.listShifts()) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb')
             });
-            added.push({ shift_id: created?.id, ...row });
+            // Keep the database-normalized times in the Undo snapshot (e.g. 18:00 -> 6:00 PM).
+            added.push({
+              shift_id: created?.id,
+              shift_date: created?.shift_date || row.shift_date,
+              company: created?.company || row.company,
+              start_time: created?.start_time || row.start_time,
+              end_time: created?.end_time || row.end_time
+            });
           } catch (error) {
             failed.push({ row: index + 1, ...row, error: error?.message || 'Save failed.' });
           }
