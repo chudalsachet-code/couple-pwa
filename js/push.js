@@ -45,7 +45,9 @@
       button.className = 'push-toggle';
       button.setAttribute('aria-label', 'Toggle push notifications for this device');
       button.addEventListener('click', () => this.toggle(button));
-      host.insertBefore(button, host.querySelector('.theme-switch'));
+      const logout = host.querySelector('#logout-btn');
+      if (logout) host.insertBefore(button, logout);
+      else host.appendChild(button);
       paint(button, false, true);
       let enabled = false;
       let statusError = '';
