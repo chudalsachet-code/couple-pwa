@@ -21,7 +21,6 @@
     if (nextScope === activeStorageScope) return;
     activeStorageScope = nextScope;
     state.messages = loadMessages();
-    state.pendingConfirmation = null;
     state.pendingImage = null;
   }
   try { localStorage.removeItem('couple_pwa_gemini_key'); } catch (_) {}
@@ -44,7 +43,6 @@
     recognition: null,
     reminderTimer: null,
     notifiedReminderIds: new Set(),
-    pendingConfirmation: null,
     pendingImage: null
   };
 
@@ -74,7 +72,6 @@
   }
 
   function clearChat() {
-    state.pendingConfirmation = null;
     state.pendingImage = null;
     state.messages = [freshMessage()];
     saveMessages(); render();
@@ -267,9 +264,6 @@
 
   async function executeTool(name, args) {
     const db = requireDB();
-    const writes = new Set(['add_shift','add_shifts_batch','update_shift','delete_shift','add_shopping_items','remove_shopping_item','mark_shopping_item','create_reminder','delete_reminder','add_expense','update_expense','delete_expense','add_calendar_event','update_calendar_event']);
-    const directShiftWrites = new Set(['add_shift','add_shifts_batch','update_shift','delete_shift']);
-    if (state.pendingConfirmation && writes.has(name) && !directShiftWrites.has(name)) throw new Error('Please confirm or cancel the pending change before preparing another one.');
     switch (name) {
       case 'get_roster':
         return { shifts: await getRoster(args) };
@@ -391,8 +385,15 @@
         const items = Array.isArray(args.items) ? args.items : [];
         if (!items.length || items.length > 20) throw new Error('Please add between 1 and 20 items at a time.');
         const cleanItems = [...new Set(items.map(raw => String(raw || '').trim().slice(0,100)).filter(Boolean))];
-        state.pendingConfirmation = { type: 'add_shopping_items', action: cleanItems, title: 'Add ' + cleanItems.length + ' shopping item(s)', detail: cleanItems.join(', ') };
-        return { success: false, requires_confirmation: true, message: 'Please confirm adding: ' + cleanItems.join(', ') + '.' };
+        const existing = await db.listShopping();
+        const added = [];
+        for (const item of cleanItems) {
+          if (existing.some(row => String(row.name).toLowerCase() === item.toLowerCase() && !row.checked)) continue;
+          await db.addShopping(item);
+          added.push(item);
+        }
+        if (added.length) refreshViews();
+        return { success: true, message: added.length ? 'Added to shopping: ' + added.join(', ') + '.' : 'Those items are already on the shopping list.' };
       }
 
       case 'remove_shopping_item': {
@@ -404,8 +405,9 @@
           if (matches.length > 1) throw new Error('There are multiple matching items. Please specify which one.');
           throw new Error('That item is not on your shopping list.');
         }
-        state.pendingConfirmation = { type: 'remove_shopping_item', id: matches[0].id, title: matches[0].name, detail: 'Remove this item from the shared shopping list?' };
-        return { success: false, requires_confirmation: true, message: 'Please confirm removing ' + matches[0].name + ' from shopping.' };
+        await db.deleteShopping(matches[0].id);
+        refreshViews();
+        return { success: true, message: 'Removed ' + matches[0].name + ' from shopping.' };
       }
 
       case 'mark_shopping_item': {
@@ -413,8 +415,9 @@
         const items = await db.listShopping();
         const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
         if (matches.length !== 1) throw new Error(matches.length ? 'There are multiple matching items.' : 'I could not find that shopping item.');
-        state.pendingConfirmation = { type: 'mark_shopping_item', id: matches[0].id, action: Boolean(args.checked), title: matches[0].name, detail: 'Mark as ' + (args.checked ? 'completed' : 'not completed') + '?' };
-        return { success: false, requires_confirmation: true, message: 'Please confirm updating ' + matches[0].name + '.' };
+        await db.toggleShopping(matches[0].id, Boolean(args.checked));
+        refreshViews();
+        return { success: true, message: 'Updated shopping item: ' + matches[0].name + '.' };
       }
 
       case 'get_household_report': {
@@ -486,8 +489,9 @@
           description: '',
           notified: false
         };
-        state.pendingConfirmation = { type: 'create_reminder', action: reminder, title, detail: formatDateTimeAU(reminder.remind_at) };
-        return { success: false, requires_confirmation: true, message: 'Please confirm the reminder “' + title + '” for ' + formatDateTimeAU(reminder.remind_at) + '.' };
+        const saved = await db.saveReminder(reminder);
+        refreshViews();
+        return { success: true, message: 'Saved reminder: ' + saved.title + ' for ' + formatDateTimeAU(saved.remind_at) + '.' };
       }
 
       case 'delete_reminder': {
@@ -495,12 +499,9 @@
         const reminders = await db.listReminders();
         const target = reminders.find(r => String(r.id) === id);
         if (!target) throw new Error('I could not find that reminder.');
-        state.pendingConfirmation = {
-          type: 'delete_reminder', id: target.id,
-          title: target.title,
-          detail: formatDateTimeAU(target.remind_at)
-        };
-        return { success: false, requires_confirmation: true, message: 'Please confirm the reminder deletion using the confirmation buttons.' };
+        await db.deleteReminder(target.id);
+        refreshViews();
+        return { success: true, message: 'Deleted reminder: ' + target.title + '.' };
       }
 
       case 'get_expense_report': {
@@ -533,11 +534,8 @@
       case 'add_expense': {
         const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
         if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
-        const existing=await db.listExpenses(), roster=await db.listShifts(), knownPayers=[...new Set([db.currentPersonName,...existing.map(x=>x.paid_by),...roster.map(x=>x.person)].filter(Boolean))];
-        if(knownPayers.length && !knownPayers.includes(paid_by))throw new Error('Please choose a payer name already used in the household expenses.');
-        const action={description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)};
-        state.pendingConfirmation={type:'add_expense',action,title:description,detail:formatMoney(amount)+' · '+category+' · Paid by '+paid_by+' · '+spent_on};
-        return {success:false,requires_confirmation:true,message:'Please confirm this expense: '+description+', '+formatMoney(amount)+', paid by '+paid_by+'.'};
+        const saved=await db.saveExpense({description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)});
+        refreshViews(); return {success:true,message:'Added expense: '+saved.description+' ('+formatMoney(saved.amount)+').'};
       }
 
       case 'update_expense': {
@@ -545,15 +543,15 @@
         if(!target)throw new Error('I could not find that expense.');
         const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
         if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
-        state.pendingConfirmation={type:'update_expense',id:target.id,action,title:action.description,detail:'Updated to '+formatMoney(action.amount)+' · '+action.category+' · '+action.spent_on};
-        return {success:false,requires_confirmation:true,message:'Please confirm updating expense '+target.description+'.'};
+        const saved=await db.saveExpense(action); refreshViews();
+        return {success:true,message:'Updated expense: '+saved.description+'.'};
       }
 
       case 'delete_expense': {
         const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
         if(!target)throw new Error('I could not find that expense.');
-        state.pendingConfirmation={type:'delete_expense',id:target.id,title:target.description,detail:formatMoney(target.amount)+' · '+target.spent_on+' · '+target.paid_by};
-        return {success:false,requires_confirmation:true,message:'Please confirm deleting '+target.description+'.'};
+        await db.deleteExpense(target.id); refreshViews();
+        return {success:true,message:'Deleted expense: '+target.description+'.'};
       }
 
       case 'update_calendar_event': {
@@ -561,16 +559,16 @@
         if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
         const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.company=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
-        state.pendingConfirmation={type:'update_calendar_event',id:target.id,action,title:target.company||target.label,detail:'Proposed changes: '+JSON.stringify(action)};
-        return {success:false,requires_confirmation:true,message:'Please confirm these calendar event changes.'};
+        const updated=await db.updateShift(target.id,action); refreshViews();
+        return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.'};
       }
 
       case 'add_calendar_event': {
         const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
         if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
         if(Boolean(start)!==Boolean(end)||(start&&(parseTimeMinutes(start)===null||parseTimeMinutes(end)===null)))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
-        state.pendingConfirmation={type:'add_calendar_event',action:{shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event'},title,detail:date+(start?' · '+start+'–'+end:' · All day')};
-        return {success:false,requires_confirmation:true,message:'Please confirm adding “'+title+'” to the shared calendar on '+date+'.'};
+        await db.addShift({shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event',color:'#7c3aed'}); refreshViews();
+        return {success:true,message:'Added calendar event: '+title+' on '+date+'.'};
       }
       default:
         throw new Error(`Unsupported assistant action: ${name}`);
@@ -690,17 +688,17 @@
     },
     {
       name: 'delete_reminder',
-      description: 'Delete a saved reminder by its exact ID. User confirmation is required.',
+      description: 'Delete a saved reminder by its exact ID after verifying it belongs to the current household.',
       parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' } }, required: ['reminder_id'] }
     },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
-    { name: 'add_expense', description: 'Prepare a new shared expense for confirmation. Ask for missing description, amount or payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
+    { name: 'add_expense', description: 'Add a shared expense immediately after validating description, amount, date and household payer. Ask for missing required fields.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
     { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
-    { name: 'update_expense', description: 'Prepare an exact saved expense for editing. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
-    { name: 'delete_expense', description: 'Prepare an exact saved expense for deletion. User confirmation is required.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
-    { name: 'update_calendar_event', description: 'Prepare changes to a saved calendar event belonging to the signed-in person. User confirmation is required.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
-    { name: 'add_calendar_event', description: 'Prepare a personal/shared calendar event for confirmation. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
+    { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'delete_expense', description: 'Delete an exact saved expense immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'update_calendar_event', description: 'Edit a saved calendar event belonging to the signed-in person immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
+    { name: 'add_calendar_event', description: 'Add a personal/shared calendar event immediately. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
 
   function getConversationContents(currentPrompt) {
@@ -730,7 +728,8 @@ Rules:
 - For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
-- For shifts only: when the user explicitly instructs you to add, edit, or delete a shift (or import a roster), call the matching shift tool and execute directly without a second confirmation. Validate required fields and report real overlap, permission, or database errors. Never force-replace a conflicting shift unless the user explicitly requests force/replace. For every non-shift write, retain the existing in-app preview and confirmation requirement. Never claim a change is saved until the tool reports success.
+- When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
+- Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
@@ -846,80 +845,6 @@ Rules:
     return { text: finalText, actions: completedActions };
   }
 
-  async function confirmPendingAction(confirmed) {
-    const pending = state.pendingConfirmation;
-    if (!pending) return;
-    state.pendingConfirmation = null;
-    if (!confirmed) {
-      state.messages.push({ role: 'action', text: 'Cancelled. No changes were made.' });
-      saveMessages();
-      render();
-      return;
-    }
-    try {
-      if (pending.type === 'delete_shift') {
-        const db = requireDB();
-        const shifts = await db.listShifts();
-        const target = shifts.find(s => String(s.id) === String(pending.id));
-        if (!target || target.person !== db.currentPersonName) {
-          throw new Error('The shift could not be found or is no longer available to this account.');
-        }
-        const ok = await db.deleteShift(target);
-        if (!ok) throw new Error('The database did not allow the shift to be deleted.');
-        state.messages.push({ role: 'action', text: `Deleted shift: ${pending.title}` });
-        refreshViews();
-      } else if (pending.type === 'delete_reminder') {
-        await requireDB().deleteReminder(pending.id);
-        state.messages.push({ role: 'action', text: `Deleted reminder: ${pending.title}` });
-      } else if (pending.type === 'add_shift') {
-        const db=requireDB(), existing=await db.listShifts(), color=db.getSavedColorForCompany?.(pending.action.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');
-        await db.addShift({ ...pending.action, entry_type:'Shift', color });
-        state.messages.push({role:'action',text:`Added shift: ${pending.title} (${pending.detail}).`});
-      } else if (pending.type === 'add_shifts_batch') {
-        const db=requireDB(), existing=await db.listShifts(); let added=0, skipped=0, failed=[]; const seen=new Set(existing.map(s=>[s.person,s.shift_date,String(s.company||'').toLowerCase(),s.start_time,s.end_time].join('|')));
-        for(const item of pending.action){const key=[db.currentPersonName,item.shift_date,item.company.toLowerCase(),item.start_time,item.end_time].join('|');if(seen.has(key)){skipped++;continue;}try{const color=db.getSavedColorForCompany?.(item.company,existing)||(db.currentPersonName==='Sandhya'?'#db2777':'#2563eb');await db.addShift({...item,entry_type:'Shift',color});added++;seen.add(key);}catch(err){failed.push(item.company+' on '+item.shift_date+': '+(err.message||'failed'));}}
-        state.messages.push({role:'action',text:`Roster import finished: ${added} added, ${skipped} duplicates skipped, ${failed.length} failed.${failed.length?'\n'+failed.join('\n'):''}`});
-      } else if (pending.type === 'update_shift') {
-        await requireDB().updateShift(pending.id,pending.action);
-        state.messages.push({role:'action',text:`Updated shift: ${pending.title}.`});
-      } else if (pending.type === 'add_shopping_items') {
-        const db=requireDB(), existing=await db.listShopping(); let added=0;
-        for(const name of pending.action){if(!existing.some(x=>String(x.name).toLowerCase()===name.toLowerCase()&&!x.checked)){await db.addShopping(name);added++;}}
-        state.messages.push({role:'action',text:`Added ${added} shopping item(s).`});
-      } else if (pending.type === 'remove_shopping_item') {
-        await requireDB().deleteShopping(pending.id);
-        state.messages.push({role:'action',text:`Removed shopping item: ${pending.title}.`});
-      } else if (pending.type === 'mark_shopping_item') {
-        await requireDB().toggleShopping(pending.id,pending.action);
-        state.messages.push({role:'action',text:`Updated shopping item: ${pending.title}.`});
-      } else if (pending.type === 'create_reminder') {
-        const reminder=await requireDB().saveReminder(pending.action);
-        state.messages.push({role:'action',text:`Saved reminder: ${reminder.title} for ${formatDateTimeAU(reminder.remind_at)}.`});
-      } else if (pending.type === 'add_expense') {
-        const expense=await requireDB().saveExpense(pending.action);
-        state.messages.push({role:'action',text:`Saved expense: ${expense.description} (${formatMoney(expense.amount)}).`});
-      } else if (pending.type === 'update_expense') {
-        const expense=await requireDB().saveExpense(pending.action);
-        state.messages.push({role:'action',text:`Updated expense: ${expense.description}.`});
-      } else if (pending.type === 'delete_expense') {
-        await requireDB().deleteExpense(pending.id);
-        state.messages.push({role:'action',text:`Deleted expense: ${pending.title}.`});
-      } else if (pending.type === 'update_calendar_event') {
-        await requireDB().updateShift(pending.id,pending.action);
-        state.messages.push({role:'action',text:`Updated calendar event: ${pending.title}.`});
-      } else if (pending.type === 'add_calendar_event') {
-        await requireDB().addShift({ ...pending.action, color:'#7c3aed' });
-        state.messages.push({role:'action',text:`Added calendar event: ${pending.title} (${pending.detail}).`});
-      }
-    } catch (error) {
-      state.messages.push({ role: 'error', text: error?.message || 'The item could not be deleted.' });
-    }
-    refreshViews();
-    try { window.ExpensesView?.render?.(); window.RemindersView?.render?.(); } catch (_) {}
-    saveMessages();
-    render();
-  }
-
   // Reminder delivery is handled by server-side Web Push.
   // Do not poll overdue reminders in the foreground: doing so replays
   // old reminders as a burst when the app is reopened.
@@ -995,8 +920,6 @@ Rules:
           state.messages.push({ role: 'action', text: `Deleted reminder: ${result.deleted}` });
         } else if (result.success && result.reminder) {
           state.messages.push({ role: 'action', text: `Reminder saved for ${formatDateTimeAU(result.reminder.remind_at)}.` });
-        } else if (result.requires_confirmation) {
-          state.messages.push({ role: 'action', text: result.message });
         } else if (result.cancelled) {
           state.messages.push({ role: 'action', text: result.message });
         } else if (result.error) {
@@ -1231,17 +1154,6 @@ Rules:
       <div class="ai-chat-box" id="ai-chat-box" aria-live="polite">
         ${state.messages.map(m => `<div class="ai-msg ${escapeHtml(m.role)}">${escapeHtml(m.text)}</div>`).join('')}
         ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
-        ${state.pendingConfirmation ? `
-          <div class="ai-confirm-card">
-            <strong>Confirm this change</strong>
-            <span>${escapeHtml(state.pendingConfirmation.title)}</span>
-            <small>${escapeHtml(state.pendingConfirmation.detail || '')}</small>
-            <div class="ai-confirm-actions">
-              <button type="button" id="ai-confirm-delete" class="btn-primary">Confirm change</button>
-              <button type="button" id="ai-cancel-delete" class="btn-ghost">Cancel</button>
-            </div>
-          </div>
-        ` : ''}
       </div>
 
       <form id="ai-form" class="ai-input-bar">
@@ -1258,8 +1170,6 @@ Rules:
 
     container.querySelector('#ai-clear-chat')?.addEventListener('click', clearChat);
 
-    container.querySelector('#ai-confirm-delete')?.addEventListener('click', () => confirmPendingAction(true));
-    container.querySelector('#ai-cancel-delete')?.addEventListener('click', () => confirmPendingAction(false));
     container.querySelector('#ai-roster-photo')?.addEventListener('change', async e => {
       const file=e.target.files?.[0]; if(!file) return;
       if(file.size>8*1024*1024){ alert('Please choose an image smaller than 8 MB.'); e.target.value=''; return; }

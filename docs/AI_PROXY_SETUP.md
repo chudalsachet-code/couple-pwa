@@ -7,9 +7,9 @@ The browser calls the Supabase Edge Function so the Gemini API key never reaches
 - The deployed Edge Function slug is `dynamic-processor`; its tracked source is `supabase/functions/gemini-proxy/index.ts`.
 - `js/config.js` enables the proxy with `AI_PROXY_ENABLED: true`. The browser calls `/functions/v1/dynamic-processor`.
 - JWT verification stays enabled. The function independently verifies the bearer token with Supabase Auth, checks the account approval status, enforces an exact GitHub Pages origin, caps request bodies at 8 MiB, limits conversation contents, restricts model names, and applies a best-effort per-user rate limit.
-- The rate limiter is an in-memory map within an Edge Function isolate. It is not a globally coordinated quota and may reset or differ across instances; do not treat it as a billing or abuse-proof hard limit.
+- The shared AI request quota is enforced by the database-backed `public.consume_ai_proxy_rate_limit` RPC (15 requests per authenticated user per 60 seconds), using the private RLS-enabled counter table added by PR #40. It is shared across Edge Function isolates and fails closed if the quota check is unavailable; it is an abuse-control measure, not a billing guarantee.
 - The proxy forwards Gemini responses and tool definitions. It does not execute database mutations itself.
-- AI tools are dispatched by the explicit allow-list in `js/ai.js` using the signed-in browser Supabase client. Database permissions and RLS are the authority for reads and writes. Shift operations are executed directly only after an explicit user request; other write tools retain their existing confirmation flow.
+- AI tools are dispatched by the explicit allow-list in `js/ai.js` using the signed-in browser Supabase client. Database permissions and RLS are the authority for reads and writes. All explicit write requests are executed directly by the authenticated browser client; the proxy only forwards model responses and never executes database mutations. Shift additions and edits still pass through the existing database overlap validation.
 - Household membership is therefore enforced at the database boundary for each table operation, rather than inferred from prompt text or trusted model output.
 
 ## Secrets
