@@ -52,3 +52,16 @@ test('shift and reminder logic is pinned to Melbourne wall time', () => {
   assert.match(ai, /Australia\/Melbourne wall time/);
   assert.match(ai, /parseMelbourneDateTime\(args\.remind_at\)/);
 });
+
+
+test('batch shift Undo captures every mutable shift field from the created row', () => {
+  assert.match(ai, /undoItems\.push\(\{ id: created\.id, expected: shiftUndoSnapshot\(created\) \}\)/);
+  assert.match(ai, /items: undoItems/);
+  assert.match(ai, /const SHIFT_UNDO_FIELDS = \['shift_date', 'person', 'company', 'label', 'start_time', 'end_time', 'entry_type', 'color'\]/);
+});
+
+test('delete_shift treats an explicit ID as authoritative and rejects conflicting criteria', () => {
+  assert.match(ai, /const requestedId = String\(args\.shift_id \|\| ''\)\.trim\(\)/);
+  assert.match(ai, /if \(requestedId\) \{[\s\S]*?matches = own\.filter\(s => String\(s\.id\) === requestedId\)/);
+  assert.match(ai, /The supplied shift ID does not match the other shift details/);
+});

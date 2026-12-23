@@ -486,6 +486,7 @@
         const rows = Array.isArray(args.shifts) ? args.shifts : [];
         if (!rows.length || rows.length > 30) throw new Error('Provide between 1 and 30 roster shifts.');
         const added = [];
+        const undoItems = [];
         const failed = [];
         for (let index = 0; index < rows.length; index++) {
           const raw = rows[index] || {};
@@ -504,6 +505,7 @@
               color: db.getSavedColorForCompany?.(row.company, await db.listShifts()) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb')
             });
             added.push({ shift_id: created?.id, ...row });
+            if (created?.id) undoItems.push({ id: created.id, expected: shiftUndoSnapshot(created) });
           } catch (error) {
             failed.push({ row: index + 1, ...row, error: error?.message || 'Save failed.' });
           }
@@ -518,12 +520,9 @@
           message: failed.length
             ? `Saved ${added.length} of ${rows.length} shifts. ${failed.length} failed; see each row's error. No saved shift was rolled back.`
             : `Successfully added all ${added.length} shifts.`,
-          undo: added.length ? {
+          undo: undoItems.length ? {
             type: 'delete_added_shifts',
-            items: added.filter(item => item.shift_id).map(item => ({
-              id: item.shift_id,
-              expected: { shift_date: item.shift_date, company: item.company, start_time: item.start_time, end_time: item.end_time, entry_type: 'Shift' }
-            }))
+            items: undoItems
           } : null
         };
       }
@@ -568,10 +567,29 @@
         const shifts = await db.listShifts();
         const own = shifts.filter(s => s.owner_id === db.currentUser?.id && s.person === db.currentPersonName);
         const criteria = ['shift_date', 'company', 'start_time', 'end_time'];
+        const requestedId = String(args.shift_id || '').trim();
         const hasCriteria = criteria.some(key => args[key] !== undefined && String(args[key]).trim() !== '');
-        const matches = hasCriteria
-          ? own.filter(s => criteria.every(key => args[key] === undefined || String(s[key] || '').trim().toLowerCase() === String(args[key]).trim().toLowerCase()))
-          : own.filter(s => String(s.id) === String(args.shift_id || ''));
+        let matches = [];
+        if (requestedId) {
+          // An explicit ID is authoritative. Never fall back to a different row if its
+          // accompanying criteria are stale or contradictory.
+          matches = own.filter(s => String(s.id) === requestedId);
+          if (matches.length === 1) {
+            const target = matches[0];
+            const conflictingCriteria = criteria.filter(key =>
+              args[key] !== undefined && String(args[key]).trim() !== '' &&
+              String(target[key] || '').trim().toLowerCase() !== String(args[key]).trim().toLowerCase()
+            );
+            if (conflictingCriteria.length) {
+              throw new Error('The supplied shift ID does not match the other shift details. Nothing was deleted; please refresh the roster and retry with one exact shift.');
+            }
+          }
+        } else if (hasCriteria) {
+          matches = own.filter(s => criteria.every(key =>
+            args[key] === undefined || String(args[key]).trim() === '' ||
+            String(s[key] || '').trim().toLowerCase() === String(args[key]).trim().toLowerCase()
+          ));
+        }
         if (matches.length !== 1) {
           if (matches.length > 1) {
             const choices = matches.map((s, index) =>

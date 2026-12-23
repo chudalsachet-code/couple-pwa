@@ -94,3 +94,11 @@ test('AI reminder wall times resolve using Melbourne daylight saving rules', () 
   assert.equal(parseMelbourneDateTime('2026-12-24T08:30:00+10:00').toISOString(), '2026-12-23T22:30:00.000Z');
   assert.throws(() => parseMelbourneDateTime('2026-10-04T02:30'), /daylight saving/i);
 });
+
+
+test('AI reminder explicit-offset timestamps reject impossible calendar and clock fields', () => {
+  assert.throws(() => parseMelbourneDateTime('2026-02-30T08:30+11:00'), /valid reminder date and time/i);
+  assert.throws(() => parseMelbourneDateTime('2026-13-01T08:30+11:00'), /valid reminder date and time/i);
+  assert.throws(() => parseMelbourneDateTime('2026-02-28T25:30+11:00'), /valid reminder date and time/i);
+  assert.throws(() => parseMelbourneDateTime('2026-02-28T08:30+24:00'), /valid reminder date and time/i);
+});

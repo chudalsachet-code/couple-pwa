@@ -39,7 +39,27 @@
   // Explicit ISO offsets remain absolute instants; nonexistent DST times are rejected.
   function parseMelbourneDateTime(value) {
     const raw = String(value || '').trim();
-    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    const hasExplicitOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+    if (hasExplicitOffset) {
+      const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})$/i);
+      if (!match) throw new Error('Please provide a valid reminder date and time.');
+      const [year, month, day, hour, minute, second] = match.slice(1, 7).map(value => Number(value || 0));
+      const validDate = new Date(0);
+      validDate.setUTCFullYear(year, month - 1, day);
+      validDate.setUTCHours(hour, minute, second, 0);
+      if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59 ||
+          validDate.getUTCFullYear() !== year || validDate.getUTCMonth() + 1 !== month ||
+          validDate.getUTCDate() !== day || validDate.getUTCHours() !== hour ||
+          validDate.getUTCMinutes() !== minute || validDate.getUTCSeconds() !== second) {
+        throw new Error('Please provide a valid reminder date and time.');
+      }
+      const zone = match[8];
+      if (zone.toUpperCase() !== 'Z') {
+        const offset = zone.slice(1).replace(':', '');
+        if (Number(offset.slice(0, 2)) > 23 || Number(offset.slice(2, 4)) > 59) {
+          throw new Error('Please provide a valid reminder date and time.');
+        }
+      }
       const explicit = new Date(raw);
       if (Number.isNaN(explicit.getTime())) throw new Error('Please provide a valid reminder date and time.');
       return explicit;
@@ -47,13 +67,16 @@
     const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/);
     if (!match) throw new Error('Use a reminder date and time such as 2026-12-24 08:30, in Melbourne time.');
     const [year, month, day, hour, minute, second] = match.slice(1).map(value => Number(value || 0));
-    const targetUtc = Date.UTC(year, month - 1, day, hour, minute, second);
-    const valid = new Date(targetUtc);
-    if (valid.getUTCFullYear() !== year || valid.getUTCMonth() + 1 !== month ||
+    const valid = new Date(0);
+    valid.setUTCFullYear(year, month - 1, day);
+    valid.setUTCHours(hour, minute, second, 0);
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59 ||
+        valid.getUTCFullYear() !== year || valid.getUTCMonth() + 1 !== month ||
         valid.getUTCDate() !== day || valid.getUTCHours() !== hour ||
         valid.getUTCMinutes() !== minute || valid.getUTCSeconds() !== second) {
       throw new Error('Please provide a valid reminder date and time.');
     }
+    const targetUtc = valid.getTime();
     const formatter = new Intl.DateTimeFormat('en-AU', {
       timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit',
       day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
