@@ -18,13 +18,19 @@
     return Uint8Array.from(raw, (c) => c.charCodeAt(0));
   }
 
-  function paint(button, enabled, busy = false) {
+  function paint(button, enabled, busy = false, statusError = '') {
     button.classList.toggle('is-enabled', enabled);
     button.classList.toggle('is-busy', busy);
     button.setAttribute('aria-pressed', String(enabled));
+    button.setAttribute('aria-label', statusError
+      ? 'Push notification status unavailable. Activate to retry.'
+      : `Toggle push notifications; currently ${enabled ? 'on' : 'off'}`);
+    if (statusError) button.title = statusError;
+    else button.removeAttribute('title');
     button.disabled = busy;
+    const status = busy ? 'Updating…' : statusError ? 'Status unknown' : enabled ? 'On' : 'Off';
     button.innerHTML = `
-      <span class="push-toggle-copy"><strong>Alerts</strong><small>${busy ? 'Updating…' : enabled ? 'On' : 'Off'}</small></span>
+      <span class="push-toggle-copy"><strong>Alerts</strong><small>${status}</small></span>
       <span class="ios-switch" aria-hidden="true"><span></span></span>
     `;
   }
@@ -42,11 +48,15 @@
       host.insertBefore(button, host.firstChild);
       paint(button, false, true);
       let enabled = false;
+      let statusError = '';
       try {
         const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), 5000))]);
         enabled = !!(await reg.pushManager.getSubscription());
-      } catch (error) { console.warn('Could not read notification subscription:', error); }
-      paint(button, enabled);
+      } catch (error) {
+        statusError = 'Could not check notification status. Activate Alerts to retry.';
+        console.warn('Could not read notification subscription:', error);
+      }
+      paint(button, enabled, false, statusError);
     },
     async toggle(button) {
       const cfg = window.APP_CONFIG || {};
