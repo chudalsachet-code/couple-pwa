@@ -20,10 +20,12 @@
     const raw = String(value).trim();
     const twelve = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (twelve) {
-      let hour = Number(twelve[1]) % 12;
-      if (twelve[3].toUpperCase() === 'PM') hour += 12;
+      const twelveHour = Number(twelve[1]);
       const minute = Number(twelve[2]);
-      return hour <= 23 && minute <= 59 ? hour * 60 + minute : null;
+      if (twelveHour < 1 || twelveHour > 12 || minute > 59) return null;
+      let hour = twelveHour % 12;
+      if (twelve[3].toUpperCase() === 'PM') hour += 12;
+      return hour * 60 + minute;
     }
     const twentyFour = raw.match(/^(\d{1,2}):(\d{2})$/);
     if (twentyFour) {
