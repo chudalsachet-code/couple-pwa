@@ -373,6 +373,26 @@
       return data || [];
     },
 
+    async validateHouseholdPersonName(value, { allowBoth = false } = {}) {
+      const clean = String(value || '').trim();
+      if (allowBoth && clean.toLowerCase() === 'both') return 'both';
+      if (!clean || clean.length > 40) throw new Error('Choose a valid household member name (1–40 characters).');
+      const members = await this.listHouseholdMembers();
+      const allowed = new Map(
+        members
+          .map(member => String(member.display_name || '').trim())
+          .filter(Boolean)
+          .map(name => [name.toLowerCase(), name])
+      );
+      // loadHousehold() resolves this from the signed-in member's membership row,
+      // with a legacy fallback only for that same signed-in user.
+      const currentName = String(this.currentPersonName || '').trim();
+      if (currentName) allowed.set(currentName.toLowerCase(), currentName);
+      const canonical = allowed.get(clean.toLowerCase());
+      if (!canonical) throw new Error('Choose a name belonging to this household.');
+      return canonical;
+    },
+
     async listHouseholdChatMembers() {
       return this.listHouseholdMembers();
     },
@@ -459,6 +479,7 @@
       };
       if (!record.title) throw new Error('Please enter a reminder title.');
       if (!record.for_person || record.for_person.length > 40) throw new Error('Choose a household member name (up to 40 characters) or Everyone.');
+      record.for_person = await this.validateHouseholdPersonName(record.for_person, { allowBoth: true });
       const { data, error } = await client.from('reminders').insert(record).select('*').single();
       if (error) throw new Error(error.message || 'Could not save the reminder.');
       return { ...data, person: data.for_person || 'both', notified: Boolean(data.notified_at) };
@@ -705,6 +726,7 @@
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!record.paid_by || record.paid_by.length > 40) throw new Error('Choose a household member name (up to 40 characters) for who paid.');
+      record.paid_by = await this.validateHouseholdPersonName(record.paid_by);
       if (expense.id) {
         const { created_by, ...patch } = record;
         const { data, error } = await client.from('household_expenses').update({ ...patch, updated_at: new Date().toISOString() })

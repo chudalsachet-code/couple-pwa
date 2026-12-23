@@ -111,3 +111,57 @@ test('saveReminder rejects target names longer than 40 characters before writing
     title: 'Pay bill', remind_at: '2026-12-24T01:00:00.000Z', person: 'x'.repeat(41)
   }), /up to 40 characters/);
 });
+
+test('validateHouseholdPersonName returns canonical names and Everyone', async () => {
+  const { DB } = createDb();
+  DB.currentPersonName = 'Asha Rai';
+  DB.listHouseholdMembers = async () => [
+    { user_id: 'user-1', display_name: 'Asha Rai' },
+    { user_id: 'user-2', display_name: 'Riley Chen' }
+  ];
+
+  assert.equal(await DB.validateHouseholdPersonName('rIlEy ChEn'), 'Riley Chen');
+  assert.equal(await DB.validateHouseholdPersonName('BOTH', { allowBoth: true }), 'both');
+});
+
+test('validateHouseholdPersonName rejects a name outside the household', async () => {
+  const { DB } = createDb();
+  DB.currentPersonName = 'Asha Rai';
+  DB.listHouseholdMembers = async () => [{ user_id: 'user-1', display_name: 'Asha Rai' }];
+
+  await assert.rejects(
+    DB.validateHouseholdPersonName('Someone Else'),
+    /belonging to this household/
+  );
+});
+
+test('saveExpense rejects a payer outside the household before writing', async () => {
+  const { window, DB } = createDb();
+  DB.currentUser = { id: 'user-1' };
+  DB.requireHousehold = async () => 'household-1';
+  DB.listHouseholdMembers = async () => [{ user_id: 'user-1', display_name: 'Asha Rai' }];
+  window.supabaseClient = { from() { throw new Error('Unexpected database write'); } };
+
+  await assert.rejects(
+    DB.saveExpense({ description: 'Groceries', amount: 20, paid_by: 'Someone Else' }),
+    /belonging to this household/
+  );
+});
+
+test('saveReminder rejects a recipient outside the household before writing', async () => {
+  const { window, DB } = createDb();
+  DB.currentUser = { id: 'user-1' };
+  DB.currentPersonName = 'Asha Rai';
+  DB.requireHousehold = async () => 'household-1';
+  DB.listHouseholdMembers = async () => [{ user_id: 'user-1', display_name: 'Asha Rai' }];
+  window.supabaseClient = { from() { throw new Error('Unexpected database write'); } };
+
+  await assert.rejects(
+    DB.saveReminder({
+      title: 'Pay bill',
+      remind_at: '2026-12-24T01:00:00.000Z',
+      person: 'Someone Else'
+    }),
+    /belonging to this household/
+  );
+});
