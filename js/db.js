@@ -129,6 +129,8 @@
       return color && !this.colorOwner(color, entry?.person) ? color : this.memberColor(entry?.person);
     },
 
+    get memberColors() { return MEMBER_COLORS; },
+
     async deleteAccount(password) {
       const { error } = await window.supabaseClient.rpc('delete_my_account', { p_password: password });
       if (error) throw new Error(error.message || 'Your account could not be deleted.');
