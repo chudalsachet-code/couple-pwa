@@ -39,7 +39,12 @@
     if (!user) return 'Member';
     const metaName = user.user_metadata?.display_name || user.user_metadata?.name;
     const cleanName = String(metaName || '').trim().slice(0, 40);
-    return cleanName || 'Member';
+    if (cleanName) return cleanName;
+    // Preserve legacy account-name fallback without publishing email addresses in config.js.
+    const email = String(user.email || '').toLowerCase();
+    if (email.includes('sandhya')) return 'Sandhya';
+    if (email.includes('sachet')) return 'Sachet';
+    return 'Member';
   }
 
   // Times are stored as "h:mm AM/PM" whichever screen (or the AI) saved them.
