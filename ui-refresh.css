@@ -851,3 +851,14 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
   font: inherit; font-weight: 750;
 }
 #pwa-update-banner button:disabled { opacity: .7; }
+
+
+/* Calm, custom shopping check controls */
+#view-shopping .shop-item-main { min-height:42px; gap:12px; }
+#view-shopping .shop-check { appearance:none; -webkit-appearance:none; display:grid; place-items:center; box-sizing:border-box; width:25px; height:25px; min-width:25px; min-height:25px; margin:0; border:1.5px solid var(--line-2); border-radius:8px; background:var(--fill); accent-color:var(--accent); cursor:pointer; transition:background .16s ease,border-color .16s ease,transform .16s ease; }
+#view-shopping .shop-check::after { content:""; width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg) scale(.4); opacity:0; transition:transform .16s ease,opacity .16s ease; }
+#view-shopping .shop-check:checked { border-color:var(--accent); background:var(--accent); }
+#view-shopping .shop-check:checked::after { opacity:1; transform:rotate(45deg) scale(1); }
+#view-shopping .shop-check:focus-visible { outline:3px solid color-mix(in srgb,var(--accent) 30%,transparent); outline-offset:3px; }
+#view-shopping .shop-row.done { background:color-mix(in srgb,var(--fill) 80%,var(--surface)); }
+#view-shopping .shop-row.done .shop-item-text { color:var(--text-2); }

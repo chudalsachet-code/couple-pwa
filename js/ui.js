@@ -43,7 +43,21 @@
 
   // Turns an add/edit card into a bottom sheet. `ids` remembers which sheets are open across redraws.
   const openSheets = new Set();
-  const syncLock = () => document.body.classList.toggle('has-sheet', Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form')));
+  let lockedScrollY = 0;
+  let scrollIsLocked = false;
+  const syncLock = () => {
+    const shouldLock = Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form'));
+    if (shouldLock && !scrollIsLocked) {
+      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      scrollIsLocked = true;
+      document.body.style.top = '-' + lockedScrollY + 'px';
+    } else if (!shouldLock && scrollIsLocked) {
+      scrollIsLocked = false;
+      document.body.style.top = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+    document.body.classList.toggle('has-sheet', shouldLock);
+  };
   function sheet(card, { id, title, button, onClose }) {
     if (!card) return null;
     card.classList.add('form-sheet');

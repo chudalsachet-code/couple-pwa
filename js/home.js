@@ -49,7 +49,11 @@
   function heroHtml(mine, today, now) {
     const next = mine.filter(isShift).map(s => ({ s, t: span(s) })).filter(x => x.t && x.t.to > now).sort((a, b) => a.t.from - b.t.from)[0];
     const running = next && next.t.from <= now;
+    const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+    const person = window.DB.currentPersonName || 'there';
+    const dateLabel = now.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' });
     return `<section class="hm-hero">
+      <p class="hm-date">${esc(dateLabel)}</p><h1>${greeting}, ${esc(person)}</h1>
       <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${next.s.shift_date}"` : 'data-add="shift"'}>
         <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
         ${next ? `<strong>${esc(title(next.s))}</strong>
@@ -156,7 +160,7 @@
           <label>Type<select data-filter="type"><option value="all">All types</option>${options(types, state.type)}</select></label>
           <label class="hm-wide">Search<input type="search" data-filter="search" placeholder="Company, person or note" value="${esc(state.search)}"></label>
         </div>
-        <div class="hm-tools"><button type="button" data-reset>Reset</button><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button></div>
+        <div class="hm-tools"><button type="button" data-reset>Reset filters</button><details class="hm-export"><summary>Export roster</summary><div><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button></div></details></div>
         <div data-overview-list>${listHtml()}</div>` : ''}
     </section>`;
   }

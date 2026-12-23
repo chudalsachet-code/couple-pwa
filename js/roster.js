@@ -48,6 +48,8 @@
 
   const LONG_PRESS_MS = 500;
   let activeDatePopover = null;
+  let lastCalendarTap = { date: '', at: 0 };
+  let pendingCalendarTap = null;
 
   const state = {
     year: new Date().getFullYear(),
@@ -129,6 +131,10 @@
     const period = hour >= 12 ? 'PM' : 'AM';
     hour = hour % 12 || 12;
     return `${hour}:${min} ${period}`;
+  }
+
+  function compactUsualTime(value) {
+    return String(value || '').replace(/:00(?=\s*(?:AM|PM)$)/i, '').replace(/\b(AM|PM)\b/i, (_, period) => period.toUpperCase());
   }
 
   function parseTime12Parts(timeStr, fallbackHr, fallbackMin, fallbackAp) {
@@ -305,9 +311,11 @@
         const color = item.color || (item.person === 'Sandhya' ? '#db2777' : '#2563eb');
         const title = item.company || item.label || item.entry_type || 'Calendar entry';
         const meta = (item.entry_type || 'Shift') + ' · ' + (item.person || 'Household') + ' · ' + (formatTimeRange(item) || 'All day');
-        return '<article class="roster-date-popover-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span>' + escapeHtml(typeMeta(item.entry_type).icon) + '</span><div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(meta) + '</small>' + (item.label && work ? '<p>' + escapeHtml(item.label) + '</p>' : '') + '</div></article>';
-      }).join('') + '</div>' : '') +
-      '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
+        const canManage = item.person === window.DB.currentPersonName || (item.owner_id && item.owner_id === window.DB.currentUser?.id);
+        return '<article class="roster-date-popover-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span>' + escapeHtml(typeMeta(item.entry_type).icon) + '</span><div class="roster-date-popover-copy"><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(meta) + '</small>' + (item.label && work ? '<p>' + escapeHtml(item.label) + '</p>' : '') + '</div>' +
+          (canManage ? '<div class="roster-date-popover-actions"><button type="button" data-popover-edit="' + escapeHtml(item.id) + '">Edit</button><button type="button" data-popover-delete="' + escapeHtml(item.id) + '">Delete</button></div>' : '<small class="roster-date-view-only">View only</small>') + '</article>';
+      }).join('') + '</div>' : '<div class="roster-date-popover-empty">Nothing scheduled for this date.</div>') +
+      '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-add">+ Add shift or event</button><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
     const bounds = popover.getBoundingClientRect();
@@ -326,6 +334,36 @@
       state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
       closeDatePopover(); render();
     });
+    popover.querySelector('.roster-date-popover-add')?.addEventListener('click', async () => {
+      closeDatePopover(); window.RosterView.openAdd(dateStr); await render();
+    });
+    popover.querySelectorAll('[data-popover-edit]').forEach(button => button.addEventListener('click', async () => {
+      const id = button.dataset.popoverEdit;
+      state.selectedDate = dateStr; state.selectedShiftId = id; state.editingShiftId = id;
+      closeDatePopover(); await render();
+      containerScrollToShiftEditor();
+    }));
+    popover.querySelectorAll('[data-popover-delete]').forEach(button => button.addEventListener('click', async () => {
+      const target = state.shifts.find(item => String(item.id) === String(button.dataset.popoverDelete));
+      if (!target) return;
+      if (!await window.UI.confirm('Delete “' + (target.company || target.label || target.entry_type || 'entry') + '” on ' + formatDateAU(target.shift_date) + '?')) return;
+      button.disabled = true;
+      try {
+        await window.DB.deleteShift(target);
+        state.shifts = state.shifts.filter(item => String(item.id) !== String(target.id));
+        if (state.selectedShiftId === target.id) state.selectedShiftId = null;
+        if (state.editingShiftId === target.id) state.editingShiftId = null;
+        closeDatePopover(); await render();
+        window.HistoryView?.render?.();
+      } catch (error) {
+        button.disabled = false;
+        window.alert(error?.message || 'Could not delete this entry.');
+      }
+    }));
+  }
+
+  function containerScrollToShiftEditor() {
+    document.querySelector('#view-roster .edit-shift-form')?.scrollIntoView({ block:'nearest', behavior:'smooth' });
   }
 
   function renderCalendarMonth(cells, legendItems) {
@@ -578,11 +616,11 @@
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-            <button type="button" id="calendar-view-toggle" class="calendar-view-toggle">${state.calendarView === 'agenda' ? 'Month view' : 'Agenda view'}</button><button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
+<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
           </div>
         </div>
 
-        ${state.calendarView === "month" ? renderCalendarMonth(cells,legendItems) : renderAgendaList(filteredByDate,state.year,state.month)}
+        ${renderCalendarMonth(cells,legendItems)}
       </div>
 
       <div class="card roster-day-panel">
@@ -692,7 +730,7 @@
             : ''
         }
 
-        <div id="add-sheet"><div class="add-head"><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span></div>
+        <div id="add-sheet"><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span>
         <form id="shift-form" class="shift-form-grid">
           <div class="field full type-field">
             <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
@@ -705,7 +743,7 @@
             <datalist id="company-suggestions">${datalistOptions}</datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
-          ${usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(t.start)} – ${escapeHtml(t.end)}</button>`).join('')}</div></div>` : ''}
+          ${usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(compactUsualTime(t.start))} – ${escapeHtml(compactUsualTime(t.end))}</button>`).join('')}</div></div>` : ''}
           <div class="field time-field" data-time-field>
             <label>Start</label>
             ${renderTimeStepper('start', '7', '00', 'AM')}
@@ -746,7 +784,7 @@
       ${monthlyHoursHtml}
     `;
 
-    container.querySelector('#calendar-view-toggle')?.addEventListener('click', () => { state.calendarView = state.calendarView === 'month' ? 'agenda' : 'month'; render(); });
+    state.calendarView = 'month';
     const calendarSurface = container.querySelector('.roster-calendar-main');
     let swipeStartX = 0, swipeStartY = 0;
     calendarSurface?.addEventListener('touchstart', e => { const t=e.touches?.[0]; if(t){swipeStartX=t.clientX;swipeStartY=t.clientY;} }, {passive:true});
@@ -800,6 +838,10 @@
 
     window.UI.sheet(container.querySelector('#add-sheet'), { id: 'shift', button: '+ Add shift or event',
       title: 'Add · ' + new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) });
+    const shiftSheetBar = container.querySelector('#add-sheet .sheet-bar');
+    const personBadge = container.querySelector('#add-sheet .person-lock');
+    const sheetDismiss = shiftSheetBar?.querySelector('.sheet-close');
+    if (shiftSheetBar && personBadge && sheetDismiss) shiftSheetBar.insertBefore(personBadge, sheetDismiss);
     window.UI.syncLock();
 
     container.querySelectorAll('.cal-day').forEach((btn) => {
@@ -819,23 +861,24 @@
       btn.addEventListener('pointermove', event => { if (holdTimer && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) endHold(); });
       for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, () => {
         endHold();
-        // After a hold, redraw once the finger lifts so the selected date matches the open details.
-        if (held && type === 'pointerup') setTimeout(async () => {
-          held = false;
-          const open = activeDatePopover;
-          if (!open) return;
-          await render();
-          const cell = container.querySelector(`.cal-day[data-date="${state.selectedDate}"]`);
-          if (cell) openDatePopover(cell, state.selectedDate);
-        }, 60);
+        // Keep the popover mounted; the following synthetic click is consumed by the click handler.
+        if (type === 'pointercancel' || type === 'pointerleave') held = false;
       });
       btn.addEventListener('contextmenu', event => event.preventDefault());
       btn.addEventListener('selectstart', event => event.preventDefault());
       btn.addEventListener('click', event => {
-        if (held) { event.preventDefault(); return; }
-        state.selectedDate = btn.dataset.date; state.selectedShiftId = null; state.editingShiftId = null;
-        if (event.detail === 0) return openDatePopover(btn, btn.dataset.date);
-        render();
+        if (held) { event.preventDefault(); held = false; return; }
+        const date = btn.dataset.date, now = Date.now();
+        const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 360;
+        state.selectedDate = date; state.selectedShiftId = null; state.editingShiftId = null;
+        if (isDoubleTap || event.detail === 0) {
+          if (pendingCalendarTap?.timer) clearTimeout(pendingCalendarTap.timer);
+          pendingCalendarTap = null; lastCalendarTap = { date: '', at: 0 };
+          openDatePopover(btn, date); return;
+        }
+        if (pendingCalendarTap?.timer) clearTimeout(pendingCalendarTap.timer);
+        lastCalendarTap = { date, at: now };
+        pendingCalendarTap = { timer: setTimeout(() => { pendingCalendarTap = null; render(); }, 360) };
       });
     });
 
