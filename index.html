@@ -36,6 +36,7 @@
         <p class="auth-subtitle">Synced shifts, events &amp; shared home list.</p>
       </div>
 
+      <section id="email-confirmed-card" class="email-confirmed-card hidden" role="status" aria-live="polite"><div class="email-confirmed-icon" aria-hidden="true">✓</div><h2>Email confirmed!</h2><p>Your email address is verified. You can now sign in to <strong>The Roster</strong> using the email and password you just registered with.</p><p class="email-confirmed-next">If your account was created with a household invite, you’ll join that household automatically. Otherwise, it may still need administrator approval.</p><button type="button" class="btn-primary" id="email-confirmed-dismiss">Continue to sign in</button></section>
       <form id="login-form" class="auth-form" autocomplete="on">
         <div class="field">
           <label for="login-email">Email</label>
@@ -63,6 +64,7 @@
               placeholder="you@example.com" /></div>
           <div class="field"><label for="signup-password">Password</label><input id="signup-password" type="password"
               minlength="8" required placeholder="At least 8 characters" /></div>
+          <div class="field"><label for="signup-invite-code">Household invite code <span class="auth-optional">(optional)</span></label><input id="signup-invite-code" type="text" maxlength="64" autocomplete="off" placeholder="Paste a code to join an existing household" /></div>
           <button id="signup-btn" type="submit" class="btn-primary">Create my household</button>
           <p id="signup-message" class="auth-signup-note" role="status" aria-live="polite"></p>
         </form>
