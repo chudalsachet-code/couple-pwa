@@ -44,7 +44,7 @@ test('AI destructive actions return every candidate instead of choosing the firs
   assert.match(ai, /matching shifts\. Nothing was deleted/);
   assert.match(ai, /matching reminders\. Nothing was deleted/);
   assert.match(ai, /matching expenses\. Nothing was deleted/);
-  assert.match(ai, /matching\. No item was removed/);
+  assert.match(ai, /exact matches\. No item was removed/);
   assert.match(ai, /selected exact ID/);
 });
 
