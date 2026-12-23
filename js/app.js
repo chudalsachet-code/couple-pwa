@@ -561,9 +561,17 @@
     hydrateIcons();
     const confirmation = new URLSearchParams(window.location.search).get('email-confirmed') === '1';
     if (confirmation) {
+      const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const callbackError = callbackParams.get('error_description') || callbackParams.get('error') || new URLSearchParams(window.location.search).get('error_description');
       try { await window.DB.getSession(); await window.supabaseClient?.auth.signOut(); } catch (error) { console.warn('Email confirmation cleanup:', error); }
       setLoggedIn(false);
-      $('email-confirmed-card')?.classList.remove('hidden');
+      const confirmationCard = $('email-confirmed-card');
+      if (callbackError && confirmationCard) {
+        confirmationCard.querySelector('h2').textContent = 'Email confirmation needs attention';
+        confirmationCard.querySelector('p').textContent = decodeURIComponent(callbackError.replace(/\+/g, ' '));
+        confirmationCard.querySelector('.email-confirmed-next').textContent = 'Try opening the latest confirmation email link, or request a new confirmation email.';
+      }
+      confirmationCard?.classList.remove('hidden');
       $('email-confirmed-dismiss')?.addEventListener('click', () => $('email-confirmed-card')?.classList.add('hidden'));
       window.history.replaceState({}, document.title, window.location.pathname);
       return;
