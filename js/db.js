@@ -35,6 +35,9 @@
     } catch (_) {}
   }
 
+  // One reserved colour per household member, in database color_index order.
+  const MEMBER_COLORS = ['#2563eb', '#db2777', '#16a34a', '#7c3aed', '#ea580c', '#0d9488', '#dc2626', '#92400e'];
+
   function resolvePersonName(user) {
     if (!user) return 'Member';
     const metaName = user.user_metadata?.display_name || user.user_metadata?.name;
@@ -66,6 +69,7 @@
     client: () => window.supabaseClient,
     currentUser: null,
     currentPersonName: 'Sachet',
+    members: [],
     currentHouseholdId: null,
     currentHouseholdMemberCount: 1,
     lastHistorySyncError: '',
@@ -87,11 +91,55 @@
       const { count, error: countError } = await client.from('household_members')
         .select('display_name', { count: 'exact', head: true }).eq('household_id', data.household_id);
       this.currentHouseholdMemberCount = countError ? 1 : Math.max(1, Number(count) || 1);
+      await this.loadMembers();
       const savedName = String(data.display_name || '').trim();
       this.currentPersonName = savedName && savedName.toLowerCase() !== 'member'
         ? savedName
         : resolvePersonName(this.currentUser);
       return this.currentHouseholdId;
+    },
+
+    async loadMembers() {
+      const { data, error } = await window.supabaseClient.from('household_members')
+        .select('user_id,display_name,role,color_index,created_at').eq('household_id', this.currentHouseholdId);
+      this.members = error || !Array.isArray(data) ? [] : [...data].sort((a, b) => (a.color_index ?? 9) - (b.color_index ?? 9));
+      return this.members;
+    },
+
+    // Every household member owns one colour (assigned by the database), so two people never share one.
+    memberColor(name) {
+      const key = String(name || '').trim().toLowerCase();
+      const member = this.members.find((m) => String(m.display_name || '').trim().toLowerCase() === key);
+      const index = member?.color_index ?? (key === 'sandhya' ? 1 : 0);
+      return MEMBER_COLORS[index] || MEMBER_COLORS[0];
+    },
+
+    // Name of the other member who owns this colour, or ''.
+    colorOwner(hex, person) {
+      const index = MEMBER_COLORS.indexOf(String(hex || '').toLowerCase());
+      if (index < 0) return '';
+      const owner = this.members.find((m) => m.color_index === index);
+      const name = String(owner?.display_name || '').trim();
+      return name && name.toLowerCase() !== String(person || '').trim().toLowerCase() ? name : '';
+    },
+
+    // An entry keeps its chosen colour unless that colour is reserved by someone else.
+    entryColor(entry) {
+      const color = String(entry?.color || '').trim();
+      return color && !this.colorOwner(color, entry?.person) ? color : this.memberColor(entry?.person);
+    },
+
+    async deleteAccount(password) {
+      const { error } = await window.supabaseClient.rpc('delete_my_account', { p_password: password });
+      if (error) throw new Error(error.message || 'Your account could not be deleted.');
+      try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager?.getSubscription())?.unsubscribe(); } catch (_) {}
+      await this.signOut();
+    },
+
+    async ownerCall(name, args) {
+      const { data, error } = await window.supabaseClient.rpc(name, args);
+      if (error) throw new Error(error.message || 'That action did not work.');
+      return data;
     },
 
     async requireHousehold() {
@@ -302,7 +350,7 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase client is not initialized.');
       const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) throw /banned/i.test(error.message || '') ? new Error('This account is suspended. Please contact the app owner.') : error;
       this.currentUser = data.session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
@@ -320,6 +368,7 @@
       this.currentUser = null;
       this.currentHouseholdId = null;
       this.currentHouseholdMemberCount = 1;
+      this.members = [];
       // Remove the session and every cached copy of household data (pay rates, shifts, chat) from this
       // device so the next person to use it cannot read it.
       try {
@@ -589,7 +638,7 @@
         owner_id: this.currentUser.id,
         label: shift.label || '',
         company: shift.company || '',
-        color: shift.color || (this.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb'),
+        color: shift.color && !this.colorOwner(shift.color, shift.person || this.currentPersonName) ? shift.color : this.memberColor(shift.person || this.currentPersonName),
         start_time: toStoredTime(shift.start_time),
         end_time: toStoredTime(shift.end_time),
         entry_type: shift.entry_type || 'Shift',

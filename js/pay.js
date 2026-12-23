@@ -33,7 +33,7 @@
 
   const calcDurationHours = PayUtils.durationHours;
 
-  function personColor(person,index=0) { if(person==='Sandhya') return '#db2777'; if(person==='Sachet') return '#2563eb'; return ['#0d9488','#7c3aed','#d97706','#0891b2'][index%4]; }
+  function personColor(person) { return window.DB.memberColor(person); }
   function buildWeeklyBarChart(shifts, people) {
     const weeks=Array.from({length:5},(_,i)=>({label:`W${i+1}`,full:`Days ${i*7+1}–${Math.min(31,(i+1)*7)}`,total:0,byPerson:{}}));
     for(const s of shifts){const day=parseInt((s.shift_date||'').slice(8,10),10)||1;const w=weeks[Math.min(4,Math.floor((day-1)/7))];w.total+=s._displayPay;w.byPerson[s.person]=(w.byPerson[s.person]||0)+s._displayPay;}
@@ -108,7 +108,7 @@
       if (!key) continue;
       const existing = companyMap.get(key);
       const isAllLower = clean === clean.toLowerCase();
-      const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+      const color = window.DB.entryColor(s);
       if (!existing) {
         companyMap.set(key, { key, name: clean, color });
       } else if (existing.name === existing.name.toLowerCase() && !isAllLower) {
@@ -289,8 +289,8 @@
           ${monthShifts.length
         ? monthShifts
           .map((s) => {
-            const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
-            const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+            const personClass = '';
+            const color = window.DB.entryColor(s);
             const dayBadge = s._dayType === 'holiday' ? 'Holiday' : s._dayType === 'weekend' ? 'Weekend' : 'Weekday';
             return `
                       <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">

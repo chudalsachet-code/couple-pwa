@@ -15,8 +15,6 @@
   content:""; position:absolute; left:14px; right:14px; bottom:0;
   height:3px; border-radius:4px 4px 0 0; background:color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
-#view-roster .stat-card[data-stat-filter="Sachet"]::after { background:var(--accent); }
-#view-roster .stat-card[data-stat-filter="Sandhya"]::after { background:var(--p2); }
 #view-roster .stat-card.highlight::after { background:var(--success); }
 #view-roster .stat-card.is-active { border-color:color-mix(in srgb, var(--accent) 30%, transparent); box-shadow:0 0 0 3px rgba(65,111,220,.09),0 8px 20px rgba(28,43,70,.06); }
 #view-roster .stat-card .stat-label { font-size:10px; letter-spacing:.075em; color:var(--text-2); }
@@ -37,9 +35,9 @@
   box-shadow:0 2px 5px rgba(30,45,70,.025);
 }
 #view-roster .cal-day.is-weekend { background:var(--surface); }
-#view-roster .cal-day.is-sachet-only { background:var(--surface); border-color:color-mix(in srgb, var(--accent) 30%, transparent); }
-#view-roster .cal-day.is-sandhya-only { background:var(--surface); border-color:var(--line); }
-#view-roster .cal-day.is-both-working { background:var(--surface); border-color:color-mix(in srgb, var(--accent) 30%, transparent); }
+
+
+
 #view-roster .cal-day.is-holiday,
 #view-roster .cal-day.is-holiday.is-both-off,
 #view-roster .cal-day.is-holiday.is-weekend { background:color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color:color-mix(in srgb, var(--warn) 30%, transparent); color:var(--warn); }
@@ -126,7 +124,7 @@
 #view-roster .roster-insights-person-top small { color:var(--text-2); font-size:10px; font-weight:600; }
 #view-roster .roster-insights-track { height:7px; overflow:hidden; border-radius:var(--r-pill); background:var(--fill); }
 #view-roster .roster-insights-track span { display:block; height:100%; border-radius:inherit; background:var(--accent); }
-#view-roster .roster-insights-person.sandhya .roster-insights-track span { background:var(--p2); }
+
 #view-roster .roster-insights-note { margin:12px 0 0; color:var(--text-2); font-size:10px; line-height:1.4; }
 @media(max-width:520px) { #view-roster .roster-month-insights { padding:14px; border-radius:var(--r-l); } #view-roster .roster-insights-people { grid-template-columns:1fr; gap:12px; } }
 
@@ -213,8 +211,8 @@
 #view-roster .roster-insights-head strong { font-size:17px; }
 #view-roster .roster-insights-total { border:1px solid color-mix(in srgb,var(--accent) 20%,transparent); }
 #view-roster .roster-insights-person { min-width:0; padding:12px; border:1px solid var(--line); border-radius:var(--r-m); background:color-mix(in srgb,var(--surface) 90%,var(--fill)); }
-#view-roster .roster-insights-person.sachet { border-top:3px solid var(--accent); }
-#view-roster .roster-insights-person.sandhya { border-top:3px solid var(--p2); }
+
+
 #view-roster .roster-insights-person-top { align-items:center; margin-bottom:10px; }
 #view-roster .roster-insights-person-top strong { font-size:13px; }
 #view-roster .roster-insights-person-top > span { color:var(--text); font-size:13px; }

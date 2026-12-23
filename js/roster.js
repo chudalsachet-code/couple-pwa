@@ -7,7 +7,8 @@
     { name: 'Orange', hex: '#ea580c' },
     { name: 'Teal', hex: '#0d9488' },
     { name: 'Amber', hex: '#d97706' },
-    { name: 'Red', hex: '#dc2626' }
+    { name: 'Red', hex: '#dc2626' },
+    { name: 'Brown', hex: '#92400e' }
   ];
 
   // Australian Public Holidays (National + Victoria) for 2026 & 2027
@@ -286,7 +287,7 @@
     popover.innerHTML = '<div class="roster-date-popover-head"><div><small>DAY AT A GLANCE</small><strong>' + escapeHtml(heading) + '</strong></div><button type="button" class="roster-date-popover-close" aria-label="Close date details">×</button></div>' +
       (entries.length ? '<div class="roster-date-popover-list">' + entries.map(item => {
         const work = isWorkShift(item);
-        const color = item.color || (item.person === 'Sandhya' ? '#db2777' : '#2563eb');
+        const color = window.DB.entryColor(item);
         const title = item.company || item.label || item.entry_type || 'Calendar entry';
         const meta = (item.entry_type || 'Shift') + ' · ' + (item.person || 'Household') + ' · ' + (formatTimeRange(item) || 'All day');
         const canManage = item.person === window.DB.currentPersonName || (item.owner_id && item.owner_id === window.DB.currentUser?.id);
@@ -360,13 +361,13 @@
 
     const myName = window.DB.currentPersonName || 'Sachet';
     if (!state.colorInitialized) {
-      state.selectedColor = myName === 'Sandhya' ? '#db2777' : '#2563eb';
+      state.selectedColor = window.DB.memberColor(myName);
       state.colorInitialized = true;
     }
 
     state.shifts = await window.DB.listShifts();
     if (state.weatherEnabled && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather(true);
-    const personNames = [...new Set([myName, ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+    const personNames = [...new Set([myName, ...window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean), ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if (state.filterPerson !== 'Both' && !personNames.includes(state.filterPerson)) state.filterPerson = 'Both';
     const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
     const first = new Date(state.year, state.month, 1);
@@ -386,7 +387,7 @@
           if (isWorkShift(s)) {
       const key = (s.company || '').trim();
       if (key && !companyLegend.has(key)) {
-        companyLegend.set(key, s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb'));
+        companyLegend.set(key, window.DB.entryColor(s));
       }
     }
       if (state.filterPerson === 'Both' || s.person === state.filterPerson) {
@@ -410,8 +411,6 @@
 
       const allDayEntries = allByDate[dateStr] || [];
       const workingPeople = personNames.filter(person => allDayEntries.some(s => s.person === person && isWorkShift(s)));
-      const sachetWorks = workingPeople.includes('Sachet');
-      const sandhyaWorks = workingPeople.includes('Sandhya');
       if (workingPeople.length) workingPeople.forEach(person => { personDayCounts[person] = (personDayCounts[person] || 0) + 1; });
       else bothOffDays++;
 
@@ -424,7 +423,7 @@
 
       for (const s of visibleEntries) {
         const mins = parseToMinutes(s.start_time);
-        const c = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
+        const c = window.DB.entryColor(s);
         const dotHtml = `<span class="dot" style="background:${c}" title="${escapeHtml(s.person)}: ${escapeHtml(s.company || s.label)}"></span>`;
         if (!String(s.start_time || '').trim()) {
           dayBucket.push(dotHtml);
@@ -441,22 +440,21 @@
       const dayDots = dayBucket.slice(0, 3).join('');
       const lateDots = lateBucket.slice(0, 3).join('');
 
-      const visibleSachet = (state.filterPerson === 'Both' || state.filterPerson === 'Sachet') && sachetWorks;
-      const visibleSandhya = (state.filterPerson === 'Both' || state.filterPerson === 'Sandhya') && sandhyaWorks;
+      const shown = workingPeople.filter(person => state.filterPerson === 'Both' || state.filterPerson === person);
+      // Tint the day with one band per person working.
+      const stops = shown.map((person, i) => `color-mix(in srgb, ${window.DB.memberColor(person)} 20%, var(--surface)) ${(i / shown.length * 100).toFixed(1)}% ${((i + 1) / shown.length * 100).toFixed(1)}%`);
 
       const cls = [
         'cal-day',
         isWeekend ? 'is-weekend' : '',
         holidayName ? 'is-holiday' : '',
-        visibleSachet && !visibleSandhya ? 'is-sachet-only' : '',
-        visibleSandhya && !visibleSachet ? 'is-sandhya-only' : '',
-        visibleSachet && visibleSandhya ? 'is-both-working' : '',
+        shown.length ? 'has-people' : '',
         dateStr === todayStr ? 'is-today' : '',
         dateStr === state.selectedDate ? 'is-selected' : ''
       ].filter(Boolean).join(' ');
 
       cells.push(`
-        <button type="button" class="${cls}" data-date="${dateStr}">
+        <button type="button" class="${cls}" data-date="${dateStr}"${stops.length ? ` style="--day-tint:linear-gradient(145deg, ${stops.join(', ')})"` : ''}>
           <span class="day-top"><span>${d}</span>${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">♧</span>' : ''}${specialEntry ? `<span class="calendar-mark" title="${escapeHtml(typeMeta(specialEntry.entry_type).value)}: ${escapeHtml(specialEntry.company || '')}">${escapeHtml(typeMeta(specialEntry.entry_type).icon)}</span>` : ''}</span>
           <span class="cal-dots-lanes">
             <span class="dot-lane start">${earlyDots}</span>
@@ -578,15 +576,14 @@
             const hours = monthlyHoursByPerson[person] || 0;
             const shifts = monthlyWorkShiftsByPerson[person] || 0;
             const width = monthlyHoursTotal > 0 ? Math.max(0, Math.min(100, hours / monthlyHoursTotal * 100)) : 0;
-            const personClass = person === 'Sandhya' ? 'sandhya' : 'sachet';
-            return `<div class="roster-insights-person ${personClass}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
+                        return `<div class="roster-insights-person" style="--member:${window.DB.memberColor(person)}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
           }).join('')}
         </div>
         <p class="roster-insights-note">Based on scheduled start and finish times. Unpaid breaks are not deducted.</p>
       </section>`;
     container.innerHTML = `
       <div class="summary-strip">
-        ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
+        ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
         <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
@@ -620,8 +617,8 @@
             selectedShifts.length
               ? selectedShifts
                   .map((s) => {
-                    const color = s.color || (s.person === 'Sandhya' ? '#db2777' : '#2563eb');
-                    const personClass = s.person === 'Sandhya' ? 'is-sandhya' : 'is-sachet';
+                    const color = window.DB.entryColor(s);
+                    const personClass = '';
                     const timeText = formatTimeRange(s);
                     const canDelete =
                       s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
@@ -697,7 +694,7 @@
         ${
           activeShift
             ? `
-              <div class="shift-detail-box" style="border-left:4px solid ${activeShift.color || (activeShift.person === 'Sandhya' ? '#db2777' : '#2563eb')};">
+              <div class="shift-detail-box" style="border-left:4px solid ${window.DB.entryColor(activeShift)};">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                   <strong>${escapeHtml(activeShift.person || 'Sachet')} · ${escapeHtml(typeMeta(activeShift.entry_type).icon)} ${escapeHtml(activeShift.entry_type || 'Shift')}</strong>
                   <button type="button" id="close-shift-detail" class="btn-ghost">Close</button>
@@ -713,7 +710,7 @@
             : ''
         }
 
-        <div id="add-sheet"><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span>
+        <div id="add-sheet"><span class="person-lock" style="--member:${window.DB.memberColor(myName)}">as ${escapeHtml(myName)}</span>
         <form id="shift-form" class="shift-form-grid">
           <div class="field full type-field">
             <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
@@ -750,8 +747,11 @@
               <label>Colour <span class="edit-hint">(remembered for each company)</span></label>
               <div class="color-picker-row">
                 ${PRESET_COLORS.map(
-                  (c) =>
-                    `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
+                  (c) => {
+                    const owner = window.DB.colorOwner(c.hex, myName);
+                    const label = owner ? `${c.name}: reserved for ${owner}` : c.name;
+                    return `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"${owner ? ' disabled' : ''}></button>`;
+                  }
                 ).join('')}
                 <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:42px;height:30px;padding:2px;border-radius:8px;" title="Custom color" />
               </div>

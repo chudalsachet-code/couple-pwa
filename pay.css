@@ -181,8 +181,8 @@
   transition: height 0.25s ease;
 }
 
-.pay-bar-seg.sachet { background: var(--accent); }
-.pay-bar-seg.sandhya { background: var(--p2); }
+
+
 
 .pay-bar-label {
   font-size: 0.72rem;
@@ -308,15 +308,9 @@
   background: var(--surface);
 }
 
-.pay-shift-item.is-sachet {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-}
 
-.pay-shift-item.is-sandhya {
-  background: color-mix(in srgb, var(--p2) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--p2) 30%, transparent);
-}
+
+
 
 .pay-shift-left,
 .pay-shift-right {
