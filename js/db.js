@@ -69,6 +69,7 @@
     currentUser: null,
     currentPersonName: 'Sachet',
     currentHouseholdId: null,
+    lastHistorySyncError: '',
 
     async loadHousehold() {
       const client = window.supabaseClient;
@@ -305,9 +306,9 @@
       this._rtChannel = null;
     },
 
-    subscribeRealtime(onChange) {
+    subscribeRealtime(onChange, onStatus) {
       const client = window.supabaseClient;
-      if (!client) return;
+      if (!client) return false;
       this.unsubscribeRealtime(); // never stack duplicate channels after a log out / log in
       try {
         this._rtChannel = client
@@ -316,10 +317,22 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'household_expenses' }, () => onChange('expenses'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
-         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
-          .subscribe();
-      } catch (_) {}
+          .subscribe((status, error) => {
+            if (status === 'SUBSCRIBED') onStatus?.('connected');
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              console.warn('Supabase Realtime subscription failed:', status, error);
+              onStatus?.('error', error || new Error(status));
+            }
+          });
+        return true;
+      } catch (error) {
+        console.warn('Could not start Supabase Realtime subscription:', error);
+        this._rtChannel = null;
+        onStatus?.('error', error);
+        return false;
+      }
     },
 
     async listHouseholdChatMessages() {
@@ -705,6 +718,7 @@
     async listHistory() {
       const client = window.supabaseClient;
       const local = readLocal('history', []);
+      this.lastHistorySyncError = '';
       if (!client) return local;
       try {
         const { data, error } = await client
@@ -715,7 +729,9 @@
         if (error) throw error;
         writeLocal('history', data || []);
         return data || [];
-      } catch (_) {
+      } catch (error) {
+        this.lastHistorySyncError = error?.message || 'Could not sync activity history.';
+        console.warn('Supabase history sync failed; showing cached history:', error);
         return local;
       }
     },

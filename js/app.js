@@ -312,9 +312,22 @@
         console.warn('Live update failed:', err);
       }
     };
+    let realtimeWarningShown = false;
     window.DB.subscribeRealtime((table) => {
       pendingTables.add(table);
       if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
+    }, (status, error) => {
+      if (status === 'connected') {
+        realtimeWarningShown = false;
+        setSyncPill('Synced');
+      } else if (status === 'error') {
+        setSyncPill('Sync paused', 'is-error');
+        console.warn('Realtime sync is unavailable; manual Refresh remains available:', error);
+        if (!realtimeWarningShown) {
+          showToast('Live updates are unavailable. Use Refresh to sync manually.', true);
+          realtimeWarningShown = true;
+        }
+      }
     });
 
     let startTab = 'home';
