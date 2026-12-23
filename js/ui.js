@@ -10,14 +10,19 @@
     root.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#f2f2f7');
     const toggle = document.querySelector('[data-theme-toggle]');
-    if (toggle) toggle.checked = theme === 'dark';
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+      toggle.textContent = theme === 'dark' ? 'Dark mode: On' : 'Dark mode: Off';
+    }
   }
   applyTheme();
   system.addEventListener?.('change', applyTheme);
   document.addEventListener('DOMContentLoaded', applyTheme);
-  document.addEventListener('change', (e) => {
-    if (!e.target.matches('[data-theme-toggle]')) return;
-    try { localStorage.setItem(THEME_KEY, e.target.checked ? 'dark' : 'light'); } catch (_) {}
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-theme-toggle]');
+    if (!button) return;
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
     applyTheme();
   });
 
