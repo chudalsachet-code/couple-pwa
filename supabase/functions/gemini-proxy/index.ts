@@ -3,8 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_CONTENTS = 40;
 const RATE_LIMIT = 15;
-const RATE_WINDOW_MS = 60_000;
-const requests = new Map<string, { count: number; resetAt: number }>();
+const RATE_WINDOW_SECONDS = 60;
 
 function allowedOrigins(): string[] {
   // Exact GitHub Pages origin for the current production app; never accept wildcard origins.
@@ -28,16 +27,6 @@ function jsonError(message: string, status: number, headers: Record<string, stri
   });
 }
 
-function isRateLimited(userId: string): boolean {
-  const now = Date.now();
-  const current = requests.get(userId);
-  if (!current || current.resetAt <= now) {
-    requests.set(userId, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return false;
-  }
-  current.count += 1;
-  return current.count > RATE_LIMIT;
-}
 
 Deno.serve(async (req: Request) => {
   const origin = (req.headers.get("Origin") || "").replace(/\/$/, "");
@@ -78,9 +67,24 @@ Deno.serve(async (req: Request) => {
     return jsonError("This account has not been approved to use the app.", 403, headers);
   }
 
-  if (isRateLimited(user.id)) {
+  // Shared, database-backed quota so requests through separate Edge Function isolates
+  // consume the same per-account bucket. Fail closed if the quota cannot be checked.
+  const { data: quotaData, error: quotaError } = await supabase.rpc(
+    "consume_ai_proxy_rate_limit",
+    { p_limit: RATE_LIMIT, p_window_seconds: RATE_WINDOW_SECONDS },
+  );
+  const quota = Array.isArray(quotaData) ? quotaData[0] : quotaData;
+  if (quotaError || !quota || typeof quota.allowed !== "boolean") {
+    console.error("AI request quota check failed:", quotaError?.message || "Missing quota response");
+    return jsonError("AI service is temporarily unavailable. Please try again shortly.", 503, headers);
+  }
+  if (!quota.allowed) {
+    const resetAt = Date.parse(String(quota.reset_at || ""));
+    const retryAfter = Number.isFinite(resetAt)
+      ? Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+      : RATE_WINDOW_SECONDS;
     return jsonError("AI request limit reached. Please wait a minute and try again.", 429, {
-      ...headers, "Retry-After": "60",
+      ...headers, "Retry-After": String(retryAfter),
     });
   }
 
