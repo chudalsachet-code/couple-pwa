@@ -479,3 +479,11 @@
 }
 .ai-undo-btn:disabled { opacity: .65; cursor: wait; }
 .ai-undo-error { margin: 7px 0 0; color: var(--danger); font-size: 12px; line-height: 1.4; }
+
+
+/* Clear, tactile undo action attached to the AI confirmation bubble. */
+.ai-msg .ai-undo-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; margin-top:12px; padding:7px 14px; border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line)); border-radius:12px; background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface)); color:var(--accent); font-size:12px; font-weight:850; letter-spacing:.01em; box-shadow:0 3px 10px rgba(30,55,100,.08); transition:transform .16s ease,background .16s ease,box-shadow .16s ease; }
+.ai-msg .ai-undo-btn:active { transform:scale(.97); }
+.ai-msg .ai-undo-btn:disabled { opacity:.72; box-shadow:none; }
+.ai-undo-icon { display:grid; place-items:center; width:22px; height:22px; border-radius:7px; background:color-mix(in srgb,var(--accent) 13%,var(--surface)); font-size:19px; line-height:1; }
+.ai-undo-error { padding:9px 11px; border:1px solid color-mix(in srgb,var(--danger) 25%,transparent); border-radius:10px; background:color-mix(in srgb,var(--danger) 7%,var(--surface)); }
