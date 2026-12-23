@@ -364,8 +364,9 @@
         setSyncPill('Sync paused', 'is-error');
         console.warn('Realtime sync is unavailable; manual Refresh remains available:', error);
         if (!realtimeWarningShown) {
-          showToast('Live updates are unavailable. Use Refresh to sync manually.', true);
+          showToast('Live updates are temporarily unavailable. You can still use Refresh to sync.', false);
           realtimeWarningShown = true;
+          try { sessionStorage.setItem('roster_realtime_notice_shown', '1'); } catch (_) {}
         }
       }
     });
