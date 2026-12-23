@@ -582,37 +582,76 @@
         const cleanItems = [...new Set(items.map(raw => String(raw || '').trim().slice(0,100)).filter(Boolean))];
         const existing = await db.listShopping();
         const added = [];
+        const addedRecords = [];
         for (const item of cleanItems) {
           if (existing.some(row => String(row.name).toLowerCase() === item.toLowerCase() && !row.checked)) continue;
-          await db.addShopping(item);
+          const saved = await db.addShopping(item);
           added.push(item);
+          if (saved?.id) addedRecords.push({ id: saved.id, expected: { name: saved.name, checked: Boolean(saved.checked) } });
         }
         if (added.length) refreshViews();
-        return { success: true, message: added.length ? 'Added to shopping: ' + added.join(', ') + '.' : 'Those items are already on the shopping list.' };
+        return {
+          success: true,
+          message: added.length ? 'Added to shopping: ' + added.join(', ') + '.' : 'Those items are already on the shopping list.',
+          undo: addedRecords.length ? { type: 'delete_added_shopping_items', items: addedRecords } : null
+        };
       }
 
       case 'remove_shopping_item': {
         const name = String(args.item_name || '').trim();
-        if (!name) throw new Error('Please provide the shopping item name.');
+        if (!name && !args.item_id) throw new Error('Please provide a shopping item name or select an exact item ID.');
         const items = await db.listShopping();
-        const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
+        const matches = args.item_id
+          ? items.filter(i => String(i.id) === String(args.item_id))
+          : items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
         if (matches.length !== 1) {
-          if (matches.length > 1) throw new Error('There are multiple matching items. Please specify which one.');
+          if (matches.length > 1) {
+            const choices = matches.map((item, index) =>
+              (index + 1) + '. ' + item.name + ' — ' + (item.checked ? 'completed' : 'still needed') + ' (item ID: ' + item.id + ')'
+            ).join('\n');
+            return {
+              success: false,
+              error: 'I found ' + matches.length + ' exact matches. No item was removed. Ask which one they mean and list every option:\n' + choices,
+              ambiguous_matches: matches.map(i => ({ id: i.id, name: i.name, checked: Boolean(i.checked) }))
+            };
+          }
           throw new Error('That item is not on your shopping list.');
         }
+        const before = { name: matches[0].name, checked: Boolean(matches[0].checked) };
         await db.deleteShopping(matches[0].id);
         refreshViews();
-        return { success: true, message: 'Removed ' + matches[0].name + ' from shopping.' };
+        return {
+          success: true, message: 'Removed ' + matches[0].name + ' from shopping.',
+          undo: { type: 'restore_deleted_shopping', before }
+        };
       }
 
       case 'mark_shopping_item': {
         const name = String(args.item_name || '').trim();
         const items = await db.listShopping();
-        const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
-        if (matches.length !== 1) throw new Error(matches.length ? 'There are multiple matching items.' : 'I could not find that shopping item.');
-        await db.toggleShopping(matches[0].id, Boolean(args.checked));
+        const matches = args.item_id
+          ? items.filter(i => String(i.id) === String(args.item_id))
+          : items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((item, index) =>
+              (index + 1) + '. ' + item.name + ' — ' + (item.checked ? 'completed' : 'still needed') + ' (item ID: ' + item.id + ')'
+            ).join('\n');
+            return {
+              success: false,
+              error: 'I found ' + matches.length + ' exact matches. No item was changed. Ask which one they mean and list every option:\n' + choices,
+              ambiguous_matches: matches.map(i => ({ id: i.id, name: i.name, checked: Boolean(i.checked) }))
+            };
+          }
+          throw new Error('I could not find that shopping item.');
+        }
+        const before = Boolean(matches[0].checked), after = Boolean(args.checked);
+        await db.toggleShopping(matches[0].id, after);
         refreshViews();
-        return { success: true, message: 'Updated shopping item: ' + matches[0].name + '.' };
+        return {
+          success: true, message: 'Updated shopping item: ' + matches[0].name + '.',
+          undo: { type: 'restore_shopping_check', id: matches[0].id, before, after }
+        };
       }
 
       case 'get_household_report': {
@@ -831,14 +870,14 @@
     {
       name: 'remove_shopping_item',
       description: 'Remove one exact item from the shared shopping list.',
-      parameters: { type: 'OBJECT', properties: { item_name: { type: 'STRING' } }, required: ['item_name'] }
+      parameters: { type: 'OBJECT', properties: { item_name: { type: 'STRING' }, item_id: { type: 'STRING', description: 'Exact item ID when the user selects one from an ambiguity list.' } } }
     },
     {
       name: 'mark_shopping_item',
       description: 'Mark one shopping item as completed or not completed.',
       parameters: { type: 'OBJECT', properties: {
-        item_name: { type: 'STRING' }, checked: { type: 'BOOLEAN' }
-      }, required: ['item_name', 'checked'] }
+        item_name: { type: 'STRING' }, item_id: { type: 'STRING', description: 'Exact item ID when the user selects one from an ambiguity list.' }, checked: { type: 'BOOLEAN' }
+      }, required: ['checked'] }
     },
     {
       name: 'get_household_report',
