@@ -510,7 +510,7 @@
         }
         if (added.length) refreshViews();
         return {
-          success: failed.length === 0,
+          success: added.length > 0 || failed.length === 0,
           added_count: added.length,
           failed_count: failed.length,
           added,
