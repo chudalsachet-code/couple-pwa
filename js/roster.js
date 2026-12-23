@@ -49,6 +49,7 @@
   const LONG_PRESS_MS = 500;
   let activeDatePopover = null;
   let lastCalendarTap = { date: '', at: 0 };
+  let pendingCalendarTap = null;
 
   const state = {
     year: new Date().getFullYear(),
@@ -866,13 +867,18 @@
       btn.addEventListener('contextmenu', event => event.preventDefault());
       btn.addEventListener('selectstart', event => event.preventDefault());
       btn.addEventListener('click', event => {
-        if (held) { event.preventDefault(); return; }
+        if (held) { event.preventDefault(); held = false; return; }
         const date = btn.dataset.date, now = Date.now();
         const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 360;
-        lastCalendarTap = { date, at: now };
         state.selectedDate = date; state.selectedShiftId = null; state.editingShiftId = null;
-        if (isDoubleTap || event.detail === 0) { lastCalendarTap = { date: '', at: 0 }; openDatePopover(btn, date); return; }
-        render();
+        if (isDoubleTap || event.detail === 0) {
+          if (pendingCalendarTap?.timer) clearTimeout(pendingCalendarTap.timer);
+          pendingCalendarTap = null; lastCalendarTap = { date: '', at: 0 };
+          openDatePopover(btn, date); return;
+        }
+        if (pendingCalendarTap?.timer) clearTimeout(pendingCalendarTap.timer);
+        lastCalendarTap = { date, at: now };
+        pendingCalendarTap = { timer: setTimeout(() => { pendingCalendarTap = null; render(); }, 360) };
       });
     });
 
