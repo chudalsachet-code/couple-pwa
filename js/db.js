@@ -495,18 +495,13 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
         throw new Error('Shift date is invalid.');
       }
-      const day = value => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
-      const from = day(date) * 1440 + start;
-      const to = day(date) * 1440 + end + (end <= start ? 1440 : 0);
       const existing = await this.listShifts();
-      const conflict = existing.find(item => {
-        if ((item.entry_type || 'Shift') !== 'Shift' || item.person !== (shift.person || this.currentPersonName) || String(item.id) === String(excludeId || '')) return false;
-        const oldStart = parse(item.start_time), oldEnd = parse(item.end_time);
-        if (oldStart === null || oldEnd === null || oldStart === undefined || oldEnd === undefined) return false;
-        const oldFrom = day(item.shift_date) * 1440 + oldStart;
-        const oldTo = day(item.shift_date) * 1440 + oldEnd + (oldEnd <= oldStart ? 1440 : 0);
-        return from < oldTo && oldFrom < to;
-      });
+      const candidate = { ...shift, entry_type: 'Shift', person: shift.person || this.currentPersonName };
+      const conflicts = window.PayUtils.findOverlaps([
+        candidate,
+        ...existing.filter(item => String(item.id) !== String(excludeId || ''))
+      ]);
+      const conflict = conflicts.find(item => item.first === candidate)?.second || null;
       if (conflict) {
         throw new Error(`Shift conflict: this overlaps ${conflict.company || 'an existing shift'} on ${conflict.shift_date} (${conflict.start_time}–${conflict.end_time}). No changes were saved.`);
       }
