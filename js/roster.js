@@ -49,7 +49,6 @@
   const LONG_PRESS_MS = 500;
   let activeDatePopover = null;
   let lastCalendarTap = { date: '', at: 0 };
-  let pendingCalendarTap = null;
 
   const state = {
     year: new Date().getFullYear(),
@@ -59,7 +58,6 @@
     editingShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
-    calendarView: 'month',
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -233,7 +231,7 @@
   function renderEditTime(prefix, parts) { return `<div class="time-picker" data-time-prefix="${prefix}"><input type="hidden" class="${prefix}-hr" value="${parts.hr}"><input type="hidden" class="${prefix}-min" value="${parts.min}"><input type="hidden" class="${prefix}-ap" value="${parts.ap}"><button type="button" class="time-open-button" data-time-open-edit="${prefix}"><span class="time-open-value">${parts.hr}:${parts.min} ${parts.ap}</span><span class="time-open-hint">Tap to choose</span><span class="time-open-chevron">⌄</span></button></div>`; }
 
   async function loadWeather(silent = false) {
-    if (!navigator.geolocation) { state.weatherStatus='error'; if(!silent) alert('Weather needs location access, which this browser does not support.'); return; }
+    if (!navigator.geolocation) { state.weatherStatus='error'; if(!silent) window.UI.notify('Weather needs location access, which this browser does not support.'); return; }
     state.weatherStatus='loading';
     try {
       const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:3600000}));
@@ -243,7 +241,7 @@
       const desc=(code)=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
       state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],min:data.daily.temperature_2m_min?.[i],feels:data.daily.apparent_temperature_max?.[i],rain:data.daily.precipitation_probability_max?.[i],rainMm:data.daily.precipitation_sum?.[i],wind:data.daily.wind_speed_10m_max?.[i],uv:data.daily.uv_index_max?.[i],sunrise:data.daily.sunrise?.[i],sunset:data.daily.sunset?.[i]};});
       state.weatherStatus='ready';
-    } catch(err) { state.weatherStatus='error'; if(!silent) alert(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
+    } catch(err) { state.weatherStatus='error'; if(!silent) window.UI.notify(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
   }
 
   // One weather card above the calendar: the selected day in detail plus the days ahead.
@@ -268,29 +266,9 @@
     </section>`;
   }
 
-  function renderAgendaList(byDate, year, month) {
-    const prefix = year + '-' + String(month + 1).padStart(2,'0') + '-';
-    const groups = Object.entries(byDate).filter(([date, entries]) => date.startsWith(prefix) && entries.length).sort(([a],[b]) => a.localeCompare(b));
-    if (!groups.length) return '<div class="roster-agenda-full-empty"><span>🗓️</span><strong>No entries this month</strong><small>Add a shift, appointment or event to start your agenda.</small></div>';
-    const sections = groups.map(([date, entries]) => {
-      const d = new Date(date + 'T12:00:00');
-      const heading = d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
-      const rows = entries.sort(bySortTime).map(s => {
-        const work = isWorkShift(s), meta = typeMeta(s.entry_type);
-        const time = work || (s.start_time || s.end_time) ? formatTimeRange(s) : 'All day';
-        const who = s.person || 'Household';
-        const color = s.color || (who === 'Sandhya' ? '#db2777' : '#2563eb');
-        return '<article class="roster-agenda-full-item"><i style="--entry-color:' + escapeHtml(color) + '"></i><span class="roster-agenda-full-icon">' + meta.icon + '</span><div><strong>' + escapeHtml(s.company || s.label || s.entry_type || 'Entry') + '</strong><small>' + escapeHtml(work ? 'Work shift' : (s.entry_type || 'Event')) + ' · ' + escapeHtml(time) + ' · ' + escapeHtml(who) + '</small>' + (s.label ? '<p>' + escapeHtml(s.label) + '</p>' : '') + '</div></article>';
-      }).join('');
-      return '<section class="roster-agenda-date-group"><header><strong>' + heading + '</strong><span>' + entries.length + ' item' + (entries.length === 1 ? '' : 's') + '</span></header>' + rows + '</section>';
-    }).join('');
-    return '<div class="roster-agenda-list" aria-label="Monthly agenda">' + sections + '</div>';
-  }
-
-
   function closeDatePopover() {
     if (!activeDatePopover) return;
-    document.removeEventListener('pointerdown', activeDatePopover.outside, true);
+    activeDatePopover.scrim.remove();
     document.removeEventListener('keydown', activeDatePopover.escape, true);
     activeDatePopover.element.remove();
     activeDatePopover = null;
@@ -316,7 +294,9 @@
           (canManage ? '<div class="roster-date-popover-actions"><button type="button" data-popover-edit="' + escapeHtml(item.id) + '">Edit</button><button type="button" data-popover-delete="' + escapeHtml(item.id) + '">Delete</button></div>' : '<small class="roster-date-view-only">View only</small>') + '</article>';
       }).join('') + '</div>' : '<div class="roster-date-popover-empty">Nothing scheduled for this date.</div>') +
       '<div class="roster-date-popover-foot"><button type="button" class="roster-date-popover-add">+ Add shift or event</button><button type="button" class="roster-date-popover-open">Open day in calendar</button></div>';
-    document.body.appendChild(popover);
+    const scrim = document.createElement('div');
+    scrim.className = 'sheet-scrim roster-date-scrim';
+    document.body.append(scrim, popover);
     const rect = anchor.getBoundingClientRect();
     const bounds = popover.getBoundingClientRect();
     const margin = 10;
@@ -324,12 +304,15 @@
     const top = Math.max(margin, Math.min(window.innerHeight - bounds.height - margin, rect.top - bounds.height - 9));
     popover.style.left = left + 'px';
     popover.style.top = top + 'px';
-    const outside = event => { if (!popover.contains(event.target) && event.target !== anchor) closeDatePopover(); };
-    const escape = event => { if (event.key === 'Escape') { closeDatePopover(); anchor.focus?.(); } };
-    activeDatePopover = { element:popover, outside, escape };
-    document.addEventListener('pointerdown', outside, true);
+    const dismiss = () => { closeDatePopover(); render(); };
+    // Only a tap that starts on the backdrop closes it, so lifting the finger after a hold does not.
+    let armed = false;
+    scrim.addEventListener('pointerdown', () => { armed = true; });
+    scrim.addEventListener('click', () => { if (armed) dismiss(); });
+    const escape = event => { if (event.key === 'Escape') dismiss(); };
+    activeDatePopover = { element:popover, scrim, escape };
     document.addEventListener('keydown', escape, true);
-    popover.querySelector('.roster-date-popover-close')?.addEventListener('click', closeDatePopover);
+    popover.querySelector('.roster-date-popover-close')?.addEventListener('click', dismiss);
     popover.querySelector('.roster-date-popover-open')?.addEventListener('click', () => {
       state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
       closeDatePopover(); render();
@@ -357,7 +340,7 @@
         window.HistoryView?.render?.();
       } catch (error) {
         button.disabled = false;
-        window.alert(error?.message || 'Could not delete this entry.');
+        window.UI.notify(error?.message || 'Could not delete this entry.');
       }
     }));
   }
@@ -784,7 +767,6 @@
       ${monthlyHoursHtml}
     `;
 
-    state.calendarView = 'month';
     const calendarSurface = container.querySelector('.roster-calendar-main');
     let swipeStartX = 0, swipeStartY = 0;
     calendarSurface?.addEventListener('touchstart', e => { const t=e.touches?.[0]; if(t){swipeStartX=t.clientX;swipeStartY=t.clientY;} }, {passive:true});
@@ -869,16 +851,14 @@
       btn.addEventListener('click', event => {
         if (held) { event.preventDefault(); held = false; return; }
         const date = btn.dataset.date, now = Date.now();
-        const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 360;
+        const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 400;
         state.selectedDate = date; state.selectedShiftId = null; state.editingShiftId = null;
         if (isDoubleTap || event.detail === 0) {
-          if (pendingCalendarTap?.timer) clearTimeout(pendingCalendarTap.timer);
-          pendingCalendarTap = null; lastCalendarTap = { date: '', at: 0 };
+          lastCalendarTap = { date: '', at: 0 };
           openDatePopover(btn, date); return;
         }
-        if (pendingCalendarTap?.timer) clearTimeout(pendingCalendarTap.timer);
         lastCalendarTap = { date, at: now };
-        pendingCalendarTap = { timer: setTimeout(() => { pendingCalendarTap = null; render(); }, 360) };
+        render();
       });
     });
 
@@ -1108,7 +1088,7 @@
         } catch (error) {
           delBtn.disabled = false;
           console.error('Could not delete shift:', error);
-          window.alert(error?.message || 'Could not delete this shift.');
+          window.UI.notify(error?.message || 'Could not delete this shift.');
         }
         return;
       }

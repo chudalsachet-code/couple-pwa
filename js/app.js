@@ -266,7 +266,7 @@
         await window.DB.reviewSignupRequest(id, btn.dataset.approveUser ? 'approved' : 'rejected');
         await renderAdminApprovals();
       } catch (err) {
-        alert(err.message);
+        window.UI.notify(err.message);
         btn.disabled = false;
       }
     }));
@@ -353,12 +353,12 @@
       }
     };
     let realtimeWarningShown = false;
+    try { realtimeWarningShown = sessionStorage.getItem('roster_realtime_notice_shown') === '1'; } catch (_) {}
     window.DB.subscribeRealtime((table) => {
       pendingTables.add(table);
       if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
     }, (status, error) => {
       if (status === 'connected') {
-        realtimeWarningShown = false;
         setSyncPill('Synced');
       } else if (status === 'error') {
         setSyncPill('Sync paused', 'is-error');
@@ -527,16 +527,16 @@
   document.addEventListener('click', async (event) => {
     const inviteButton = event.target.closest('[data-create-household-invite]');
     if (!inviteButton) return;
-    const output = $('household-invite-result');
     inviteButton.disabled = true;
-    if (output) output.textContent = 'Creating a secure invite…';
+    const label = inviteButton.querySelector('span:last-child');
+    const original = label?.textContent;
+    if (label) label.textContent = 'Creating invite…';
     try {
       const code = await window.DB.createHouseholdInvite();
-      const shareText = `Join my household on The Roster. Create your account and enter this invite code: ${code}`;
-      try { await navigator.clipboard.writeText(code); if (output) output.textContent = `Invite code copied: ${code}. Share it with the person joining your household.`; }
-      catch (_) { if (output) output.textContent = shareText; }
-    } catch (error) { if (output) output.textContent = error?.message || 'Could not create invite.'; }
-    finally { inviteButton.disabled = false; }
+      inviteButton.closest('details')?.removeAttribute('open');
+      window.UI.notify('Share this code with the person joining your household. It works once and expires in 7 days.', { code });
+    } catch (error) { window.UI.notify(error?.message || 'Could not create invite.'); }
+    finally { inviteButton.disabled = false; if (label) label.textContent = original; }
   });
 
   document.addEventListener('click', (event) => {

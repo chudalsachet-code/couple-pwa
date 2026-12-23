@@ -2,14 +2,10 @@
    Pay Tracker & Dashboard Styles (iPhone 17/18 Optimized)
    ========================================================================== */
 
-.bottom-nav.bottom-nav-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .pay-hero-card {
   background: var(--accent-fill);
   color: #ffffff;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   padding: 18px 18px 16px;
   box-shadow: 0 12px 28px rgba(30, 58, 138, 0.28);
 }
@@ -30,7 +26,7 @@
 
 .pay-hero-amount {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -44,7 +40,7 @@
 .pay-nav-btn {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
@@ -73,7 +69,7 @@
   display: block;
   margin-top: 2px;
   font-size: 0.96rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .pay-person-strip {
@@ -88,7 +84,7 @@
   align-items: center;
   gap: 7px;
   padding: 11px 9px;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
@@ -111,7 +107,7 @@
 
 .pay-person-card .val {
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
@@ -120,7 +116,7 @@
 .pay-card-title {
   margin: 0 0 12px;
   font-size: 0.98rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
 }
 
@@ -133,12 +129,12 @@
 
 .pay-saved-badge {
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--success);
   background: color-mix(in srgb, var(--success) 10%, var(--surface));
   border: 1px solid var(--success);
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 
 /* Weekly Bar Chart */
@@ -170,7 +166,7 @@
   max-width: 36px;
   flex: 1;
   background: var(--fill);
-  border-radius: 10px;
+  border-radius: var(--r-s);
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -180,7 +176,7 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: 10px 10px 4px 4px;
+  border-radius: var(--r-s) var(--r-s) 4px 4px;
   overflow: hidden;
   transition: height 0.25s ease;
 }
@@ -242,13 +238,13 @@
   width: 100%;
   height: 8px;
   background: var(--fill);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   overflow: hidden;
 }
 
 .pay-progress-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 
 .pay-comp-sub {
@@ -275,17 +271,7 @@
   padding: 8px 10px;
   background: var(--fill);
   border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.pay-rate-input-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 8px;
+  border-radius: var(--r-m);
 }
 
 .pay-rate-input {
@@ -304,30 +290,6 @@
   box-shadow: none;
 }
 
-.pay-prefix,
-.pay-suffix {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.pay-add-rate-form {
-  display: grid;
-  grid-template-columns: 1fr 84px auto;
-  gap: 8px;
-}
-
-.pay-add-rate-form input {
-  min-height: 40px;
-  padding: 8px 10px;
-}
-
-.pay-add-rate-form button {
-  width: auto;
-  min-height: 40px;
-  padding: 8px 14px;
-}
-
 /* Shift Pay List */
 .pay-shift-list {
   display: flex;
@@ -341,7 +303,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 13px;
+  border-radius: var(--r-m);
   border: 1px solid var(--border);
   background: var(--surface);
 }
@@ -385,14 +347,12 @@
   color: var(--muted);
 }
 
-
 /* Monthly pay confidence and rate coverage insights. */
 
-
 /* Pay exports and overlap warnings */
-.pay-export-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text-2);font-size:11px}
-.pay-export-actions>div{display:flex;gap:8px;flex-wrap:wrap}
-.pay-export-actions button{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font-size:12px;font-weight:800}
-.pay-overlap-warning{display:grid;gap:5px;padding:13px 15px;border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);border-radius:14px;background:color-mix(in srgb, var(--warn) 10%, var(--surface));color:var(--warn)}
-.pay-overlap-warning strong{font-size:13px}.pay-overlap-warning span{font-size:11px;line-height:1.5}
-@media(max-width:520px){.pay-export-actions{align-items:stretch;flex-direction:column}.pay-export-actions>div{display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button{width:100%}}
+.pay-export-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--text-2);font-size:11px}
+.pay-export-actions>div {display:flex;gap:8px;flex-wrap:wrap}
+.pay-export-actions button {min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--text);font-size:12px;font-weight:700}
+.pay-overlap-warning {display:grid;gap:5px;padding:13px 15px;border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);border-radius:var(--r-m);background:color-mix(in srgb, var(--warn) 10%, var(--surface));color:var(--warn)}
+.pay-overlap-warning strong {font-size:13px}.pay-overlap-warning span {font-size:11px;line-height:1.5}
+@media(max-width:520px){.pay-export-actions {align-items:stretch;flex-direction:column}.pay-export-actions>div {display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button {width:100%}}

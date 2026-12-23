@@ -352,7 +352,7 @@
         await render();
         return true;
       } catch (error) {
-        alert(error?.message || errorMessage);
+        window.UI.notify(error?.message || errorMessage);
         return false;
       } finally {
         if (scope) delete scope.dataset.saving;
@@ -376,7 +376,7 @@
           await window.DB.setPayRate(company, { [dayType]: input.value });
           await render();
         } catch (error) {
-          alert(error?.message || 'Could not sync pay rate.');
+          window.UI.notify(error?.message || 'Could not sync pay rate.');
           input.disabled = false;
         } finally {
           delete input.dataset.saving;
@@ -424,7 +424,7 @@
         await window.DB.setPayRate(name, rate);
         await render();
       } catch (error) {
-        alert(error?.message || 'Could not sync pay rate.');
+        window.UI.notify(error?.message || 'Could not sync pay rate.');
         if (button) { button.disabled = false; button.textContent = 'Add company'; }
         delete form.dataset.saving;
       }
