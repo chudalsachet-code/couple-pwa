@@ -544,7 +544,9 @@
       const displayName = $('signup-display-name')?.value.trim() || 'Member';
       const inviteCode = $('signup-invite-code')?.value.trim() || '';
       const result = await window.DB.createAccount(email, password, name, displayName, inviteCode);
-      if (result?.needsEmailConfirmation) {
+      if (result?.joinedViaInvite) {
+        if (msg) msg.textContent = result.needsEmailConfirmation ? 'Invite accepted. Please confirm your email, then sign in to join the invited household.' : 'Invite accepted. Sign in to join the invited household.';
+      } else if (result?.needsEmailConfirmation) {
         if (msg) msg.textContent = 'Request received. Please verify your email if prompted. Your account will remain locked until the administrator approves it.';
       } else {
         if (msg) msg.textContent = 'Request received. Sign-in will be available after admin approval.';
@@ -568,7 +570,7 @@
       const confirmationCard = $('email-confirmed-card');
       if (callbackError && confirmationCard) {
         confirmationCard.querySelector('h2').textContent = 'Email confirmation needs attention';
-        confirmationCard.querySelector('p').textContent = decodeURIComponent(callbackError.replace(/\+/g, ' '));
+        confirmationCard.querySelector('p').textContent = callbackError;
         confirmationCard.querySelector('.email-confirmed-next').textContent = 'Try opening the latest confirmation email link, or request a new confirmation email.';
       }
       confirmationCard?.classList.remove('hidden');
