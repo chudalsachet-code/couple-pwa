@@ -1,0 +1,3 @@
+-- No-op by design: the immediately preceding chat-push migration already revokes
+-- PUBLIC and anon execution and grants the enqueue trigger function only to service_role.
+-- Re-granting authenticated execution here would reopen a SECURITY DEFINER entry point.
