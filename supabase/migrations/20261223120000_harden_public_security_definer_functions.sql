@@ -154,8 +154,8 @@ GRANT EXECUTE ON FUNCTION public.register_my_push_subscription(text, text, text,
 GRANT EXECUTE ON FUNCTION public.unregister_my_push_subscription(text) TO authenticated;
 
 -- Anonymous clients never need membership or push-subscription table access.
-REVOKE ALL ON TABLE public.household_members FROM PUBLIC, anon;
-REVOKE ALL ON TABLE public.push_subscriptions FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.household_members FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.push_subscriptions FROM PUBLIC, anon, authenticated;
 
 -- The authenticated app reads membership and manages only its own push records.
 GRANT SELECT ON TABLE public.household_members TO authenticated;
