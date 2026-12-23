@@ -98,7 +98,14 @@
     } catch (_) {}
   }
 
-  function formatDateTimeAU(value) { const d=new Date(value); if(Number.isNaN(d.getTime())) return ''; return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()} ${d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}`; }
+  function formatDateTimeAU(value) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: 'numeric', minute: '2-digit'
+    }).format(d);
+  }
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -108,33 +115,35 @@
   }
 
   function localDateString(date = new Date()) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(date);
+    const part = type => parts.find(item => item.type === type)?.value || '';
+    return part('year') + '-' + part('month') + '-' + part('day');
   }
 
   function parseDateOnly(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return null;
-    const date = new Date(`${value}T00:00:00`);
-    return Number.isNaN(date.getTime()) || localDateString(date) !== value ? null : date;
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
+    return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() + 1 === Number(match[2]) && date.getUTCDate() === Number(match[3]) ? date : null;
   }
 
   function addDays(date, count) {
     const result = new Date(date);
-    result.setDate(result.getDate() + count);
+    result.setUTCDate(result.getUTCDate() + count);
     return result;
   }
 
-  function startOfWeek(date = new Date()) {
-    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  function startOfWeek(date = parseDateOnly(localDateString())) {
+    const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
     return d;
   }
 
   function getRange(period, startDate, endDate) {
-    const today = new Date();
-    const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayOnly = parseDateOnly(localDateString());
+    const today = todayOnly;
     let start;
     let end;
     switch (period) {
@@ -147,8 +156,8 @@
         end = addDays(start, 6);
         break;
       case 'this_month':
-        start = new Date(today.getFullYear(), today.getMonth(), 1);
-        end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 12));
+        end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0, 12));
         break;
       case 'next_7_days':
         start = todayOnly;
@@ -712,7 +721,7 @@
 
       case 'create_reminder': {
         const title = String(args.title || '').trim().slice(0, 120);
-        const when = new Date(args.remind_at);
+        const when = window.PayUtils.parseMelbourneDateTime(args.remind_at);
         if (!title || !args.remind_at || Number.isNaN(when.getTime()) || when <= new Date()) {
           throw new Error('Please provide a reminder title and a future date/time.');
         }
@@ -725,17 +734,33 @@
         };
         const saved = await db.saveReminder(reminder);
         refreshViews();
-        return { success: true, message: 'Saved reminder: ' + saved.title + ' for ' + formatDateTimeAU(saved.remind_at) + '.' };
+        return {
+          success: true, message: 'Saved reminder: ' + saved.title + ' for ' + formatDateTimeAU(saved.remind_at) + '.',
+          undo: { type: 'delete_added_reminder', id: saved.id, expected: reminderUndoSnapshot(saved) }
+        };
       }
 
       case 'delete_reminder': {
-        const id = String(args.reminder_id || '');
         const reminders = await db.listReminders();
-        const target = reminders.find(r => String(r.id) === id);
-        if (!target) throw new Error('I could not find that reminder.');
-        await db.deleteReminder(target.id);
+        const matches = args.reminder_id
+          ? reminders.filter(r => String(r.id) === String(args.reminder_id))
+          : reminders.filter(r => String(r.title).trim().toLowerCase() === String(args.title || '').trim().toLowerCase());
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((row, index) =>
+              (index + 1) + '. ' + row.title + ' — ' + formatDateTimeAU(row.remind_at) + ' for ' + (row.person || 'everyone') + ' (reminder ID: ' + row.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching reminders. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(r => ({ id: r.id, title: r.title, remind_at: r.remind_at, person: r.person || 'both' })) };
+          }
+          throw new Error('I could not find that reminder.');
+        }
+        const before = reminderUndoSnapshot(matches[0]);
+        await db.deleteReminder(matches[0].id);
         refreshViews();
-        return { success: true, message: 'Deleted reminder: ' + target.title + '.' };
+        return {
+          success: true, message: 'Deleted reminder: ' + matches[0].title + '.',
+          undo: { type: 'restore_deleted_reminder', before }
+        };
       }
 
       case 'get_expense_report': {
@@ -923,7 +948,7 @@
     {
       name: 'delete_reminder',
       description: 'Delete a saved reminder by its exact ID after verifying it belongs to the current household.',
-      parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' } }, required: ['reminder_id'] }
+      parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' }, title: { type: 'STRING', description: 'Exact reminder title if the ID is not known.' } } }
     },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
