@@ -469,7 +469,7 @@
           s.start_time === start && s.end_time === end
         );
         if (duplicate) return { success: true, message: 'That shift already exists.', shift_id: duplicate.id, duplicate: true };
-        const color = db.getSavedColorForCompany?.(company, existing) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb');
+        const color = db.getSavedColorForCompany?.(company, existing) || db.memberColor(db.currentPersonName);
         const created = await db.addShift({
           shift_date: date, company, start_time: start, end_time: end,
           entry_type: 'Shift', label: '', color
@@ -502,7 +502,7 @@
             }
             const created = await db.addShift({
               ...row, entry_type: 'Shift', label: '',
-              color: db.getSavedColorForCompany?.(row.company, await db.listShifts()) || (db.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb')
+              color: db.getSavedColorForCompany?.(row.company, await db.listShifts()) || db.memberColor(db.currentPersonName)
             });
             added.push({ shift_id: created?.id, ...row });
             if (created?.id) undoItems.push({ id: created.id, expected: shiftUndoSnapshot(created) });

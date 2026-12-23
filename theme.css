@@ -138,9 +138,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 #view-roster .cal-day, #view-roster .cal-empty { min-height:0; height:100%; }
 #view-roster .cal-day { align-items:center; padding:6px 2px; border-radius:var(--r-m); border:1px solid transparent; box-shadow:none; background:var(--fill); }
 #view-roster .cal-day .day-top { justify-content:center; gap:2px; width:100%; font-size:14px; }
-#view-roster .cal-day.is-sachet-only { background:color-mix(in srgb, var(--accent) 10%, var(--surface)); }
-#view-roster .cal-day.is-sandhya-only { background:color-mix(in srgb, var(--p2) 10%, var(--surface)); }
-#view-roster .cal-day.is-both-working { background:linear-gradient(145deg,color-mix(in srgb, var(--accent) 10%, var(--surface)) 50%,color-mix(in srgb, var(--p2) 10%, var(--surface)) 50%); }
+
+
+
 #view-roster .cal-day.is-holiday { background:color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color:color-mix(in srgb, var(--warn) 30%, transparent); }
 #view-roster .cal-day.is-today { border:2px solid var(--brand) !important; box-shadow:none !important; background:color-mix(in srgb, var(--accent) 10%, var(--surface)) !important; }
 #view-roster .cal-day.is-selected { border:2px solid var(--text) !important; box-shadow:0 6px 14px rgba(17,26,51,.18) !important; }

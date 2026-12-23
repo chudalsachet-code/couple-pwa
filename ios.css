@@ -103,9 +103,9 @@ button:disabled { opacity:.55; }
 .cal-day { touch-action:manipulation; }
 .cal-day.is-pressing { transform:scale(.92); }
 #view-roster .cal-day { background:var(--fill); }
-#view-roster .cal-day.is-sachet-only { background:color-mix(in srgb, var(--accent) 18%, var(--surface)); }
-#view-roster .cal-day.is-sandhya-only { background:color-mix(in srgb, var(--p2) 18%, var(--surface)); }
-#view-roster .cal-day.is-both-working { background:linear-gradient(145deg, color-mix(in srgb, var(--accent) 20%, var(--surface)) 50%, color-mix(in srgb, var(--p2) 20%, var(--surface)) 50%); }
+
+
+
 #view-roster .cal-day.is-holiday { background:color-mix(in srgb, var(--warn) 18%, var(--surface)); }
 #view-roster .cal-day.is-today { background:color-mix(in srgb, var(--accent) 12%, var(--surface)) !important; }
 .cal-day .day-top { color:var(--text); }
@@ -239,9 +239,9 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 
 /* Warm weekend tint stays distinct without hiding shift ownership colours. */
 #view-roster .cal-day.is-weekend:not(.is-holiday):not(.is-today):not(.is-selected) { background:linear-gradient(145deg,rgba(255,222,120,.30),rgba(255,239,190,.24)) !important; border-color:rgba(190,145,30,.30) !important; }
-#view-roster .cal-day.is-weekend.is-sachet-only { background:linear-gradient(145deg,rgba(255,222,120,.34),color-mix(in srgb,var(--accent) 16%,var(--surface))) !important; }
-#view-roster .cal-day.is-weekend.is-sandhya-only { background:linear-gradient(145deg,rgba(255,222,120,.34),color-mix(in srgb,var(--p2) 16%,var(--surface))) !important; }
-#view-roster .cal-day.is-weekend.is-both-working { background:linear-gradient(135deg,rgba(255,222,120,.32),color-mix(in srgb,var(--accent) 13%,var(--surface)) 50%,color-mix(in srgb,var(--p2) 13%,var(--surface))) !important; }
+
+
+
 .roster-date-popover-foot { display:grid !important; grid-template-columns:1fr 1fr; gap:8px; flex-wrap:nowrap !important; }
 .roster-date-popover-foot button { min-width:0; padding:0 8px !important; white-space:normal; }
 .roster-date-popover-actions { display:flex !important; flex-direction:row !important; gap:6px; margin-left:0 !important; }
@@ -335,3 +335,48 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 
 /* Short notices: wide enough to read, normal weight */
 .app-toast { width:max-content; max-width:min(92vw, 420px); box-sizing:border-box; font-weight:500; line-height:1.4; text-align:center; }
+
+/* Household member colours (--member is set from the member's reserved colour) */
+#view-roster .cal-day.has-people { background:var(--day-tint); }
+#view-roster .cal-day.is-weekend.has-people:not(.is-holiday):not(.is-today):not(.is-selected) { background:var(--day-tint) !important; }
+#view-roster .summary-strip { display:flex; overflow-x:auto; scrollbar-width:none; }
+#view-roster .summary-strip .stat-card { flex:1 0 96px; min-width:0; }
+#view-roster .stat-card[data-stat-filter]:not([data-stat-filter="Both"])::after { background:var(--member); }
+#view-roster .roster-insights-person { border-top:3px solid var(--member); }
+#view-roster .roster-insights-person .roster-insights-track span { background:var(--member); }
+.person-lock { color:var(--text); background:color-mix(in srgb, var(--member) 14%, var(--surface)); border:1px solid var(--member); }
+.color-swatch:disabled { opacity:.25; cursor:not-allowed; }
+
+/* Profile and owner dashboard */
+.account-body { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.account-body h4 { margin:8px 0 0; font-size:var(--t-caption); text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); }
+.account-body p { margin:0; font-size:var(--t-body); line-height:1.45; }
+.account-card { display:grid; gap:10px; padding:14px; border:var(--hairline); border-radius:var(--r-l); background:var(--fill); }
+.account-card small, .account-tiles small { color:var(--text-2); font-size:var(--t-caption); }
+.account-card strong, .account-card small { overflow-wrap:anywhere; }
+.account-me { display:flex; align-items:center; gap:12px; }
+.account-me > div, .account-item > div:first-child { display:grid; gap:2px; min-width:0; }
+.account-row { display:flex; align-items:center; gap:10px; }
+.account-row span { flex:1; }
+.member-dot { flex:0 0 auto; width:14px; height:14px; border-radius:50%; }
+.account-item { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.account-item + .account-item { border-top:var(--hairline); padding-top:10px; }
+.account-actions { display:grid; gap:6px; }
+.account-btn { min-height:44px; padding:0 16px; border:0; border-radius:var(--r-pill); background:var(--surface); color:var(--accent); font-size:14px; font-weight:600; cursor:pointer; }
+.account-card + .account-btn, .label-hint + .account-btn { background:var(--fill); }
+.account-btn.is-primary { background:var(--accent-fill); color:#fff; }
+.account-btn.is-danger { color:var(--danger); }
+.account-btn.is-danger-fill { background:var(--danger-fill); color:#fff; }
+.account-btn:disabled { opacity:.45; }
+.account-delete label { font-size:var(--t-caption); color:var(--text-2); }
+.account-delete input[type=password] { min-height:46px; background:var(--surface) !important; }
+.account-check { display:flex; align-items:center; gap:10px; min-height:44px; }
+.account-check input { width:22px; height:22px; flex:0 0 auto; }
+.account-error { color:var(--danger); }
+.account-error:empty { display:none; }
+.account-tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.account-tiles > div { display:grid; gap:2px; padding:12px; border-radius:var(--r-m); background:var(--fill); }
+.account-tiles strong { font-size:var(--t-title); }
+.account-state { font-size:var(--t-caption); color:var(--success); }
+.is-bad { color:var(--danger); }
+.header-menu-item[hidden] { display:none; }
