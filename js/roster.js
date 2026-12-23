@@ -133,7 +133,7 @@
   }
 
   function compactUsualTime(value) {
-    return String(value || '').replace(/:00(?=\\s*(?:AM|PM)$)/i, '').replace(/\\b(AM|PM)\\b/i, (_, period) => period.toUpperCase());
+    return String(value || '').replace(/:00(?=\s*(?:AM|PM)$)/i, '').replace(/\b(AM|PM)\b/i, (_, period) => period.toUpperCase());
   }
 
   function parseTime12Parts(timeStr, fallbackHr, fallbackMin, fallbackAp) {
