@@ -51,9 +51,8 @@
     const running = next && next.t.from <= now;
     const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
     const person = window.DB.currentPersonName || 'there';
-    const dateLabel = now.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' });
     return `<section class="hm-hero">
-      <p class="hm-date">${esc(dateLabel)}</p><h1>${greeting}, ${esc(person)}</h1>
+      <h1>${greeting}, ${esc(person)}</h1>
       <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${next.s.shift_date}"` : 'data-add="shift"'}>
         <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
         ${next ? `<strong>${esc(title(next.s))}</strong>
@@ -151,8 +150,9 @@
     const options = (values, selected) => values.map(v => `<option ${selected === v ? 'selected' : ''}>${esc(v)}</option>`).join('');
     const people = [...new Set(state.rows.map(s => s.person).filter(Boolean))].sort();
     const types = [...new Set(state.rows.map(s => s.entry_type || 'Shift'))].sort();
+    const multiMember = Number(window.DB?.currentHouseholdMemberCount || 1) > 1;
     return `<section class="hm-card">
-      <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>Roster overview</h2><small>Everyone's entries, filters and export</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
+      <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>${multiMember ? 'Household roster overview' : 'My roster overview'}</h2><small>${multiMember ? "Everyone's entries, filters and export" : 'Your entries and export'}</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
       ${state.open ? `<div class="hm-filters">
           <label>From<input type="date" data-filter="from" value="${esc(state.from)}"></label>
           <label>To<input type="date" data-filter="to" value="${esc(state.to)}"></label>
