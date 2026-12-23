@@ -154,24 +154,20 @@
     return 9999;
   }
 
-  // Detect overlaps against this person's saved work shifts, including shifts that cross midnight.
+  // Use the shared pure interval helper so UI and database preflight checks agree.
   function findShiftConflict(shiftDate, startTime, endTime, person, excludeId = null) {
-    const startMinutes = parseToMinutes(startTime);
-    const endMinutes = parseToMinutes(endTime);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(shiftDate || '') || startMinutes >= 1440 || endMinutes >= 1440) return null;
-    const dayNumber = (value) => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
-    const newStart = dayNumber(shiftDate) * 1440 + startMinutes;
-    const newEnd = dayNumber(shiftDate) * 1440 + endMinutes + (endMinutes <= startMinutes ? 1440 : 0);
-    if (newEnd <= newStart) return null;
-    return state.shifts.find(existing => {
-      if (!isWorkShift(existing) || existing.person !== person || String(existing.id) === String(excludeId || '')) return false;
-      const existingStartMinutes = parseToMinutes(existing.start_time);
-      const existingEndMinutes = parseToMinutes(existing.end_time);
-      if (existingStartMinutes >= 1440 || existingEndMinutes >= 1440 || !/^\d{4}-\d{2}-\d{2}$/.test(existing.shift_date || '')) return false;
-      const existingStart = dayNumber(existing.shift_date) * 1440 + existingStartMinutes;
-      const existingEnd = dayNumber(existing.shift_date) * 1440 + existingEndMinutes + (existingEndMinutes <= existingStartMinutes ? 1440 : 0);
-      return newStart < existingEnd && existingStart < newEnd;
-    }) || null;
+    const candidate = {
+      entry_type: 'Shift',
+      shift_date: shiftDate,
+      start_time: startTime,
+      end_time: endTime,
+      person
+    };
+    const conflicts = window.PayUtils.findOverlaps([
+      candidate,
+      ...state.shifts.filter(existing => String(existing.id) !== String(excludeId || ''))
+    ]);
+    return conflicts.find(item => item.first === candidate)?.second || null;
   }
 
   function formatTimeRange(s) {
