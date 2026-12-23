@@ -466,7 +466,11 @@
           entry_type: 'Shift', label: '', color
         });
         refreshViews();
-        return { success: true, message: 'Shift added.', shift_id: created?.id, person: db.currentPersonName, date, company, start_time: start, end_time: end };
+        return {
+          success: true, message: 'Shift added.', shift_id: created?.id,
+          person: db.currentPersonName, date, company, start_time: start, end_time: end,
+          undo: created?.id ? { type: 'delete_added_shift', id: created.id, expected: shiftUndoSnapshot(created) } : null
+        };
       }
 
       case 'add_shifts_batch': {
@@ -504,7 +508,14 @@
           failed,
           message: failed.length
             ? `Saved ${added.length} of ${rows.length} shifts. ${failed.length} failed; see each row's error. No saved shift was rolled back.`
-            : `Successfully added all ${added.length} shifts.`
+            : `Successfully added all ${added.length} shifts.`,
+          undo: added.length ? {
+            type: 'delete_added_shifts',
+            items: added.filter(item => item.shift_id).map(item => ({
+              id: item.shift_id,
+              expected: { shift_date: item.shift_date, company: item.company, start_time: item.start_time, end_time: item.end_time, entry_type: 'Shift' }
+            }))
+          } : null
         };
       }
 
@@ -514,6 +525,7 @@
         const target = shifts.find(s => String(s.id) === id);
         if (!target) throw new Error('I could not find that shift. Please ask me to show your roster first.');
         if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only edit shifts belonging to the currently signed-in person.');
+        const before = shiftUndoSnapshot(target);
         const patch = {};
         if (args.shift_date !== undefined) {
           if (!parseDateOnly(args.shift_date)) throw new Error('The new shift date is invalid.');
@@ -536,7 +548,11 @@
         const updated = await db.updateShift(id, patch);
         if (!updated) throw new Error('The shift could not be updated.');
         refreshViews();
-        return { success: true, message: 'Shift updated.', date: updated.shift_date, company: updated.company, start_time: updated.start_time, end_time: updated.end_time };
+        return {
+          success: true, message: 'Shift updated.', date: updated.shift_date, company: updated.company,
+          start_time: updated.start_time, end_time: updated.end_time,
+          undo: { type: 'restore_shift_update', id: target.id, before, after: shiftUndoSnapshot(updated) }
+        };
       }
 
       case 'delete_shift': {
@@ -545,9 +561,13 @@
         const target = shifts.find(s => String(s.id) === id);
         if (!target) throw new Error('I could not find that shift.');
         if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only delete shifts belonging to the currently signed-in person.');
+        const before = shiftUndoSnapshot(target);
         await db.deleteShift(target);
         refreshViews();
-        return { success: true, message: 'Shift deleted.', shift_id: target.id, date: target.shift_date, company: target.company };
+        return {
+          success: true, message: 'Shift deleted.', shift_id: target.id, date: target.shift_date, company: target.company,
+          undo: { type: 'restore_deleted_shift', before }
+        };
       }
 
       case 'get_earnings':
