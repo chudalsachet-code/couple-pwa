@@ -28,3 +28,27 @@ test('AI prompt and proxy preserve strict shift conflict handling', () => {
   assert.match(db, /async updateShift\(id, patch\)[\s\S]*?assertNoShiftOverlap\(proposed, id\)/);
   assert.match(db, /Shift conflict: this overlaps[\s\S]*?No changes were saved\./);
 });
+
+test('AI write actions attach guarded Undo metadata and render Undo controls', () => {
+  assert.match(ai, /function performUndo\(action\)/);
+  assert.match(ai, /function handleUndo\(message, button\)/);
+  assert.match(ai, /data-undo-index/);
+  assert.match(ai, /restore_shift_update/);
+  assert.match(ai, /restore_expense_update/);
+  assert.match(ai, /delete_added_shopping_items/);
+  assert.match(ai, /This shift has changed since the AI edit/);
+});
+
+test('AI destructive actions return every candidate instead of choosing the first duplicate', () => {
+  assert.match(ai, /ambiguous_matches/);
+  assert.match(ai, /matching shifts\. Nothing was deleted/);
+  assert.match(ai, /matching reminders\. Nothing was deleted/);
+  assert.match(ai, /matching expenses\. Nothing was deleted/);
+  assert.match(ai, /matching\. No item was removed/);
+  assert.match(ai, /selected exact ID/);
+});
+
+test('shift and reminder logic is pinned to Melbourne wall time', () => {
+  assert.match(ai, /Australia\/Melbourne wall time/);
+  assert.match(ai, /parseMelbourneDateTime\(args\.remind_at\)/);
+});
