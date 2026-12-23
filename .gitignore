@@ -1,0 +1,22 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies and local tooling
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local database dumps, backups and exports (tracked migrations remain tracked)
+*.dump
+*.backup
+*.bak
+*.sql.gz

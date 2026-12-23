@@ -20,10 +20,12 @@
     const raw = String(value).trim();
     const twelve = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (twelve) {
-      let hour = Number(twelve[1]) % 12;
-      if (twelve[3].toUpperCase() === 'PM') hour += 12;
+      const twelveHour = Number(twelve[1]);
       const minute = Number(twelve[2]);
-      return hour <= 23 && minute <= 59 ? hour * 60 + minute : null;
+      if (twelveHour < 1 || twelveHour > 12 || minute > 59) return null;
+      let hour = twelveHour % 12;
+      if (twelve[3].toUpperCase() === 'PM') hour += 12;
+      return hour * 60 + minute;
     }
     const twentyFour = raw.match(/^(\d{1,2}):(\d{2})$/);
     if (twentyFour) {
@@ -31,6 +33,50 @@
       return hour <= 23 && minute <= 59 ? hour * 60 + minute : null;
     }
     return null;
+  }
+
+  // Offset-free reminder values are interpreted as Melbourne wall time.
+  // Explicit ISO offsets remain absolute instants; nonexistent DST times are rejected.
+  function parseMelbourneDateTime(value) {
+    const raw = String(value || '').trim();
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+      const explicit = new Date(raw);
+      if (Number.isNaN(explicit.getTime())) throw new Error('Please provide a valid reminder date and time.');
+      return explicit;
+    }
+    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) throw new Error('Use a reminder date and time such as 2026-12-24 08:30, in Melbourne time.');
+    const [year, month, day, hour, minute, second] = match.slice(1).map(value => Number(value || 0));
+    const targetUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+    const valid = new Date(targetUtc);
+    if (valid.getUTCFullYear() !== year || valid.getUTCMonth() + 1 !== month ||
+        valid.getUTCDate() !== day || valid.getUTCHours() !== hour ||
+        valid.getUTCMinutes() !== minute || valid.getUTCSeconds() !== second) {
+      throw new Error('Please provide a valid reminder date and time.');
+    }
+    const formatter = new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hourCycle: 'h23'
+    });
+    const localParts = instant => {
+      const parts = formatter.formatToParts(new Date(instant));
+      const get = type => Number(parts.find(part => part.type === type)?.value);
+      return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour'), minute: get('minute'), second: get('second') };
+    };
+    const utcFromParts = parts => Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+    let instant = targetUtc;
+    for (let i = 0; i < 4; i++) {
+      const difference = targetUtc - utcFromParts(localParts(instant));
+      if (difference === 0) break;
+      instant += difference;
+    }
+    const resolved = localParts(instant);
+    if (resolved.year !== year || resolved.month !== month || resolved.day !== day ||
+        resolved.hour !== hour || resolved.minute !== minute || resolved.second !== second) {
+      throw new Error('That local time does not exist in Melbourne because of daylight saving time. Please choose another time.');
+    }
+    return new Date(instant);
   }
 
   function durationHours(start, end) {
@@ -105,5 +151,5 @@
     downloadFile(filename, 'text/calendar;charset=utf-8', lines.join('\r\n'));
   }
 
-  window.PayUtils = Object.freeze({ parseTimeMinutes, durationHours, getDayType, calculateGross, findOverlaps, exportCSV, exportICS });
+  window.PayUtils = Object.freeze({ parseTimeMinutes, parseMelbourneDateTime, durationHours, getDayType, calculateGross, findOverlaps, exportCSV, exportICS });
 })();

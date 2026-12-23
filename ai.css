@@ -469,3 +469,13 @@
 .household-chat-message.is-notification-target{outline:3px solid #5b8def;outline-offset:2px;box-shadow:0 0 0 6px rgba(91,141,239,.13);animation:household-message-arrival 1.2s ease-in-out 2}
 @keyframes household-message-arrival{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.household-chat-message.is-notification-target{animation:none}}
+
+.ai-undo-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 36px; margin-top: 8px; padding: 6px 12px;
+  border: 1px solid #cbd5e1; border-radius: 10px;
+  background: #fff; color: #1d4ed8; font-size: 12px; font-weight: 750;
+  cursor: pointer;
+}
+.ai-undo-btn:disabled { opacity: .65; cursor: wait; }
+.ai-undo-error { margin: 7px 0 0; color: #b42318; font-size: 12px; line-height: 1.4; }

@@ -350,28 +350,97 @@
       });
     });
 
-    container.querySelectorAll('.pay-rate-input').forEach((input) => {
+    const saveControl = async (scope, control, save, errorMessage) => {
+      if (scope?.dataset.saving === 'true') return false;
+      if (scope) scope.dataset.saving = 'true';
+      const controls = scope ? Array.from(scope.querySelectorAll('input,select,button')) : [control];
+      controls.forEach(item => { item.disabled = true; });
+      if (control) {
+        control.dataset.previousText = control.textContent || '';
+        if (control.tagName === 'BUTTON') control.textContent = 'Saving…';
+        control.setAttribute('aria-busy', 'true');
+      }
+      try {
+        await save();
+        await render();
+        return true;
+      } catch (error) {
+        alert(error?.message || errorMessage);
+        return false;
+      } finally {
+        if (scope) delete scope.dataset.saving;
+        controls.forEach(item => {
+          if (item.isConnected) item.disabled = false;
+          item.removeAttribute('aria-busy');
+        });
+        if (control?.isConnected && control.tagName === 'BUTTON') control.textContent = control.dataset.previousText || 'Save';
+      }
+    };
+
+    container.querySelectorAll('.pay-rate-input').forEach(input => {
       input.addEventListener('change', async () => {
         const company = input.dataset.company || '';
         const dayType = input.dataset.daytype || 'weekday';
-        try { await window.DB.setPayRate(company, { [dayType]: input.value }); await render(); } catch (err) { alert(err.message || 'Could not sync pay rate.'); }
+        if (input.dataset.saving === 'true') return;
+        input.dataset.saving = 'true';
+        input.disabled = true;
+        input.setAttribute('aria-busy', 'true');
+        try {
+          await window.DB.setPayRate(company, { [dayType]: input.value });
+          await render();
+        } catch (error) {
+          alert(error?.message || 'Could not sync pay rate.');
+          input.disabled = false;
+        } finally {
+          delete input.dataset.saving;
+          input.removeAttribute('aria-busy');
+        }
       });
     });
 
-    const savePaySchedule = async (person,company,frequency,anchorDate) => {
-      if(!frequency) { const map=window.DB.getPaySchedules(); delete map[`${person.toLowerCase()}|${company.toLowerCase()}`]; await window.DB.syncSetting('pay_schedules',map); await render(); return; }
-      if(!anchorDate) throw new Error('Choose a confirmed reference payday to anchor this pay cycle.');
-      await window.DB.setPaySchedule(person,company,frequency,anchorDate); await render();
+    const savePaySchedule = async (person, company, frequency, anchorDate) => {
+      if (!frequency) {
+        const map = window.DB.getPaySchedules();
+        delete map[`${person.toLowerCase()}|${company.toLowerCase()}`];
+        await window.DB.syncSetting('pay_schedules', map);
+        return;
+      }
+      if (!anchorDate) throw new Error('Choose a confirmed reference payday to anchor this pay cycle.');
+      await window.DB.setPaySchedule(person, company, frequency, anchorDate);
     };
-    container.querySelectorAll('.pay-frequency').forEach(select=>select.addEventListener('change',async()=>{const company=select.dataset.company,person=select.dataset.person;const date=Array.from(container.querySelectorAll('.pay-anchor-date')).find(x=>x.dataset.company===company&&x.dataset.person===person)?.value;try{await savePaySchedule(person,company,select.value,date);}catch(err){alert(err.message||'Could not save pay cycle.');}}));
-    container.querySelectorAll('.pay-anchor-date').forEach(input=>input.addEventListener('change',async()=>{const company=input.dataset.company,person=input.dataset.person;const frequency=Array.from(container.querySelectorAll('.pay-frequency')).find(x=>x.dataset.company===company&&x.dataset.person===person)?.value;try{if(frequency)await savePaySchedule(person,company,frequency,input.value);}catch(err){alert(err.message||'Could not save pay cycle.');}}));
 
-    container.querySelector('#pay-add-company-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    const runScheduleSave = async control => {
+      const group = control.closest('.company-pay-schedule');
+      const company = control.dataset.company, person = control.dataset.person;
+      const frequencyControl = group?.querySelector('.pay-frequency');
+      const anchorControl = group?.querySelector('.pay-anchor-date');
+      const frequency = frequencyControl?.value || '';
+      const anchorDate = anchorControl?.value || '';
+      if (!frequency && control.classList.contains('pay-anchor-date')) return;
+      await saveControl(group, control, () => savePaySchedule(person, company, frequency, anchorDate), 'Could not save pay cycle.');
+    };
+    container.querySelectorAll('.pay-frequency,.pay-anchor-date').forEach(control => {
+      control.addEventListener('change', () => runScheduleSave(control));
+    });
+
+    container.querySelector('#pay-add-company-form')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (form.dataset.saving === 'true') return;
       const name = container.querySelector('#pay-new-company')?.value.trim();
       const rate = container.querySelector('#pay-new-rate')?.value;
       if (!name) return;
-      try { await window.DB.setPayRate(name, rate); await render(); } catch (err) { alert(err.message || 'Could not sync pay rate.'); }
+      form.dataset.saving = 'true';
+      const button = form.querySelector('button[type="submit"]');
+      if (button) { button.disabled = true; button.textContent = 'Saving…'; }
+      try {
+        await window.DB.setPayRate(name, rate);
+        await render();
+      } catch (error) {
+        alert(error?.message || 'Could not sync pay rate.');
+        if (button) { button.disabled = false; button.textContent = 'Add company'; }
+        delete form.dataset.saving;
+      }
     });
   }
 

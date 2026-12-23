@@ -98,7 +98,14 @@
     } catch (_) {}
   }
 
-  function formatDateTimeAU(value) { const d=new Date(value); if(Number.isNaN(d.getTime())) return ''; return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()} ${d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}`; }
+  function formatDateTimeAU(value) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: 'numeric', minute: '2-digit'
+    }).format(d);
+  }
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -108,33 +115,35 @@
   }
 
   function localDateString(date = new Date()) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(date);
+    const part = type => parts.find(item => item.type === type)?.value || '';
+    return part('year') + '-' + part('month') + '-' + part('day');
   }
 
   function parseDateOnly(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return null;
-    const date = new Date(`${value}T00:00:00`);
-    return Number.isNaN(date.getTime()) || localDateString(date) !== value ? null : date;
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
+    return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() + 1 === Number(match[2]) && date.getUTCDate() === Number(match[3]) ? date : null;
   }
 
   function addDays(date, count) {
     const result = new Date(date);
-    result.setDate(result.getDate() + count);
+    result.setUTCDate(result.getUTCDate() + count);
     return result;
   }
 
-  function startOfWeek(date = new Date()) {
-    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  function startOfWeek(date = parseDateOnly(localDateString())) {
+    const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
     return d;
   }
 
   function getRange(period, startDate, endDate) {
-    const today = new Date();
-    const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayOnly = parseDateOnly(localDateString());
+    const today = todayOnly;
     let start;
     let end;
     switch (period) {
@@ -147,8 +156,8 @@
         end = addDays(start, 6);
         break;
       case 'this_month':
-        start = new Date(today.getFullYear(), today.getMonth(), 1);
-        end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 12));
+        end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0, 12));
         break;
       case 'next_7_days':
         start = todayOnly;
@@ -200,7 +209,7 @@
     const shifts = await db.listShifts();
     const today = localDateString();
     const start = args.start_date || today;
-    const end = args.end_date || localDateString(addDays(new Date(), 30));
+    const end = args.end_date || localDateString(addDays(parseDateOnly(today), 30));
     if (!parseDateOnly(start) || !parseDateOnly(end) || end < start) {
       throw new Error('Roster date range is invalid.');
     }
@@ -262,6 +271,181 @@
     }));
   }
 
+  const SHIFT_UNDO_FIELDS = ['shift_date', 'person', 'company', 'label', 'start_time', 'end_time', 'entry_type', 'color'];
+  const EXPENSE_UNDO_FIELDS = ['description', 'amount', 'spent_on', 'category', 'paid_by', 'notes'];
+
+  function pickRecordFields(record, fields) {
+    return Object.fromEntries(fields.map(key => [key, record?.[key] ?? '']));
+  }
+
+  function recordMatches(record, expected) {
+    return Object.entries(expected || {}).every(([key, value]) =>
+      String(record?.[key] ?? '') === String(value ?? '')
+    );
+  }
+
+  function shiftUndoSnapshot(row) { return pickRecordFields(row, SHIFT_UNDO_FIELDS); }
+  function expenseUndoSnapshot(row) { return pickRecordFields(row, EXPENSE_UNDO_FIELDS); }
+  function reminderUndoSnapshot(row) {
+    return {
+      title: String(row?.title || ''),
+      remind_at: String(row?.remind_at || ''),
+      person: String(row?.person || row?.for_person || 'both'),
+      description: String(row?.description || '')
+    };
+  }
+
+  // Undo is a compensating write, not a blind rollback. Updates are reversed
+  // only while the live row still matches the after-snapshot from the AI action.
+  async function performUndo(action) {
+    const db = requireDB();
+    switch (action?.type) {
+      case 'delete_added_shift':
+      case 'delete_added_event': {
+        const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (row.owner_id !== db.currentUser?.id || !recordMatches(shiftUndoSnapshot(row), action.expected)) {
+          throw new Error('This record has changed since the AI action. Refresh and try again; Undo was not applied.');
+        }
+        if (action.type === 'delete_added_event' && (row.entry_type || 'Shift') === 'Shift') {
+          throw new Error('This is now a work shift, so the event Undo was not applied.');
+        }
+        await db.deleteShift(row);
+        break;
+      }
+      case 'delete_added_shifts': {
+        const rows = await db.listShifts();
+        for (const item of action.items || []) {
+          const row = rows.find(entry => String(entry.id) === String(item.id));
+          if (!row) continue;
+          if (row.owner_id !== db.currentUser?.id || !recordMatches(pickRecordFields(row, Object.keys(item.expected)), item.expected)) {
+            throw new Error('One of the imported shifts has changed. Undo stopped before changing that shift.');
+          }
+          await db.deleteShift(row);
+        }
+        break;
+      }
+      case 'restore_shift_update': {
+        const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
+        if (!row || row.owner_id !== db.currentUser?.id || !recordMatches(shiftUndoSnapshot(row), action.after)) {
+          throw new Error('This shift has changed since the AI edit. Undo was not applied.');
+        }
+        await db.updateShift(row.id, action.before); // Re-runs overlap validation, excluding this shift.
+        break;
+      }
+      case 'restore_deleted_shift': {
+        if (action.before?.person !== db.currentPersonName) throw new Error('Only the original shift owner can restore this shift.');
+        const rows = await db.listShifts();
+        const duplicate = rows.some(row =>
+          row.owner_id === db.currentUser?.id &&
+          row.shift_date === action.before.shift_date &&
+          String(row.company || '') === String(action.before.company || '') &&
+          String(row.start_time || '') === String(action.before.start_time || '') &&
+          String(row.end_time || '') === String(action.before.end_time || '') &&
+          (row.entry_type || 'Shift') === (action.before.entry_type || 'Shift')
+        );
+        if (duplicate) throw new Error('An equivalent shift now exists. Refresh the roster before restoring the deleted shift.');
+        await db.addShift(action.before);
+        break;
+      }
+      case 'delete_added_shopping': {
+        const row = (await db.listShopping()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (!recordMatches({ name: row.name, checked: Boolean(row.checked) }, action.expected)) {
+          throw new Error('This shopping item has changed since it was added. Undo was not applied.');
+        }
+        await db.deleteShopping(row.id);
+        break;
+      }
+      case 'delete_added_shopping_items': {
+        const rows = await db.listShopping();
+        for (const item of action.items || []) {
+          const row = rows.find(entry => String(entry.id) === String(item.id));
+          if (!row) continue;
+          if (!recordMatches({ name: row.name, checked: Boolean(row.checked) }, item.expected)) {
+            throw new Error('A shopping item has changed since it was added. Undo stopped.');
+          }
+          await db.deleteShopping(row.id);
+        }
+        break;
+      }
+      case 'restore_deleted_shopping': {
+        const restored = await db.addShopping(action.before.name);
+        if (action.before.checked) await db.toggleShopping(restored.id, true);
+        break;
+      }
+      case 'restore_shopping_check': {
+        const row = (await db.listShopping()).find(item => String(item.id) === String(action.id));
+        if (!row || Boolean(row.checked) !== Boolean(action.after)) {
+          throw new Error('This shopping item has changed since the AI action. Undo was not applied.');
+        }
+        await db.toggleShopping(row.id, Boolean(action.before));
+        break;
+      }
+      case 'delete_added_reminder': {
+        const row = (await db.listReminders()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (!recordMatches(reminderUndoSnapshot(row), action.expected)) {
+          throw new Error('This reminder has changed since it was created. Undo was not applied.');
+        }
+        await db.deleteReminder(row.id);
+        break;
+      }
+      case 'restore_deleted_reminder':
+        await db.saveReminder(action.before);
+        break;
+      case 'delete_added_expense': {
+        const row = (await db.listExpenses()).find(item => String(item.id) === String(action.id));
+        if (!row) return;
+        if (!recordMatches(expenseUndoSnapshot(row), action.expected)) {
+          throw new Error('This expense has changed since it was created. Undo was not applied.');
+        }
+        await db.deleteExpense(row.id);
+        break;
+      }
+      case 'restore_expense_update': {
+        const row = (await db.listExpenses()).find(item => String(item.id) === String(action.id));
+        if (!row || !recordMatches(expenseUndoSnapshot(row), action.after)) {
+          throw new Error('This expense has changed since the AI edit. Undo was not applied.');
+        }
+        await db.saveExpense({ id: row.id, ...action.before });
+        break;
+      }
+      case 'restore_deleted_expense':
+        await db.saveExpense(action.before);
+        break;
+      case 'restore_calendar_event_update': {
+        const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
+        if (!row || row.owner_id !== db.currentUser?.id || !recordMatches(shiftUndoSnapshot(row), action.after)) {
+          throw new Error('This calendar event has changed since the AI edit. Undo was not applied.');
+        }
+        await db.updateShift(row.id, action.before);
+        break;
+      }
+      default:
+        throw new Error('This action cannot be undone safely.');
+    }
+    refreshViews();
+  }
+
+  async function handleUndo(message, button) {
+    if (!message?.undo || message.undoing || state.busy) return;
+    message.undoing = true;
+    message.undoError = '';
+    if (button) { button.disabled = true; button.textContent = 'Undoing…'; }
+    try {
+      await performUndo(message.undo);
+      message.undo = null;
+      message.undoing = false;
+      message.text = message.text + ' · Undone';
+    } catch (error) {
+      message.undoing = false;
+      message.undoError = error?.message || 'Undo could not be completed.';
+    }
+    saveMessages();
+    await render();
+  }
+
   async function executeTool(name, args) {
     const db = requireDB();
     switch (name) {
@@ -291,7 +475,11 @@
           entry_type: 'Shift', label: '', color
         });
         refreshViews();
-        return { success: true, message: 'Shift added.', shift_id: created?.id, person: db.currentPersonName, date, company, start_time: start, end_time: end };
+        return {
+          success: true, message: 'Shift added.', shift_id: created?.id,
+          person: db.currentPersonName, date, company, start_time: start, end_time: end,
+          undo: created?.id ? { type: 'delete_added_shift', id: created.id, expected: shiftUndoSnapshot(created) } : null
+        };
       }
 
       case 'add_shifts_batch': {
@@ -322,14 +510,21 @@
         }
         if (added.length) refreshViews();
         return {
-          success: failed.length === 0,
+          success: added.length > 0 || failed.length === 0,
           added_count: added.length,
           failed_count: failed.length,
           added,
           failed,
           message: failed.length
             ? `Saved ${added.length} of ${rows.length} shifts. ${failed.length} failed; see each row's error. No saved shift was rolled back.`
-            : `Successfully added all ${added.length} shifts.`
+            : `Successfully added all ${added.length} shifts.`,
+          undo: added.length ? {
+            type: 'delete_added_shifts',
+            items: added.filter(item => item.shift_id).map(item => ({
+              id: item.shift_id,
+              expected: { shift_date: item.shift_date, company: item.company, start_time: item.start_time, end_time: item.end_time, entry_type: 'Shift' }
+            }))
+          } : null
         };
       }
 
@@ -339,6 +534,7 @@
         const target = shifts.find(s => String(s.id) === id);
         if (!target) throw new Error('I could not find that shift. Please ask me to show your roster first.');
         if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only edit shifts belonging to the currently signed-in person.');
+        const before = shiftUndoSnapshot(target);
         const patch = {};
         if (args.shift_date !== undefined) {
           if (!parseDateOnly(args.shift_date)) throw new Error('The new shift date is invalid.');
@@ -361,18 +557,38 @@
         const updated = await db.updateShift(id, patch);
         if (!updated) throw new Error('The shift could not be updated.');
         refreshViews();
-        return { success: true, message: 'Shift updated.', date: updated.shift_date, company: updated.company, start_time: updated.start_time, end_time: updated.end_time };
+        return {
+          success: true, message: 'Shift updated.', date: updated.shift_date, company: updated.company,
+          start_time: updated.start_time, end_time: updated.end_time,
+          undo: { type: 'restore_shift_update', id: target.id, before, after: shiftUndoSnapshot(updated) }
+        };
       }
 
       case 'delete_shift': {
-        const id = String(args.shift_id || '');
         const shifts = await db.listShifts();
-        const target = shifts.find(s => String(s.id) === id);
-        if (!target) throw new Error('I could not find that shift.');
-        if (target.person !== db.currentPersonName || target.owner_id !== db.currentUser?.id) throw new Error('You can only delete shifts belonging to the currently signed-in person.');
+        const own = shifts.filter(s => s.owner_id === db.currentUser?.id && s.person === db.currentPersonName);
+        const criteria = ['shift_date', 'company', 'start_time', 'end_time'];
+        const hasCriteria = criteria.some(key => args[key] !== undefined && String(args[key]).trim() !== '');
+        const matches = hasCriteria
+          ? own.filter(s => criteria.every(key => args[key] === undefined || String(s[key] || '').trim().toLowerCase() === String(args[key]).trim().toLowerCase()))
+          : own.filter(s => String(s.id) === String(args.shift_id || ''));
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((s, index) =>
+              (index + 1) + '. ' + s.shift_date + ' — ' + s.company + ' (' + s.start_time + '–' + s.end_time + ', shift ID: ' + s.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching shifts. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(s => ({ id: s.id, shift_date: s.shift_date, company: s.company, start_time: s.start_time, end_time: s.end_time })) };
+          }
+          throw new Error('I could not find that shift. Show the roster and choose an exact shift.');
+        }
+        const target = matches[0];
+        const before = shiftUndoSnapshot(target);
         await db.deleteShift(target);
         refreshViews();
-        return { success: true, message: 'Shift deleted.', shift_id: target.id, date: target.shift_date, company: target.company };
+        return {
+          success: true, message: 'Shift deleted.', shift_id: target.id, date: target.shift_date, company: target.company,
+          undo: { type: 'restore_deleted_shift', before }
+        };
       }
 
       case 'get_earnings':
@@ -387,37 +603,76 @@
         const cleanItems = [...new Set(items.map(raw => String(raw || '').trim().slice(0,100)).filter(Boolean))];
         const existing = await db.listShopping();
         const added = [];
+        const addedRecords = [];
         for (const item of cleanItems) {
           if (existing.some(row => String(row.name).toLowerCase() === item.toLowerCase() && !row.checked)) continue;
-          await db.addShopping(item);
+          const saved = await db.addShopping(item);
           added.push(item);
+          if (saved?.id) addedRecords.push({ id: saved.id, expected: { name: saved.name, checked: Boolean(saved.checked) } });
         }
         if (added.length) refreshViews();
-        return { success: true, message: added.length ? 'Added to shopping: ' + added.join(', ') + '.' : 'Those items are already on the shopping list.' };
+        return {
+          success: true,
+          message: added.length ? 'Added to shopping: ' + added.join(', ') + '.' : 'Those items are already on the shopping list.',
+          undo: addedRecords.length ? { type: 'delete_added_shopping_items', items: addedRecords } : null
+        };
       }
 
       case 'remove_shopping_item': {
         const name = String(args.item_name || '').trim();
-        if (!name) throw new Error('Please provide the shopping item name.');
+        if (!name && !args.item_id) throw new Error('Please provide a shopping item name or select an exact item ID.');
         const items = await db.listShopping();
-        const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
+        const matches = args.item_id
+          ? items.filter(i => String(i.id) === String(args.item_id))
+          : items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
         if (matches.length !== 1) {
-          if (matches.length > 1) throw new Error('There are multiple matching items. Please specify which one.');
+          if (matches.length > 1) {
+            const choices = matches.map((item, index) =>
+              (index + 1) + '. ' + item.name + ' — ' + (item.checked ? 'completed' : 'still needed') + ' (item ID: ' + item.id + ')'
+            ).join('\n');
+            return {
+              success: false,
+              error: 'I found ' + matches.length + ' exact matches. No item was removed. Ask which one they mean and list every option:\n' + choices,
+              ambiguous_matches: matches.map(i => ({ id: i.id, name: i.name, checked: Boolean(i.checked) }))
+            };
+          }
           throw new Error('That item is not on your shopping list.');
         }
+        const before = { name: matches[0].name, checked: Boolean(matches[0].checked) };
         await db.deleteShopping(matches[0].id);
         refreshViews();
-        return { success: true, message: 'Removed ' + matches[0].name + ' from shopping.' };
+        return {
+          success: true, message: 'Removed ' + matches[0].name + ' from shopping.',
+          undo: { type: 'restore_deleted_shopping', before }
+        };
       }
 
       case 'mark_shopping_item': {
         const name = String(args.item_name || '').trim();
         const items = await db.listShopping();
-        const matches = items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
-        if (matches.length !== 1) throw new Error(matches.length ? 'There are multiple matching items.' : 'I could not find that shopping item.');
-        await db.toggleShopping(matches[0].id, Boolean(args.checked));
+        const matches = args.item_id
+          ? items.filter(i => String(i.id) === String(args.item_id))
+          : items.filter(i => String(i.name).toLowerCase() === name.toLowerCase());
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((item, index) =>
+              (index + 1) + '. ' + item.name + ' — ' + (item.checked ? 'completed' : 'still needed') + ' (item ID: ' + item.id + ')'
+            ).join('\n');
+            return {
+              success: false,
+              error: 'I found ' + matches.length + ' exact matches. No item was changed. Ask which one they mean and list every option:\n' + choices,
+              ambiguous_matches: matches.map(i => ({ id: i.id, name: i.name, checked: Boolean(i.checked) }))
+            };
+          }
+          throw new Error('I could not find that shopping item.');
+        }
+        const before = Boolean(matches[0].checked), after = Boolean(args.checked);
+        await db.toggleShopping(matches[0].id, after);
         refreshViews();
-        return { success: true, message: 'Updated shopping item: ' + matches[0].name + '.' };
+        return {
+          success: true, message: 'Updated shopping item: ' + matches[0].name + '.',
+          undo: { type: 'restore_shopping_check', id: matches[0].id, before, after }
+        };
       }
 
       case 'get_household_report': {
@@ -478,7 +733,7 @@
 
       case 'create_reminder': {
         const title = String(args.title || '').trim().slice(0, 120);
-        const when = new Date(args.remind_at);
+        const when = window.PayUtils.parseMelbourneDateTime(args.remind_at);
         if (!title || !args.remind_at || Number.isNaN(when.getTime()) || when <= new Date()) {
           throw new Error('Please provide a reminder title and a future date/time.');
         }
@@ -491,18 +746,37 @@
         };
         const saved = await db.saveReminder(reminder);
         refreshViews();
-        return { success: true, message: 'Saved reminder: ' + saved.title + ' for ' + formatDateTimeAU(saved.remind_at) + '.' };
+        return {
+          success: true, message: 'Saved reminder: ' + saved.title + ' for ' + formatDateTimeAU(saved.remind_at) + '.',
+          undo: { type: 'delete_added_reminder', id: saved.id, expected: reminderUndoSnapshot(saved) }
+        };
       }
 
       case 'delete_reminder': {
-        const id = String(args.reminder_id || '');
         const reminders = await db.listReminders();
-        const target = reminders.find(r => String(r.id) === id);
-        if (!target) throw new Error('I could not find that reminder.');
-        await db.deleteReminder(target.id);
+        const matches = args.reminder_id
+          ? reminders.filter(r => String(r.id) === String(args.reminder_id))
+          : reminders.filter(r => String(r.title).trim().toLowerCase() === String(args.title || '').trim().toLowerCase());
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((row, index) =>
+              (index + 1) + '. ' + row.title + ' — ' + formatDateTimeAU(row.remind_at) + ' for ' + (row.person || 'everyone') + ' (reminder ID: ' + row.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching reminders. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(r => ({ id: r.id, title: r.title, remind_at: r.remind_at, person: r.person || 'both' })) };
+          }
+          throw new Error('I could not find that reminder.');
+        }
+        const before = reminderUndoSnapshot(matches[0]);
+        await db.deleteReminder(matches[0].id);
         refreshViews();
-        return { success: true, message: 'Deleted reminder: ' + target.title + '.' };
+        return {
+          success: true, message: 'Deleted reminder: ' + matches[0].title + '.',
+          undo: { type: 'restore_deleted_reminder', before }
+        };
       }
+
+      case 'list_expenses':
+        return { expenses: await db.listExpenses() };
 
       case 'get_expense_report': {
         const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
@@ -535,40 +809,84 @@
         const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
         if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
         const saved=await db.saveExpense({description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)});
-        refreshViews(); return {success:true,message:'Added expense: '+saved.description+' ('+formatMoney(saved.amount)+').'};
+        refreshViews(); return {
+          success:true, message:'Added expense: '+saved.description+' ('+formatMoney(saved.amount)+').',
+          undo: { type: 'delete_added_expense', id: saved.id, expected: expenseUndoSnapshot(saved) }
+        };
       }
 
       case 'update_expense': {
         const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
         if(!target)throw new Error('I could not find that expense.');
+        const before = expenseUndoSnapshot(target);
         const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
         if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
         const saved=await db.saveExpense(action); refreshViews();
-        return {success:true,message:'Updated expense: '+saved.description+'.'};
+        return {success:true,message:'Updated expense: '+saved.description+'.',undo:{type:'restore_expense_update',id:target.id,before,after:expenseUndoSnapshot(saved)}};
       }
 
       case 'delete_expense': {
-        const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
-        if(!target)throw new Error('I could not find that expense.');
-        await db.deleteExpense(target.id); refreshViews();
-        return {success:true,message:'Deleted expense: '+target.description+'.'};
+        const rows = await db.listExpenses();
+        const matches = args.expense_id
+          ? rows.filter(x => String(x.id) === String(args.expense_id))
+          : rows.filter(x => String(x.description).trim().toLowerCase() === String(args.description || '').trim().toLowerCase());
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((row, index) =>
+              (index + 1) + '. ' + row.description + ' — ' + formatMoney(row.amount) + ' on ' + row.spent_on + ' (paid by ' + row.paid_by + ', expense ID: ' + row.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching expenses. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(x => ({ id: x.id, description: x.description, amount: x.amount, spent_on: x.spent_on, paid_by: x.paid_by })) };
+          }
+          throw new Error('I could not find that expense.');
+        }
+        const before = expenseUndoSnapshot(matches[0]);
+        await db.deleteExpense(matches[0].id); refreshViews();
+        return {success:true,message:'Deleted expense: '+matches[0].description+'.',undo:{type:'restore_deleted_expense',before}};
       }
 
       case 'update_calendar_event': {
         const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
         if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
+        const before = shiftUndoSnapshot(target);
         const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.company=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
         const updated=await db.updateShift(target.id,action); refreshViews();
-        return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.'};
+        return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.',undo:{type:'restore_calendar_event_update',id:target.id,before,after:shiftUndoSnapshot(updated)}};
+      }
+
+      case 'delete_calendar_event': {
+        const entries = (await db.listShifts()).filter(row => (row.entry_type || 'Shift') !== 'Shift' && row.owner_id === db.currentUser?.id);
+        const hasCriteria = ['date', 'title', 'start_time', 'end_time'].some(key => args[key] !== undefined && String(args[key]).trim() !== '');
+        const matches = hasCriteria
+          ? entries.filter(row =>
+              (args.date === undefined || row.shift_date === String(args.date)) &&
+              (args.title === undefined || String(row.company || row.label || '').trim().toLowerCase() === String(args.title).trim().toLowerCase()) &&
+              (args.start_time === undefined || String(row.start_time || '').trim().toLowerCase() === String(args.start_time).trim().toLowerCase()) &&
+              (args.end_time === undefined || String(row.end_time || '').trim().toLowerCase() === String(args.end_time).trim().toLowerCase())
+            )
+          : entries.filter(row => String(row.id) === String(args.event_id || ''));
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((row, index) =>
+              (index + 1) + '. ' + row.shift_date + ' — ' + (row.company || row.label) + ' (' + (row.start_time || 'all day') + (row.end_time ? '–' + row.end_time : '') + ', event ID: ' + row.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching calendar events. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(row => ({ id: row.id, date: row.shift_date, title: row.company || row.label, start_time: row.start_time, end_time: row.end_time })) };
+          }
+          throw new Error('I could not find that calendar event.');
+        }
+        const target = matches[0];
+        const before = shiftUndoSnapshot(target);
+        await db.deleteShift(target);
+        refreshViews();
+        return { success: true, message: 'Deleted calendar event: ' + (target.company || target.label) + '.', undo: { type: 'restore_deleted_shift', before } };
       }
 
       case 'add_calendar_event': {
         const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
         if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
         if(Boolean(start)!==Boolean(end)||(start&&(parseTimeMinutes(start)===null||parseTimeMinutes(end)===null)))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
-        await db.addShift({shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event',color:'#7c3aed'}); refreshViews();
-        return {success:true,message:'Added calendar event: '+title+' on '+date+'.'};
+        const created = await db.addShift({shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event',color:'#7c3aed'}); refreshViews();
+        return {success:true,message:'Added calendar event: '+title+' on '+date+'.',undo:created?.id?{type:'delete_added_event',id:created.id,expected:shiftUndoSnapshot(created)}:null};
       }
       default:
         throw new Error(`Unsupported assistant action: ${name}`);
@@ -609,7 +927,11 @@
     {
       name: 'delete_shift',
       description: 'Delete an existing shift belonging to the currently signed-in person. Call get_roster first to find the exact shift_id. When the user explicitly asks to delete it, execute directly; report ownership or database errors.',
-      parameters: { type: 'OBJECT', properties: { shift_id: { type: 'STRING' } }, required: ['shift_id'] }
+      parameters: { type: 'OBJECT', properties: {
+        shift_id: { type: 'STRING', description: 'Exact shift ID from get_roster when the user has clearly identified one.' },
+        shift_date: { type: 'STRING' }, company: { type: 'STRING' },
+        start_time: { type: 'STRING' }, end_time: { type: 'STRING' }
+      } }
     },
     {
       name: 'get_earnings',
@@ -636,14 +958,14 @@
     {
       name: 'remove_shopping_item',
       description: 'Remove one exact item from the shared shopping list.',
-      parameters: { type: 'OBJECT', properties: { item_name: { type: 'STRING' } }, required: ['item_name'] }
+      parameters: { type: 'OBJECT', properties: { item_name: { type: 'STRING' }, item_id: { type: 'STRING', description: 'Exact item ID when the user selects one from an ambiguity list.' } } }
     },
     {
       name: 'mark_shopping_item',
       description: 'Mark one shopping item as completed or not completed.',
       parameters: { type: 'OBJECT', properties: {
-        item_name: { type: 'STRING' }, checked: { type: 'BOOLEAN' }
-      }, required: ['item_name', 'checked'] }
+        item_name: { type: 'STRING' }, item_id: { type: 'STRING', description: 'Exact item ID when the user selects one from an ambiguity list.' }, checked: { type: 'BOOLEAN' }
+      }, required: ['checked'] }
     },
     {
       name: 'get_household_report',
@@ -689,15 +1011,17 @@
     {
       name: 'delete_reminder',
       description: 'Delete a saved reminder by its exact ID after verifying it belongs to the current household.',
-      parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' } }, required: ['reminder_id'] }
+      parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' }, title: { type: 'STRING', description: 'Exact reminder title if the ID is not known.' } } }
     },
+    { name: 'list_expenses', description: 'List all saved household expenses with exact IDs and identifying details. Use this before deleting an expense if its ID is not already known.', parameters: { type: 'OBJECT', properties: {} } },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
     { name: 'add_expense', description: 'Add a shared expense immediately after validating description, amount, date and household payer. Ask for missing required fields.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
     { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
     { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
-    { name: 'delete_expense', description: 'Delete an exact saved expense immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },
     { name: 'update_calendar_event', description: 'Edit a saved calendar event belonging to the signed-in person immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
+    { name: 'delete_calendar_event', description: 'Delete one exact calendar event belonging to the signed-in person. If the date/title/time criteria match more than one event, list every candidate and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } } } },
     { name: 'add_calendar_event', description: 'Add a personal/shared calendar event immediately. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
 
@@ -725,14 +1049,15 @@ You can read and manage the saved roster, calendar events, shopping list, househ
 
 Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
-- For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
+- For date questions, resolve relative dates from the current Melbourne date. Interpret reminder times without an explicit UTC offset as Australia/Melbourne wall time; preserve an explicit offset when supplied. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
 - When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
 - Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.
-- Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
+- Before update_shift or delete_shift, call get_roster to inspect the signed-in person's shifts. For delete requests, match exact identifying fields; if more than one record matches, show all candidates and ask. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
-- Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
+- For a delete request described by a name/title rather than an ID, inspect the relevant list and match exactly. If there are multiple matches, do not delete any: show every candidate with date/time, status, amount or payer and ID, then ask which one. If a tool returns ambiguous_matches, present all candidates and wait for the user's selection; pass the selected exact ID on the next turn. When there is exactly one unambiguous match, delete it directly without a second confirmation.
+- Never call a destructive function without an exact, unambiguous record.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday, weekend and public-holiday rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
 - Expense reports must distinguish recorded totals from estimates. A 50/50 settle-up is only a hypothetical split, never an established debt.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
@@ -913,7 +1238,7 @@ Rules:
       for (const action of actions) {
         const result = action.result || {};
         if (result.success && result.message) {
-          state.messages.push({ role: 'action', text: result.message });
+          state.messages.push({ role: 'action', text: result.message, undo: result.undo || null });
         } else if (result.success && result.added) {
           state.messages.push({ role: 'action', text: result.added.length ? `Added: ${result.added.join(', ')}` : 'Those items were already on the list.' });
         } else if (result.success && result.deleted) {
@@ -1152,7 +1477,13 @@ Rules:
       </div>
 
       <div class="ai-chat-box" id="ai-chat-box" aria-live="polite">
-        ${state.messages.map(m => `<div class="ai-msg ${escapeHtml(m.role)}">${escapeHtml(m.text)}</div>`).join('')}
+        ${state.messages.map((m, index) => {
+          const undoButton = m.undo
+            ? '<button type="button" class="ai-undo-btn" data-undo-index="' + index + '"' + (m.undoing ? ' disabled' : '') + '>' + (m.undoing ? 'Undoing…' : 'Undo') + '</button>'
+            : '';
+          const undoError = m.undoError ? '<p class="ai-undo-error" role="alert">' + escapeHtml(m.undoError) + '</p>' : '';
+          return '<div class="ai-msg ' + escapeHtml(m.role) + '">' + escapeHtml(m.text) + undoButton + undoError + '</div>';
+        }).join('')}
         ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
       </div>
 
@@ -1169,6 +1500,12 @@ Rules:
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
     container.querySelector('#ai-clear-chat')?.addEventListener('click', clearChat);
+    container.querySelectorAll('[data-undo-index]').forEach(button => {
+      button.addEventListener('click', () => {
+        const message = state.messages[Number(button.dataset.undoIndex)];
+        handleUndo(message, button);
+      });
+    });
 
     container.querySelector('#ai-roster-photo')?.addEventListener('change', async e => {
       const file=e.target.files?.[0]; if(!file) return;

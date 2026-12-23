@@ -36,17 +36,15 @@
   }
 
   function resolvePersonName(user) {
-    if (!user) return 'Sachet';
-    const email = (user.email || '').toLowerCase();
-    const map = cfg.USER_NAMES || {};
-    if (map[email]) return map[email];
-    const metaName = user.user_metadata?.name || user.user_metadata?.display_name;
-    if (metaName && metaName.toLowerCase().includes('sandhya')) return 'Sandhya';
-    if (metaName && metaName.toLowerCase().includes('sachet')) return 'Sachet';
-    if (metaName) return String(metaName).trim();
+    if (!user) return 'Member';
+    const metaName = user.user_metadata?.display_name || user.user_metadata?.name;
+    const cleanName = String(metaName || '').trim().slice(0, 40);
+    if (cleanName) return cleanName;
+    // Preserve legacy account-name fallback without publishing email addresses in config.js.
+    const email = String(user.email || '').toLowerCase();
     if (email.includes('sandhya')) return 'Sandhya';
     if (email.includes('sachet')) return 'Sachet';
-    return 'Sachet';
+    return 'Member';
   }
 
   // Times are stored as "h:mm AM/PM" whichever screen (or the AI) saved them.

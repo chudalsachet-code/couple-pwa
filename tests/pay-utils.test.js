@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../js/pay-utils.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox);
-const { findOverlaps, getDayType } = sandbox.window.PayUtils;
+const { findOverlaps, getDayType, parseTimeMinutes, parseMelbourneDateTime } = sandbox.window.PayUtils;
 
 function shift(id, person, date, start, end, entryType = 'Shift') {
   return {
@@ -79,4 +79,18 @@ test('getDayType recognises published Victorian public holidays in 2028', () => 
   ];
   for (const date of holidays) assert.equal(getDayType(date), 'holiday', date);
   assert.equal(getDayType('2028-01-02'), 'weekend');
+});
+
+test('12-hour times reject zero and values above twelve', () => {
+  assert.equal(parseTimeMinutes('0:30 AM'), null);
+  assert.equal(parseTimeMinutes('13:30 PM'), null);
+  assert.equal(parseTimeMinutes('12:30 AM'), 30);
+  assert.equal(parseTimeMinutes('12:30 PM'), 750);
+});
+
+test('AI reminder wall times resolve using Melbourne daylight saving rules', () => {
+  assert.equal(parseMelbourneDateTime('2026-12-24T08:30').toISOString(), '2026-12-23T21:30:00.000Z');
+  assert.equal(parseMelbourneDateTime('2026-06-24T08:30').toISOString(), '2026-06-23T22:30:00.000Z');
+  assert.equal(parseMelbourneDateTime('2026-12-24T08:30:00+10:00').toISOString(), '2026-12-23T22:30:00.000Z');
+  assert.throws(() => parseMelbourneDateTime('2026-10-04T02:30'), /daylight saving/i);
 });
