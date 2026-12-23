@@ -862,3 +862,11 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-shopping .shop-check:focus-visible { outline:3px solid color-mix(in srgb,var(--accent) 30%,transparent); outline-offset:3px; }
 #view-shopping .shop-row.done { background:color-mix(in srgb,var(--fill) 80%,var(--surface)); }
 #view-shopping .shop-row.done .shop-item-text { color:var(--text-2); }
+
+
+/* Checked shopping items remain unmistakable in light and dark themes. */
+#view-shopping .shop-check { appearance:none; -webkit-appearance:none; display:grid; place-items:center; width:22px; height:22px; min-width:22px; min-height:22px; border:2px solid var(--text-2); border-radius:7px; background:var(--surface); box-shadow:inset 0 0 0 1px rgba(0,0,0,.04); cursor:pointer; }
+#view-shopping .shop-check:checked { border-color:#176b45; background:#176b45; }
+#view-shopping .shop-check:checked::after { content:""; width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg); }
+#view-shopping .shop-row.done { border-color:color-mix(in srgb,#176b45 24%,var(--line)); background:color-mix(in srgb,#176b45 7%,var(--surface)); }
+#view-shopping .shop-row.done .shop-item-text { color:var(--text-2); opacity:.9; }
