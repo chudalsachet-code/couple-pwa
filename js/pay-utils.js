@@ -1,13 +1,18 @@
 (() => {
   'use strict';
 
-  // Public holidays used by the roster's Australian pay estimates (2026–2027).
+  // Victorian public holidays used by the roster's pay estimates (2026–2028).
+  // Sources: Business Victoria's official annual lists. The 2028 AFL Grand Final Friday
+  // is omitted until the AFL schedule is published; council-specific substitute days vary.
   const PUBLIC_HOLIDAYS = new Set([
     '2026-01-01', '2026-01-26', '2026-03-09', '2026-04-03', '2026-04-04', '2026-04-05',
     '2026-04-06', '2026-04-25', '2026-06-08', '2026-09-25', '2026-11-03', '2026-12-25',
     '2026-12-26', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26',
     '2027-03-27', '2027-03-28', '2027-03-29', '2027-04-25', '2027-06-14',
-    '2027-11-02', '2027-12-25', '2027-12-26', '2027-12-27', '2027-12-28'
+    '2027-11-02', '2027-12-25', '2027-12-26', '2027-12-27', '2027-12-28',
+    '2028-01-01', '2028-01-03', '2028-01-26', '2028-03-13', '2028-04-14', '2028-04-15',
+    '2028-04-16', '2028-04-17', '2028-04-25', '2028-06-12', '2028-11-07',
+    '2028-12-25', '2028-12-26'
   ]);
 
   function parseTimeMinutes(value) {
