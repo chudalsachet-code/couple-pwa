@@ -209,7 +209,7 @@
     const shifts = await db.listShifts();
     const today = localDateString();
     const start = args.start_date || today;
-    const end = args.end_date || localDateString(addDays(new Date(), 30));
+    const end = args.end_date || localDateString(addDays(parseDateOnly(today), 30));
     if (!parseDateOnly(start) || !parseDateOnly(end) || end < start) {
       throw new Error('Roster date range is invalid.');
     }
