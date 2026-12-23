@@ -141,10 +141,9 @@
     write('style', pick.dataset.botStyle);
     draw();
   });
-  document.addEventListener('click', e => {
-    const toggle = e.target.closest('[data-bot-toggle]');
-    if (!toggle) return;
-    write('hidden_v1', isHidden() ? '0' : '1');
+  document.addEventListener('change', e => {
+    if (!e.target.matches('[data-bot-toggle]')) return;
+    write('hidden_v1', e.target.checked ? '0' : '1');
     draw();
     window.AIWidget?.sync?.();
   });

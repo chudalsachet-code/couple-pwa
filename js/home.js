@@ -56,7 +56,7 @@
       <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${next.s.shift_date}"` : 'data-add="shift"'}>
         <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
         ${next ? `<strong>${esc(title(next.s))}</strong>
-          <span>${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>
+          <span>${esc(timeRange(next.s))}</span>
           <em>${running ? 'Ends in ' + countdown(next.t.to - now) : 'Starts in ' + countdown(next.t.from - now)}</em>`
         : '<strong>Nothing scheduled</strong><span>Tap to add your next shift.</span>'}
       </button>

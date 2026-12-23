@@ -18,11 +18,9 @@
   applyTheme();
   system.addEventListener?.('change', applyTheme);
   document.addEventListener('DOMContentLoaded', applyTheme);
-  document.addEventListener('click', (e) => {
-    const button = e.target.closest('[data-theme-toggle]');
-    if (!button) return;
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-theme-toggle]')) return;
+    try { localStorage.setItem(THEME_KEY, e.target.checked ? 'dark' : 'light'); } catch (_) {}
     applyTheme();
   });
 
