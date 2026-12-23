@@ -529,27 +529,54 @@
     finally { inviteButton.disabled = false; }
   });
 
+  document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-toggle-password]');
+    if (!toggle) return;
+    const input = $(toggle.dataset.togglePassword);
+    if (!input) return;
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    toggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    toggle.setAttribute('aria-pressed', String(visible));
+  });
+
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('#signup-form');
     if (!form) return;
     e.preventDefault();
     const msg = $('signup-message');
     const btn = $('signup-btn');
+    const password = $('signup-password')?.value || '';
+    const confirmPassword = $('signup-confirm-password')?.value || '';
+    if (password !== confirmPassword) {
+      if (msg) msg.textContent = 'Your passwords do not match. Please check both fields.';
+      $('signup-confirm-password')?.focus();
+      return;
+    }
     if (btn) btn.disabled = true;
     if (msg) msg.textContent = 'Submitting your account request…';
     try {
       const email = ($('signup-email')?.value.trim() || '').toLowerCase();
-      const password = $('signup-password')?.value || '';
       const name = $('signup-name')?.value.trim() || 'My household';
       const displayName = $('signup-display-name')?.value.trim() || 'Member';
       const inviteCode = $('signup-invite-code')?.value.trim() || '';
       const result = await window.DB.createAccount(email, password, name, displayName, inviteCode);
+      let successMessage;
       if (result?.joinedViaInvite) {
-        if (msg) msg.textContent = result.needsEmailConfirmation ? 'Invite accepted. Please confirm your email, then sign in to join the invited household.' : 'Invite accepted. Sign in to join the invited household.';
+        successMessage = result.needsEmailConfirmation ? 'Invite accepted. Please confirm your email, then sign in to join the invited household.' : 'Invite accepted. Sign in to join the invited household.';
       } else if (result?.needsEmailConfirmation) {
-        if (msg) msg.textContent = 'Request received. Please verify your email if prompted. Your account will remain locked until the administrator approves it.';
+        successMessage = 'Request received. Please verify your email if prompted. Your account will remain locked until the administrator approves it.';
       } else {
-        if (msg) msg.textContent = 'Request received. Sign-in will be available after admin approval.';
+        successMessage = 'Request received. Sign-in will be available after admin approval.';
+      }
+      form.reset();
+      document.querySelector('.auth-signup-details')?.removeAttribute('open');
+      try {
+        sessionStorage.setItem('couple_pwa_signup_success', successMessage);
+        window.location.reload();
+      } catch (_) {
+        const feedback = $('signup-feedback');
+        if (feedback) { feedback.textContent = successMessage; feedback.classList.remove('hidden'); }
       }
     } catch (err) {
       const raw = err?.message || 'Could not create account.';
@@ -561,6 +588,17 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     hydrateIcons();
+    try {
+      const signupSuccess = sessionStorage.getItem('couple_pwa_signup_success');
+      if (signupSuccess) {
+        sessionStorage.removeItem('couple_pwa_signup_success');
+        const feedback = $('signup-feedback');
+        if (feedback) {
+          feedback.textContent = signupSuccess;
+          feedback.classList.remove('hidden');
+        }
+      }
+    } catch (_) {}
     const confirmation = new URLSearchParams(window.location.search).get('email-confirmed') === '1';
     if (confirmation) {
       const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
