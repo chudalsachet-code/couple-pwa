@@ -9,10 +9,11 @@
     container.innerHTML = `
       <div class="card shopping-card">
         <div class="shopping-heading"><div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.cart?.(22) || ''}</span><div><h3>Shopping list</h3><p class="muted">A simple list of things you need.</p></div></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
-        <form id="shop-form" class="inline-form shopping-add-form" style="margin-bottom:14px;">
+        <form id="shop-form" class="inline-form shopping-add-form" style="margin-bottom:8px;">
           <input id="shop-input" type="text" placeholder="Add milk, bread…" required />
-          <button type="submit" class="btn-primary" style="width:auto;">Add</button>
+          <button id="shop-add-btn" type="submit" class="btn-primary" style="width:auto;">Add</button>
         </form>
+        <p id="shop-status" class="shopping-status" role="status" aria-live="polite"></p>
         <div class="shopping-items">
           ${loadError ? `<div class="shopping-empty" role="alert"><strong>Shopping list could not be synced</strong><p>${escapeHtml(loadError)}</p><button type="button" id="shop-retry" class="btn-ghost">Try again</button></div>` : items.length ? items.map(item => `
             <div class="shop-row ${item.checked ? 'done' : ''}">
@@ -30,17 +31,53 @@
       await render();
     });
     container.querySelector('#shop-retry')?.addEventListener('click', render);
+    let adding = false;
     container.querySelector('#shop-form')?.addEventListener('submit', async e => {
-      e.preventDefault(); const input=container.querySelector('#shop-input'); const name=input.value.trim(); if(!name)return;
-      try { await window.DB.addShopping(name); await render(); if(window.HistoryView) await window.HistoryView.render(); } catch(err) { alert(err.message || 'Could not add item.'); }
+      e.preventDefault();
+      if (adding) return;
+      const input = container.querySelector('#shop-input');
+      const button = container.querySelector('#shop-add-btn');
+      const status = container.querySelector('#shop-status');
+      const name = input?.value.trim() || '';
+      if (!name) return;
+      adding = true;
+      if (button) { button.disabled = true; button.textContent = 'Adding…'; }
+      if (input) input.disabled = true;
+      if (status) status.textContent = 'Adding to the shared shopping list…';
+      try {
+        await window.DB.addShopping(name);
+        await render();
+        if (window.HistoryView) await window.HistoryView.render();
+      } catch (error) {
+        if (status) status.textContent = error?.message || 'Could not add item. Please try again.';
+        if (button) { button.disabled = false; button.textContent = 'Add'; }
+        if (input) input.disabled = false;
+        adding = false;
+      }
     });
     container.querySelectorAll('.shop-check').forEach(cb => cb.addEventListener('change', async () => {
-      try { await window.DB.toggleShopping(cb.dataset.id, cb.checked); await render(); } catch(err) { alert(err.message || 'Could not update item.'); await render(); }
+      if (cb.disabled) return;
+      cb.disabled = true;
+      const status = container.querySelector('#shop-status');
+      if (status) status.textContent = 'Updating shopping item…';
+      try { await window.DB.toggleShopping(cb.dataset.id, cb.checked); }
+      catch (error) { if (status) status.textContent = error?.message || 'Could not update item.'; }
+      await render();
     }));
     container.querySelectorAll('[data-delete-id]').forEach(btn => btn.addEventListener('click', async () => {
       const item=items.find(x => String(x.id)===btn.dataset.deleteId); if(!item)return;
       if(!confirm(`Delete “${item.name}” from the shopping list?`))return;
-      btn.disabled=true; try { await window.DB.deleteShopping(item.id); await render(); if(window.HistoryView) await window.HistoryView.render(); } catch(err) { btn.disabled=false; alert(err.message || 'Could not delete item.'); }
+      btn.disabled = true;
+      const status = container.querySelector('#shop-status');
+      if (status) status.textContent = 'Removing shopping item…';
+      try {
+        await window.DB.deleteShopping(item.id);
+        await render();
+        if (window.HistoryView) await window.HistoryView.render();
+      } catch (error) {
+        if (status) status.textContent = error?.message || 'Could not delete item.';
+        btn.disabled = false;
+      }
     }));
   }
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
