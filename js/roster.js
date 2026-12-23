@@ -860,8 +860,8 @@
       btn.addEventListener('pointermove', event => { if (holdTimer && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) endHold(); });
       for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, () => {
         endHold();
-        // Keep the popover mounted; rerendering after a hold caused a visible flash.
-        if (held && type === 'pointerup') held = false;
+        // Keep the popover mounted; the following synthetic click is consumed by the click handler.
+        if (type === 'pointercancel' || type === 'pointerleave') held = false;
       });
       btn.addEventListener('contextmenu', event => event.preventDefault());
       btn.addEventListener('selectstart', event => event.preventDefault());
