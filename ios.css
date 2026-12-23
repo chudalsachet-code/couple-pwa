@@ -270,3 +270,15 @@ body.has-sheet .sheet-scrim { touch-action:none; }
   .roster-date-popover-item { flex-wrap:wrap; }
   .roster-date-popover-actions { margin-left:32px; }
 }
+
+
+/* Warm weekend tint stays distinct without hiding shift ownership colours. */
+#view-roster .cal-day.is-weekend:not(.is-holiday):not(.is-today):not(.is-selected) { background:linear-gradient(145deg,rgba(255,222,120,.30),rgba(255,239,190,.24)) !important; border-color:rgba(190,145,30,.30) !important; }
+#view-roster .cal-day.is-weekend.is-sachet-only { background:linear-gradient(145deg,rgba(255,222,120,.34),color-mix(in srgb,var(--accent) 16%,var(--surface))) !important; }
+#view-roster .cal-day.is-weekend.is-sandhya-only { background:linear-gradient(145deg,rgba(255,222,120,.34),color-mix(in srgb,var(--p2) 16%,var(--surface))) !important; }
+#view-roster .cal-day.is-weekend.is-both-working { background:linear-gradient(135deg,rgba(255,222,120,.32),color-mix(in srgb,var(--accent) 13%,var(--surface)) 50%,color-mix(in srgb,var(--p2) 13%,var(--surface))) !important; }
+.roster-date-popover-foot { display:grid !important; grid-template-columns:1fr 1fr; gap:8px; flex-wrap:nowrap !important; }
+.roster-date-popover-foot button { min-width:0; padding:0 8px !important; white-space:normal; }
+.roster-date-popover-actions { display:flex !important; flex-direction:row !important; gap:6px; margin-left:0 !important; }
+.roster-date-popover-actions button { min-width:54px; }
+@media(max-width:420px) { .roster-date-popover-foot { grid-template-columns:1fr 1fr; } .roster-date-popover-actions { margin-left:32px !important; } }
