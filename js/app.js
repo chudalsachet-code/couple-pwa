@@ -514,6 +514,21 @@
     }
   }, true);
 
+  document.addEventListener('click', async (event) => {
+    const inviteButton = event.target.closest('[data-create-household-invite]');
+    if (!inviteButton) return;
+    const output = $('household-invite-result');
+    inviteButton.disabled = true;
+    if (output) output.textContent = 'Creating a secure invite…';
+    try {
+      const code = await window.DB.createHouseholdInvite();
+      const shareText = `Join my household on The Roster. Create your account and enter this invite code: ${code}`;
+      try { await navigator.clipboard.writeText(code); if (output) output.textContent = `Invite code copied: ${code}. Share it with the person joining your household.`; }
+      catch (_) { if (output) output.textContent = shareText; }
+    } catch (error) { if (output) output.textContent = error?.message || 'Could not create invite.'; }
+    finally { inviteButton.disabled = false; }
+  });
+
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('#signup-form');
     if (!form) return;
@@ -527,8 +542,11 @@
       const password = $('signup-password')?.value || '';
       const name = $('signup-name')?.value.trim() || 'My household';
       const displayName = $('signup-display-name')?.value.trim() || 'Member';
-      const result = await window.DB.createAccount(email, password, name, displayName);
-      if (result?.needsEmailConfirmation) {
+      const inviteCode = $('signup-invite-code')?.value.trim() || '';
+      const result = await window.DB.createAccount(email, password, name, displayName, inviteCode);
+      if (result?.joinedViaInvite) {
+        if (msg) msg.textContent = result.needsEmailConfirmation ? 'Invite accepted. Please confirm your email, then sign in to join the invited household.' : 'Invite accepted. Sign in to join the invited household.';
+      } else if (result?.needsEmailConfirmation) {
         if (msg) msg.textContent = 'Request received. Please verify your email if prompted. Your account will remain locked until the administrator approves it.';
       } else {
         if (msg) msg.textContent = 'Request received. Sign-in will be available after admin approval.';
@@ -543,6 +561,23 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     hydrateIcons();
+    const confirmation = new URLSearchParams(window.location.search).get('email-confirmed') === '1';
+    if (confirmation) {
+      const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const callbackError = callbackParams.get('error_description') || callbackParams.get('error') || new URLSearchParams(window.location.search).get('error_description');
+      try { await window.DB.getSession(); await window.supabaseClient?.auth.signOut(); } catch (error) { console.warn('Email confirmation cleanup:', error); }
+      setLoggedIn(false);
+      const confirmationCard = $('email-confirmed-card');
+      if (callbackError && confirmationCard) {
+        confirmationCard.querySelector('h2').textContent = 'Email confirmation needs attention';
+        confirmationCard.querySelector('p').textContent = callbackError;
+        confirmationCard.querySelector('.email-confirmed-next').textContent = 'Try opening the latest confirmation email link, or request a new confirmation email.';
+      }
+      confirmationCard?.classList.remove('hidden');
+      $('email-confirmed-dismiss')?.addEventListener('click', () => $('email-confirmed-card')?.classList.add('hidden'));
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
     try {
       const session = await window.DB.getSession();
       if (session) await bootApp();

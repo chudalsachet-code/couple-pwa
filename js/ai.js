@@ -1499,7 +1499,7 @@ Rules:
       <div class="ai-chat-box" id="ai-chat-box" aria-live="polite">
         ${state.messages.map((m, index) => {
           const undoButton = m.undo
-            ? '<button type="button" class="ai-undo-btn" data-undo-index="' + index + '"' + (m.undoing ? ' disabled' : '') + '>' + (m.undoing ? 'Undoing…' : 'Undo') + '</button>'
+            ? '<button type="button" class="ai-undo-btn" data-undo-index="' + index + '" aria-label="Undo this AI change"' + (m.undoing ? ' disabled' : '') + '><span class="ai-undo-icon" aria-hidden="true">↶</span><span>' + (m.undoing ? 'Undoing…' : 'Undo change') + '</span></button>'
             : '';
           const undoError = m.undoError ? '<p class="ai-undo-error" role="alert">' + escapeHtml(m.undoError) + '</p>' : '';
           return '<div class="ai-msg ' + escapeHtml(m.role) + '">' + escapeHtml(m.text) + undoButton + undoError + '</div>';

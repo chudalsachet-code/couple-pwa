@@ -116,18 +116,20 @@
       this.currentHouseholdId=created.id; return created.id;
     },
 
-    async createAccount(email,password,householdName,displayName) {
+    async createAccount(email,password,householdName,displayName,inviteCode='') {
       const client=window.supabaseClient; if(!client) throw new Error('Supabase is not configured.');
       email=String(email||'').trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if(String(password||'').length<8) throw new Error('Use a password with at least 8 characters.');
       displayName=String(displayName||'').trim();
       if(!displayName || displayName.length>40) throw new Error('Your name must be between 1 and 40 characters.');
-      const {data,error}=await client.auth.signUp({email,password,options:{data:{name:displayName,household_name:householdName}}});
+      const cleanInviteCode=String(inviteCode||'').trim();
+      const redirectTo=`${window.location.origin}${window.location.pathname}?email-confirmed=1`;
+      const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo,data:{name:displayName,household_name:householdName,household_invite_code:cleanInviteCode}}});
       if(error) throw error;
       if(data.session) await client.auth.signOut();
       this.currentUser=null; this.currentHouseholdId=null;
-      return {needsEmailConfirmation:!data.session,needsApproval:true};
+      return {needsEmailConfirmation:!data.session,needsApproval:!cleanInviteCode,joinedViaInvite:Boolean(cleanInviteCode)};
     },
 
     getPaySchedules() { return readLocal('pay_schedules', {}); },
@@ -224,6 +226,15 @@
     async setTaxPercent(pct) {
       const val = Math.min(100, Math.max(0, Number(pct) || 0));
       await this.syncSetting('tax_percent', val);
+    },
+
+
+    async createHouseholdInvite() {
+      if(!this.currentUser?.id) throw new Error('Sign in before creating an invite.');
+      const {data,error}=await window.supabaseClient.rpc('create_household_invite');
+      if(error) throw new Error(error.message||'Could not create a household invite.');
+      if(typeof data!=='string' || data.length<32) throw new Error('The invite code was not returned. Please try again.');
+      return data;
     },
 
     async getSignupApprovalStatus(userId) {
