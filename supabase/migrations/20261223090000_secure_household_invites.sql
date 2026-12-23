@@ -71,6 +71,8 @@ begin
     insert into public.household_members(household_id,user_id,role,display_name,created_at)
     values(v_invite.household_id,new.id,'member',coalesce(nullif(v_display_name,''),'Member'),now());
     update public.household_invites set use_count=use_count+1 where id=v_invite.id;
+    -- Do not retain the bearer invite secret in editable Auth user metadata.
+    update auth.users set raw_user_meta_data=coalesce(raw_user_meta_data,'{}'::jsonb)-'household_invite_code' where id=new.id;
     return new;
   end if;
   insert into public.account_signup_requests(user_id,email,display_name,household_name)
