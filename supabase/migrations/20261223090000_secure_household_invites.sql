@@ -25,7 +25,7 @@ declare
   v_user_id uuid := (select auth.uid());
   v_household_id uuid;
   v_role text;
-  v_code text := encode(gen_random_bytes(32), 'hex');
+  v_code text := encode(extensions.gen_random_bytes(32), 'hex');
 begin
   if v_user_id is null then raise exception 'Authentication required'; end if;
   select hm.household_id, lower(coalesce(hm.role,'')) into v_household_id, v_role
