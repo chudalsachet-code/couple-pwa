@@ -10,7 +10,8 @@
     root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
     try {
       const [rows, shifts] = await Promise.all([window.DB.listReminders(), window.DB.listShifts()]);
-      const people = [...new Set([window.DB.currentPersonName || 'Me', ...shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])];
+      let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for reminders:',err); }
+      const people = [...new Set([window.DB.currentPersonName || 'Me', ...memberNames, ...shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
       const now = Date.now();
       const pending = rows.filter(r => r.status === 'pending').sort((a,b)=>new Date(a.remind_at)-new Date(b.remind_at));
       root.innerHTML = `
