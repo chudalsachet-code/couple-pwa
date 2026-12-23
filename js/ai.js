@@ -763,6 +763,9 @@
         };
       }
 
+      case 'list_expenses':
+        return { expenses: await db.listExpenses() };
+
       case 'get_expense_report': {
         const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
         const allExpenses = await db.listExpenses();
@@ -794,40 +797,57 @@
         const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
         if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
         const saved=await db.saveExpense({description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)});
-        refreshViews(); return {success:true,message:'Added expense: '+saved.description+' ('+formatMoney(saved.amount)+').'};
+        refreshViews(); return {
+          success:true, message:'Added expense: '+saved.description+' ('+formatMoney(saved.amount)+').',
+          undo: { type: 'delete_added_expense', id: saved.id, expected: expenseUndoSnapshot(saved) }
+        };
       }
 
       case 'update_expense': {
         const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
         if(!target)throw new Error('I could not find that expense.');
+        const before = expenseUndoSnapshot(target);
         const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
         if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
         const saved=await db.saveExpense(action); refreshViews();
-        return {success:true,message:'Updated expense: '+saved.description+'.'};
+        return {success:true,message:'Updated expense: '+saved.description+'.',undo:{type:'restore_expense_update',id:target.id,before,after:expenseUndoSnapshot(saved)}};
       }
 
       case 'delete_expense': {
-        const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
-        if(!target)throw new Error('I could not find that expense.');
-        await db.deleteExpense(target.id); refreshViews();
-        return {success:true,message:'Deleted expense: '+target.description+'.'};
+        const rows = await db.listExpenses();
+        const matches = args.expense_id
+          ? rows.filter(x => String(x.id) === String(args.expense_id))
+          : rows.filter(x => String(x.description).trim().toLowerCase() === String(args.description || '').trim().toLowerCase());
+        if (matches.length !== 1) {
+          if (matches.length > 1) {
+            const choices = matches.map((row, index) =>
+              (index + 1) + '. ' + row.description + ' — ' + formatMoney(row.amount) + ' on ' + row.spent_on + ' (paid by ' + row.paid_by + ', expense ID: ' + row.id + ')'
+            ).join('\n');
+            return { success: false, error: 'I found ' + matches.length + ' matching expenses. Nothing was deleted. Ask which one they mean and list every option:\n' + choices, ambiguous_matches: matches.map(x => ({ id: x.id, description: x.description, amount: x.amount, spent_on: x.spent_on, paid_by: x.paid_by })) };
+          }
+          throw new Error('I could not find that expense.');
+        }
+        const before = expenseUndoSnapshot(matches[0]);
+        await db.deleteExpense(matches[0].id); refreshViews();
+        return {success:true,message:'Deleted expense: '+matches[0].description+'.',undo:{type:'restore_deleted_expense',before}};
       }
 
       case 'update_calendar_event': {
         const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
         if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
+        const before = shiftUndoSnapshot(target);
         const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.company=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
         const updated=await db.updateShift(target.id,action); refreshViews();
-        return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.'};
+        return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.',undo:{type:'restore_calendar_event_update',id:target.id,before,after:shiftUndoSnapshot(updated)}};
       }
 
       case 'add_calendar_event': {
         const date=String(args.date||''), title=String(args.title||'').trim().slice(0,120), start=String(args.start_time||''), end=String(args.end_time||'');
         if(!parseDateOnly(date)||!title)throw new Error('Provide a valid date and event title.');
         if(Boolean(start)!==Boolean(end)||(start&&(parseTimeMinutes(start)===null||parseTimeMinutes(end)===null)))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
-        await db.addShift({shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event',color:'#7c3aed'}); refreshViews();
-        return {success:true,message:'Added calendar event: '+title+' on '+date+'.'};
+        const created = await db.addShift({shift_date:date,company:title,start_time:start,end_time:end,entry_type:'Event',color:'#7c3aed'}); refreshViews();
+        return {success:true,message:'Added calendar event: '+title+' on '+date+'.',undo:created?.id?{type:'delete_added_event',id:created.id,expected:shiftUndoSnapshot(created)}:null};
       }
       default:
         throw new Error(`Unsupported assistant action: ${name}`);
@@ -950,12 +970,13 @@
       description: 'Delete a saved reminder by its exact ID after verifying it belongs to the current household.',
       parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' }, title: { type: 'STRING', description: 'Exact reminder title if the ID is not known.' } } }
     },
+    { name: 'list_expenses', description: 'List all saved household expenses with exact IDs and identifying details. Use this before deleting an expense if its ID is not already known.', parameters: { type: 'OBJECT', properties: {} } },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
     { name: 'add_expense', description: 'Add a shared expense immediately after validating description, amount, date and household payer. Ask for missing required fields.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
     { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
     { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
-    { name: 'delete_expense', description: 'Delete an exact saved expense immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },
     { name: 'update_calendar_event', description: 'Edit a saved calendar event belonging to the signed-in person immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
     { name: 'add_calendar_event', description: 'Add a personal/shared calendar event immediately. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
   ];
@@ -984,14 +1005,15 @@ You can read and manage the saved roster, calendar events, shopping list, househ
 
 Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
-- For date questions, resolve relative dates from the current Melbourne date. If a date/time is ambiguous, ask a concise clarification before making a change.
+- For date questions, resolve relative dates from the current Melbourne date. Interpret reminder times without an explicit UTC offset as Australia/Melbourne wall time; preserve an explicit offset when supplied. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
 - When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
 - Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.
 - Before update_shift or delete_shift, call get_roster to find the exact shift. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
-- Ask before destructive changes if there is any uncertainty. Never call a destructive function without the exact record.
+- For a delete request described by a name/title rather than an ID, inspect the relevant list and match exactly. If there are multiple matches, do not delete any: show every candidate with date/time, status, amount or payer and ID, then ask which one. If a tool returns ambiguous_matches, present all candidates and wait for the user's selection; pass the selected exact ID on the next turn. When there is exactly one unambiguous match, delete it directly without a second confirmation.
+- Never call a destructive function without an exact, unambiguous record.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday, weekend and public-holiday rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
 - Expense reports must distinguish recorded totals from estimates. A 50/50 settle-up is only a hypothetical split, never an established debt.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
