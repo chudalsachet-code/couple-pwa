@@ -282,3 +282,20 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .roster-date-popover-actions { display:flex !important; flex-direction:row !important; gap:6px; margin-left:0 !important; }
 .roster-date-popover-actions button { min-width:54px; }
 @media(max-width:420px) { .roster-date-popover-foot { grid-template-columns:1fr 1fr; } .roster-date-popover-actions { margin-left:32px !important; } }
+
+
+/* Auth success and share-invite feedback */
+.email-confirmed-card { display:grid; justify-items:center; gap:10px; margin:0 0 18px; padding:22px 18px; border:1px solid color-mix(in srgb,var(--success) 28%,var(--line)); border-radius:22px; background:linear-gradient(145deg,color-mix(in srgb,var(--success) 10%,var(--surface)),var(--surface)); text-align:center; }
+.email-confirmed-icon { display:grid; place-items:center; width:54px; height:54px; border-radius:18px; background:var(--success); color:#fff; font-size:30px; font-weight:900; box-shadow:0 8px 18px color-mix(in srgb,var(--success) 25%,transparent); }
+.email-confirmed-card h2 { margin:2px 0 0; color:var(--text); font-size:21px; letter-spacing:-.04em; }
+.email-confirmed-card p { max-width:390px; margin:0; color:var(--text-2); font-size:13px; line-height:1.5; }
+.email-confirmed-card p strong { color:var(--text); }
+.email-confirmed-card .email-confirmed-next { font-size:11px; }
+.email-confirmed-card button { width:100%; margin-top:5px; }
+.auth-optional { color:var(--text-2); font-size:11px; font-weight:600; }
+.household-invite-result { margin:0; padding:0 10px; color:var(--text-2); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
+.bot-switch > span::before { content:"✦"; display:inline-grid; place-items:center; width:25px; height:25px; margin-right:8px; border-radius:8px; background:color-mix(in srgb,var(--accent) 12%,var(--surface)); color:var(--accent); vertical-align:middle; }
+.theme-switch > span::before { content:"☾"; display:inline-grid; place-items:center; width:25px; height:25px; margin-right:8px; border-radius:8px; background:color-mix(in srgb,var(--text) 8%,var(--surface)); color:var(--text); font-size:16px; vertical-align:middle; }
+.bot-switch input::before, .theme-switch input::before { content:"×"; position:absolute; right:8px; top:5px; z-index:1; color:rgba(45,55,72,.55); font-size:14px; line-height:1; font-weight:900; pointer-events:none; }
+.bot-switch input:checked::before, .theme-switch input:checked::before { content:"✓"; right:auto; left:8px; color:#fff; }
+.bot-switch input:focus-visible, .theme-switch input:focus-visible { outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent); outline-offset:3px; }
