@@ -69,6 +69,7 @@
     currentUser: null,
     currentPersonName: 'Sachet',
     currentHouseholdId: null,
+    lastHistorySyncError: '',
 
     async loadHousehold() {
       const client = window.supabaseClient;
@@ -76,13 +77,17 @@
       if (!client || !userId) { this.currentHouseholdId = null; return null; }
       const { data, error } = await client
         .from('household_members')
-        .select('household_id')
+        .select('household_id,display_name')
         .eq('user_id', userId)
         .limit(1)
         .maybeSingle();
       if (error) throw new Error(`Could not load household membership: ${error.message}`);
       if (!data?.household_id) throw new Error('This account is not linked to a household.');
       this.currentHouseholdId = data.household_id;
+      const savedName = String(data.display_name || '').trim();
+      this.currentPersonName = savedName && savedName.toLowerCase() !== 'member'
+        ? savedName
+        : resolvePersonName(this.currentUser);
       return this.currentHouseholdId;
     },
 
@@ -94,14 +99,21 @@
     async createPrivateHousehold(householdName) {
       const client=window.supabaseClient, userId=this.currentUser?.id;
       if(!client || !userId) throw new Error('Sign in before creating a household.');
-      const {data:existing,error:lookupError}=await client.from('household_members').select('household_id').eq('user_id',userId).limit(1).maybeSingle();
+      const {data:existing,error:lookupError}=await client.from('household_members').select('household_id,display_name').eq('user_id',userId).limit(1).maybeSingle();
       if(lookupError) throw new Error(`Could not check household membership: ${lookupError.message}`);
-      if(existing?.household_id){this.currentHouseholdId=existing.household_id;return existing.household_id;}
+      if(existing?.household_id){
+        this.currentHouseholdId=existing.household_id;
+        const savedName=String(existing.display_name||'').trim();
+        this.currentPersonName=savedName && savedName.toLowerCase()!=='member' ? savedName : resolvePersonName(this.currentUser);
+        return existing.household_id;
+      }
+      const displayName=String(this.currentPersonName || resolvePersonName(this.currentUser) || '').trim();
+      if(!displayName || displayName.length>40) throw new Error('Your display name must be between 1 and 40 characters.');
       let created, createError;
       ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim(),created_by:userId}).select('id').single());
       if(createError && /created_by|column/i.test(createError.message||'')) ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim()}).select('id').single());
       if(createError) throw new Error(`Could not create your private household. Supabase setup may be required: ${createError.message}`);
-      const {error:memberError}=await client.from('household_members').insert({household_id:created.id,user_id:userId,role:'admin'});
+      const {error:memberError}=await client.from('household_members').insert({household_id:created.id,user_id:userId,role:'admin',display_name:displayName});
       if(memberError) throw new Error(`Household was created but membership could not be added: ${memberError.message}`);
       this.currentHouseholdId=created.id; return created.id;
     },
@@ -111,6 +123,8 @@
       email=String(email||'').trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if(String(password||'').length<8) throw new Error('Use a password with at least 8 characters.');
+      displayName=String(displayName||'').trim();
+      if(!displayName || displayName.length>40) throw new Error('Your name must be between 1 and 40 characters.');
       const {data,error}=await client.auth.signUp({email,password,options:{data:{name:displayName,household_name:householdName}}});
       if(error) throw error;
       if(data.session) await client.auth.signOut();
@@ -305,9 +319,9 @@
       this._rtChannel = null;
     },
 
-    subscribeRealtime(onChange) {
+    subscribeRealtime(onChange, onStatus) {
       const client = window.supabaseClient;
-      if (!client) return;
+      if (!client) return false;
       this.unsubscribeRealtime(); // never stack duplicate channels after a log out / log in
       try {
         this._rtChannel = client
@@ -316,10 +330,22 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'household_expenses' }, () => onChange('expenses'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
-         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
-          .subscribe();
-      } catch (_) {}
+          .subscribe((status, error) => {
+            if (status === 'SUBSCRIBED') onStatus?.('connected');
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              console.warn('Supabase Realtime subscription failed:', status, error);
+              onStatus?.('error', error || new Error(status));
+            }
+          });
+        return true;
+      } catch (error) {
+        console.warn('Could not start Supabase Realtime subscription:', error);
+        this._rtChannel = null;
+        onStatus?.('error', error);
+        return false;
+      }
     },
 
     async listHouseholdChatMessages() {
@@ -336,7 +362,7 @@
       return (data || []).reverse();
     },
 
-    async listHouseholdChatMembers() {
+    async listHouseholdMembers() {
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
@@ -345,6 +371,30 @@
         .eq('household_id', household_id);
       if (error) throw new Error(error.message || 'Could not load household members.');
       return data || [];
+    },
+
+    async validateHouseholdPersonName(value, { allowBoth = false } = {}) {
+      const clean = String(value || '').trim();
+      if (allowBoth && clean.toLowerCase() === 'both') return 'both';
+      if (!clean || clean.length > 40) throw new Error('Choose a valid household member name (1–40 characters).');
+      const members = await this.listHouseholdMembers();
+      const allowed = new Map(
+        members
+          .map(member => String(member.display_name || '').trim())
+          .filter(Boolean)
+          .map(name => [name.toLowerCase(), name])
+      );
+      // loadHousehold() resolves this from the signed-in member's membership row,
+      // with a legacy fallback only for that same signed-in user.
+      const currentName = String(this.currentPersonName || '').trim();
+      if (currentName) allowed.set(currentName.toLowerCase(), currentName);
+      const canonical = allowed.get(clean.toLowerCase());
+      if (!canonical) throw new Error('Choose a name belonging to this household.');
+      return canonical;
+    },
+
+    async listHouseholdChatMembers() {
+      return this.listHouseholdMembers();
     },
 
     async sendHouseholdChatMessage(message) {
@@ -416,7 +466,8 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
-      const for_person = reminder.person === 'both' ? 'both' : (String(reminder.person || this.currentPersonName).trim() || this.currentPersonName);
+      const requestedPerson = String(reminder.person || this.currentPersonName || '').trim();
+      const for_person = requestedPerson.toLowerCase() === 'both' ? 'both' : requestedPerson;
       const record = {
         household_id,
         created_by: this.currentUser.id,
@@ -427,6 +478,8 @@
         status: 'pending'
       };
       if (!record.title) throw new Error('Please enter a reminder title.');
+      if (!record.for_person || record.for_person.length > 40) throw new Error('Choose a household member name (up to 40 characters) or Everyone.');
+      record.for_person = await this.validateHouseholdPersonName(record.for_person, { allowBoth: true });
       const { data, error } = await client.from('reminders').insert(record).select('*').single();
       if (error) throw new Error(error.message || 'Could not save the reminder.');
       return { ...data, person: data.for_person || 'both', notified: Boolean(data.notified_at) };
@@ -495,18 +548,13 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
         throw new Error('Shift date is invalid.');
       }
-      const day = value => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
-      const from = day(date) * 1440 + start;
-      const to = day(date) * 1440 + end + (end <= start ? 1440 : 0);
       const existing = await this.listShifts();
-      const conflict = existing.find(item => {
-        if ((item.entry_type || 'Shift') !== 'Shift' || item.person !== (shift.person || this.currentPersonName) || String(item.id) === String(excludeId || '')) return false;
-        const oldStart = parse(item.start_time), oldEnd = parse(item.end_time);
-        if (oldStart === null || oldEnd === null || oldStart === undefined || oldEnd === undefined) return false;
-        const oldFrom = day(item.shift_date) * 1440 + oldStart;
-        const oldTo = day(item.shift_date) * 1440 + oldEnd + (oldEnd <= oldStart ? 1440 : 0);
-        return from < oldTo && oldFrom < to;
-      });
+      const candidate = { ...shift, entry_type: 'Shift', person: shift.person || this.currentPersonName };
+      const conflicts = window.PayUtils.findOverlaps([
+        candidate,
+        ...existing.filter(item => String(item.id) !== String(excludeId || ''))
+      ]);
+      const conflict = conflicts.find(item => item.first === candidate)?.second || null;
       if (conflict) {
         throw new Error(`Shift conflict: this overlaps ${conflict.company || 'an existing shift'} on ${conflict.shift_date} (${conflict.start_time}–${conflict.end_time}). No changes were saved.`);
       }
@@ -671,13 +719,14 @@
         description: String(expense.description || '').trim(),
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
-        paid_by: expense.paid_by,
+        paid_by: String(expense.paid_by || '').trim(),
         spent_on: expense.spent_on || localToday(),
         notes: String(expense.notes || '').trim()
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!record.paid_by || record.paid_by.length > 100) throw new Error('Choose a valid household member who paid.');
+      if (!record.paid_by || record.paid_by.length > 40) throw new Error('Choose a household member name (up to 40 characters) for who paid.');
+      record.paid_by = await this.validateHouseholdPersonName(record.paid_by);
       if (expense.id) {
         const { created_by, ...patch } = record;
         const { data, error } = await client.from('household_expenses').update({ ...patch, updated_at: new Date().toISOString() })
@@ -705,6 +754,7 @@
     async listHistory() {
       const client = window.supabaseClient;
       const local = readLocal('history', []);
+      this.lastHistorySyncError = '';
       if (!client) return local;
       try {
         const { data, error } = await client
@@ -715,7 +765,9 @@
         if (error) throw error;
         writeLocal('history', data || []);
         return data || [];
-      } catch (_) {
+      } catch (error) {
+        this.lastHistorySyncError = error?.message || 'Could not sync activity history.';
+        console.warn('Supabase history sync failed; showing cached history:', error);
         return local;
       }
     },

@@ -15,7 +15,8 @@
     catch (err) { root.innerHTML = `<section class="card expense-error"><strong>Could not load expenses</strong><p>${esc(err.message)}</p><button class="btn-ghost" id="expense-retry">Try again</button></section>`; $('#expense-retry',root)?.addEventListener('click',render); return; }
     const total = rows.reduce((sum,r)=>sum+Number(r.amount),0);
     let rosterPeople=[]; try { rosterPeople=(await window.DB.listShifts()).map(s=>String(s.person||'').trim()).filter(Boolean); } catch (_) {}
-    const people=[...new Set([window.DB.currentPersonName,...rosterPeople,...rows.map(r=>String(r.paid_by||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+    let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for expenses:',err); }
+    const people=[...new Set([window.DB.currentPersonName,...memberNames,...rosterPeople,...rows.map(r=>String(r.paid_by||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
     const payerTotals=Object.fromEntries(people.map(person=>[person,rows.filter(r=>r.paid_by===person).reduce((sum,r)=>sum+Number(r.amount),0)]));
     root.innerHTML = `
       <section class="expense-hero">

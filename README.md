@@ -36,6 +36,8 @@ Add a new file to `supabase/migrations/` (timestamp prefix), apply it, and add a
 `supabase/rollback/`. Prefer additive changes; never drop tables or user data.
 
 ## Known limits
-- Public holidays for pay estimates are a fixed list in `js/pay-utils.js` (covers 2026–2027).
-- Supabase Auth "leaked password protection" must be switched on in the dashboard (Auth → Providers → Email).
+- Public holiday pay estimates include published Victorian statewide dates for 2026–2028. The 2028 AFL Grand Final Friday is omitted until the schedule is published; council-specific substitute days are not modelled.
+- Supabase Auth leaked-password protection is unavailable on the current Free plan; revisit after a plan upgrade.
+- Do not reset/replay production migrations while the documented Dashboard/manual schema drift remains unreconciled. See `docs/MIGRATION_RECONCILIATION.md`.
+- Run the lightweight regression suite with `node --test tests/*.test.js` (also run by GitHub Actions).
 See `docs/AUDIT_2026-12.md` for the full list of findings and what is still open.
