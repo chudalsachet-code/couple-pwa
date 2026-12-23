@@ -12,6 +12,8 @@ create table if not exists public.household_invites (
   use_count integer not null default 0 check (use_count >= 0),
   revoked_at timestamptz
 );
+create index if not exists household_invites_household_id_idx on public.household_invites(household_id);
+create index if not exists household_invites_created_by_idx on public.household_invites(created_by);
 alter table public.household_invites enable row level security;
 revoke all on table public.household_invites from public, anon, authenticated;
 
