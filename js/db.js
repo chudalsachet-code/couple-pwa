@@ -67,6 +67,7 @@
     currentUser: null,
     currentPersonName: 'Sachet',
     currentHouseholdId: null,
+    currentHouseholdMemberCount: 1,
     lastHistorySyncError: '',
 
     async loadHousehold() {
@@ -82,6 +83,10 @@
       if (error) throw new Error(`Could not load household membership: ${error.message}`);
       if (!data?.household_id) throw new Error('This account is not linked to a household.');
       this.currentHouseholdId = data.household_id;
+      // Count only members visible in this household; RLS keeps other households isolated.
+      const { count, error: countError } = await client.from('household_members')
+        .select('display_name', { count: 'exact', head: true }).eq('household_id', data.household_id);
+      this.currentHouseholdMemberCount = countError ? 1 : Math.max(1, Number(count) || 1);
       const savedName = String(data.display_name || '').trim();
       this.currentPersonName = savedName && savedName.toLowerCase() !== 'member'
         ? savedName
@@ -314,6 +319,7 @@
       this.unsubscribeHouseholdChat();
       this.currentUser = null;
       this.currentHouseholdId = null;
+      this.currentHouseholdMemberCount = 1;
       // Remove the session and every cached copy of household data (pay rates, shifts, chat) from this
       // device so the next person to use it cannot read it.
       try {

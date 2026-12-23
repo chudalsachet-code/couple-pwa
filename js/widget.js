@@ -81,7 +81,10 @@
       `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}">${svg(id)}<span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
     const toggle = document.querySelector('[data-bot-toggle]');
-    if (toggle) toggle.checked = !isHidden();
+    if (toggle) {
+      toggle.textContent = isHidden() ? 'Show AI widget' : 'Hide AI widget';
+      toggle.setAttribute('aria-pressed', String(!isHidden()));
+    }
   }
 
   function bindHold(el) {
@@ -138,9 +141,11 @@
     write('style', pick.dataset.botStyle);
     draw();
   });
-  document.addEventListener('change', e => {
-    if (!e.target.matches('[data-bot-toggle]')) return;
-    write('hidden_v1', e.target.checked ? '0' : '1');
+  document.addEventListener('click', e => {
+    const toggle = e.target.closest('[data-bot-toggle]');
+    if (!toggle) return;
+    write('hidden_v1', isHidden() ? '0' : '1');
+    draw();
     window.AIWidget?.sync?.();
   });
   window.addEventListener('resize', place);

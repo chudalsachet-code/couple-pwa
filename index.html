@@ -100,11 +100,11 @@
             <button type="button" class="header-menu-item" data-create-household-invite><span data-icon="users"></span><span>Invite to this household</span></button>
             <p id="household-invite-result" class="household-invite-result" role="status" aria-live="polite"></p>
             <div class="bot-settings">
-              <label class="bot-switch"><span>AI widget</span><input type="checkbox" role="switch" data-bot-toggle checked /></label>
+              <button type="button" class="header-setting-button" data-bot-toggle aria-pressed="true">Hide AI widget</button>
               <div class="bot-picker" role="radiogroup" aria-label="Robot style" data-bot-picker></div>
               <small>Hold the robot for 3 seconds to move it.</small>
             </div>
-            <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
+            <button type="button" class="header-setting-button" data-theme-toggle aria-pressed="false">Dark mode: Off</button>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
                 data-icon="logout"></span><span>Log out</span></button>
           </div>

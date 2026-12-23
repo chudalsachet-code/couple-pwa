@@ -195,6 +195,14 @@
     if ($('header-date')) $('header-date').textContent = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
+  function syncHouseholdLayout() {
+    const isMultiMember = Number(window.DB?.currentHouseholdMemberCount || 1) > 1;
+    const householdMode = document.querySelector('#ai-mode-switch [data-ai-mode="household"]');
+    if (householdMode) householdMode.hidden = !isMultiMember;
+    if (!isMultiMember && window.AIView?.setMode) window.AIView.setMode('ai');
+    document.querySelector('#ai-mode-switch')?.setAttribute('aria-label', isMultiMember ? 'Choose conversation' : 'AI assistant');
+  }
+
   function setLoggedIn(loggedIn) {
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
@@ -305,6 +313,7 @@
       }
     }
     try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
+    syncHouseholdLayout();
     setLoggedIn(true);
     await window.PushNotifications?.init?.();
     window.AIView?.renderWidget?.();

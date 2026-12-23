@@ -1298,7 +1298,7 @@ Rules:
     switcher.addEventListener('click', event => {
       const button = event.target.closest('[data-ai-mode]');
       if (!button) return;
-      const mode = button.dataset.aiMode === 'household' ? 'household' : 'ai';
+      const mode = button.dataset.aiMode === 'household' && Number(window.DB?.currentHouseholdMemberCount || 1) > 1 ? 'household' : 'ai';
       if (mode === activeMode) return;
       activeMode = mode;
       if (mode === 'ai') {
@@ -1557,7 +1557,7 @@ Rules:
   }
 
   function setMode(mode) {
-    const nextMode = mode === 'household' ? 'household' : 'ai';
+    const nextMode = mode === 'household' && Number(window.DB?.currentHouseholdMemberCount || 1) > 1 ? 'household' : 'ai';
     if (nextMode === activeMode) return;
     activeMode = nextMode;
     if (nextMode === 'ai') { window.DB?.unsubscribeHouseholdChat?.(); householdChat.subscribed = false; householdChat.loaded = false; }
