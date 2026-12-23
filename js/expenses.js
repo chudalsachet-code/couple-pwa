@@ -61,7 +61,7 @@
     }));
     root.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',async()=>{
       const r=rows.find(x=>x.id===btn.dataset.delete); if(!r||!await window.UI.confirm(`Delete “${r.description}” expense?`))return;
-      btn.disabled=true; try { await window.DB.deleteExpense(r.id); await render(); } catch(err) { alert(err.message); btn.disabled=false; }
+      btn.disabled=true; try { await window.DB.deleteExpense(r.id); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
   }
   window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }};

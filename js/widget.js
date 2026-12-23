@@ -81,10 +81,7 @@
       `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}">${svg(id)}<span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
     const toggle = document.querySelector('[data-bot-toggle]');
-    if (toggle) {
-      toggle.textContent = isHidden() ? 'Show AI widget' : 'Hide AI widget';
-      toggle.setAttribute('aria-pressed', String(!isHidden()));
-    }
+    if (toggle) toggle.checked = !isHidden();
   }
 
   function bindHold(el) {

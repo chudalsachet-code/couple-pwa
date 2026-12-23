@@ -65,7 +65,7 @@
       const db = window.DB;
       const client = db?.client?.();
       if (!client || !db?.currentUser?.id || !db?.currentHouseholdId) {
-        alert('Please sign in first.');
+        window.UI.notify('Please sign in first.');
         return;
       }
       try {
@@ -113,7 +113,7 @@
         const reg = await navigator.serviceWorker.ready.catch(() => null);
         const active = !!(await reg?.pushManager.getSubscription().catch(() => null));
         paint(button, active);
-        alert(error?.message || 'Could not update notifications for this device.');
+        window.UI.notify(error?.message || 'Could not update notifications for this device.');
       }
     }
   };

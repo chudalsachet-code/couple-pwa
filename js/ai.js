@@ -1204,7 +1204,7 @@ Rules:
   function startVoiceRecognition(container) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('Voice input is not supported in this browser. Try the latest Chrome or Edge.');
+      window.UI.notify('Voice input is not supported in this browser. Try the latest Chrome or Edge.');
       return;
     }
     const recognition = new SpeechRecognition();
@@ -1510,7 +1510,7 @@ Rules:
       <form id="ai-form" class="ai-input-bar">
         <label class="ai-photo-btn" for="ai-roster-photo" title="Attach a roster photo">＋ Photo</label>
         <input id="ai-roster-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden ${state.busy ? 'disabled' : ''}/>
-        <input id="ai-prompt-input" type="text" placeholder="Ask or attach a roster photo…" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
+        <input id="ai-prompt-input" type="text" placeholder="Ask anything…" aria-label="Ask or attach a roster photo" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>
       </form>
@@ -1529,14 +1529,14 @@ Rules:
 
     container.querySelector('#ai-roster-photo')?.addEventListener('change', async e => {
       const file=e.target.files?.[0]; if(!file) return;
-      if(file.size>8*1024*1024){ alert('Please choose an image smaller than 8 MB.'); e.target.value=''; return; }
-      if(!/^image\/(png|jpeg|webp)$/.test(file.type)){ alert('Please choose a JPG, PNG or WebP image.'); e.target.value=''; return; }
+      if(file.size>8*1024*1024){ window.UI.notify('Please choose an image smaller than 8 MB.'); e.target.value=''; return; }
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)){ window.UI.notify('Please choose a JPG, PNG or WebP image.'); e.target.value=''; return; }
       try {
         const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=reject;reader.readAsDataURL(file);});
         const base64=dataUrl.split(',')[1];
         state.pendingImage={inlineData:{mimeType:file.type,data:base64}};
         const input=container.querySelector('#ai-prompt-input'); if(input) input.placeholder=`${file.name} attached — ask me to read it`;
-      } catch(err){ alert('Could not read that image. Please try another photo.'); }
+      } catch(err){ window.UI.notify('Could not read that image. Please try another photo.'); }
     });
     container.querySelector('#ai-mic-btn')?.addEventListener('click', () => startVoiceRecognition(container));
 

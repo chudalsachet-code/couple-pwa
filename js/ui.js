@@ -10,10 +10,7 @@
     root.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#f2f2f7');
     const toggle = document.querySelector('[data-theme-toggle]');
-    if (toggle) {
-      toggle.setAttribute('aria-pressed', String(theme === 'dark'));
-      toggle.textContent = theme === 'dark' ? 'Dark mode: On' : 'Dark mode: Off';
-    }
+    if (toggle) toggle.checked = theme === 'dark';
   }
   applyTheme();
   system.addEventListener?.('change', applyTheme);
@@ -44,12 +41,37 @@
     });
   }
 
+  // Message pop-up that replaces the browser's alert box. With `code` it also offers a Copy button.
+  function notify(message, { code = '' } = {}) {
+    const back = document.createElement('div');
+    back.className = 'ui-sheet-backdrop';
+    back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true"><p></p><output class="ui-code"></output><button type="button" data-copy>Copy code</button><button type="button" data-close></button></div>';
+    back.querySelector('p').textContent = message;
+    const out = back.querySelector('output'), copy = back.querySelector('[data-copy]'), close = back.querySelector('[data-close]');
+    close.textContent = code ? 'Done' : 'OK';
+    out.textContent = code;
+    out.hidden = copy.hidden = !code;
+    const done = () => { document.removeEventListener('keydown', key, true); back.remove(); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
+    back.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-copy]')) {
+        // Copy from a direct tap: iPhone only allows clipboard access that way.
+        try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied ✓'; }
+        catch (_) { getSelection().selectAllChildren(out); copy.textContent = 'Press and hold the code to copy'; }
+      } else if (e.target === back || e.target.closest('[data-close]')) done();
+    });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(back);
+    close.focus({ preventScroll: true });
+  }
+
   // Turns an add/edit card into a bottom sheet. `ids` remembers which sheets are open across redraws.
   const openSheets = new Set();
+  const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet';
   let lockedScrollY = 0;
   let scrollIsLocked = false;
   const syncLock = () => {
-    const shouldLock = Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form'));
+    const shouldLock = Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form, ' + OVERLAYS));
     if (shouldLock && !scrollIsLocked) {
       lockedScrollY = window.scrollY || window.pageYOffset || 0;
       scrollIsLocked = true;
@@ -92,5 +114,8 @@
   }
   const setOpen = (id, on = true) => { if (on) openSheets.add(id); else openSheets.delete(id); };
 
-  window.UI = { applyTheme, confirm: confirmSheet, sheet, setOpen, syncLock };
+  // Every pop-up attached to the page freezes the background, and releases it when removed.
+  document.addEventListener('DOMContentLoaded', () => new MutationObserver(syncLock).observe(document.body, { childList: true }));
+
+  window.UI = { applyTheme, confirm: confirmSheet, notify, sheet, setOpen, syncLock };
 })();

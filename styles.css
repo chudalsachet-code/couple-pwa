@@ -22,8 +22,7 @@
   --holiday-border: var(--warn);
   --holiday-text: var(--text);
   --weekend-bg: var(--fill);
-  
-  
+
   --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.1);
@@ -80,7 +79,7 @@ button {
   max-width: 400px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 26px;
+  border-radius: var(--r-xl);
   padding: 32px 24px 28px;
   box-shadow: var(--shadow-lg);
 }
@@ -94,7 +93,7 @@ button {
   width: 64px;
   height: 64px;
   margin: 0 auto 14px;
-  border-radius: 18px;
+  border-radius: var(--r-l);
   background: var(--accent-fill);
   padding: 12px;
   display: flex;
@@ -112,7 +111,7 @@ button {
 .auth-brand h1 {
   margin: 0;
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 
@@ -150,7 +149,7 @@ button {
   min-height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-s);
   background: transparent;
   color: var(--muted);
   font-size: 1.05rem;
@@ -168,7 +167,7 @@ button {
   margin: 12px 0;
   padding: 11px 13px;
   border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: color-mix(in srgb, var(--success) 9%, var(--surface));
   color: var(--text);
   font-size: 0.88rem;
@@ -177,7 +176,7 @@ button {
 .auth-error {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: color-mix(in srgb, var(--danger) 10%, var(--surface));
   color: var(--danger);
   border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
@@ -213,7 +212,7 @@ select {
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
   font-family: inherit;
   background: var(--fill);
@@ -235,7 +234,7 @@ select:focus {
   min-height: 46px;
   padding: 12px 16px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--r-m);
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: #fff;
   font-size: 0.96rem;
@@ -255,7 +254,7 @@ select:focus {
   background: var(--fill);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: var(--r-s);
   padding: 8px 12px;
   min-height: 38px;
   font-size: 0.84rem;
@@ -323,20 +322,9 @@ select:focus {
 .app-header h2 {
   margin: 0;
   font-size: 1.32rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.15;
-}
-
-.greeting-text {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted);
-  line-height: 1.1;
-  margin-bottom: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .header-actions {
@@ -370,18 +358,8 @@ select:focus {
   content: "";
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--success);
-}
-
-.user-pill {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  padding: 2px 8px;
-  border-radius: 999px;
 }
 
 /* ---------- Main View Container ---------- */
@@ -406,7 +384,7 @@ select:focus {
 .stat-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--r-l);
   padding: 12px 10px;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
@@ -435,7 +413,7 @@ select:focus {
 .stat-card .stat-value {
   margin-top: 4px;
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text);
 }
@@ -454,7 +432,7 @@ select:focus {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   padding: 16px;
   box-shadow: var(--shadow-md);
 }
@@ -471,16 +449,8 @@ select:focus {
 
 .cal-month-title {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.segmented {
-  display: inline-flex;
-  background: var(--fill);
-  padding: 3px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
 }
 
 .seg-btn {
@@ -490,7 +460,7 @@ select:focus {
   padding: 6px 11px;
   font-size: 0.82rem;
   font-weight: 700;
-  border-radius: 9px;
+  border-radius: var(--r-s);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -509,7 +479,7 @@ select:focus {
   width: 100%;
   text-align: center;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   margin-bottom: 8px;
   text-transform: uppercase;
@@ -528,7 +498,7 @@ select:focus {
 
 .cal-empty {
   min-height: 56px;
-  border-radius: 14px;
+  border-radius: var(--r-m);
 }
 
 .cal-day {
@@ -539,7 +509,7 @@ select:focus {
   padding: 6px 5px;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-m);
   background: var(--surface);
   color: var(--text);
   display: flex;
@@ -606,7 +576,7 @@ select:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.84rem;
   line-height: 1;
 }
@@ -650,7 +620,7 @@ select:focus {
 .dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   display: inline-block;
   flex-shrink: 0;
 }
@@ -684,40 +654,10 @@ select:focus {
 }
 
 /* ---------- Split Day Summary Banner ---------- */
-.day-summary-banner {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.day-summary-item {
-  padding: 10px 12px;
-  border-radius: 13px;
-  background: var(--fill);
-  border: 1px solid var(--border);
-  border-left-width: 4px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.35;
-}
-
-.day-summary-item.is-sachet {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  border-left-color: var(--sachet);
-}
-
-.day-summary-item.is-sandhya {
-  background: color-mix(in srgb, var(--p2) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--p2) 30%, transparent);
-  border-left-color: var(--sandhya);
-}
 
 .holiday-banner {
   padding: 9px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: color-mix(in srgb, var(--warn) 10%, var(--surface));
   border: 1px solid var(--warn);
   color: var(--warn);
@@ -740,7 +680,7 @@ select:focus {
   gap: 6px;
   padding: 7px 12px;
   min-height: 34px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -786,70 +726,13 @@ select:focus {
 }
 
 /* iPhone-friendly Up/Down Time Stepper + Vertical AM/PM Column */
-.time-stepper-row {
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  flex-wrap: nowrap;
-}
-
-.time-stepper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  overflow: hidden;
-  min-width: 0;
-  flex: 1 1 0;
-}
-
-.step-btn {
-  width: 100%;
-  border: 0;
-  background: var(--fill);
-  color: var(--text);
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1;
-  padding: 6px 0;
-  cursor: pointer;
-}
-
-.step-btn:active {
-  background: var(--fill-2);
-}
-
-.step-value {
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: var(--text);
-  padding: 4px 2px;
-  width: 100%;
-  text-align: center;
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.time-colon {
-  display: flex;
-  align-items: center;
-  font-weight: 800;
-  font-size: 0.9rem;
-  color: var(--text-2);
-  flex-shrink: 0;
-}
 
 .ampm-toggle {
   display: inline-flex;
   flex-direction: column;
   justify-content: stretch;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   overflow: hidden;
   background: var(--fill);
   flex-shrink: 0;
@@ -862,7 +745,7 @@ select:focus {
   background: transparent;
   color: var(--text);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   padding: 5px 8px;
   line-height: 1.1;
   cursor: pointer;
@@ -871,18 +754,6 @@ select:focus {
 .ampm-btn.is-active {
   background: var(--primary);
   color: #ffffff;
-}
-
-.time-12-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.time-12-group select {
-  padding: 8px 4px;
-  font-size: 14px;
-  min-height: 40px;
 }
 
 /* ---------- Color Swatches ---------- */
@@ -896,7 +767,7 @@ select:focus {
 .color-swatch {
   width: 30px;
   height: 30px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 2px solid transparent;
   cursor: pointer;
   padding: 0;
@@ -919,7 +790,7 @@ select:focus {
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--fill);
   border: 1px solid var(--border);
   font-size: 0.78rem;
@@ -934,15 +805,14 @@ select:focus {
 }
 
 .shift-row,
-.shop-row,
-.history-row {
+.shop-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 13px 14px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
@@ -979,7 +849,7 @@ select:focus {
 .shift-detail-box {
   margin-top: 4px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--fill);
   border: 1px solid var(--border);
 }
@@ -1001,7 +871,7 @@ select:focus {
 .tag-pill {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 0.72rem;
   font-weight: 700;
   color: #fff;
@@ -1077,7 +947,7 @@ select:focus {
   font-weight: 700;
   padding: 11px 8px;
   min-height: 44px;
-  border-radius: 14px;
+  border-radius: var(--r-m);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease;
 }
@@ -1100,7 +970,7 @@ select:focus {
 
   .card {
     padding: 13px;
-    border-radius: 18px;
+    border-radius: var(--r-l);
   }
 
   .summary-strip {
@@ -1109,7 +979,7 @@ select:focus {
 
   .stat-card {
     padding: 10px 8px;
-    border-radius: 15px;
+    border-radius: var(--r-m);
   }
 
   .stat-card .stat-value {
@@ -1123,7 +993,7 @@ select:focus {
   .cal-day,
   .cal-empty {
     min-height: 50px;
-    border-radius: 12px;
+    border-radius: var(--r-m);
   }
 
   .shift-form-grid,
@@ -1139,7 +1009,6 @@ select:focus {
   }
 }
 
-
 /* Public Holiday Override: black text on light orange background */
 .cal-day.is-holiday,
 .cal-day.is-holiday.is-both-off,
@@ -1151,14 +1020,14 @@ select:focus {
 .cal-day.is-holiday .day-top,
 .cal-day.is-holiday .day-top span {
   color: var(--text) !important;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Shared reminders */
 .reminder-card h3, .card h3 { margin-top: 0; }
 .reminder-form { display:grid; gap:12px; margin-top:16px; }
 .reminder-form label { display:grid; gap:6px; font-weight:600; }
-.reminder-form input, .reminder-form textarea, .reminder-form select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border, var(--line)); border-radius:10px; font:inherit; background:var(--surface, var(--surface)); color:inherit; }
+.reminder-form input, .reminder-form textarea, .reminder-form select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border, var(--line)); border-radius:var(--r-s); font:inherit; background:var(--surface, var(--surface)); color:inherit; }
 .reminder-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border, var(--line)); }
 .reminder-row p { margin:5px 0; }
 .reminder-row small, .muted { opacity:.7; }

@@ -28,7 +28,7 @@
       const button = e.currentTarget;
       if (!await window.UI.confirm(`Remove ${done.length} ticked item${done.length === 1 ? '' : 's'}?`, 'Remove')) return;
       button.disabled = true; button.textContent = 'Removing…';
-      try { for (const item of done) await window.DB.deleteShopping(item.id); } catch (err) { alert(err.message || 'Could not remove every item.'); }
+      try { for (const item of done) await window.DB.deleteShopping(item.id); } catch (err) { window.UI.notify(err.message || 'Could not remove every item.'); }
       await render();
     });
     container.querySelector('#shop-retry')?.addEventListener('click', render);
