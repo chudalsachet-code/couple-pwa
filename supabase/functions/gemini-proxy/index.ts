@@ -121,8 +121,8 @@ Deno.serve(async (req: Request) => {
   );
   if (!validContents) return jsonError("Invalid conversation message format.", 400, headers);
 
-  // Server-side instruction keeps shift mutations direct after an explicit user request.
-  // Other write tools retain their existing preview/confirmation UX in the client.
+  // The proxy only forwards Gemini responses; the authenticated browser client executes tools.
+  // Reinforce immediate explicit writes without changing the client's database/RLS boundary.
   const suppliedInstruction = body.systemInstruction && typeof body.systemInstruction === "object" && !Array.isArray(body.systemInstruction)
     ? body.systemInstruction as Record<string, unknown>
     : {};
@@ -132,7 +132,7 @@ Deno.serve(async (req: Request) => {
       ...suppliedInstruction,
       parts: [
         ...suppliedParts,
-        { text: "For shift tools only: when the user explicitly asks to add, edit, delete, or import roster shifts, call the appropriate tool and execute directly without asking for a second confirmation. Do not bypass required fields, household permissions, or shift overlap checks. Never force-replace a conflict unless the user explicitly requests it. Report partial bulk success accurately. All non-shift writes retain their existing confirmation flow." },
+        { text: "When the user explicitly requests a household change, call the matching tool and execute it immediately without asking for a second confirmation. Ask for clarification only if required details are missing or the target is ambiguous. Never claim success until the tool returns success. For roster shift adds/edits, preserve strict overlap validation: if a conflict is returned, do not overwrite, retry around it, or ignore it; explain the conflict and that nothing was changed. Keep all household ownership, authentication and database permission checks intact." },
       ],
     },
     contents: body.contents,

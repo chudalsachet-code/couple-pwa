@@ -9,8 +9,8 @@
 - Household briefing across roster, scheduled hours, gross pay estimates, expenses, shopping and reminders.
 - Expense analysis by category and payer, period comparison and an explicitly labelled 50/50 equal-split estimate.
 - AI tools for expense creation/edit/deletion, calendar event creation/editing, roster changes, shopping and reminders.
-- A review/confirm step before every AI database write.
-- One-confirmation roster photo batch import after the user reviews the extracted shifts.
+- Explicit AI write requests execute immediately after required-field, target and database checks; shift adds/edits still block on the existing time-overlap validation.
+- Explicitly requested roster-photo imports execute directly for valid rows; unreadable or ambiguous fields are clarified first.
 
 ## Privacy and data boundaries
 
@@ -27,7 +27,7 @@ The weekly briefing is generated on the first visit to the AI page after seven d
 - Pay values are gross estimates based on saved rates and rostered hours. They do not calculate tax, overtime, allowances, award penalties, unpaid breaks or take-home pay.
 - The settle-up figure assumes an equal 50/50 split of all expenses in the selected period. It is not a debt ledger and should not be treated as an agreed reimbursement.
 - A missing roster entry does not prove a person is free.
-- AI writes are staged locally and are only applied after the user confirms in the app. The app still enforces existing database ownership/RLS checks.
+- AI writes execute immediately when the user's request is explicit and the target/details are unambiguous. The app still enforces existing database ownership/RLS checks. Shift additions and edits run the existing strict overlap check and are rejected with a clear conflict message if they overlap.
 
 ## Deployment checks
 

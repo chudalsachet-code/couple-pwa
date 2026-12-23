@@ -263,32 +263,6 @@
   .ai-input-bar input { grid-column: 1 / -1; }
 }
 
-.ai-confirm-card {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  border: 1px solid #f59e0b;
-  border-radius: 14px;
-  background: #fffbeb;
-  color: #78350f;
-  font-size: .82rem;
-}
-.ai-confirm-card small { color: #92400e; }
-.ai-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-.ai-confirm-actions button {
-  width: auto;
-  min-height: 36px;
-  padding: 7px 12px;
-}
-
-
 /* Calm, more spacious AI assistant layout */
 #view-ai { max-width:980px; margin-inline:auto; }
 #view-ai .card { border:1px solid #e7ebf2; box-shadow:0 8px 24px rgba(32,45,70,.045); }
@@ -321,8 +295,7 @@
 .ai-widget-body .ai-input-bar { position:sticky; bottom:0; grid-template-columns:auto minmax(0,1fr) auto auto; gap:5px; margin-top:8px; padding:5px; border-radius:13px; background:#fff; }
 .ai-widget-body .ai-input-bar input[type="text"] { min-width:0; min-height:44px; font-size:16px; }
 .ai-widget-body .ai-photo-btn,.ai-widget-body .ai-mic-btn,.ai-widget-body .ai-input-bar button { min-height:44px; padding:0 8px; font-size:10px; }
-.ai-widget-body .ai-confirm-card { padding:10px; }
-@media(max-width:600px) {
+.ai-widget-body @media(max-width:600px) {
  .ai-widget-root { right:max(12px,env(safe-area-inset-right,0px)); bottom:calc(82px + env(safe-area-inset-bottom,0px)); }
  /* Keep the composer above the fixed six-item navigation instead of filling the screen. */
  .ai-widget-panel {
@@ -374,9 +347,7 @@
 #view-ai .ai-hero { margin-bottom: 12px; }
 #view-ai .ai-hero-actions { flex-wrap: wrap; align-items: center; justify-content: flex-end; }
 #view-ai .ai-chat-box { min-height: 42dvh; max-height: min(62dvh, 760px); }
-#view-ai .ai-confirm-card { border-width: 1px; }
-#view-ai .ai-confirm-actions button { min-width: 120px; }
-.ai-msg.action { white-space: pre-wrap; }
+#view-ai #view-ai .ai-msg.action { white-space: pre-wrap; }
 .ai-widget-body .ai-history-select,
 .ai-widget-body #ai-briefing-btn,
 .ai-widget-body #ai-open-widget { display: none; }
@@ -389,8 +360,7 @@
   #view-ai .ai-chat-box { min-height: 46dvh; max-height: 56dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-msg, .ai-confirm-card { scroll-behavior: auto; }
-}
+  .ai-msg, }
 
 .ai-history-search {
   width: 145px;

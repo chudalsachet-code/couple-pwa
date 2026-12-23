@@ -9,7 +9,7 @@ The browser calls the Supabase Edge Function so the Gemini API key never reaches
 - JWT verification stays enabled. The function independently verifies the bearer token with Supabase Auth, checks the account approval status, enforces an exact GitHub Pages origin, caps request bodies at 8 MiB, limits conversation contents, restricts model names, and applies a best-effort per-user rate limit.
 - The rate limiter is an in-memory map within an Edge Function isolate. It is not a globally coordinated quota and may reset or differ across instances; do not treat it as a billing or abuse-proof hard limit.
 - The proxy forwards Gemini responses and tool definitions. It does not execute database mutations itself.
-- AI tools are dispatched by the explicit allow-list in `js/ai.js` using the signed-in browser Supabase client. Database permissions and RLS are the authority for reads and writes. Shift operations are executed directly only after an explicit user request; other write tools retain their existing confirmation flow.
+- AI tools are dispatched by the explicit allow-list in `js/ai.js` using the signed-in browser Supabase client. Database permissions and RLS are the authority for reads and writes. All explicit write requests are executed directly by the authenticated browser client; the proxy only forwards model responses and never executes database mutations. Shift additions and edits still pass through the existing database overlap validation.
 - Household membership is therefore enforced at the database boundary for each table operation, rather than inferred from prompt text or trusted model output.
 
 ## Secrets
