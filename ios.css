@@ -215,3 +215,58 @@ body.is-moving-bot { -webkit-user-select:none; user-select:none; -webkit-touch-c
 .hx-chips label input { flex:1; min-width:0; }
 .app-header:has(.header-more-menu[open]) { z-index:45; }
 .header-more-popover .bot-settings .bot-switch input:checked { background:#34c759 !important; }
+
+
+/* Consistent, centred Alerts and Dark mode switches */
+.header-more-popover .push-toggle { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:56px; padding:8px 12px; }
+.header-more-popover .push-toggle-copy { flex:1 1 auto; min-width:0; display:grid; gap:3px; align-content:center; }
+.header-more-popover .push-toggle-copy strong, .header-more-popover .push-toggle-copy small { display:block; line-height:1.25; }
+.header-more-popover .push-toggle .ios-switch { position:relative; display:block; flex:0 0 51px; width:51px; height:31px; min-width:51px; min-height:31px; box-sizing:border-box; margin:0; padding:2px; align-self:center; border-radius:999px; background:var(--fill-2); }
+.header-more-popover .push-toggle .ios-switch > span { position:absolute; top:2px; left:2px; display:block; width:27px; height:27px; border-radius:50%; }
+.theme-switch { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:56px; padding:8px 12px; line-height:1.25; }
+.theme-switch > span { flex:1 1 auto; min-width:0; }
+.theme-switch input[type=checkbox] { display:block; box-sizing:border-box; flex:0 0 51px; width:51px !important; min-width:51px; height:31px !important; min-height:31px !important; margin:0; padding:0 !important; align-self:center; }
+
+/* Weekend dates retain a visible calendar tile in both themes */
+#view-roster .cal-day.is-weekend:not(.is-holiday):not(.is-today):not(.is-selected) { background:color-mix(in srgb, var(--accent) 7%, var(--fill)) !important; border-color:color-mix(in srgb, var(--accent) 13%, var(--line)) !important; }
+#view-roster .cal-day.is-weekend .day-top { color:var(--text-2); }
+#view-roster .cal-day.is-weekend.is-sachet-only { background:color-mix(in srgb, var(--accent) 18%, var(--surface)) !important; }
+#view-roster .cal-day.is-weekend.is-sandhya-only { background:color-mix(in srgb, var(--p2) 18%, var(--surface)) !important; }
+#view-roster .cal-day.is-weekend.is-both-working { background:linear-gradient(145deg,color-mix(in srgb, var(--accent) 18%, var(--surface)) 50%,color-mix(in srgb, var(--p2) 18%, var(--surface)) 50%) !important; }
+
+/* Stable month heading and controls: no wrapping or jumping as labels change */
+#view-roster .roster-calendar-main .filter-bar { min-height:46px; align-items:center; flex-wrap:nowrap; }
+#view-roster .cal-month-title { min-width:0; flex:1 1 auto; }
+#view-roster .cal-month-title span { white-space:nowrap; }
+#view-roster .calendar-filter-tools { flex:0 0 auto; flex-wrap:nowrap; align-items:center; }
+#view-roster .calendar-filter-tools button { flex:0 0 40px; width:40px; height:40px; padding:0; }
+#view-roster .calendar-filter-tools #cal-today { flex-basis:auto; width:auto; padding:0 12px; }
+
+/* Prevent the blurred page behind a sheet from moving on touch devices */
+body.has-sheet { position:fixed; left:0; right:0; width:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; }
+body.has-sheet .sheet-scrim { touch-action:none; }
+#add-sheet .sheet-bar { display:flex; align-items:center; gap:10px; }
+#add-sheet .sheet-bar > strong { flex:1 1 auto; min-width:0; }
+#add-sheet .sheet-bar .person-lock { flex:0 0 auto; margin:0 0 0 auto; order:2; }
+#add-sheet .sheet-bar .sheet-close { flex:0 0 44px; order:3; }
+#add-sheet .sheet-bar > strong { order:1; }
+
+/* Calendar date preview actions */
+.roster-date-popover-item { align-items:flex-start; }
+.roster-date-popover-copy { flex:1; min-width:0; display:grid; gap:3px; }
+.roster-date-popover-actions { display:flex; gap:5px; flex:0 0 auto; }
+.roster-date-popover-actions button, .roster-date-popover-foot button { min-height:40px; padding:0 12px; border:0; border-radius:12px; background:var(--fill); color:var(--accent); font-size:12px; font-weight:750; }
+.roster-date-popover-actions [data-popover-delete] { color:var(--danger); }
+.roster-date-popover-foot { display:flex; gap:8px; flex-wrap:wrap; }
+.roster-date-popover-foot button { flex:1 1 auto; }
+.roster-date-popover-empty { padding:18px 8px; text-align:center; color:var(--text-2); font-size:13px; }
+.roster-date-view-only { white-space:nowrap; font-size:10px; }
+@media(max-width:420px) {
+  #view-roster .roster-calendar-main .filter-bar { gap:5px; }
+  #view-roster .cal-month-title span { font-size:19px; }
+  #view-roster .calendar-filter-tools { gap:4px; }
+  #view-roster .calendar-filter-tools button { flex-basis:35px; width:35px; height:38px; }
+  #view-roster .calendar-filter-tools #cal-today { padding:0 8px; }
+  .roster-date-popover-item { flex-wrap:wrap; }
+  .roster-date-popover-actions { margin-left:32px; }
+}
