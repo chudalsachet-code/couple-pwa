@@ -69,6 +69,7 @@
     currentUser: null,
     currentPersonName: 'Sachet',
     currentHouseholdId: null,
+    lastHistorySyncError: '',
 
     async loadHousehold() {
       const client = window.supabaseClient;
@@ -305,9 +306,9 @@
       this._rtChannel = null;
     },
 
-    subscribeRealtime(onChange) {
+    subscribeRealtime(onChange, onStatus) {
       const client = window.supabaseClient;
-      if (!client) return;
+      if (!client) return false;
       this.unsubscribeRealtime(); // never stack duplicate channels after a log out / log in
       try {
         this._rtChannel = client
@@ -316,10 +317,22 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'household_expenses' }, () => onChange('expenses'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
-         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
-          .subscribe();
-      } catch (_) {}
+          .subscribe((status, error) => {
+            if (status === 'SUBSCRIBED') onStatus?.('connected');
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              console.warn('Supabase Realtime subscription failed:', status, error);
+              onStatus?.('error', error || new Error(status));
+            }
+          });
+        return true;
+      } catch (error) {
+        console.warn('Could not start Supabase Realtime subscription:', error);
+        this._rtChannel = null;
+        onStatus?.('error', error);
+        return false;
+      }
     },
 
     async listHouseholdChatMessages() {
@@ -495,18 +508,13 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
         throw new Error('Shift date is invalid.');
       }
-      const day = value => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
-      const from = day(date) * 1440 + start;
-      const to = day(date) * 1440 + end + (end <= start ? 1440 : 0);
       const existing = await this.listShifts();
-      const conflict = existing.find(item => {
-        if ((item.entry_type || 'Shift') !== 'Shift' || item.person !== (shift.person || this.currentPersonName) || String(item.id) === String(excludeId || '')) return false;
-        const oldStart = parse(item.start_time), oldEnd = parse(item.end_time);
-        if (oldStart === null || oldEnd === null || oldStart === undefined || oldEnd === undefined) return false;
-        const oldFrom = day(item.shift_date) * 1440 + oldStart;
-        const oldTo = day(item.shift_date) * 1440 + oldEnd + (oldEnd <= oldStart ? 1440 : 0);
-        return from < oldTo && oldFrom < to;
-      });
+      const candidate = { ...shift, entry_type: 'Shift', person: shift.person || this.currentPersonName };
+      const conflicts = window.PayUtils.findOverlaps([
+        candidate,
+        ...existing.filter(item => String(item.id) !== String(excludeId || ''))
+      ]);
+      const conflict = conflicts.find(item => item.first === candidate)?.second || null;
       if (conflict) {
         throw new Error(`Shift conflict: this overlaps ${conflict.company || 'an existing shift'} on ${conflict.shift_date} (${conflict.start_time}–${conflict.end_time}). No changes were saved.`);
       }
@@ -705,6 +713,7 @@
     async listHistory() {
       const client = window.supabaseClient;
       const local = readLocal('history', []);
+      this.lastHistorySyncError = '';
       if (!client) return local;
       try {
         const { data, error } = await client
@@ -715,7 +724,9 @@
         if (error) throw error;
         writeLocal('history', data || []);
         return data || [];
-      } catch (_) {
+      } catch (error) {
+        this.lastHistorySyncError = error?.message || 'Could not sync activity history.';
+        console.warn('Supabase history sync failed; showing cached history:', error);
         return local;
       }
     },
