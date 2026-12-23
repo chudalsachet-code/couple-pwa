@@ -46,8 +46,7 @@
 
   const MINUTE_STEPS = ['00', '15', '30', '45'];
 
-  let dateTapTimer = null;
-  let lastDateTap = null;
+  const LONG_PRESS_MS = 500;
   let activeDatePopover = null;
 
   const state = {
@@ -336,7 +335,6 @@
   async function render() {
     const container = document.getElementById('view-roster');
     if (!container) return;
-    if (dateTapTimer) { clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null; }
     closeDatePopover();
 
     const myName = window.DB.currentPersonName || 'Sachet';
@@ -618,9 +616,9 @@
                             <strong>${escapeHtml(s.person || 'Sachet')}</strong>
                             <span class="tag-pill" style="background:${color};">${escapeHtml(s.company || s.entry_type || 'Shift')}</span>
                             ${isWorkShift(s) ? '' : `<span class="type-chip">${escapeHtml(typeMeta(s.entry_type).icon)} ${escapeHtml(s.entry_type)}</span>`}
-                            ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:#334155;">${escapeHtml(timeText)}</span>` : (isWorkShift(s) ? '' : '<span class="type-chip type-chip-muted">All day</span>')}
+                            ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:var(--text);">${escapeHtml(timeText)}</span>` : (isWorkShift(s) ? '' : '<span class="type-chip type-chip-muted">All day</span>')}
                           </div>
-                          ${s.label ? `<span style="font-size:0.86rem;color:#475569;">${escapeHtml(s.label)}</span>` : ''}
+                          ${s.label ? `<span style="font-size:0.86rem;color:var(--text-2);">${escapeHtml(s.label)}</span>` : ''}
                         </div>
                         ${
                           canDelete
@@ -628,7 +626,7 @@
                                  <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}" title="Edit name, type, date, time and notes">Edit</button>
                                  <button type="button" class="btn-ghost del-shift" data-id="${escapeHtml(s.id)}">Delete</button>
                                </div>`
-                            : '<span style="font-size:0.75rem;color:#94a3b8;">View only</span>'
+                            : '<span style="font-size:0.75rem;color:var(--text-2);">View only</span>'
                         }
                       </div>
                       ${
@@ -694,7 +692,7 @@
             : ''
         }
 
-        <div class="add-head"><h4>Add new</h4><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span></div>
+        <div id="add-sheet"><div class="add-head"><span class="person-lock ${myName === 'Sandhya' ? 'person-lock-sandhya' : 'person-lock-sachet'}">as ${escapeHtml(myName)}</span></div>
         <form id="shift-form" class="shift-form-grid">
           <div class="field full type-field">
             <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
@@ -742,7 +740,7 @@
           <div class="full">
             <button type="submit" class="btn-primary" id="shift-save-btn">Save to ${formatDateAU(state.selectedDate)}</button>
           </div>
-        </form>
+        </form></div>
       </div>
       </div>
       ${monthlyHoursHtml}
@@ -800,25 +798,45 @@
       });
     });
 
+    window.UI.sheet(container.querySelector('#add-sheet'), { id: 'shift', button: '+ Add shift or event',
+      title: 'Add · ' + new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) });
+    window.UI.syncLock();
+
     container.querySelectorAll('.cal-day').forEach((btn) => {
-      btn.addEventListener('click', event => {
-        const dateStr = btn.dataset.date;
-        if (event.detail === 0) { clearTimeout(dateTapTimer); lastDateTap = null; openDatePopover(btn, dateStr); return; }
-        const now = Date.now();
-        if (lastDateTap?.date === dateStr && now - lastDateTap.time <= 360) {
-          clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null;
-          state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
-          openDatePopover(btn, dateStr);
-          return;
-        }
-        clearTimeout(dateTapTimer);
-        lastDateTap = { date:dateStr, time:now };
-        dateTapTimer = setTimeout(() => {
-          state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
-          lastDateTap = null; dateTapTimer = null; render();
-        }, 360);
+      // Tap selects the date. Press and hold shows what is on it.
+      let holdTimer = null, held = false, origin = null;
+      const endHold = () => { clearTimeout(holdTimer); holdTimer = null; btn.classList.remove('is-pressing'); };
+      btn.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        endHold(); held = false; origin = { x: event.clientX, y: event.clientY };
+        btn.classList.add('is-pressing');
+        holdTimer = setTimeout(() => {
+          held = true; endHold();
+          state.selectedDate = btn.dataset.date; state.selectedShiftId = null; state.editingShiftId = null;
+          openDatePopover(btn, btn.dataset.date);
+        }, LONG_PRESS_MS);
       });
-      btn.addEventListener('dblclick', event => { event.preventDefault(); clearTimeout(dateTapTimer); dateTapTimer = null; lastDateTap = null; state.selectedDate = btn.dataset.date; openDatePopover(btn, btn.dataset.date); });
+      btn.addEventListener('pointermove', event => { if (holdTimer && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) endHold(); });
+      for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, () => {
+        endHold();
+        // After a hold, redraw once the finger lifts so the selected date matches the open details.
+        if (held && type === 'pointerup') setTimeout(async () => {
+          held = false;
+          const open = activeDatePopover;
+          if (!open) return;
+          await render();
+          const cell = container.querySelector(`.cal-day[data-date="${state.selectedDate}"]`);
+          if (cell) openDatePopover(cell, state.selectedDate);
+        }, 60);
+      });
+      btn.addEventListener('contextmenu', event => event.preventDefault());
+      btn.addEventListener('selectstart', event => event.preventDefault());
+      btn.addEventListener('click', event => {
+        if (held) { event.preventDefault(); return; }
+        state.selectedDate = btn.dataset.date; state.selectedShiftId = null; state.editingShiftId = null;
+        if (event.detail === 0) return openDatePopover(btn, btn.dataset.date);
+        render();
+      });
     });
 
     const updateDuration = () => {
@@ -1019,6 +1037,7 @@
           saved += 1;
         }
         state.saving = false;
+        window.UI.setOpen('shift', false);
         await render();
         if (window.HistoryView) window.HistoryView.render();
       } catch (error) {
@@ -1035,7 +1054,7 @@
       if (delBtn) {
         const target = state.shifts.find((s) => s.id === delBtn.dataset.id);
         if (!target) return;
-        if (!window.confirm(`Delete “${target.company || target.label || target.entry_type}” on ${formatDateAU(target.shift_date)}?`)) return;
+        if (!await window.UI.confirm(`Delete “${target.company || target.label || target.entry_type}” on ${formatDateAU(target.shift_date)}?`)) return;
         delBtn.disabled = true;
         try {
           await window.DB.deleteShift(target);
@@ -1187,5 +1206,7 @@
     state.selectedShiftId = null; state.editingShiftId = null;
   }
 
-  window.RosterView = { render, refresh, openLabelEditor, goTo, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
+
+  window.RosterView = { render, refresh, openLabelEditor, goTo, openAdd, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

@@ -868,6 +868,8 @@
         const before = shiftUndoSnapshot(target);
         const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.company=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
+        const times=[action.start_time??target.start_time??'',action.end_time??target.end_time??''].map(String);
+        if((action.start_time!==undefined||action.end_time!==undefined)&&(Boolean(times[0])!==Boolean(times[1])||(times[0]&&times.some(t=>parseTimeMinutes(t)===null))))throw new Error('Provide both valid start and end times, or leave both blank for an all-day event.');
         const updated=await db.updateShift(target.id,action); refreshViews();
         return {success:true,message:'Updated calendar event: '+(updated.company||updated.label||target.company||target.label)+'.',undo:{type:'restore_calendar_event_update',id:target.id,before,after:shiftUndoSnapshot(updated)}};
       }

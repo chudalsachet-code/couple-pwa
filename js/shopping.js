@@ -25,8 +25,9 @@
       </div>`;
     container.querySelector('#shop-clear')?.addEventListener('click', async e => {
       const done = items.filter(i => i.checked);
-      if (!confirm(`Remove ${done.length} ticked item${done.length === 1 ? '' : 's'}?`)) return;
-      e.currentTarget.disabled = true;
+      const button = e.currentTarget;
+      if (!await window.UI.confirm(`Remove ${done.length} ticked item${done.length === 1 ? '' : 's'}?`, 'Remove')) return;
+      button.disabled = true; button.textContent = 'Removing…';
       try { for (const item of done) await window.DB.deleteShopping(item.id); } catch (err) { alert(err.message || 'Could not remove every item.'); }
       await render();
     });
@@ -66,7 +67,7 @@
     }));
     container.querySelectorAll('[data-delete-id]').forEach(btn => btn.addEventListener('click', async () => {
       const item=items.find(x => String(x.id)===btn.dataset.deleteId); if(!item)return;
-      if(!confirm(`Delete “${item.name}” from the shopping list?`))return;
+      if(!await window.UI.confirm(`Delete “${item.name}” from the shopping list?`))return;
       btn.disabled = true;
       const status = container.querySelector('#shop-status');
       if (status) status.textContent = 'Removing shopping item…';

@@ -1,37 +1,53 @@
 // The floating robot: style choice, show/hide switch and hold-to-move.
 (() => {
   const HOLD_MS = 3000;
+  // Four different bodies, not recolours. The ids are unchanged so saved choices still apply.
   const STYLES = {
-    classic: { name: 'Classic', shell: ['#fff', '#dbe7ff', '#7f93d9'], accent: ['#a5f3fc', '#38bdf8', '#4338ca'], glow: '#67e8f9', head: 'round' },
-    violet: { name: 'Violet', shell: ['#fff', '#eadcff', '#8b6fd6'], accent: ['#fbcfe8', '#c084fc', '#6b21a8'], glow: '#f0abfc', head: 'visor' },
-    mint: { name: 'Mint', shell: ['#fff', '#d3f8e8', '#4fb293'], accent: ['#d9f99d', '#34d399', '#047857'], glow: '#a7f3d0', head: 'square' },
-    sunny: { name: 'Sunny', shell: ['#fffdf5', '#ffe8b8', '#e59a45'], accent: ['#fef08a', '#fb923c', '#c2410c'], glow: '#fde047', head: 'ears' }
+    classic: { name: 'Robot' },
+    violet: { name: 'Orbit' },
+    mint: { name: 'Capsule' },
+    sunny: { name: 'Retro TV' }
   };
-  let uid = 0;
+
+  const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  const smile = (x, y, color) => `<path d="M${x - 7} ${y}q7 6 14 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
+  const SHAPES = {
+    // Upright robot: square head, separate body, waving arm.
+    classic: `<g class="bot-float">
+        <rect x="31" y="70" width="38" height="30" rx="10" fill="#8fa6c4"/><circle cx="50" cy="84" r="6" fill="#0a6cdc"/>
+        <ellipse cx="24" cy="82" rx="6" ry="11" fill="#c5d3e6"/>
+        <g class="bot-arm"><path d="M70 78q13-2 15-20" fill="none" stroke="#8fa6c4" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="55" r="8" fill="#c5d3e6"/></g>
+        <g class="bot-head"><path d="M50 20V9" stroke="#8fa6c4" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="6" fill="#0a6cdc"/>
+          <rect x="18" y="19" width="64" height="48" rx="16" fill="#e8eef7" stroke="#8fa6c4" stroke-width="3"/>
+          <rect x="27" y="29" width="46" height="28" rx="11" fill="#14213d"/>
+          <g class="bot-eyes" fill="#8fe3ff">${eye(40, 40)}${eye(60, 40)}</g>${smile(50, 48, '#8fe3ff')}</g></g>`,
+    // Floating sphere with a tilted ring: no arms, no legs, one wide visor.
+    violet: `<g class="bot-float">
+        <path d="M8 66C0 82 34 82 62 72S104 46 90 40" fill="none" stroke="#8b7ad8" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="50" cy="56" r="33" fill="#d9d2f6"/><path d="M24 36a33 33 0 0 1 36-11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+        <rect x="27" y="43" width="46" height="19" rx="9.5" fill="#2a2150"/>
+        <g class="bot-eyes" fill="#f3c7ff"><rect x="34" y="50" width="32" height="6" rx="3"/></g>
+        <path d="M8 66C18 82 52 76 74 64" fill="none" stroke="#6f5bc4" stroke-width="6" stroke-linecap="round"/></g>`,
+    // Tall narrow pill with one big eye and a leaf sprout.
+    mint: `<g class="bot-float">
+        <path d="M50 16V7" stroke="#2f8f6b" stroke-width="4" stroke-linecap="round"/><path d="M51 9q4-10 18-8-3 12-18 8z" fill="#46b98c"/>
+        <rect x="28" y="14" width="44" height="88" rx="22" fill="#c9efdf"/><path d="M28 66h44v14a22 22 0 0 1-44 0z" fill="#46b98c"/>
+        <circle cx="50" cy="40" r="16" fill="#fff"/><g class="bot-eyes" fill="#123c2e">${eye(50, 40, 9)}</g><circle cx="54" cy="36" r="3" fill="#fff"/>
+        ${smile(50, 59, '#123c2e')}</g>`,
+    // Wide, squat television set on two little legs with rabbit-ear aerials.
+    sunny: `<g class="bot-float">
+        <path d="M38 31L22 10M62 31l16-21" stroke="#b9722f" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="10" r="4" fill="#b9722f"/><circle cx="78" cy="10" r="4" fill="#b9722f"/>
+        <path d="M24 90l-6 12M76 90l6 12" stroke="#b9722f" stroke-width="7" stroke-linecap="round"/>
+        <rect x="3" y="30" width="94" height="62" rx="14" fill="#f4b860"/>
+        <rect x="11" y="38" width="62" height="46" rx="12" fill="#3b2a1a"/>
+        <g class="bot-eyes" fill="#ffe9a8">${eye(30, 56)}${eye(54, 56)}</g>${smile(42, 66, '#ffe9a8')}
+        <circle cx="85" cy="48" r="5" fill="#8a5424"/><circle cx="85" cy="66" r="5" fill="#8a5424"/></g>`
+  };
 
   function svg(key) {
-    const s = STYLES[key] || STYLES.classic, n = ++uid;
-    const stops = c => c.map((color, i) => `<stop offset="${[0, .55, 1][i]}" stop-color="${color}"/>`).join('');
-    const shell = `url(#bs${n})`, accent = `url(#ba${n})`;
-    const headShape = s.head === 'square' ? `<rect x="18" y="15" width="60" height="51" rx="13" fill="${shell}"/>`
-      : s.head === 'ears' ? `<path d="M22 30L20 8l22 12zM74 30l2-22-22 12z" fill="${accent}"/><rect x="17" y="15" width="62" height="51" rx="25" fill="${shell}"/>`
-      : `<rect x="17" y="15" width="62" height="51" rx="24" fill="${shell}"/>`;
-    const eyes = s.head === 'visor' ? `<rect x="31" y="36" width="34" height="8" rx="4"/>`
-      : s.head === 'square' ? `<rect x="33" y="35" width="9" height="10" rx="2"/><rect x="54" y="35" width="9" height="10" rx="2"/>`
-      : `<ellipse cx="38" cy="40" rx="4.5" ry="6"/><ellipse cx="58" cy="40" rx="4.5" ry="6"/>`;
-    return `<svg class="ai-bot" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-      <defs><radialGradient id="bs${n}" cx="35%" cy="25%" r="80%">${stops(s.shell)}</radialGradient><radialGradient id="ba${n}" cx="35%" cy="30%" r="80%">${stops(s.accent)}</radialGradient></defs>
-      <ellipse class="bot-shadow" cx="50" cy="106" rx="24" ry="5" fill="#1e2959" opacity=".22"/>
-      <g class="bot-float">
-        <ellipse cx="22" cy="78" rx="7" ry="12" transform="rotate(22 22 78)" fill="${shell}"/>
-        <path d="M30 66q20-8 40 0 4 26-20 32-24-6-20-32Z" fill="${shell}"/><circle cx="50" cy="80" r="7" fill="${accent}"/>
-        <g class="bot-arm"><path d="M72 70q11-3 13-19" fill="none" stroke="${accent}" stroke-width="9" stroke-linecap="round"/><circle cx="86" cy="45" r="9" fill="${shell}"/><path d="M81 40l-2-7M87 37V29M92 41l4-6" stroke="${s.shell[2]}" stroke-width="4.5" stroke-linecap="round"/></g>
-        <g class="bot-head"><path d="M50 17V7" stroke="${s.shell[2]}" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="6" r="5" fill="${accent}"/>
-          <circle cx="17" cy="41" r="8" fill="${accent}"/><circle cx="79" cy="41" r="8" fill="${accent}"/>${headShape}
-          <rect x="25" y="27" width="46" height="29" rx="${s.head === 'square' ? 8 : 14}" fill="#0f1533"/>
-          <g class="bot-eyes" fill="${s.glow}">${eyes}</g><path d="M42 49q6 4 12 0" fill="none" stroke="${s.glow}" stroke-width="2.4" stroke-linecap="round"/>
-        </g>
-      </g></svg>`;
+    const id = SHAPES[key] ? key : 'classic';
+    return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
+      <ellipse class="bot-shadow" cx="50" cy="107" rx="24" ry="4" fill="#000" opacity=".18"/>${SHAPES[id]}</svg>`;
   }
 
   // Preferences are per account on this device (same keys as before, so existing choices stay).
@@ -69,8 +85,19 @@
   }
 
   function bindHold(el) {
-    let timer = null, dragging = false, moved = false, start = null;
-    const stop = () => { clearTimeout(timer); el.classList.remove('is-arming-move', 'is-dragging'); };
+    let timer = null, dragging = false, moved = false, start = null, scrim = null;
+    const showScrim = () => {
+      scrim = document.createElement('div');
+      scrim.className = 'bot-scrim';
+      document.body.appendChild(scrim);
+      document.body.classList.add('is-moving-bot');
+    };
+    const stop = () => {
+      clearTimeout(timer);
+      el.classList.remove('is-arming-move', 'is-dragging');
+      scrim?.remove(); scrim = null;
+      document.body.classList.remove('is-moving-bot');
+    };
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -82,7 +109,9 @@
       timer = setTimeout(() => {
         dragging = moved = true;
         el.classList.replace('is-arming-move', 'is-dragging');
-        navigator.vibrate?.(80); // Android vibrates; iPhone browsers do not support this, so the robot pops instead.
+        showScrim();
+        // Android vibrates; iPhone browsers do not support this, so the robot pops instead.
+        try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
       }, HOLD_MS);
     });
     el.addEventListener('pointermove', e => {
@@ -96,6 +125,7 @@
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
     el.addEventListener('click', e => {
       if (moved && e.detail !== 0) { moved = false; return; }
       window.AIWidget?.open?.();

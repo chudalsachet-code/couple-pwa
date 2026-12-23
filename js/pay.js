@@ -188,12 +188,6 @@
       stat.rate = stat.hours > 0 ? stat.pay / stat.hours : 0;
     }
     const companyStats = Array.from(compStatsMap.values()).sort((a, b) => b.pay - a.pay || b.hours - a.hours);
-    const unpricedShifts = monthShifts.filter(s => !(s._rate > 0));
-    const unpricedHours = unpricedShifts.reduce((sum, s) => sum + s._hours, 0);
-    const dayTypeStats = ['weekday', 'weekend', 'holiday'].map(type => {
-      const rows = monthShifts.filter(s => s._dayType === type);
-      return { type, hours: rows.reduce((sum, s) => sum + s._hours, 0), pay: rows.reduce((sum, s) => sum + s._displayPay, 0), count: rows.length };
-    });
 
     container.innerHTML = `
       <div class="pay-hero-card">
@@ -238,13 +232,6 @@
         ${buildWeeklyBarChart(monthShifts, people)}
       </div>
 
-      <section class="card pay-accuracy-card">
-        <div class="pay-accuracy-head"><div><span class="pay-insight-kicker">MONTHLY CHECK-IN</span><h3 class="pay-card-title">Pay accuracy &amp; breakdown</h3></div><span class="pay-accuracy-icon">↗</span></div>
-        ${unpricedShifts.length ? `<div class="pay-unpriced-warning" role="status"><strong>${fmtHrs(unpricedHours)} need a rate</strong><span>${unpricedShifts.length} shift${unpricedShifts.length===1?'':'s'} have no hourly rate configured, so they currently contribute $0 to this estimate. Add the correct company rate below.</span></div>` : `<div class="pay-priced-ok"><strong>All logged shifts have a rate</strong><span>Every shift in this month has a configured hourly rate.</span></div>`}
-        <div class="pay-daytype-grid">${dayTypeStats.map(x=>`<div class="pay-daytype-item"><span>${x.type==='weekday'?'Weekdays':x.type==='weekend'?'Weekends':'Public holidays'}</span><strong>${fmtMoney(x.pay)}</strong><small>${fmtHrs(x.hours)} · ${x.count} shift${x.count===1?'':'s'}</small></div>`).join('')}</div>
-        <p class="pay-accuracy-note">Estimates use your saved company rates, before tax. Actual payslips may differ due to breaks, penalties, allowances or payroll adjustments.</p>
-      </section>
-
       <div class="card">
         <h3 class="pay-card-title">Earnings by Company</h3>
         ${buildCompanyBreakdown(companyStats, totalPay)}
@@ -271,17 +258,17 @@
                           ${escapeHtml(c.name)}
                         </span>
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
-                          <label style="font-size:0.72rem;font-weight:700;color:#475569;">
+                          <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
-                          <label style="font-size:0.72rem;font-weight:700;color:#475569;">
+                          <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekend
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
-                          <label style="font-size:0.72rem;font-weight:700;color:#475569;">
+                          <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Holiday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                         </div>
                         <div class="company-pay-schedules">

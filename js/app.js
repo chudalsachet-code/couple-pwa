@@ -191,6 +191,10 @@
       .some((el) => el.value !== el.defaultValue);
   }
 
+  function setHeaderDate() {
+    if ($('header-date')) $('header-date').textContent = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
   function setLoggedIn(loggedIn) {
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
@@ -206,6 +210,7 @@
   async function switchTabInner(tab) {
     const safeTab = TABS.includes(tab) ? tab : 'roster';
     currentTab = safeTab;
+    setHeaderDate();
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
 
     TABS.forEach((name) => {
@@ -221,6 +226,7 @@
     }
 
     await renderTab(safeTab);
+    window.UI?.syncLock();
   }
 
   async function renderTab(safeTab) {
@@ -307,11 +313,7 @@
     if ($('sync-status')) {
       $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
     }
-    if ($('user-badge')) {
-      const greetingName = String(window.DB.currentPersonName || 'Sachet').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-      const personColor = window.DB.currentPersonName === 'Sandhya' ? '#db2777' : '#2563eb';
-      $('user-badge').innerHTML = `Hi <span class="greeting-name" style="color:${personColor}">${greetingName}</span>!`;
-    }
+    setHeaderDate();
     const TAB_TABLES = {
       home: ['shifts', 'settings', 'reminders', 'shopping'],
       roster: ['shifts', 'settings'],
@@ -326,7 +328,7 @@
     const userIsEditing = () => {
       const a = document.activeElement;
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.tab-view')) return true;
-      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop'));
+      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop'));
     };
     const flushRealtime = async () => {
       realtimeTimer = null;
@@ -474,7 +476,7 @@
   let hiddenAt = 0;
   function safeToAutoRefresh() {
     if ($('app-screen')?.classList.contains('hidden')) return false;
-    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open]')) return false;
+    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop')) return false;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
     return !hasUnsavedInput();

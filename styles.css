@@ -5,25 +5,25 @@
    ========================================================================== */
 
 :root {
-  --bg: #eef2f7;
-  --surface: #ffffff;
-  --surface-glass: rgba(255, 255, 255, 0.88);
-  --text: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
-  --sachet: #2563eb;
-  --sandhya: #db2777;
-  --both-off-bg: #ecfdf5;
-  --both-off-border: #6ee7b7;
-  --both-off-text: #047857;
-  --holiday-bg: #ffedd5;
-  --holiday-border: #fdba74;
-  --holiday-text: #000000;
-  --weekend-bg: #f8fafc;
-  --danger: #dc2626;
-  --success: #16a34a;
+  --bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  
+  --surface-glass: color-mix(in srgb, var(--surface) 88%, transparent);
+  
+  --muted: var(--text-2);
+  --border: var(--line);
+  --primary: var(--accent);
+  --primary-dark: var(--accent);
+  --sachet: var(--accent);
+  --sandhya: var(--p2);
+  --both-off-bg: color-mix(in srgb, var(--success) 10%, var(--surface));
+  --both-off-border: var(--success);
+  --both-off-text: var(--success);
+  --holiday-bg: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  --holiday-border: var(--warn);
+  --holiday-text: var(--text);
+  --weekend-bg: var(--fill);
+  
+  
   --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.1);
@@ -95,7 +95,7 @@ button {
   height: 64px;
   margin: 0 auto 14px;
   border-radius: 18px;
-  background: linear-gradient(135deg, #2563eb, #db2777);
+  background: var(--accent-fill);
   padding: 12px;
   display: flex;
   align-items: center;
@@ -132,9 +132,9 @@ button {
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #fef2f2;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
   color: var(--danger);
-  border: 1px solid #fecaca;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
   font-size: 0.88rem;
   font-weight: 500;
 }
@@ -157,7 +157,7 @@ button {
 .field label {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #334155;
+  color: var(--text);
   letter-spacing: -0.01em;
 }
 
@@ -170,7 +170,7 @@ select {
   border-radius: 12px;
   font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
   font-family: inherit;
-  background: #f8fafc;
+  background: var(--fill);
   color: var(--text);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
@@ -206,8 +206,8 @@ select:focus {
 }
 
 .btn-ghost {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--fill);
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 11px;
   padding: 8px 12px;
@@ -220,12 +220,12 @@ select:focus {
 }
 
 .btn-ghost:hover {
-  background: #e2e8f0;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
 .btn-ghost:active {
   transform: scale(0.96);
-  background: #cbd5e1;
+  background: var(--fill-2);
 }
 
 /* ---------- App Shell & Sticky Frosted Header ---------- */
@@ -255,7 +255,7 @@ select:focus {
   background: var(--surface-glass);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+  border-bottom: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
 }
 
@@ -331,9 +331,9 @@ select:focus {
 .user-pill {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #1e40af;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -358,7 +358,7 @@ select:focus {
 }
 
 .stat-card {
-  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 12px 10px;
@@ -395,7 +395,7 @@ select:focus {
 }
 
 .stat-card.highlight {
-  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  background: var(--surface);
   border-color: var(--both-off-border);
 }
 
@@ -431,7 +431,7 @@ select:focus {
 
 .segmented {
   display: inline-flex;
-  background: #f1f5f9;
+  background: var(--fill);
   padding: 3px;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -450,7 +450,7 @@ select:focus {
 }
 
 .seg-btn.active {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--primary);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
 }
@@ -464,14 +464,14 @@ select:focus {
   text-align: center;
   font-size: 0.7rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text);
   margin-bottom: 8px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .cal-weekdays .wknd {
-  color: #0f172a;
+  color: var(--text);
 }
 
 .cal-grid {
@@ -494,7 +494,7 @@ select:focus {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--text);
   display: flex;
   flex-direction: column;
@@ -515,17 +515,17 @@ select:focus {
 
 .cal-day.is-sachet-only {
   background: linear-gradient(180deg, rgba(37, 99, 235, 0.16), rgba(37, 99, 235, 0.04));
-  border-color: rgba(37, 99, 235, 0.36);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .cal-day.is-sandhya-only {
   background: linear-gradient(180deg, rgba(219, 39, 119, 0.16), rgba(219, 39, 119, 0.04));
-  border-color: rgba(219, 39, 119, 0.36);
+  border-color: color-mix(in srgb, var(--p2) 40%, transparent);
 }
 
 .cal-day.is-both-working {
   background: linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(219, 39, 119, 0.18));
-  border-color: rgba(124, 58, 237, 0.38);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 /* Solid orange Australian public holiday date box with crisp white text */
@@ -648,33 +648,33 @@ select:focus {
 .day-summary-item {
   padding: 10px 12px;
   border-radius: 13px;
-  background: #f8fafc;
+  background: var(--fill);
   border: 1px solid var(--border);
   border-left-width: 4px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--text);
   line-height: 1.35;
 }
 
 .day-summary-item.is-sachet {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
   border-left-color: var(--sachet);
 }
 
 .day-summary-item.is-sandhya {
-  background: #fdf2f8;
-  border-color: #fbcfe8;
+  background: color-mix(in srgb, var(--p2) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--p2) 30%, transparent);
   border-left-color: var(--sandhya);
 }
 
 .holiday-banner {
   padding: 9px 12px;
   border-radius: 12px;
-  background: #fff7ed;
-  border: 1px solid #fdba74;
-  color: #c2410c;
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  border: 1px solid var(--warn);
+  color: var(--warn);
   font-size: 0.84rem;
   font-weight: 700;
   margin-bottom: 12px;
@@ -696,8 +696,8 @@ select:focus {
   min-height: 34px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--text);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -715,7 +715,7 @@ select:focus {
 
 .company-chip.is-active {
   border-color: var(--primary);
-  background: #eff6ff;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   color: var(--primary);
 }
 
@@ -756,7 +756,7 @@ select:focus {
   align-items: center;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--surface);
   overflow: hidden;
   min-width: 0;
   flex: 1 1 0;
@@ -765,8 +765,8 @@ select:focus {
 .step-btn {
   width: 100%;
   border: 0;
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--fill);
+  color: var(--text);
   font-size: 0.7rem;
   font-weight: 800;
   line-height: 1;
@@ -775,13 +775,13 @@ select:focus {
 }
 
 .step-btn:active {
-  background: #cbd5e1;
+  background: var(--fill-2);
 }
 
 .step-value {
   font-size: 0.94rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text);
   padding: 4px 2px;
   width: 100%;
   text-align: center;
@@ -794,7 +794,7 @@ select:focus {
   align-items: center;
   font-weight: 800;
   font-size: 0.9rem;
-  color: #64748b;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
@@ -805,7 +805,7 @@ select:focus {
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
-  background: #f1f5f9;
+  background: var(--fill);
   flex-shrink: 0;
   margin-left: 2px;
 }
@@ -814,7 +814,7 @@ select:focus {
   flex: 1 1 0;
   border: 0;
   background: transparent;
-  color: #475569;
+  color: var(--text);
   font-size: 0.72rem;
   font-weight: 800;
   padding: 5px 8px;
@@ -858,7 +858,7 @@ select:focus {
 }
 
 .color-swatch.active {
-  border-color: #0f172a;
+  border-color: var(--text);
   transform: scale(1.12);
 }
 
@@ -874,7 +874,7 @@ select:focus {
   gap: 6px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: var(--fill);
   border: 1px solid var(--border);
   font-size: 0.78rem;
   font-weight: 700;
@@ -897,7 +897,7 @@ select:focus {
   padding: 13px 14px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
 
@@ -911,13 +911,13 @@ select:focus {
 }
 
 .shift-row.is-sachet {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .shift-row.is-sandhya {
-  background: #fdf2f8;
-  border-color: #fbcfe8;
+  background: color-mix(in srgb, var(--p2) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--p2) 30%, transparent);
 }
 
 .shift-row.is-selected {
@@ -934,7 +934,7 @@ select:focus {
   margin-top: 4px;
   padding: 14px;
   border-radius: 16px;
-  background: #f8fafc;
+  background: var(--fill);
   border: 1px solid var(--border);
 }
 
@@ -1020,7 +1020,7 @@ select:focus {
   background: var(--surface-glass);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-top: 1px solid rgba(226, 232, 240, 0.9);
+  border-top: 1px solid var(--line);
 }
 
 .nav-item {
@@ -1041,7 +1041,7 @@ select:focus {
 }
 
 .nav-item.active {
-  background: #eff6ff;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   color: var(--primary);
 }
 
@@ -1098,13 +1098,13 @@ select:focus {
 .cal-day.is-holiday,
 .cal-day.is-holiday.is-both-off,
 .cal-day.is-holiday.is-weekend {
-  background: #ffedd5 !important;
-  border-color: #fdba74 !important;
-  color: #000000 !important;
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface)) !important;
+  border-color: var(--warn) !important;
+  color: var(--text) !important;
 }
 .cal-day.is-holiday .day-top,
 .cal-day.is-holiday .day-top span {
-  color: #000000 !important;
+  color: var(--text) !important;
   font-weight: 800;
 }
 
@@ -1112,8 +1112,8 @@ select:focus {
 .reminder-card h3, .card h3 { margin-top: 0; }
 .reminder-form { display:grid; gap:12px; margin-top:16px; }
 .reminder-form label { display:grid; gap:6px; font-weight:600; }
-.reminder-form input, .reminder-form textarea, .reminder-form select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border, #d8dee9); border-radius:10px; font:inherit; background:var(--surface, #fff); color:inherit; }
-.reminder-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border, #e5e7eb); }
+.reminder-form input, .reminder-form textarea, .reminder-form select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border, var(--line)); border-radius:10px; font:inherit; background:var(--surface, var(--surface)); color:inherit; }
+.reminder-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border, var(--line)); }
 .reminder-row p { margin:5px 0; }
 .reminder-row small, .muted { opacity:.7; }
 .bottom-nav-6 { grid-template-columns:repeat(6,minmax(0,1fr)); }

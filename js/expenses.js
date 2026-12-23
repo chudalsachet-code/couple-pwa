@@ -48,20 +48,21 @@
       e.preventDefault(); const btn=$('#expense-save',root); btn.disabled=true; btn.textContent='Saving…';
       try {
         await window.DB.saveExpense({id:editingId,description:$('#expense-description',root).value,amount:$('#expense-amount',root).value,spent_on:$('#expense-date',root).value,category:$('#expense-category',root).value,paid_by:$('#expense-payer',root).value,notes:$('#expense-notes',root).value});
-        editingId=null; await render();
+        editingId=null; window.UI.setOpen('expense',false); await render();
       } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense'; }
     });
-    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;render();});
+    const sheet=window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editingId?'Edit expense':'Add expense',button:'+ Add expense',onClose:()=>{ if(editingId){editingId=null;render();} }});
+    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;window.UI.setOpen('expense',false);render();});
     root.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{
       const r=rows.find(x=>x.id===btn.dataset.edit); if(!r)return; editingId=r.id;
       $('#expense-form-title',root).textContent='Edit expense'; $('#expense-description',root).value=r.description; $('#expense-amount',root).value=r.amount; $('#expense-date',root).value=r.spent_on; $('#expense-category',root).value=r.category; $('#expense-payer',root).value=r.paid_by; $('#expense-notes',root).value=r.notes||'';
-      $('#expense-save',root).textContent='Update expense'; $('#expense-cancel',root).hidden=false; $('#expense-form-card',root)?.scrollIntoView({behavior:'smooth',block:'start'});
-      $('#expense-description',root).focus();
+      $('#expense-save',root).textContent='Update expense'; $('#expense-cancel',root).hidden=false;
+      $('#expense-form-card .sheet-bar strong',root).textContent='Edit expense'; sheet.open();
     }));
     root.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',async()=>{
-      const r=rows.find(x=>x.id===btn.dataset.delete); if(!r||!confirm(`Delete “${r.description}” expense?`))return;
+      const r=rows.find(x=>x.id===btn.dataset.delete); if(!r||!await window.UI.confirm(`Delete “${r.description}” expense?`))return;
       btn.disabled=true; try { await window.DB.deleteExpense(r.id); await render(); } catch(err) { alert(err.message); btn.disabled=false; }
     }));
   }
-  window.ExpensesView={render};
+  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }};
 })();
