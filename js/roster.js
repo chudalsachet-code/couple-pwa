@@ -396,7 +396,7 @@
         companyLegend.set(key, window.DB.entryColor(s));
       }
     }
-      if (state.filterPerson === 'All' || s.person === state.filterPerson) {
+      if (window.PayUtils.matchesPerson(s, state.filterPerson)) {
         if (!filteredByDate[s.shift_date]) filteredByDate[s.shift_date] = [];
         filteredByDate[s.shift_date].push(s);
       }

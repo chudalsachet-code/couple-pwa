@@ -157,7 +157,7 @@
       })
       .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
 
-    const monthShifts = monthShiftsAll.filter(s => state.filterPerson==='All' || s.person===state.filterPerson);
+    const monthShifts = monthShiftsAll.filter(s => PayUtils.matchesPerson(s, state.filterPerson));
     const overlapWarnings = PayUtils.findOverlaps(monthShiftsAll);
     const combinedMonthShifts = monthShiftsAll;
     const scheduleSummary = configuredSchedules.map(x => {

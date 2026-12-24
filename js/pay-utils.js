@@ -111,6 +111,9 @@
 
 
 
+  // Filter rule shared by the roster and pay screens: 'All' or one member's name.
+  const matchesPerson = (entry, filter) => filter === 'All' || entry.person === filter;
+
   function findOverlaps(shifts) {
     const rows = (Array.isArray(shifts) ? shifts : []).filter(s => (s.entry_type || 'Shift') === 'Shift' && s.person && /^\d{4}-\d{2}-\d{2}$/.test(String(s.shift_date || '')) && parseTimeMinutes(s.start_time) !== null && parseTimeMinutes(s.end_time) !== null);
     const day = value => Math.floor(Date.parse(value + 'T00:00:00Z') / 86400000);
@@ -160,5 +163,5 @@
     downloadFile(filename, 'text/calendar;charset=utf-8', lines.join('\r\n'));
   }
 
-  window.PayUtils = Object.freeze({ parseTimeMinutes, parseLocalDateTime, durationHours, getDayType, calculateGross, findOverlaps, exportCSV, exportICS });
+  window.PayUtils = Object.freeze({ parseTimeMinutes, parseLocalDateTime, durationHours, getDayType, calculateGross, matchesPerson, findOverlaps, exportCSV, exportICS });
 })();
