@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v59';
+  const APP_VERSION = 'v60';
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
   const day = (v) => v ? new Date(v + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : '';
