@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders'];
+  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders', 'admin'];
   let currentTab = 'home';
   const AI_WIDGET_STORAGE = 'couple_pwa_ai_widget_state';
   let savedWidgetState = {};
@@ -110,6 +110,7 @@
   });
 
   const TAB_TITLES = {
+    admin: 'Admin',
     home: 'Home',
     roster: 'Roster',
     pay: 'Pay',
@@ -238,6 +239,8 @@
   }
 
   async function renderTab(safeTab) {
+    $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
+    if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
     if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
@@ -397,6 +400,7 @@
     } catch (_) {}
 
     await switchTab(startTab);
+    document.dispatchEvent(new Event('roster:ready'));
     syncAIWidget();
     if (openAIFromRoute) {
       if (openHouseholdChatFromRoute) {
@@ -434,6 +438,13 @@
       const menu = e.target.closest('.header-more-menu');
       if (menu) menu.open = false;
       await switchTab('history');
+      return;
+    }
+    if (e.target.closest('[data-open-owner]')) {
+      e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
+      await switchTab('admin');
       return;
     }
     if (e.target.closest('[data-open-labels]')) {
