@@ -139,14 +139,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 #view-roster .cal-day { align-items:center; padding:6px 2px; border-radius:var(--r-m); border:1px solid transparent; box-shadow:none; background:var(--fill); }
 #view-roster .cal-day .day-top { justify-content:center; gap:2px; width:100%; font-size:14px; }
 
-
-
-#view-roster .cal-day.is-holiday { background:color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color:color-mix(in srgb, var(--warn) 30%, transparent); }
-#view-roster .cal-day.is-today { border:2px solid var(--brand) !important; box-shadow:none !important; background:color-mix(in srgb, var(--accent) 10%, var(--surface)) !important; }
-#view-roster .cal-day.is-selected { border:2px solid var(--text) !important; box-shadow:0 6px 14px rgba(17,26,51,.18) !important; }
-#view-roster .cal-day.is-selected::after { display:none; }
-#view-roster .cal-day.is-today .day-top > span:first-child { background:var(--brand) !important; color:#fff !important; }
-
 /* Selected day and add form */
 .day-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
 .day-head h3 { margin:0; font-size:19px; letter-spacing:-.03em; }

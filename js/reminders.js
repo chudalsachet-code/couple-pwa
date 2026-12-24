@@ -30,7 +30,7 @@
           </form>
         </div>
         <div class="card"><h3>Upcoming reminders</h3>
-          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${formatDateTimeAU(r.remind_at)} · ${esc(r.for_person || r.person || 'both')}</small></div><button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button></article>`).join('') : '<p>No pending reminders yet.</p>'}
+          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${formatDateTimeAU(r.remind_at)} · ${esc(['both', 'all'].includes(r.for_person || r.person || 'both') ? 'Everyone' : (r.for_person || r.person))}</small></div><button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button></article>`).join('') : '<p>No pending reminders yet.</p>'}
         </div>`;
       window.UI.sheet($('reminder-sheet'), { id: 'reminder', title: 'New reminder', button: '+ New reminder' });
       $('reminder-create-form')?.addEventListener('submit', async e => {

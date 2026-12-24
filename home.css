@@ -51,7 +51,7 @@
 .hm-date-badge small { font-size:10px; font-weight:700; text-transform:uppercase; color:var(--soft); }
 .hm-event.is-holiday .hm-date-badge { border-top-color:var(--warn); }
 .hm-event.is-payday .hm-date-badge { border-top-color:var(--success); }
-.hm-event.is-reminder .hm-date-badge { border-top-color:var(--p2); }
+.hm-event.is-reminder .hm-date-badge { border-top-color:var(--warn); }
 .hm-event-text { flex:1; display:grid; gap:2px; min-width:0; }
 .hm-event-text strong { font-size:14px; overflow-wrap:anywhere; }
 .hm-event-text small { font-size:12px; color:var(--soft); }

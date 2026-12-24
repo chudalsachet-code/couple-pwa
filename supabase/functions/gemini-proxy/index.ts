@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
+import { checkAttachments } from "./validate.mjs";
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_CONTENTS = 40;
@@ -16,6 +17,7 @@ function corsHeaders(origin: string) {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
+    "Access-Control-Expose-Headers": "Retry-After",
     "Vary": "Origin",
   };
 }
@@ -124,6 +126,8 @@ Deno.serve(async (req: Request) => {
     ((entry as Record<string, unknown>).parts as unknown[]).length <= 30
   );
   if (!validContents) return jsonError("Invalid conversation message format.", 400, headers);
+  const attachment = checkAttachments(body.contents as { parts: Record<string, unknown>[] }[]);
+  if (attachment) return jsonError(attachment.message, attachment.status, headers);
 
   // Reinforce immediate explicit writes without changing the authenticated browser-client tool boundary.
   const suppliedInstruction = body.systemInstruction && typeof body.systemInstruction === "object" && !Array.isArray(body.systemInstruction)

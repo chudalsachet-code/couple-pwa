@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - "supabase/functions/**/*.ts"
+      - "supabase/functions/**/*.mjs"
       - "supabase/functions/**/deno.json"
       - ".github/workflows/deno-edge-functions.yml"
   pull_request:
     paths:
       - "supabase/functions/**/*.ts"
+      - "supabase/functions/**/*.mjs"
       - "supabase/functions/**/deno.json"
       - ".github/workflows/deno-edge-functions.yml"
 
@@ -30,3 +32,4 @@ jobs:
         run: |
           deno check supabase/functions/gemini-proxy/index.ts
           deno check supabase/functions/send-reminder-push/index.ts
+          deno check supabase/functions/delete-account/index.ts

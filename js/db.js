@@ -43,10 +43,6 @@
     const metaName = user.user_metadata?.display_name || user.user_metadata?.name;
     const cleanName = String(metaName || '').trim().slice(0, 40);
     if (cleanName) return cleanName;
-    // Preserve legacy account-name fallback without publishing email addresses in config.js.
-    const email = String(user.email || '').toLowerCase();
-    if (email.includes('sandhya')) return 'Sandhya';
-    if (email.includes('sachet')) return 'Sachet';
     return 'Member';
   }
 
@@ -68,7 +64,7 @@
     isConfigured: Boolean(hasConfig),
     client: () => window.supabaseClient,
     currentUser: null,
-    currentPersonName: 'Sachet',
+    currentPersonName: '', // empty until the signed-in member is resolved
     members: [],
     currentHouseholdId: null,
     currentHouseholdMemberCount: 1,
@@ -110,7 +106,7 @@
     memberColor(name) {
       const key = String(name || '').trim().toLowerCase();
       const member = this.members.find((m) => String(m.display_name || '').trim().toLowerCase() === key);
-      const index = member?.color_index ?? (key === 'sandhya' ? 1 : 0);
+      const index = member?.color_index ?? 0;
       return MEMBER_COLORS[index] || MEMBER_COLORS[0];
     },
 
@@ -131,11 +127,45 @@
 
     get memberColors() { return MEMBER_COLORS; },
 
-    async deleteAccount(password) {
-      const { error } = await window.supabaseClient.rpc('delete_my_account', { p_password: password });
+    async deleteAccount(password, confirmation) {
+      if (confirmation !== 'DELETE') throw new Error('Type DELETE to confirm.');
+      const client = window.supabaseClient;
+      let { error } = await client.functions.invoke('delete-account', { body: { password, confirm: confirmation } });
+      if (error?.context?.status === 404) {
+        // The function is not deployed yet: the database routine does the same job.
+        ({ error } = await client.rpc('delete_my_account', { p_password: password }));
+      } else if (error) {
+        const detail = await error.context?.json?.().catch(() => null);
+        if (detail?.error) error = new Error(detail.error);
+      }
       if (error) throw new Error(error.message || 'Your account could not be deleted.');
       try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager?.getSubscription())?.unsubscribe(); } catch (_) {}
       await this.signOut();
+    },
+
+    // Everything the household shares, for the person to keep. No login details or user ids.
+    async exportHousehold() {
+      const household_id = await this.requireHousehold();
+      const readAll = async (table) => {
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await window.supabaseClient.from(table).select('*')
+            .eq('household_id', household_id).order('id', { ascending: true }).range(from, from + 999);
+          if (error) throw new Error(`Could not export ${table}: ${error.message}`);
+          rows.push(...(data || []).map(({ household_id: _h, owner_id: _o, created_by: _c, ...row }) => row));
+          if (!data || data.length < 1000) return rows;
+        }
+      };
+      const [shifts, expenses, shopping, reminders] = await Promise.all(['shifts', 'household_expenses', 'shopping_items', 'reminders'].map(readAll));
+      await this.loadMembers();
+      const colors = this.getCompanyColors();
+      const names = [...new Set([...Object.keys(colors), ...shifts.map((s) => String(s.company || '').trim().toLowerCase())])].filter(Boolean).sort();
+      return {
+        exported_at: new Date().toISOString(),
+        members: this.members.map((m) => ({ name: m.display_name, role: m.role, colour: MEMBER_COLORS[m.color_index] || null })),
+        labels: names.map((name) => ({ name, colour: colors[name] || null })),
+        shifts, expenses, shopping, reminders
+      };
     },
 
     async ownerCall(name, args) {
@@ -178,6 +208,7 @@
       if(String(password||'').length<8) throw new Error('Use a password with at least 8 characters.');
       displayName=String(displayName||'').trim();
       if(!displayName || displayName.length>40) throw new Error('Your name must be between 1 and 40 characters.');
+      if(['all','both','everyone','member'].includes(displayName.toLowerCase())) throw new Error('Please choose a different name.');
       const cleanInviteCode=String(inviteCode||'').trim();
       const redirectTo=`${window.location.origin}${window.location.pathname}?email-confirmed=1`;
       const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo,data:{name:displayName,household_name:householdName,household_invite_code:cleanInviteCode}}});
@@ -441,7 +472,7 @@
 
     async validateHouseholdPersonName(value, { allowBoth = false } = {}) {
       const clean = String(value || '').trim();
-      if (allowBoth && clean.toLowerCase() === 'both') return 'both';
+      if (allowBoth && ['both', 'all', 'everyone'].includes(clean.toLowerCase())) return 'both';
       if (!clean || clean.length > 40) throw new Error('Choose a valid household member name (1–40 characters).');
       const members = await this.listHouseholdMembers();
       const allowed = new Map(
@@ -533,7 +564,7 @@
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
       const requestedPerson = String(reminder.person || this.currentPersonName || '').trim();
-      const for_person = requestedPerson.toLowerCase() === 'both' ? 'both' : requestedPerson;
+      const for_person = ['both', 'all', 'everyone'].includes(requestedPerson.toLowerCase()) ? 'both' : requestedPerson;
       const record = {
         household_id,
         created_by: this.currentUser.id,

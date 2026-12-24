@@ -1,0 +1,44 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../js/weather.js'), 'utf8');
+
+function load({ deny = false } = {}) {
+  const local = new Map();
+  const calls = { position: 0, fetch: 0 };
+  const sandbox = {
+    window: {},
+    localStorage: { getItem: k => local.get(k) ?? null, setItem: (k, v) => local.set(k, v), removeItem: k => local.delete(k) },
+    navigator: {
+      geolocation: { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
+      permissions: { query: async () => ({ state: 'granted' }) }
+    },
+    fetch: async () => { calls.fetch++; return { ok: true, json: async () => ({ daily: { time: ['2026-12-25'], weather_code: [0] } }) }; }
+  };
+  vm.runInNewContext(source, sandbox);
+  return { Weather: sandbox.window.Weather, calls, local };
+}
+
+test('a forecast is reused for 30 minutes without asking for location again', async () => {
+  const { Weather, calls, local } = load();
+  await Weather.load({ now: 1000 });
+  await Weather.load({ now: 1000 + Weather.TTL - 1 });
+  assert.deepEqual(calls, { position: 1, fetch: 1 });
+  await Weather.load({ now: 1000 + Weather.TTL });
+  assert.deepEqual(calls, { position: 1, fetch: 2 });
+  assert.equal(JSON.parse(local.get('couple_pwa_weather')).key, '-38.43,145.82');
+});
+
+test('a blocked permission is remembered until the person retries', async () => {
+  const { Weather, calls } = load({ deny: true });
+  await assert.rejects(Weather.load(), error => error.denied === true);
+  await assert.rejects(Weather.load(), error => error.denied === true);
+  assert.equal(calls.position, 1);
+  await assert.rejects(Weather.load({ manual: true }));
+  assert.equal(calls.position, 2);
+});
