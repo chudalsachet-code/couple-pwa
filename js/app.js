@@ -238,6 +238,15 @@
     window.UI?.syncLock();
   }
 
+  // Fill the quick-add form with shared text. Nothing is saved until the person taps Add.
+  async function prefillShared({ target, text }) {
+    if (target === 'roster') { window.RosterView?.openAdd?.(); await window.RosterView?.render?.(); }
+    const input = $(target === 'roster' ? 'shift-company' : 'shop-input');
+    if (!input) return;
+    input.value = text.slice(0, 120);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   async function renderTab(safeTab) {
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
@@ -385,10 +394,14 @@
     let openHouseholdChatFromRoute = false;
     let routeMessageId = null;
     let routeThreadId = null;
+    let addFromRoute = false;
+    let shared = null;
     try {
       const params = new URLSearchParams(location.search);
+      addFromRoute = params.get('action') === 'add';
+      shared = window.ShareRoute.parse(params);
       const wanted = params.get('tab');
-      if (wanted === 'ai') openAIFromRoute = true;
+      if (wanted === 'ai' || params.get('ai') === 'open') openAIFromRoute = true;
       if (params.get('chat') === 'household' || params.get('target') === 'household') {
         openAIFromRoute = true;
         openHouseholdChatFromRoute = true;
@@ -405,7 +418,10 @@
       if (location.search) history.replaceState(history.state, '', location.pathname);
     } catch (_) {}
 
+    if (shared) startTab = shared.target;
     await switchTab(startTab);
+    if (shared) await prefillShared(shared);
+    else if (addFromRoute && startTab === 'roster') { window.RosterView?.openAdd?.(); await window.RosterView?.render?.(); }
     document.dispatchEvent(new Event('roster:ready'));
     syncAIWidget();
     if (openAIFromRoute) {
