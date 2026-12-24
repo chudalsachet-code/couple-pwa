@@ -88,6 +88,13 @@
         <button type="submit" class="account-btn">Send</button>
       </form>
 
+      <h4>Your data</h4>
+      <div class="account-card">
+        <p>Download the household's shifts, expenses, shopping list, reminders, members and labels as one file.</p>
+        <p class="account-error" role="alert" data-export-error></p>
+        <button type="button" class="account-btn" data-export>Export my household data</button>
+      </div>
+
       <button type="button" class="account-btn is-danger" data-delete-start>Delete account</button>
       <form class="account-card account-delete hidden" data-delete novalidate>
         <strong>This can't be undone</strong>
@@ -96,7 +103,8 @@
           : 'Your login, profile, shifts, pay details, the expenses and reminders you added, and your chat messages are deleted. Shared expense totals will change. The others keep their own entries and the shopping list.'}</p>
         <label for="delete-password">Your password</label>
         <input id="delete-password" type="password" autocomplete="current-password" />
-        <label class="account-check"><input type="checkbox" data-delete-agree /> <span>I understand my data will be deleted</span></label>
+        <label for="delete-confirm">Type DELETE to confirm</label>
+        <input id="delete-confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" />
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn is-danger-fill" disabled>Delete my account</button>
       </form>`;
@@ -149,10 +157,22 @@
       form.reset(); window.UI.notify('Thank you. Your feedback was sent.');
     });
 
+    body.querySelector('[data-export]').addEventListener('click', async (e) => {
+      const button = e.currentTarget, error = body.querySelector('[data-export-error]');
+      button.disabled = true; error.textContent = '';
+      try {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(await db.exportHousehold(), null, 2)], { type: 'application/json' }));
+        const link = Object.assign(document.createElement('a'), { href: url, download: `household-data-${new Date().toISOString().slice(0, 10)}.json` });
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) { error.textContent = err.message; }
+      button.disabled = false;
+    });
+
     const form = body.querySelector('[data-delete]');
-    const pass = form.querySelector('#delete-password'), agree = form.querySelector('[data-delete-agree]');
+    const pass = form.querySelector('#delete-password'), typed = form.querySelector('#delete-confirm');
     const submit = form.querySelector('[type=submit]'), error = form.querySelector('.account-error');
-    const ready = () => { submit.disabled = !(pass.value && agree.checked); };
+    const ready = () => { submit.disabled = !(pass.value && typed.value.trim() === 'DELETE'); };
     form.addEventListener('input', ready);
     form.addEventListener('change', ready);
     body.querySelector('[data-delete-start]').addEventListener('click', (e) => { e.currentTarget.classList.add('hidden'); form.classList.remove('hidden'); form.scrollIntoView({ block: 'nearest' }); });
@@ -161,7 +181,7 @@
       if (submit.disabled) return;
       submit.disabled = true; submit.textContent = 'Deleting…'; error.textContent = '';
       try {
-        await db.deleteAccount(pass.value);
+        await db.deleteAccount(pass.value, typed.value.trim());
         flash('Your account has been deleted.');
         location.reload();
       } catch (err) {

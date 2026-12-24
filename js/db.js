@@ -127,11 +127,45 @@
 
     get memberColors() { return MEMBER_COLORS; },
 
-    async deleteAccount(password) {
-      const { error } = await window.supabaseClient.rpc('delete_my_account', { p_password: password });
+    async deleteAccount(password, confirmation) {
+      if (confirmation !== 'DELETE') throw new Error('Type DELETE to confirm.');
+      const client = window.supabaseClient;
+      let { error } = await client.functions.invoke('delete-account', { body: { password, confirm: confirmation } });
+      if (error?.context?.status === 404) {
+        // The function is not deployed yet: the database routine does the same job.
+        ({ error } = await client.rpc('delete_my_account', { p_password: password }));
+      } else if (error) {
+        const detail = await error.context?.json?.().catch(() => null);
+        if (detail?.error) error = new Error(detail.error);
+      }
       if (error) throw new Error(error.message || 'Your account could not be deleted.');
       try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager?.getSubscription())?.unsubscribe(); } catch (_) {}
       await this.signOut();
+    },
+
+    // Everything the household shares, for the person to keep. No login details or user ids.
+    async exportHousehold() {
+      const household_id = await this.requireHousehold();
+      const readAll = async (table) => {
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await window.supabaseClient.from(table).select('*')
+            .eq('household_id', household_id).order('id', { ascending: true }).range(from, from + 999);
+          if (error) throw new Error(`Could not export ${table}: ${error.message}`);
+          rows.push(...(data || []).map(({ household_id: _h, owner_id: _o, created_by: _c, ...row }) => row));
+          if (!data || data.length < 1000) return rows;
+        }
+      };
+      const [shifts, expenses, shopping, reminders] = await Promise.all(['shifts', 'household_expenses', 'shopping_items', 'reminders'].map(readAll));
+      await this.loadMembers();
+      const colors = this.getCompanyColors();
+      const names = [...new Set([...Object.keys(colors), ...shifts.map((s) => String(s.company || '').trim().toLowerCase())])].filter(Boolean).sort();
+      return {
+        exported_at: new Date().toISOString(),
+        members: this.members.map((m) => ({ name: m.display_name, role: m.role, colour: MEMBER_COLORS[m.color_index] || null })),
+        labels: names.map((name) => ({ name, colour: colors[name] || null })),
+        shifts, expenses, shopping, reminders
+      };
     },
 
     async ownerCall(name, args) {
