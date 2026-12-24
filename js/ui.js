@@ -117,5 +117,7 @@
   // Every pop-up attached to the page freezes the background, and releases it when removed.
   document.addEventListener('DOMContentLoaded', () => new MutationObserver(syncLock).observe(document.body, { childList: true }));
 
-  window.UI = { applyTheme, confirm: confirmSheet, notify, sheet, setOpen, syncLock };
+  const isOpen = (id) => openSheets.has(id);
+
+  window.UI = { applyTheme, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
 })();

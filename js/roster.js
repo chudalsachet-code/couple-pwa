@@ -15,6 +15,7 @@
 
   const LONG_PRESS_MS = 500;
   let activeDatePopover = null;
+  let addSheet = null;
   let lastCalendarTap = { date: '', at: 0 };
 
   const state = {
@@ -271,7 +272,7 @@
     const top = Math.max(margin, Math.min(window.innerHeight - bounds.height - margin, rect.top - bounds.height - 9));
     popover.style.left = left + 'px';
     popover.style.top = top + 'px';
-    const dismiss = () => { closeDatePopover(); render(); };
+    const dismiss = () => { closeDatePopover(); paint(); };
     // Only a tap that starts on the backdrop closes it, so lifting the finger after a hold does not.
     let armed = false;
     scrim.addEventListener('pointerdown', () => { armed = true; });
@@ -282,7 +283,7 @@
     popover.querySelector('.roster-date-popover-close')?.addEventListener('click', dismiss);
     popover.querySelector('.roster-date-popover-open')?.addEventListener('click', () => {
       state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
-      closeDatePopover(); render();
+      closeDatePopover(); paint();
     });
     popover.querySelector('.roster-date-popover-add')?.addEventListener('click', async () => {
       closeDatePopover(); window.RosterView.openAdd(dateStr); await render();
@@ -320,20 +321,60 @@
     return '<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span></div><div class="cal-grid">' + cells.join("") + '</div><div class="legend-row">' + legendItems + '</div>';
   }
 
-  async function render() {
-    const container = document.getElementById('view-roster');
-    if (!container) return;
-    closeDatePopover();
+  // ---------- Rendering ----------
+  // The roster keeps one fixed shell. Each part below rewrites only its own slot, and only when its
+  // markup actually changed, so taps keep focus, scroll position and anything typed into a form.
 
-    const myName = window.DB.currentPersonName;
-    if (!myName) { container.innerHTML = '<p class="label-hint">Loading your roster…</p>'; return; }
-    if (!state.colorInitialized) {
-      state.selectedColor = window.DB.memberColor(myName);
-      state.colorInitialized = true;
-    }
+  function setSlot(slot, html) {
+    if (!slot || slot.__html === html) return false;
+    const focused = slot.contains(document.activeElement) ? document.activeElement : null;
+    const key = focused && ['id', 'data-date', 'data-stat-filter', 'data-wx-date'].find(name => focused.hasAttribute(name));
+    const selector = key && `[${key}="${CSS.escape(focused.getAttribute(key))}"]`;
+    const strip = () => slot.querySelector('.wx-days') || slot;
+    const scroll = strip().scrollLeft;
+    slot.innerHTML = html;
+    slot.__html = html;
+    strip().scrollLeft = scroll;
+    if (selector) slot.querySelector(selector)?.focus({ preventScroll: true });
+    return true;
+  }
 
+  const slotOf = (container, name) => container.querySelector(`[data-slot="${name}"]`);
+
+  function ensureShell(container) {
+    if (slotOf(container, 'calendar')) return;
+    container.innerHTML = `
+      <div class="summary-strip" data-slot="summary"></div>
+      <div class="r-slot" data-slot="weather"></div>
+      <div class="roster-calendar-layout">
+      <div class="card roster-calendar-main">
+        <div class="filter-bar">
+          <div class="cal-month-title"><span></span><small></small></div>
+          <div class="calendar-filter-tools">
+            <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
+            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
+<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle"></button>
+          </div>
+        </div>
+        <div class="r-slot" data-slot="calendar"></div>
+      </div>
+      <div class="card roster-day-panel">
+        <div class="r-slot" data-slot="day"></div>
+        <div class="r-slot" data-slot="add"></div>
+      </div>
+      </div>
+      <div class="r-slot" data-slot="insights"></div>`;
+  }
+
+  // Load the shared data. Painting afterwards never needs the network.
+  async function hydrateState() {
     state.shifts = await window.DB.listShifts();
     if (state.weatherEnabled && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather(true);
+  }
+
+  // Everything the parts need, worked out once per paint from the loaded data.
+  function buildModel() {
+    const myName = window.DB.currentPersonName;
     const personNames = [...new Set([myName, ...window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean), ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if (state.filterPerson !== 'All' && !personNames.includes(state.filterPerson)) state.filterPerson = 'All';
     const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
@@ -416,8 +457,7 @@
         isWeekend ? 'is-weekend' : '',
         holidayName ? 'is-holiday' : '',
         shown.length ? 'has-people' : '',
-        dateStr === todayStr ? 'is-today' : '',
-        dateStr === state.selectedDate ? 'is-selected' : ''
+        dateStr === todayStr ? 'is-today' : ''
       ].filter(Boolean).join(' ');
 
       cells.push(`
@@ -432,13 +472,11 @@
       `);
     }
 
-    const selectedHoliday = window.Region.holidayName(state.selectedDate);
+    return { myName, personNames, personDayCounts, filteredByDate, companyLegend, bothOffDays, cells, first, todayStr };
+  }
 
-    const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
-
-    const activeShift = selectedShifts.find((s) => s.id === state.selectedShiftId) || null;
-
-    // Deduplicate company names case-insensitively, preferring capitalized versions
+  // Company names known from shifts and saved colours, de-duplicated case-insensitively.
+  function companyList(companyLegend) {
     const savedCompanies = Object.keys(window.DB.getCompanyColors() || {});
     const uniqueCompanyMap = new Map();
 
@@ -481,96 +519,53 @@
       a.name.localeCompare(b.name)
     );
 
-    // Quick picks built from your own earlier shifts, most used first.
-    const myShifts = state.shifts.filter(x => isWorkShift(x) && x.person === myName && x.start_time && x.end_time);
-    const timeCounts = new Map();
-    for (const x of myShifts) {
-      const t = { start: to12Hour(x.start_time), end: to12Hour(x.end_time) };
-      const key = t.start + t.end;
-      timeCounts.set(key, { ...t, count: (timeCounts.get(key)?.count || 0) + 1 });
-    }
-    const usualTimes = [...timeCounts.values()].sort((a, b) => b.count - a.count).slice(0, 3);
+    return uniqueCompanies;
+  }
 
-    const datalistOptions = uniqueCompanies
-      .map((item) => `<option value="${escapeHtml(item.name)}"></option>`)
+  function myWorkShifts(myName) {
+    return state.shifts.filter(x => isWorkShift(x) && x.person === myName && x.start_time && x.end_time);
+  }
+
+  function renderSummary(container, model) {
+    const { personNames, personDayCounts, bothOffDays } = model;
+    setSlot(slotOf(container, 'summary'), `
+        ${personNames.map(person=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}" data-member="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
+        <button type="button" class="stat-card highlight ${state.filterPerson === 'All' ? 'is-active' : ''}" data-stat-filter="All"><div class="stat-label">${personNames.length > 1 ? 'Everyone Off' : 'Days Off'}</div><div class="stat-value">${bothOffDays}</div></button>`);
+  }
+
+  function renderWeather(container, model) {
+    setSlot(slotOf(container, 'weather'), renderWeatherCard(state.selectedDate, model.todayStr));
+  }
+
+  function renderCalendar(container, model) {
+    const title = container.querySelector('.cal-month-title');
+    title.querySelector('span').textContent = model.first.toLocaleString('en-AU', { month: 'long' });
+    title.querySelector('small').textContent = state.year;
+
+    const toggle = container.querySelector('#weather-toggle');
+    toggle.classList.toggle('is-on', state.weatherEnabled);
+    toggle.setAttribute('aria-pressed', String(state.weatherEnabled));
+    toggle.setAttribute('aria-label', state.weatherEnabled ? 'Calendar weather on. Tap to turn off' : 'Calendar weather off. Tap to turn on');
+    toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
+    toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? '◌' : state.weatherEnabled ? '☀️' : '🌙';
+
+    const legendItems = companyList(model.companyLegend).slice(0, 8)
+      .map(item => `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`)
       .join('');
+    const slot = slotOf(container, 'calendar');
+    setSlot(slot, renderCalendarMonth(model.cells, legendItems));
+    slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
+  }
 
-    const companyChipsHtml = uniqueCompanies.length
-      ? `
-          <div class="company-chips">
-            ${uniqueCompanies
-              .map(
-                (item) => `<button type="button" class="company-chip" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}">
-                  <span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}
-                </button>`
-              )
-              .join('')}
-          </div>
-        `
-      : '';
+  function renderDayPanel(container, model) {
+    const { myName, filteredByDate } = model;
+    const selectedHoliday = window.Region.holidayName(state.selectedDate);
 
-    const legendItems = uniqueCompanies.length
-      ? uniqueCompanies
-          .slice(0, 8)
-          .map(
-            (item) =>
-              `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`
-          )
-          .join('')
-      : '';
+    const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
 
-    // Scheduled monthly hours: based on rostered start/end times (before unpaid breaks).
-    const monthlyHoursByPerson = Object.fromEntries(personNames.map(name => [name, 0]));
-    const monthlyWorkShiftsByPerson = Object.fromEntries(personNames.map(name => [name, 0]));
-    for (const entry of state.shifts) {
-      if (!isWorkShift(entry) || !String(entry.shift_date || '').startsWith(`${state.year}-${String(state.month + 1).padStart(2, '0')}-`)) continue;
-      const startMinutes = parseToMinutes(entry.start_time);
-      const endMinutes = parseToMinutes(entry.end_time);
-      if (startMinutes === 9999 || endMinutes === 9999) continue;
-      let duration = endMinutes - startMinutes;
-      if (duration < 0) duration += 1440;
-      if (duration <= 0 || duration > 24 * 60) continue;
-      const person = String(entry.person || myName).trim();
-      monthlyHoursByPerson[person] = (monthlyHoursByPerson[person] || 0) + duration / 60;
-      monthlyWorkShiftsByPerson[person] = (monthlyWorkShiftsByPerson[person] || 0) + 1;
-    }
-    const monthlyHoursTotal = Object.values(monthlyHoursByPerson).reduce((sum, value) => sum + value, 0);
-    const monthlyHoursHtml = `
-      <section class="roster-month-insights" aria-label="Monthly roster hours">
-        <div class="roster-insights-head"><div><span class="roster-insights-eyebrow">MONTH AT A GLANCE</span><strong>Scheduled hours</strong></div><span class="roster-insights-total">${monthlyHoursTotal.toFixed(1)}h total</span></div>
-        <div class="roster-insights-people">
-          ${personNames.map((person) => {
-            const hours = monthlyHoursByPerson[person] || 0;
-            const shifts = monthlyWorkShiftsByPerson[person] || 0;
-            const width = monthlyHoursTotal > 0 ? Math.max(0, Math.min(100, hours / monthlyHoursTotal * 100)) : 0;
-                        return `<div class="roster-insights-person" data-member="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
-          }).join('')}
-        </div>
-        <p class="roster-insights-note">Based on scheduled start and finish times. Unpaid breaks are not deducted.</p>
-      </section>`;
-    container.innerHTML = `
-      <div class="summary-strip">
-        ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}" data-member="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
-        <button type="button" class="stat-card highlight ${state.filterPerson === 'All' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">${personNames.length > 1 ? 'Everyone Off' : 'Days Off'}</div><div class="stat-value">${bothOffDays}</div></button>
-      </div>
+    const activeShift = selectedShifts.find((s) => s.id === state.selectedShiftId) || null;
 
-      ${renderWeatherCard(state.selectedDate, todayStr)}
-
-      <div class="roster-calendar-layout">
-      <div class="card roster-calendar-main">
-        <div class="filter-bar">
-          <div class="cal-month-title"><span>${first.toLocaleString('en-AU', { month: 'long' })}</span><small>${state.year}</small></div>
-          <div class="calendar-filter-tools">
-            <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
-            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle ${state.weatherEnabled?'is-on':''}" aria-pressed="${state.weatherEnabled}" aria-label="${state.weatherEnabled?'Calendar weather on. Tap to turn off':'Calendar weather off. Tap to turn on'}" title="${state.weatherEnabled?'Calendar weather on':'Calendar weather off'}">${state.weatherStatus==='loading'&&state.weatherEnabled?'◌':state.weatherEnabled?'☀️':'🌙'}</button>
-          </div>
-        </div>
-
-        ${renderCalendarMonth(cells,legendItems)}
-      </div>
-
-      <div class="card roster-day-panel">
+    const changed = setSlot(slotOf(container, 'day'), `
         <div class="day-head">
           <div><h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
             <p>${state.filterPerson === 'All' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p></div>
@@ -674,9 +669,14 @@
               </div>
             `
             : ''
-        }
+        }`);
+    if (changed) container.querySelectorAll('.edit-shift-form').forEach(syncEditForm);
+  }
 
-        <div id="add-sheet"><span class="person-lock" style="--member:${window.DB.memberColor(myName)}">as ${escapeHtml(myName)}</span>
+  // The add form is built once and then only patched, so picking a time never clears other fields.
+  function buildAddSheet(slot) {
+    slot.innerHTML = `
+        <div id="add-sheet"><span class="person-lock"></span>
         <form id="shift-form" class="shift-form-grid">
           <div class="field full type-field">
             <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
@@ -684,12 +684,12 @@
           </div>
           <div class="field full company-field">
             <label for="shift-company" id="shift-company-label">Company / Label</label>
-            ${companyChipsHtml}
+            <div class="r-slot" data-add="chips"></div>
             <input id="shift-company" list="company-suggestions" type="text" placeholder="e.g. Rose Lodge, Opal" required />
-            <datalist id="company-suggestions">${datalistOptions}</datalist>
+            <datalist id="company-suggestions"></datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
-          ${usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(compactUsualTime(t.start))} – ${escapeHtml(compactUsualTime(t.end))}</button>`).join('')}</div></div>` : ''}
+          <div class="r-slot" data-add="usual"></div>
           <div class="field time-field" data-time-field>
             <label>Start</label>
             ${renderTimeStepper('start', '7', '00', 'AM')}
@@ -712,208 +712,170 @@
             <div class="field" id="shift-color-field">
               <label>Colour <span class="edit-hint">(remembered for each company)</span></label>
               <div class="color-picker-row">
-                ${PRESET_COLORS.map(
-                  (c) => {
-                    const owner = window.DB.colorOwner(c.hex, myName);
-                    const label = owner ? `${c.name}: reserved for ${owner}` : c.name;
-                    return `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"${owner ? ' disabled' : ''}></button>`;
-                  }
-                ).join('')}
+                ${PRESET_COLORS.map(c => `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}"></button>`).join('')}
                 <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:42px;height:30px;padding:2px;border-radius:8px;" title="Custom color" />
               </div>
               <div id="company-color-note" class="company-auto-note">Type a company name to automatically reuse its saved color.</div>
             </div>
           </details>
           <div class="full">
-            <button type="submit" class="btn-primary" id="shift-save-btn">Save to ${formatDateAU(state.selectedDate)}</button>
+            <button type="submit" class="btn-primary" id="shift-save-btn">Save</button>
           </div>
-        </form></div>
-      </div>
-      </div>
-      ${monthlyHoursHtml}
-    `;
-
-    const calendarSurface = container.querySelector('.roster-calendar-main');
-    let swipeStartX = 0, swipeStartY = 0;
-    calendarSurface?.addEventListener('touchstart', e => { const t=e.touches?.[0]; if(t){swipeStartX=t.clientX;swipeStartY=t.clientY;} }, {passive:true});
-    calendarSurface?.addEventListener('touchend', e => { const t=e.changedTouches?.[0]; if(!t)return; const dx=t.clientX-swipeStartX,dy=t.clientY-swipeStartY; if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.25){ const next=new Date(state.year,state.month+(dx<0?1:-1),1);state.year=next.getFullYear();state.month=next.getMonth();state.selectedShiftId=null;state.editingShiftId=null;render(); } }, {passive:true});
-    container.querySelector('#cal-today')?.addEventListener('click', () => {
-      const n = new Date();
-      state.year = n.getFullYear();
-      state.month = n.getMonth();
-      state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
-      state.selectedShiftId = null;
-      state.editingShiftId = null;
-      render();
-    });
-
-    container.querySelector('#cal-prev')?.addEventListener('click', () => {
-      const prev = new Date(state.year, state.month - 1, 1);
-      state.year = prev.getFullYear();
-      state.month = prev.getMonth();
-      state.selectedShiftId = null;
-      state.editingShiftId = null;
-      render();
-    });
-
-    container.querySelector('#cal-next')?.addEventListener('click', () => {
-      const next = new Date(state.year, state.month + 1, 1);
-      state.year = next.getFullYear();
-      state.month = next.getMonth();
-      state.selectedShiftId = null;
-      state.editingShiftId = null;
-      render();
-    });
-
-    container.querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.filterPerson = btn.dataset.filter;
-        state.selectedShiftId = null;
-        state.editingShiftId = null;
-        render();
-      });
-    });
-
-    container.querySelectorAll('[data-stat-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const picked = btn.dataset.statFilter;
-        state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
-        state.selectedShiftId = null;
-        state.editingShiftId = null;
-        render();
-      });
-    });
-
-    window.UI.sheet(container.querySelector('#add-sheet'), { id: 'shift', button: '+ Add shift or event',
-      title: 'Add · ' + new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) });
-    const shiftSheetBar = container.querySelector('#add-sheet .sheet-bar');
-    const personBadge = container.querySelector('#add-sheet .person-lock');
-    const sheetDismiss = shiftSheetBar?.querySelector('.sheet-close');
-    if (shiftSheetBar && personBadge && sheetDismiss) shiftSheetBar.insertBefore(personBadge, sheetDismiss);
-    window.UI.syncLock();
-
-    container.querySelectorAll('.cal-day').forEach((btn) => {
-      // Tap selects the date. Press and hold shows what is on it.
-      let holdTimer = null, held = false, origin = null;
-      const endHold = () => { clearTimeout(holdTimer); holdTimer = null; btn.classList.remove('is-pressing'); };
-      btn.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
-        endHold(); held = false; origin = { x: event.clientX, y: event.clientY };
-        btn.classList.add('is-pressing');
-        holdTimer = setTimeout(() => {
-          held = true; endHold();
-          state.selectedDate = btn.dataset.date; state.selectedShiftId = null; state.editingShiftId = null;
-          openDatePopover(btn, btn.dataset.date);
-        }, LONG_PRESS_MS);
-      });
-      btn.addEventListener('pointermove', event => { if (holdTimer && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) endHold(); });
-      for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, () => {
-        endHold();
-        // Keep the popover mounted; the following synthetic click is consumed by the click handler.
-        if (type === 'pointercancel' || type === 'pointerleave') held = false;
-      });
-      btn.addEventListener('contextmenu', event => event.preventDefault());
-      btn.addEventListener('selectstart', event => event.preventDefault());
-      btn.addEventListener('click', event => {
-        if (held) { event.preventDefault(); held = false; return; }
-        const date = btn.dataset.date, now = Date.now();
-        const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 400;
-        state.selectedDate = date; state.selectedShiftId = null; state.editingShiftId = null;
-        if (isDoubleTap || event.detail === 0) {
-          lastCalendarTap = { date: '', at: 0 };
-          openDatePopover(btn, date); return;
-        }
-        lastCalendarTap = { date, at: now };
-        render();
-      });
-    });
-
-    const updateDuration = () => {
-      const line = container.querySelector('#shift-duration'); if (!line) return;
-      let mins = parseToMinutes(readTime12('end', container)) - parseToMinutes(readTime12('start', container));
-      if (mins < 0) mins += 1440;
-      const overnight = parseToMinutes(readTime12('end', container)) < parseToMinutes(readTime12('start', container));
-      line.textContent = mins ? `${Math.floor(mins / 60)}h${mins % 60 ? ' ' + (mins % 60) + 'm' : ''}${overnight ? ' · ends next day' : ''}` : 'Start and end are the same';
-    };
-    state.afterTime = updateDuration;
-    const setTimes = (start, end) => {
-      for (const [prefix, value] of [['start', start], ['end', end]]) {
-        const p = parseTime12Parts(value, '7', '00', 'AM');
-        const set = (part, v) => { const el = container.querySelector(`#${prefix}-${part}`); if (el) el.value = v; };
-        set('hr', p.hr); set('min', p.min); set('ap', p.ap);
-        const text = container.querySelector(`[data-time-open="${prefix}"] .time-open-value`); if (text) text.textContent = `${p.hr}:${p.min} ${p.ap}`;
-      }
-      updateDuration();
-    };
+        </form></div>`;
+    addSheet = window.UI.sheet(slot.querySelector('#add-sheet'), { id: 'shift', button: '+ Add shift or event', title: 'Add', onClose: resetAddForm });
+    const bar = slot.querySelector('.sheet-bar');
+    bar.insertBefore(slot.querySelector('.person-lock'), bar.querySelector('.sheet-close'));
     updateDuration();
-    container.querySelectorAll('[data-usual]').forEach(b => b.addEventListener('click', () => setTimes(...b.dataset.usual.split('|'))));
-    container.querySelectorAll('[data-type-chip]').forEach(b => b.addEventListener('click', () => {
-      const select = container.querySelector('#shift-type');
-      select.value = b.dataset.typeChip;
-      select.dispatchEvent(new Event('change'));
-      container.querySelectorAll('[data-type-chip]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-    }));
-    container.querySelectorAll('[data-wx-date]').forEach(b => b.addEventListener('click', () => {
-      const d = b.dataset.wxDate;
-      state.selectedDate = d; state.year = Number(d.slice(0, 4)); state.month = Number(d.slice(5, 7)) - 1;
-      state.selectedShiftId = null; state.editingShiftId = null;
-      const scroll = container.querySelector('.wx-days')?.scrollLeft || 0;
-      render().then(() => { const strip = container.querySelector('.wx-days'); if (strip) strip.scrollLeft = scroll; });
-    }));
-    container.querySelector('[data-wx-retry]')?.addEventListener('click', async () => { state.weatherStatus = 'off'; await loadWeather(); await render(); });
+  }
 
-    // Tap a saved company chip to fill name + color
-    container.querySelectorAll('.company-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        const input = container.querySelector('#shift-company');
-        const name = chip.dataset.company || '';
-        const color = chip.dataset.color || '#2563eb';
-        if (input) {
-          input.value = name;
-          input.dispatchEvent(new Event('input'));
-        }
-        state.selectedColor = color;
-        container.querySelectorAll('.company-chip').forEach((c) => c.classList.toggle('is-active', c === chip));
-        container.querySelectorAll('.color-swatch').forEach((b) => {
-          b.classList.toggle('active', b.dataset.color.toLowerCase() === color.toLowerCase());
-        });
-        const custom = container.querySelector('#shift-color-custom');
-        if (custom) custom.value = color;
-        // Fill in the times last used with this company.
-        const last = [...myShifts].reverse().find(x => String(x.company || '').trim().toLowerCase() === name.trim().toLowerCase());
-        if (last) setTimes(last.start_time, last.end_time);
-      });
-    });
+  // Forget what was typed. The next paint builds a clean form.
+  function resetAddForm() {
+    const slot = document.querySelector('#view-roster [data-slot="add"]');
+    if (!slot) return;
+    slot.__owner = null;
+    renderAddSheet(document.getElementById('view-roster'), buildModel());
+  }
 
-    container.querySelectorAll('[data-time-open]').forEach(btn => btn.addEventListener('click', () => openTimePicker(btn.dataset.timeOpen, container)));
-    container.querySelectorAll('[data-time-open-edit]').forEach(btn => btn.addEventListener('click', () => { const p=btn.dataset.timeOpenEdit; const form=btn.closest('.edit-shift-form'); openTimePickerForEdit(p,form); }));
-    container.querySelector('#selected-day-today')?.addEventListener('click',()=>{const n=new Date();state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate());state.year=n.getFullYear();state.month=n.getMonth();render();});
-    container.querySelector('#weather-toggle')?.addEventListener('click', async () => {
-      state.weatherEnabled = !state.weatherEnabled;
-      if (state.weatherEnabled && state.weatherStatus === 'error') state.weatherStatus = 'off';
-      if (state.weatherEnabled && !Object.keys(state.weather).length) { state.weatherStatus = 'loading'; render(); await loadWeather(); }
-      await render();
-    });
-    container.querySelector('#legacy-marks-import')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Moving…';
-      const entries = Object.entries(state.legacyMarks);
-      const failed = {};
-      for (const [date, mark] of entries) {
-        try {
-          const type = LEGACY_MARK_TYPES[mark?.icon] || 'Plan';
-          await window.DB.addShift({ shift_date: date, entry_type: type, company: String(mark?.label || '').trim() || type, start_time: '', end_time: '', label: '', color: state.selectedColor });
-        } catch (err) { console.error('Could not move date mark:', err); failed[date] = mark; }
-      }
-      state.legacyMarks = failed;
-      try { if (Object.keys(failed).length) localStorage.setItem('roster_calendar_marks', JSON.stringify(failed)); else localStorage.removeItem('roster_calendar_marks'); } catch (_) {}
-      if (Object.keys(failed).length) showRosterError(new Error(`${Object.keys(failed).length} mark(s) could not be moved. They are still saved on this device.`));
-      await render();
-    });
+  function renderAddSheet(container, model) {
+    const { myName, companyLegend } = model;
+    const slot = slotOf(container, 'add');
+    if (slot.__owner !== myName) {
+      slot.__owner = myName;
+      for (const child of slot.children) child.__html = undefined;
+      buildAddSheet(slot);
+    }
+    const card = slot.querySelector('#add-sheet');
+    if (window.UI.isOpen('shift') !== card.classList.contains('is-open')) addSheet?.open();
 
-    // Type picker: adapts the label text, all-day default, company chips and colour field.
-    const typeSelect = container.querySelector('#shift-type');
-    const allDayBox = container.querySelector('#shift-allday');
-    const applyAddFormType = (resetAllDay) => {
+    const badge = card.querySelector('.person-lock');
+    badge.style.setProperty('--member', window.DB.memberColor(myName));
+    badge.textContent = `as ${myName}`;
+    card.querySelector('.sheet-bar strong').textContent = 'Add · ' + new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+    const save = card.querySelector('#shift-save-btn');
+    if (!state.saving) { save.disabled = false; save.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
+
+    const uniqueCompanies = companyList(companyLegend);
+    const chips = setSlot(card.querySelector('[data-add="chips"]'), uniqueCompanies.length
+      ? `<div class="company-chips">${uniqueCompanies.map(item => `<button type="button" class="company-chip" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</button>`).join('')}</div>`
+      : '');
+    setSlot(card.querySelector('#company-suggestions'), uniqueCompanies.map(item => `<option value="${escapeHtml(item.name)}"></option>`).join(''));
+
+    // Quick picks built from your own earlier shifts, most used first.
+    const myShifts = myWorkShifts(myName);
+    const timeCounts = new Map();
+    for (const x of myShifts) {
+      const t = { start: to12Hour(x.start_time), end: to12Hour(x.end_time) };
+      const key = t.start + t.end;
+      timeCounts.set(key, { ...t, count: (timeCounts.get(key)?.count || 0) + 1 });
+    }
+    const usualTimes = [...timeCounts.values()].sort((a, b) => b.count - a.count).slice(0, 3);
+
+    const usual = setSlot(card.querySelector('[data-add="usual"]'), usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(compactUsualTime(t.start))} – ${escapeHtml(compactUsualTime(t.end))}</button>`).join('')}</div></div>` : '');
+
+    card.querySelectorAll('.color-swatch').forEach(swatch => {
+      const color = PRESET_COLORS.find(c => c.hex === swatch.dataset.color);
+      const owner = window.DB.colorOwner(color.hex, myName);
+      const label = owner ? `${color.name}: reserved for ${owner}` : color.name;
+      swatch.disabled = Boolean(owner);
+      swatch.title = label;
+      swatch.setAttribute('aria-label', label);
+    });
+    if (chips || usual) applyAddFormType(false);
+  }
+
+  function renderInsights(container, model) {
+    const { myName, personNames } = model;
+    // Scheduled monthly hours: based on rostered start/end times (before unpaid breaks).
+    const monthlyHoursByPerson = Object.fromEntries(personNames.map(name => [name, 0]));
+    const monthlyWorkShiftsByPerson = Object.fromEntries(personNames.map(name => [name, 0]));
+    for (const entry of state.shifts) {
+      if (!isWorkShift(entry) || !String(entry.shift_date || '').startsWith(`${state.year}-${String(state.month + 1).padStart(2, '0')}-`)) continue;
+      const startMinutes = parseToMinutes(entry.start_time);
+      const endMinutes = parseToMinutes(entry.end_time);
+      if (startMinutes === 9999 || endMinutes === 9999) continue;
+      let duration = endMinutes - startMinutes;
+      if (duration < 0) duration += 1440;
+      if (duration <= 0 || duration > 24 * 60) continue;
+      const person = String(entry.person || myName).trim();
+      monthlyHoursByPerson[person] = (monthlyHoursByPerson[person] || 0) + duration / 60;
+      monthlyWorkShiftsByPerson[person] = (monthlyWorkShiftsByPerson[person] || 0) + 1;
+    }
+    const monthlyHoursTotal = Object.values(monthlyHoursByPerson).reduce((sum, value) => sum + value, 0);
+    const monthlyHoursHtml = `
+      <section class="roster-month-insights" aria-label="Monthly roster hours">
+        <div class="roster-insights-head"><div><span class="roster-insights-eyebrow">MONTH AT A GLANCE</span><strong>Scheduled hours</strong></div><span class="roster-insights-total">${monthlyHoursTotal.toFixed(1)}h total</span></div>
+        <div class="roster-insights-people">
+          ${personNames.map((person) => {
+            const hours = monthlyHoursByPerson[person] || 0;
+            const shifts = monthlyWorkShiftsByPerson[person] || 0;
+            const width = monthlyHoursTotal > 0 ? Math.max(0, Math.min(100, hours / monthlyHoursTotal * 100)) : 0;
+                        return `<div class="roster-insights-person" data-member="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
+          }).join('')}
+        </div>
+        <p class="roster-insights-note">Based on scheduled start and finish times. Unpaid breaks are not deducted.</p>
+      </section>`;
+    setSlot(slotOf(container, 'insights'), monthlyHoursHtml);
+  }
+
+  // Redraw from already-loaded data.
+  function paint() {
+    const container = document.getElementById('view-roster');
+    if (!container) return;
+    closeDatePopover();
+    const myName = window.DB.currentPersonName;
+    if (!myName) { container.innerHTML = '<p class="label-hint">Loading your roster…</p>'; return; }
+    bindEvents(container);
+    ensureShell(container);
+    if (!state.colorInitialized) {
+      state.selectedColor = window.DB.memberColor(myName);
+      state.colorInitialized = true;
+    }
+    const model = buildModel();
+    renderSummary(container, model);
+    renderWeather(container, model);
+    renderCalendar(container, model);
+    renderDayPanel(container, model);
+    renderAddSheet(container, model);
+    renderInsights(container, model);
+    window.UI.syncLock();
+  }
+
+  async function render() {
+    if (!document.getElementById('view-roster')) return;
+    closeDatePopover();
+    if (window.DB.currentPersonName) await hydrateState();
+    paint();
+  }
+
+  // ---------- Form helpers ----------
+  const rootEl = () => document.getElementById('view-roster');
+
+  function updateDuration() {
+    const container = rootEl();
+    const line = container.querySelector('#shift-duration'); if (!line) return;
+    let mins = parseToMinutes(readTime12('end', container)) - parseToMinutes(readTime12('start', container));
+    const overnight = mins < 0;
+    if (mins < 0) mins += 1440;
+    line.textContent = mins ? `${Math.floor(mins / 60)}h${mins % 60 ? ' ' + (mins % 60) + 'm' : ''}${overnight ? ' · ends next day' : ''}` : 'Start and end are the same';
+  }
+
+  function setTimes(start, end) {
+    const container = rootEl();
+    for (const [prefix, value] of [['start', start], ['end', end]]) {
+      const p = parseTime12Parts(value, '7', '00', 'AM');
+      const set = (part, v) => { const el = container.querySelector(`#${prefix}-${part}`); if (el) el.value = v; };
+      set('hr', p.hr); set('min', p.min); set('ap', p.ap);
+      const text = container.querySelector(`[data-time-open="${prefix}"] .time-open-value`); if (text) text.textContent = `${p.hr}:${p.min} ${p.ap}`;
+    }
+    updateDuration();
+  }
+  state.afterTime = updateDuration;
+
+  // Type picker: adapts the label text, all-day default, company chips and colour field.
+  function applyAddFormType(resetAllDay) {
+      const container = rootEl();
+      const typeSelect = container.querySelector('#shift-type');
+      const allDayBox = container.querySelector('#shift-allday');
       const meta = typeMeta(typeSelect?.value);
       const isShift = meta.value === 'Shift';
       const lbl = container.querySelector('#shift-company-label'); if (lbl) lbl.textContent = meta.title;
@@ -924,202 +886,330 @@
       if (isShift && allDayBox) allDayBox.checked = false;
       const hideTimes = !isShift && Boolean(allDayBox?.checked);
       container.querySelectorAll('#shift-form [data-time-field]').forEach(el => el.classList.toggle('hidden', hideTimes));
-    };
-    typeSelect?.addEventListener('change', () => applyAddFormType(true));
-    allDayBox?.addEventListener('change', () => applyAddFormType(false));
-    applyAddFormType(false);
+  }
 
-    // Edit-form equivalents (all-day toggle + type)
-    container.querySelectorAll('.edit-shift-form').forEach((form) => {
-      const sync = () => {
-        const isShift = form.querySelector('.edit-type')?.value === 'Shift';
-        const box = form.querySelector('.edit-allday');
-        form.querySelector('.allday-toggle')?.classList.toggle('hidden', isShift);
-        if (isShift && box) box.checked = false;
-        form.querySelectorAll('[data-time-field]').forEach(el => el.classList.toggle('hidden', !isShift && Boolean(box?.checked)));
-      };
-      form.querySelector('.edit-type')?.addEventListener('change', (ev) => { const meta = typeMeta(ev.target.value); const box = form.querySelector('.edit-allday'); if (box && meta.value !== 'Shift') box.checked = meta.allDay; sync(); });
-      form.querySelector('.edit-allday')?.addEventListener('change', sync);
-      sync();
-    });
+  // Edit-form equivalents (all-day toggle + type)
+  function syncEditForm(form) {
+    const isShift = form.querySelector('.edit-type')?.value === 'Shift';
+    const box = form.querySelector('.edit-allday');
+    form.querySelector('.allday-toggle')?.classList.toggle('hidden', isShift);
+    if (isShift && box) box.checked = false;
+    form.querySelectorAll('[data-time-field]').forEach(el => el.classList.toggle('hidden', !isShift && Boolean(box?.checked)));
+  }
 
-    // One-tap AM/PM toggle
-    container.querySelectorAll('.ampm-toggle .ampm-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const group = btn.closest('.ampm-toggle');
-        group?.querySelectorAll('.ampm-btn').forEach((b) => { b.classList.remove('is-active'); b.setAttribute('aria-pressed', 'false'); });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-pressed', 'true');
-      });
-    });
+  function markSwatch(color) {
+    rootEl().querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === String(color || '').toLowerCase()));
+  }
 
-    const companyInput = container.querySelector('#shift-company');
+  function showMonth(date) {
+    state.year = date.getFullYear();
+    state.month = date.getMonth();
+    state.selectedShiftId = null;
+    state.editingShiftId = null;
+    paint();
+  }
+
+  function selectToday() {
+    const n = new Date();
+    state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
+    showMonth(n);
+  }
+
+  function tapDay(button, event) {
+    const date = button.dataset.date, now = Date.now();
+    const isDoubleTap = lastCalendarTap.date === date && now - lastCalendarTap.at < 400;
+    state.selectedDate = date; state.selectedShiftId = null; state.editingShiftId = null;
+    if (isDoubleTap || event.detail === 0) {
+      lastCalendarTap = { date: '', at: 0 };
+      openDatePopover(button, date); return;
+    }
+    lastCalendarTap = { date, at: now };
+    paint();
+  }
+
+  function pickCompany(chip) {
+    const container = rootEl();
+    const input = container.querySelector('#shift-company');
+    const name = chip.dataset.company || '';
+    const color = chip.dataset.color || '#2563eb';
+    if (input) {
+      input.value = name;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    state.selectedColor = color;
+    container.querySelectorAll('.company-chip').forEach((c) => c.classList.toggle('is-active', c === chip));
+    markSwatch(color);
+    const custom = container.querySelector('#shift-color-custom');
+    if (custom) custom.value = color;
+    // Fill in the times last used with this company.
+    const last = [...myWorkShifts(window.DB.currentPersonName)].reverse().find(x => String(x.company || '').trim().toLowerCase() === name.trim().toLowerCase());
+    if (last) setTimes(last.start_time, last.end_time);
+  }
+
+  function companyTyped(companyInput) {
+    const container = rootEl();
     const colorNote = container.querySelector('#company-color-note');
-    companyInput?.addEventListener('input', () => {
-      const saved =
-        typeof window.DB.getSavedColorForCompany === 'function'
-          ? window.DB.getSavedColorForCompany(companyInput.value, state.shifts)
-          : null;
-      if (saved) {
-        state.selectedColor = saved;
-        container.querySelectorAll('.color-swatch').forEach((b) => {
-          b.classList.toggle('active', b.dataset.color.toLowerCase() === saved.toLowerCase());
-        });
-        const custom = container.querySelector('#shift-color-custom');
-        if (custom) custom.value = saved;
-        if (colorNote) colorNote.textContent = `Using saved color for "${companyInput.value.trim()}".`;
-      } else if (colorNote) {
-        colorNote.textContent = 'Pick a color once—it will be saved for this company.';
-      }
-    });
+    const saved =
+      typeof window.DB.getSavedColorForCompany === 'function'
+        ? window.DB.getSavedColorForCompany(companyInput.value, state.shifts)
+        : null;
+    if (saved) {
+      state.selectedColor = saved;
+      markSwatch(saved);
+      const custom = container.querySelector('#shift-color-custom');
+      if (custom) custom.value = saved;
+      if (colorNote) colorNote.textContent = `Using saved color for "${companyInput.value.trim()}".`;
+    } else if (colorNote) {
+      colorNote.textContent = 'Pick a color once—it will be saved for this company.';
+    }
+  }
 
-    container.querySelectorAll('.color-swatch').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedColor = btn.dataset.color;
-        container.querySelectorAll('.color-swatch').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const custom = container.querySelector('#shift-color-custom');
-        if (custom) custom.value = state.selectedColor;
-      });
-    });
-
-    container.querySelector('#shift-color-custom')?.addEventListener('input', (e) => {
-      state.selectedColor = e.target.value;
-      container.querySelectorAll('.color-swatch').forEach((b) => b.classList.remove('active'));
-    });
-
-    container.querySelector('#shift-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (state.saving) return;
-      const entry_type = container.querySelector('#shift-type').value;
-      const company = container.querySelector('#shift-company').value.trim();
-      const allDay = entry_type !== 'Shift' && Boolean(container.querySelector('#shift-allday')?.checked);
-      const start_time = allDay ? '' : readTime12('start', container);
-      const end_time = allDay ? '' : readTime12('end', container);
-      const label = container.querySelector('#shift-label').value.trim();
-      if (!company) return;
-      const weeks = Number(container.querySelector('#shift-repeat')?.value) || 1;
-      const dates = Array.from({ length: weeks }, (_, i) => { const d = new Date(state.selectedDate + 'T12:00:00'); d.setDate(d.getDate() + i * 7); return fmtDate(d.getFullYear(), d.getMonth(), d.getDate()); });
-      if (entry_type === 'Shift') {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
-        // Check every week before saving any of them.
-        for (const date of dates) {
-          const conflict = findShiftConflict(date, start_time, end_time, window.DB.currentPersonName);
-          if (conflict) {
-            showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
-            return;
-          }
-        }
-      }
-      state.saving = true;
-      const saveBtn = container.querySelector('#shift-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-
-      const colorToUse =
-        (typeof window.DB.getSavedColorForCompany === 'function'
-          ? window.DB.getSavedColorForCompany(company, state.shifts)
-          : null) || state.selectedColor;
-      let saved = 0;
+  async function importLegacyMarks(btn) {
+    btn.disabled = true; btn.textContent = 'Moving…';
+    const entries = Object.entries(state.legacyMarks);
+    const failed = {};
+    for (const [date, mark] of entries) {
       try {
-        clearRosterError();
-        for (const shift_date of dates) {
-          await window.DB.addShift({ shift_date, entry_type, company, start_time, end_time, label, color: colorToUse });
-          saved += 1;
+        const type = LEGACY_MARK_TYPES[mark?.icon] || 'Plan';
+        await window.DB.addShift({ shift_date: date, entry_type: type, company: String(mark?.label || '').trim() || type, start_time: '', end_time: '', label: '', color: state.selectedColor });
+      } catch (err) { console.error('Could not move date mark:', err); failed[date] = mark; }
+    }
+    state.legacyMarks = failed;
+    try { if (Object.keys(failed).length) localStorage.setItem('roster_calendar_marks', JSON.stringify(failed)); else localStorage.removeItem('roster_calendar_marks'); } catch (_) {}
+    if (Object.keys(failed).length) showRosterError(new Error(`${Object.keys(failed).length} mark(s) could not be moved. They are still saved on this device.`));
+    await render();
+  }
+
+  async function submitNewShift(e) {
+    const container = rootEl();
+    e.preventDefault();
+    if (state.saving) return;
+    const entry_type = container.querySelector('#shift-type').value;
+    const company = container.querySelector('#shift-company').value.trim();
+    const allDay = entry_type !== 'Shift' && Boolean(container.querySelector('#shift-allday')?.checked);
+    const start_time = allDay ? '' : readTime12('start', container);
+    const end_time = allDay ? '' : readTime12('end', container);
+    const label = container.querySelector('#shift-label').value.trim();
+    if (!company) return;
+    const weeks = Number(container.querySelector('#shift-repeat')?.value) || 1;
+    const dates = Array.from({ length: weeks }, (_, i) => { const d = new Date(state.selectedDate + 'T12:00:00'); d.setDate(d.getDate() + i * 7); return fmtDate(d.getFullYear(), d.getMonth(), d.getDate()); });
+    if (entry_type === 'Shift') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
+      // Check every week before saving any of them.
+      for (const date of dates) {
+        const conflict = findShiftConflict(date, start_time, end_time, window.DB.currentPersonName);
+        if (conflict) {
+          showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
+          return;
         }
-        state.saving = false;
-        window.UI.setOpen('shift', false);
+      }
+    }
+    state.saving = true;
+    const saveBtn = container.querySelector('#shift-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+
+    const colorToUse =
+      (typeof window.DB.getSavedColorForCompany === 'function'
+        ? window.DB.getSavedColorForCompany(company, state.shifts)
+        : null) || state.selectedColor;
+    let saved = 0;
+    try {
+      clearRosterError();
+      for (const shift_date of dates) {
+        await window.DB.addShift({ shift_date, entry_type, company, start_time, end_time, label, color: colorToUse });
+        saved += 1;
+      }
+      state.saving = false;
+      window.UI.setOpen('shift', false);
+      rootEl().querySelector('[data-slot="add"]').__owner = null;
+      await render();
+      if (window.HistoryView) window.HistoryView.render();
+    } catch (error) {
+      state.saving = false;
+      console.error('Could not add shift:', error);
+      if (saved) { await render(); showRosterError(new Error(`Saved ${saved} of ${dates.length}. ${error?.message || 'The rest could not be saved.'}`)); return; }
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
+      showRosterError(error);
+    }
+  }
+
+  async function submitEdit(e, form) {
+    e.preventDefault();
+    const id = form.dataset.id;
+    const shift_date = form.querySelector('.edit-date')?.value || state.selectedDate;
+    const company = form.querySelector('.edit-company')?.value.trim() || '';
+    const entry_type = form.querySelector('.edit-type')?.value || 'Shift';
+    const allDay = entry_type !== 'Shift' && Boolean(form.querySelector('.edit-allday')?.checked);
+    const start_time = allDay ? '' : `${form.querySelector('.edit-start-hr')?.value}:${form.querySelector('.edit-start-min')?.value} ${form.querySelector('.edit-start-ap')?.value}`;
+    const end_time = allDay ? '' : `${form.querySelector('.edit-end-hr')?.value}:${form.querySelector('.edit-end-min')?.value} ${form.querySelector('.edit-end-ap')?.value}`;
+    const label = form.querySelector('.edit-label')?.value.trim() || '';
+    const color = form.querySelector('.edit-color')?.value || '#2563eb';
+    if (entry_type === 'Shift') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(shift_date) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
+      const conflict = findShiftConflict(shift_date, start_time, end_time, window.DB.currentPersonName, id);
+      if (conflict) {
+        showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
+        return;
+      }
+    }
+    const saveBtn = form.querySelector('.edit-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+
+    try {
+      if (typeof window.DB.updateShift === 'function') {
+        clearRosterError();
+        await window.DB.updateShift(id, { shift_date, company, start_time, end_time, label, color, entry_type });
+      }
+      state.editingShiftId = null;
+      await render();
+      if (window.HistoryView) window.HistoryView.render();
+    } catch (error) {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+      console.error('Could not update shift:', error);
+      showRosterError(error);
+    }
+  }
+
+  async function shiftListClick(e) {
+    const delBtn = e.target.closest('.del-shift');
+    if (delBtn) {
+      const target = state.shifts.find((s) => s.id === delBtn.dataset.id);
+      if (!target) return;
+      if (!await window.UI.confirm(`Delete “${target.company || target.label || target.entry_type}” on ${formatDateAU(target.shift_date)}?`)) return;
+      delBtn.disabled = true;
+      try {
+        await window.DB.deleteShift(target);
+        if (state.selectedShiftId === target.id) state.selectedShiftId = null;
+        if (state.editingShiftId === target.id) state.editingShiftId = null;
         await render();
         if (window.HistoryView) window.HistoryView.render();
       } catch (error) {
-        state.saving = false;
-        console.error('Could not add shift:', error);
-        if (saved) { await render(); showRosterError(new Error(`Saved ${saved} of ${dates.length}. ${error?.message || 'The rest could not be saved.'}`)); return; }
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
-        showRosterError(error);
+        delBtn.disabled = false;
+        console.error('Could not delete shift:', error);
+        window.UI.notify(error?.message || 'Could not delete this shift.');
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest('.edit-shift');
+    if (editBtn) {
+      const id = editBtn.dataset.id;
+      state.editingShiftId = state.editingShiftId === id ? null : id;
+      paint();
+      return;
+    }
+
+    if (e.target.closest('.cancel-edit-shift')) {
+      state.editingShiftId = null;
+      paint();
+      return;
+    }
+
+    const row = e.target.closest('.shift-row');
+    if (!row) return;
+    state.selectedShiftId = state.selectedShiftId === row.dataset.id ? null : row.dataset.id;
+    paint();
+  }
+
+  // ---------- Events: bound once on #view-roster, so redraws never re-attach them ----------
+  function bindEvents(container) {
+    if (container.__rosterBound) return;
+    container.__rosterBound = true;
+    const on = (type, handler, options) => container.addEventListener(type, handler, options);
+    const hit = (e, selector) => e.target.closest?.(selector);
+
+    // Tap selects a date. Press and hold shows what is on it.
+    let holdTimer = null, held = false, origin = null, pressed = null;
+    const endHold = () => { clearTimeout(holdTimer); holdTimer = null; pressed?.classList.remove('is-pressing'); };
+    on('pointerdown', e => {
+      const day = hit(e, '.cal-day');
+      if (!day || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      endHold(); held = false; pressed = day; origin = { x: e.clientX, y: e.clientY };
+      day.classList.add('is-pressing');
+      holdTimer = setTimeout(() => {
+        held = true; endHold();
+        state.selectedDate = day.dataset.date; state.selectedShiftId = null; state.editingShiftId = null;
+        openDatePopover(day, day.dataset.date);
+      }, LONG_PRESS_MS);
+    });
+    on('pointermove', e => { if (holdTimer && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 10) endHold(); });
+    on('pointerup', endHold);
+    on('pointercancel', () => { endHold(); held = false; });
+    on('pointerout', e => { if (holdTimer && pressed && !pressed.contains(e.relatedTarget)) { endHold(); held = false; } });
+    on('contextmenu', e => { if (hit(e, '.cal-day')) e.preventDefault(); });
+    on('selectstart', e => { if (e.target.parentElement?.closest('.cal-day') || hit(e, '.cal-day')) e.preventDefault(); });
+
+    // Swipe left or right on the calendar to change month.
+    let swipe = null;
+    on('touchstart', e => { const t = e.touches?.[0]; swipe = t && hit(e, '.roster-calendar-main') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+    on('touchend', e => {
+      const t = e.changedTouches?.[0]; if (!t || !swipe) return;
+      const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y; swipe = null;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) showMonth(new Date(state.year, state.month + (dx < 0 ? 1 : -1), 1));
+    }, { passive: true });
+
+    on('click', async e => {
+      let el;
+      if ((el = hit(e, '.cal-day'))) {
+        if (held) { e.preventDefault(); held = false; return; }
+        tapDay(el, e);
+      } else if ((el = hit(e, '[data-stat-filter]'))) {
+        const picked = el.dataset.statFilter;
+        state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
+        state.selectedShiftId = null; state.editingShiftId = null;
+        paint();
+      } else if (hit(e, '#cal-prev')) showMonth(new Date(state.year, state.month - 1, 1));
+      else if (hit(e, '#cal-next')) showMonth(new Date(state.year, state.month + 1, 1));
+      else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
+      else if (hit(e, '#weather-toggle')) {
+        state.weatherEnabled = !state.weatherEnabled;
+        if (state.weatherEnabled && state.weatherStatus === 'error') state.weatherStatus = 'off';
+        if (state.weatherEnabled && !Object.keys(state.weather).length) { state.weatherStatus = 'loading'; paint(); await loadWeather(); }
+        paint();
+      } else if ((el = hit(e, '[data-wx-date]'))) {
+        const d = el.dataset.wxDate;
+        state.selectedDate = d;
+        showMonth(new Date(d + 'T12:00:00'));
+      } else if (hit(e, '[data-wx-retry]')) { state.weatherStatus = 'off'; await loadWeather(); paint(); }
+      else if ((el = hit(e, '#legacy-marks-import'))) importLegacyMarks(el);
+      else if ((el = hit(e, '[data-time-open]'))) openTimePicker(el.dataset.timeOpen, container);
+      else if ((el = hit(e, '[data-time-open-edit]'))) openTimePickerForEdit(el.dataset.timeOpenEdit, el.closest('.edit-shift-form'));
+      else if ((el = hit(e, '[data-usual]'))) setTimes(...el.dataset.usual.split('|'));
+      else if ((el = hit(e, '[data-type-chip]'))) {
+        const select = container.querySelector('#shift-type');
+        select.value = el.dataset.typeChip;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        container.querySelectorAll('[data-type-chip]').forEach(x => x.setAttribute('aria-checked', String(x === el)));
+      } else if ((el = hit(e, '.company-chip'))) pickCompany(el);
+      else if ((el = hit(e, '.color-swatch'))) {
+        state.selectedColor = el.dataset.color;
+        markSwatch(state.selectedColor);
+        const custom = container.querySelector('#shift-color-custom');
+        if (custom) custom.value = state.selectedColor;
+      } else if (hit(e, '#close-shift-detail')) { state.selectedShiftId = null; paint(); }
+      else if (hit(e, '#shift-list')) await shiftListClick(e);
+    });
+
+    on('change', e => {
+      if (e.target.matches('#shift-type')) applyAddFormType(true);
+      else if (e.target.matches('#shift-allday')) applyAddFormType(false);
+      else if (e.target.matches('.edit-type, .edit-allday')) {
+        const form = e.target.closest('.edit-shift-form');
+        const box = form.querySelector('.edit-allday');
+        if (e.target.matches('.edit-type') && box && e.target.value !== 'Shift') box.checked = typeMeta(e.target.value).allDay;
+        syncEditForm(form);
       }
     });
 
-    container.querySelector('#shift-list')?.addEventListener('click', async (e) => {
-      const delBtn = e.target.closest('.del-shift');
-      if (delBtn) {
-        const target = state.shifts.find((s) => s.id === delBtn.dataset.id);
-        if (!target) return;
-        if (!await window.UI.confirm(`Delete “${target.company || target.label || target.entry_type}” on ${formatDateAU(target.shift_date)}?`)) return;
-        delBtn.disabled = true;
-        try {
-          await window.DB.deleteShift(target);
-          if (state.selectedShiftId === target.id) state.selectedShiftId = null;
-          if (state.editingShiftId === target.id) state.editingShiftId = null;
-          await render();
-          if (window.HistoryView) window.HistoryView.render();
-        } catch (error) {
-          delBtn.disabled = false;
-          console.error('Could not delete shift:', error);
-          window.UI.notify(error?.message || 'Could not delete this shift.');
-        }
-        return;
+    on('input', e => {
+      if (e.target.matches('#shift-company')) companyTyped(e.target);
+      else if (e.target.matches('#shift-color-custom')) {
+        state.selectedColor = e.target.value;
+        container.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('active'));
       }
-
-      const editBtn = e.target.closest('.edit-shift');
-      if (editBtn) {
-        const id = editBtn.dataset.id;
-        state.editingShiftId = state.editingShiftId === id ? null : id;
-        render();
-        return;
-      }
-
-      if (e.target.closest('.cancel-edit-shift')) {
-        state.editingShiftId = null;
-        render();
-        return;
-      }
-
-      const row = e.target.closest('.shift-row');
-      if (!row) return;
-      state.selectedShiftId = state.selectedShiftId === row.dataset.id ? null : row.dataset.id;
-      render();
     });
 
-    container.querySelectorAll('.edit-shift-form').forEach((form) => {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const id = form.dataset.id;
-        const shift_date = form.querySelector('.edit-date')?.value || state.selectedDate;
-        const company = form.querySelector('.edit-company')?.value.trim() || '';
-        const entry_type = form.querySelector('.edit-type')?.value || 'Shift';
-        const allDay = entry_type !== 'Shift' && Boolean(form.querySelector('.edit-allday')?.checked);
-        const start_time = allDay ? '' : `${form.querySelector('.edit-start-hr')?.value}:${form.querySelector('.edit-start-min')?.value} ${form.querySelector('.edit-start-ap')?.value}`;
-        const end_time = allDay ? '' : `${form.querySelector('.edit-end-hr')?.value}:${form.querySelector('.edit-end-min')?.value} ${form.querySelector('.edit-end-ap')?.value}`;
-        const label = form.querySelector('.edit-label')?.value.trim() || '';
-        const color = form.querySelector('.edit-color')?.value || '#2563eb';
-        if (entry_type === 'Shift') {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(shift_date) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
-          const conflict = findShiftConflict(shift_date, start_time, end_time, window.DB.currentPersonName, id);
-          if (conflict) {
-            showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
-            return;
-          }
-        }
-        const saveBtn = form.querySelector('.edit-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
-
-        try {
-          if (typeof window.DB.updateShift === 'function') {
-            clearRosterError();
-            await window.DB.updateShift(id, { shift_date, company, start_time, end_time, label, color, entry_type });
-          }
-          state.editingShiftId = null;
-          await render();
-          if (window.HistoryView) window.HistoryView.render();
-        } catch (error) {
-          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
-          console.error('Could not update shift:', error);
-          showRosterError(error);
-        }
-      });
-    });
-
-    container.querySelector('#close-shift-detail')?.addEventListener('click', () => {
-      state.selectedShiftId = null;
-      render();
+    on('submit', e => {
+      if (e.target.matches('#shift-form')) submitNewShift(e);
+      else if (e.target.matches('.edit-shift-form')) submitEdit(e, e.target);
     });
   }
 
