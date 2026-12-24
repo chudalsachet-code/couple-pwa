@@ -1,20 +1,6 @@
 (() => {
   'use strict';
 
-  // Victorian public holidays used by the roster's pay estimates (2026–2028).
-  // Sources: Business Victoria's official annual lists. The 2028 AFL Grand Final Friday
-  // is omitted until the AFL schedule is published; council-specific substitute days vary.
-  const PUBLIC_HOLIDAYS = new Set([
-    '2026-01-01', '2026-01-26', '2026-03-09', '2026-04-03', '2026-04-04', '2026-04-05',
-    '2026-04-06', '2026-04-25', '2026-06-08', '2026-09-25', '2026-11-03', '2026-12-25',
-    '2026-12-26', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26',
-    '2027-03-27', '2027-03-28', '2027-03-29', '2027-04-25', '2027-06-14',
-    '2027-11-02', '2027-12-25', '2027-12-26', '2027-12-27', '2027-12-28',
-    '2028-01-01', '2028-01-03', '2028-01-26', '2028-03-13', '2028-04-14', '2028-04-15',
-    '2028-04-16', '2028-04-17', '2028-04-25', '2028-06-12', '2028-11-07',
-    '2028-12-25', '2028-12-26'
-  ]);
-
   function parseTimeMinutes(value) {
     if (!value) return null;
     const raw = String(value).trim();
@@ -35,9 +21,9 @@
     return null;
   }
 
-  // Offset-free reminder values are interpreted as Melbourne wall time.
+  // Offset-free reminder values are interpreted as wall time in the household's time zone.
   // Explicit ISO offsets remain absolute instants; nonexistent DST times are rejected.
-  function parseMelbourneDateTime(value) {
+  function parseLocalDateTime(value) {
     const raw = String(value || '').trim();
     const hasExplicitOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
     if (hasExplicitOffset) {
@@ -65,7 +51,7 @@
       return explicit;
     }
     const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/);
-    if (!match) throw new Error('Use a reminder date and time such as 2026-12-24 08:30, in Melbourne time.');
+    if (!match) throw new Error('Use a reminder date and time such as 2026-12-24 08:30, in your local time.');
     const [year, month, day, hour, minute, second] = match.slice(1).map(value => Number(value || 0));
     const valid = new Date(0);
     valid.setUTCFullYear(year, month - 1, day);
@@ -78,7 +64,7 @@
     }
     const targetUtc = valid.getTime();
     const formatter = new Intl.DateTimeFormat('en-AU', {
-      timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit',
+      timeZone: window.Region.timeZone(), year: 'numeric', month: '2-digit',
       day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
       hourCycle: 'h23'
     });
@@ -97,7 +83,7 @@
     const resolved = localParts(instant);
     if (resolved.year !== year || resolved.month !== month || resolved.day !== day ||
         resolved.hour !== hour || resolved.minute !== minute || resolved.second !== second) {
-      throw new Error('That local time does not exist in Melbourne because of daylight saving time. Please choose another time.');
+      throw new Error('That local time does not exist where you are because of daylight saving time. Please choose another time.');
     }
     return new Date(instant);
   }
@@ -109,7 +95,7 @@
   }
 
   function getDayType(dateString) {
-    if (PUBLIC_HOLIDAYS.has(String(dateString || '').slice(0, 10))) return 'holiday';
+    if (window.Region?.holidayName(dateString)) return 'holiday';
     const date = new Date(`${dateString}T12:00:00`);
     if (Number.isNaN(date.getTime())) return 'weekday';
     const day = date.getDay();
@@ -174,5 +160,5 @@
     downloadFile(filename, 'text/calendar;charset=utf-8', lines.join('\r\n'));
   }
 
-  window.PayUtils = Object.freeze({ parseTimeMinutes, parseMelbourneDateTime, durationHours, getDayType, calculateGross, findOverlaps, exportCSV, exportICS });
+  window.PayUtils = Object.freeze({ parseTimeMinutes, parseLocalDateTime, durationHours, getDayType, calculateGross, findOverlaps, exportCSV, exportICS });
 })();

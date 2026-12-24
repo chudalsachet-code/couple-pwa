@@ -6,7 +6,7 @@
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
-    filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
+    filterPerson: 'All', // 'All' or a member name
     shifts: []
   };
 
@@ -21,10 +21,7 @@
   }
 
   function fmtMoney(amount) {
-    return '$' + (Number(amount) || 0).toLocaleString('en-AU', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    return window.Region.money(amount);
   }
 
   function fmtHrs(hrs) {
@@ -38,7 +35,7 @@
     const weeks=Array.from({length:5},(_,i)=>({label:`W${i+1}`,full:`Days ${i*7+1}–${Math.min(31,(i+1)*7)}`,total:0,byPerson:{}}));
     for(const s of shifts){const day=parseInt((s.shift_date||'').slice(8,10),10)||1;const w=weeks[Math.min(4,Math.floor((day-1)/7))];w.total+=s._displayPay;w.byPerson[s.person]=(w.byPerson[s.person]||0)+s._displayPay;}
     const maxVal=Math.max(...weeks.map(w=>w.total),100);
-    return `<div class="pay-chart-bars">${weeks.map(w=>{const pct=Math.max(0,Math.round(w.total/maxVal*100));return `<div class="pay-bar-col" title="${w.full}: ${fmtMoney(w.total)}"><span class="pay-bar-val">${w.total>0?'$'+Math.round(w.total):'$0'}</span><div class="pay-bar-track"><div class="pay-bar-fill" style="height:${pct}%;">${people.map((person,i)=>{const share=w.total>0?(w.byPerson[person]||0)/w.total*100:0;return share>0?`<div class="pay-bar-seg" style="height:${share}%;background:${personColor(person,i)}"></div>`:''}).join('')}</div></div><span class="pay-bar-label">${w.label}</span></div>`}).join('')}</div><div class="pay-chart-legend">${people.map((person,i)=>`<span><i class="dot" style="background:${personColor(person,i)}"></i>${escapeHtml(person)}</span>`).join('')}</div>`;
+    return `<div class="pay-chart-bars">${weeks.map(w=>{const pct=Math.max(0,Math.round(w.total/maxVal*100));return `<div class="pay-bar-col" title="${w.full}: ${fmtMoney(w.total)}"><span class="pay-bar-val">${w.total>0?window.Region.currencySymbol()+Math.round(w.total):window.Region.currencySymbol()+'0'}</span><div class="pay-bar-track"><div class="pay-bar-fill" style="height:${pct}%;">${people.map((person,i)=>{const share=w.total>0?(w.byPerson[person]||0)/w.total*100:0;return share>0?`<div class="pay-bar-seg" style="height:${share}%;background:${personColor(person,i)}"></div>`:''}).join('')}</div></div><span class="pay-bar-label">${w.label}</span></div>`}).join('')}</div><div class="pay-chart-legend">${people.map((person,i)=>`<span><i class="dot" style="background:${personColor(person,i)}"></i>${escapeHtml(person)}</span>`).join('')}</div>`;
   }
 
   function buildCompanyBreakdown(companyStats, totalPay) {
@@ -89,10 +86,12 @@
     const container = document.getElementById('view-pay');
     if (!container) return;
 
+    const currentPerson = String(window.DB.currentPersonName || '');
+    if (!currentPerson) { container.innerHTML = '<p class="label-hint">Loading your pay…</p>'; return; }
     state.shifts = await window.DB.listShifts();
-    const currentPerson = String(window.DB.currentPersonName || 'Member');
-    const people = [...new Set([currentPerson, ...state.shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
-    if(state.filterPerson!=='Both' && !people.includes(state.filterPerson)) state.filterPerson='Both';
+    const memberNames = window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean);
+    const people = [...new Set([currentPerson, ...memberNames, ...state.shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+    if(state.filterPerson!=='All' && !people.includes(state.filterPerson)) state.filterPerson='All';
     const monthPrefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
     const monthLabel = new Date(state.year, state.month, 1).toLocaleString('en-AU', {
       month: 'long',
@@ -158,7 +157,7 @@
       })
       .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
 
-    const monthShifts = monthShiftsAll.filter(s => state.filterPerson==='Both' || s.person===state.filterPerson);
+    const monthShifts = monthShiftsAll.filter(s => state.filterPerson==='All' || s.person===state.filterPerson);
     const overlapWarnings = PayUtils.findOverlaps(monthShiftsAll);
     const combinedMonthShifts = monthShiftsAll;
     const scheduleSummary = configuredSchedules.map(x => {
@@ -224,7 +223,7 @@
 
       <div class="pay-person-strip">
         ${people.map((person,i)=>`<button type="button" class="pay-person-card ${state.filterPerson===person?'is-active':''}" data-pay-filter="${escapeHtml(person)}"><span class="dot" style="background:${personColor(person,i)}"></span><div><div class="label">${escapeHtml(person)}</div><div class="val">${fmtMoney(personPay[person]||0)}</div></div></button>`).join('')}
-        <button type="button" class="pay-person-card ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-pay-filter="Both"><div><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></div></button>
+        <button type="button" class="pay-person-card ${state.filterPerson === 'All' ? 'is-active' : ''}" data-pay-filter="Both"><div><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></div></button>
       </div>
 
       <div class="card">
@@ -295,7 +294,7 @@
             return `
                       <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">
                         <div class="pay-shift-left">
-                          <strong>${escapeHtml(formatDateAU(s.shift_date))} · ${escapeHtml(s.person || 'Sachet')} · ${dayBadge}</strong>
+                          <strong>${escapeHtml(formatDateAU(s.shift_date))} · ${escapeHtml(s.person || 'Household member')} · ${dayBadge}</strong>
                           <span>${escapeHtml(s.company || 'Shift')} · ${fmtHrs(s._hours)} (${escapeHtml(s.start_time || '')}–${escapeHtml(s.end_time || '')})</span>
                         </div>
                         <div class="pay-shift-right">
@@ -332,7 +331,7 @@
     container.querySelectorAll('[data-pay-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const picked = btn.dataset.payFilter;
-        state.filterPerson = state.filterPerson === picked && picked !== 'Both' ? 'Both' : picked;
+        state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
         render();
       });
     });

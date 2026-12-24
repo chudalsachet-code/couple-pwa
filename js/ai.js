@@ -30,7 +30,7 @@
     'Analyse our expenses this month and show the biggest categories',
     'What shifts do I have this week?',
     'How much will I earn this week?',
-    'When are we both free next?',
+    'When is everyone free next?',
     'Add milk, eggs and bread to shopping',
     'Help us plan next week'
   ];
@@ -102,7 +102,7 @@
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return '';
     return new Intl.DateTimeFormat('en-AU', {
-      timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
+      timeZone: window.Region.timeZone(), day: '2-digit', month: '2-digit', year: 'numeric',
       hour: 'numeric', minute: '2-digit'
     }).format(d);
   }
@@ -116,7 +116,7 @@
 
   function localDateString(date = new Date()) {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit'
+      timeZone: window.Region.timeZone(), year: 'numeric', month: '2-digit', day: '2-digit'
     }).formatToParts(date);
     const part = type => parts.find(item => item.type === type)?.value || '';
     return part('year') + '-' + part('month') + '-' + part('day');
@@ -187,8 +187,13 @@
     return window.PayUtils.durationHours(start, end);
   }
 
+  // 'both' is the stored value for "the whole household"; older replies and data still use it.
+  function isEveryone(person) {
+    return !person || ['all', 'both', 'everyone'].includes(String(person).toLowerCase());
+  }
+
   function formatMoney(value) {
-    return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(Number(value) || 0);
+    return window.Region.money(value);
   }
 
   function refreshViews() {
@@ -215,7 +220,7 @@
     }
     return shifts
       .filter(s => s.shift_date >= start && s.shift_date <= end)
-      .filter(s => !args.person || args.person === 'both' || s.person === (args.person === 'me' ? db.currentPersonName : args.person))
+      .filter(s => isEveryone(args.person) || s.person === (args.person === 'me' ? db.currentPersonName : args.person))
       .sort((a, b) => (a.shift_date || '').localeCompare(b.shift_date || '') || (a.start_time || '').localeCompare(b.start_time || ''))
       .map(s => ({
         id: s.id, date: s.shift_date, person: s.person,
@@ -240,7 +245,7 @@
     const relevant = shifts.filter(s =>
       s.shift_date >= range.start && s.shift_date <= range.end &&
       (s.entry_type || 'Shift').toLowerCase() === 'shift' &&
-      (!args.person || args.person === 'both' || s.person === (args.person === 'me' ? db.currentPersonName : args.person))
+      (isEveryone(args.person) || s.person === (args.person === 'me' ? db.currentPersonName : args.person))
     );
     const rows = relevant.map(s => {
       const hours = durationHours(s.start_time, s.end_time);
@@ -727,7 +732,7 @@
 
       case 'plan_income_goal': {
         const target = Number(args.target_gross);
-        if (!Number.isFinite(target) || target <= 0 || target > 1000000) throw new Error('Please provide a valid gross income target in AUD.');
+        if (!Number.isFinite(target) || target <= 0 || target > 1000000) throw new Error('Please provide a valid gross income target.');
         const company = String(args.company || '').trim();
         if (!company) throw new Error('Please specify which workplace hourly rate to use for this estimate.');
         const range = args.period === 'custom'
@@ -751,14 +756,14 @@
 
       case 'create_reminder': {
         const title = String(args.title || '').trim().slice(0, 120);
-        const when = window.PayUtils.parseMelbourneDateTime(args.remind_at);
+        const when = window.PayUtils.parseLocalDateTime(args.remind_at);
         if (!title || !args.remind_at || Number.isNaN(when.getTime()) || when <= new Date()) {
           throw new Error('Please provide a reminder title and a future date/time.');
         }
         const reminder = {
           title,
           remind_at: when.toISOString(),
-          person: args.person === 'both' ? 'both' : (args.person && args.person !== 'me' ? args.person : db.currentPersonName),
+          person: args.person && isEveryone(args.person) ? 'both' : (args.person && args.person !== 'me' ? args.person : db.currentPersonName),
           description: '',
           notified: false
         };
@@ -920,7 +925,7 @@
       parameters: { type: 'OBJECT', properties: {
         start_date: { type: 'STRING', description: 'Start date inclusive, YYYY-MM-DD. Defaults to today.' },
         end_date: { type: 'STRING', description: 'End date inclusive, YYYY-MM-DD. Defaults to 30 days from today.' },
-        person: { type: 'STRING', description: 'Optional household person filter. Use me for the signed-in user, both for everyone, or the exact person name shown in the roster.' }
+        person: { type: 'STRING', description: 'Optional household person filter. Use me for the signed-in user, all for everyone, or the exact person name shown in the roster.' }
       }}
     },
     {
@@ -960,7 +965,7 @@
         period: { type: 'STRING', enum: ['this_week', 'last_week', 'next_week', 'this_month', 'next_7_days', 'custom'] },
         start_date: { type: 'STRING', description: 'Required for custom period, YYYY-MM-DD' },
         end_date: { type: 'STRING', description: 'Required for custom period, YYYY-MM-DD' },
-        person: { type: 'STRING', description: 'Use me, both, or an exact person name shown in the roster.' }
+        person: { type: 'STRING', description: 'Use me, all, or an exact person name shown in the roster.' }
       }}
     },
     {
@@ -1007,7 +1012,7 @@
       name: 'plan_income_goal',
       description: 'Estimate additional hours needed to reach a gross income target for the signed-in person, using a saved workplace rate.',
       parameters: { type: 'OBJECT', properties: {
-        target_gross: { type: 'NUMBER', description: 'Gross earnings target in AUD' },
+        target_gross: { type: 'NUMBER', description: 'Gross earnings target in the household currency' },
         company: { type: 'STRING', description: 'Workplace whose saved hourly rate should be used' },
         day_type: { type: 'STRING', enum: ['weekday', 'weekend'], description: 'Rate to use for the additional hours; defaults to weekday' },
         period: { type: 'STRING', enum: ['this_week', 'last_week', 'next_week', 'this_month', 'next_7_days', 'custom'] },
@@ -1025,7 +1030,7 @@
       parameters: { type: 'OBJECT', properties: {
         title: { type: 'STRING' },
         remind_at: { type: 'STRING', description: 'ISO 8601 date-time with local offset if known' },
-        person: { type: 'STRING', description: 'Use me, both, or an exact person name shown in the roster.' }
+        person: { type: 'STRING', description: 'Use me, all, or an exact person name shown in the roster.' }
       }, required: ['title', 'remind_at'] }
     },
     {
@@ -1061,16 +1066,16 @@
   function getSystemInstruction() {
     const db = requireDB();
     const today = new Date();
-    const localNow = today.toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' });
+    const localNow = today.toLocaleString('en-AU', { timeZone: window.Region.timeZone() });
     return `You are the household assistant inside the Our Home Roster app.
 The signed-in person is ${db.currentPersonName || 'the current user'}. Use the actual people and shifts in this household; do not assume fixed names.
-Current Melbourne date/time: ${localNow}. Use Australian date formats and Australia/Melbourne time.
+Current local date/time: ${localNow}. Use day-month-year dates, the ${window.Region.timeZone()} time zone and ${window.Region.currency()} for money.
 You can read and manage the saved roster, calendar events, shopping list, household expenses and reminders; calculate gross earnings; prepare weekly/monthly household briefings; analyse spending; find shared days off; and plan gross income goals.
 
 Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
-- For date questions, resolve relative dates from the current Melbourne date. Interpret reminder times without an explicit UTC offset as Australia/Melbourne wall time; preserve an explicit offset when supplied. If a date/time is ambiguous, ask a concise clarification before making a change.
-- add_shift creates a shift only for the currently signed-in person. Do not pretend you can add a partner's shift while signed in as the other person.
+- For date questions, resolve relative dates from the current local date. Interpret reminder times without an explicit UTC offset as ${window.Region.timeZone()} wall time; preserve an explicit offset when supplied. If a date/time is ambiguous, ask a concise clarification before making a change.
+- add_shift creates a shift only for the currently signed-in person. Do not pretend you can add another member's shift.
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
 - When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
 - Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.

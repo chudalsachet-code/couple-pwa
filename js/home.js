@@ -100,7 +100,7 @@
     const me = String(window.DB.currentPersonName || '').toLowerCase();
     const at = date => new Date(date + 'T12:00:00');
     const reminders = state.reminders
-      .filter(r => r.status === 'pending' && new Date(r.remind_at) >= now && ['both', me].includes(String(r.for_person || 'both').toLowerCase()))
+      .filter(r => r.status === 'pending' && new Date(r.remind_at) >= now && ['both', 'all', me].includes(String(r.for_person || 'both').toLowerCase()))
       .map(r => ({ date: iso(new Date(r.remind_at)), name: r.title, kind: 'reminder', go: 'reminders',
         meta: 'Reminder · ' + new Date(r.remind_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }));
     const events = state.rows.filter(s => !isShift(s)).map(s => {
@@ -109,7 +109,7 @@
       if (s.entry_type === 'Birthday') { let y = Number(today.slice(0, 4)); date = y + s.shift_date.slice(4); if (date < today) date = (y + 1) + s.shift_date.slice(4); }
       return { date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) };
     }).filter(x => x.date >= today);
-    const holidays = Object.entries(window.AU_HOLIDAYS || {}).filter(([d]) => d >= today).sort().slice(0, 2)
+    const holidays = Object.entries(window.Region?.holidays() || {}).filter(([d]) => d >= today).sort().slice(0, 2)
       .map(([date, name]) => ({ date, name, kind: 'holiday', go: 'roster', meta: 'Public holiday' }));
     const paydays = (window.PayView?.upcomingPaydays?.() || []).map(p => ({ date: p.date, name: 'Payday: ' + p.company, kind: 'payday', go: 'pay', meta: 'Pay cycle' }));
     const sorted = [...reminders, ...events, ...holidays, ...paydays].sort((a, b) => a.date.localeCompare(b.date));

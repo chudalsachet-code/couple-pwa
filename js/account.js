@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v60';
+  const APP_VERSION = 'v61';
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
   const day = (v) => v ? new Date(v + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : '';
@@ -65,6 +65,13 @@
       <h4>Household members</h4>
       <div class="account-card">${people.map(memberHtml).join('')}</div>
 
+      <h4>Region</h4>
+      <div class="account-card">
+        <label for="pf-region">Public holidays and currency</label>
+        <select id="pf-region" data-region>${window.Region.options().map((o) => `<option value="${esc(o.value)}"${o.value === window.Region.id() ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
+        <p class="label-hint">Saved on this device. It changes holiday dates and holiday pay rates.</p>
+      </div>
+
       <h4>Password</h4>
       <form class="account-card" data-password novalidate>
         ${field('current', 'Current password', '', 'type="password" autocomplete="current-password"')}
@@ -107,6 +114,11 @@
         button.textContent = label; button.disabled = false;
       });
     };
+
+    body.querySelector('[data-region]').addEventListener('change', (e) => {
+      window.Region.set(e.target.value);
+      flash('Region saved.'); location.reload();
+    });
 
     onSubmit('[data-profile]', async (v) => {
       const name = String(v.name || '').trim();

@@ -11,40 +11,6 @@
     { name: 'Brown', hex: '#92400e' }
   ];
 
-  // Australian Public Holidays (National + Victoria) for 2026 & 2027
-  const AU_PUBLIC_HOLIDAYS = {
-    '2026-01-01': "New Year's Day",
-    '2026-01-26': 'Australia Day',
-    '2026-03-09': 'Labour Day (VIC)',
-    '2026-04-03': 'Good Friday',
-    '2026-04-04': 'Easter Saturday (VIC)',
-    '2026-04-05': 'Easter Sunday (VIC)',
-    '2026-04-06': 'Easter Monday',
-    '2026-04-25': 'ANZAC Day',
-    '2026-06-08': "King's Birthday (VIC)",
-    '2026-09-25': 'AFL Grand Final Friday (VIC)',
-    '2026-11-03': 'Melbourne Cup Day (VIC)',
-    '2026-12-25': 'Christmas Day',
-    '2026-12-26': 'Boxing Day',
-    '2026-12-28': 'Boxing Day (Observed)',
-    '2027-01-01': "New Year's Day",
-    '2027-01-26': 'Australia Day',
-    '2027-03-08': 'Labour Day (VIC)',
-    '2027-03-26': 'Good Friday',
-    '2027-03-27': 'Easter Saturday (VIC)',
-    '2027-03-28': 'Easter Sunday (VIC)',
-    '2027-03-29': 'Easter Monday',
-    '2027-04-25': 'ANZAC Day',
-    '2027-06-14': "King's Birthday (VIC)",
-    '2027-11-02': 'Melbourne Cup Day (VIC)',
-    '2027-12-25': 'Christmas Day',
-    '2027-12-26': 'Boxing Day',
-    '2027-12-27': 'Christmas Day (Observed)',
-    '2027-12-28': 'Boxing Day (Observed)'
-  };
-
-  window.AU_HOLIDAYS = AU_PUBLIC_HOLIDAYS;
-
   const MINUTE_STEPS = ['00', '15', '30', '45'];
 
   const LONG_PRESS_MS = 500;
@@ -58,7 +24,7 @@
     selectedShiftId: null,
     editingShiftId: null,
     selectedColor: '#2563eb',
-    filterPerson: 'Both', // 'Both' | 'Sachet' | 'Sandhya'
+    filterPerson: 'All', // 'All' or a member name
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -100,7 +66,7 @@
     const message = String(error?.message || error || 'Could not save this entry. Please try again.');
     const isOverlap = /overlap|conflict|23P01/i.test(message) || error?.code === '23P01';
     const friendlyMessage = isOverlap
-      ? 'This shift overlaps with another of your own shifts. Choose a different time. Overlaps with the other household member are still allowed.'
+      ? 'This shift overlaps with another of your own shifts. Choose a different time. Overlaps with other household members are still allowed.'
       : message;
     document.querySelector('#roster-save-error')?.remove();
     const toast = document.createElement('div');
@@ -359,7 +325,8 @@
     if (!container) return;
     closeDatePopover();
 
-    const myName = window.DB.currentPersonName || 'Sachet';
+    const myName = window.DB.currentPersonName;
+    if (!myName) { container.innerHTML = '<p class="label-hint">Loading your roster…</p>'; return; }
     if (!state.colorInitialized) {
       state.selectedColor = window.DB.memberColor(myName);
       state.colorInitialized = true;
@@ -368,7 +335,7 @@
     state.shifts = await window.DB.listShifts();
     if (state.weatherEnabled && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather(true);
     const personNames = [...new Set([myName, ...window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean), ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
-    if (state.filterPerson !== 'Both' && !personNames.includes(state.filterPerson)) state.filterPerson = 'Both';
+    if (state.filterPerson !== 'All' && !personNames.includes(state.filterPerson)) state.filterPerson = 'All';
     const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
     const first = new Date(state.year, state.month, 1);
     const startOffset = (first.getDay() + 6) % 7; // Monday-first
@@ -390,7 +357,7 @@
         companyLegend.set(key, window.DB.entryColor(s));
       }
     }
-      if (state.filterPerson === 'Both' || s.person === state.filterPerson) {
+      if (state.filterPerson === 'All' || s.person === state.filterPerson) {
         if (!filteredByDate[s.shift_date]) filteredByDate[s.shift_date] = [];
         filteredByDate[s.shift_date].push(s);
       }
@@ -407,7 +374,7 @@
       const dateStr = fmtDate(state.year, state.month, d);
       const colIndex = (startOffset + d - 1) % 7;
       const isWeekend = colIndex === 5 || colIndex === 6;
-      const holidayName = AU_PUBLIC_HOLIDAYS[dateStr] || '';
+      const holidayName = window.Region.holidayName(dateStr);
 
       const allDayEntries = allByDate[dateStr] || [];
       const workingPeople = personNames.filter(person => allDayEntries.some(s => s.person === person && isWorkShift(s)));
@@ -440,7 +407,7 @@
       const dayDots = dayBucket.slice(0, 3).join('');
       const lateDots = lateBucket.slice(0, 3).join('');
 
-      const shown = workingPeople.filter(person => state.filterPerson === 'Both' || state.filterPerson === person);
+      const shown = workingPeople.filter(person => state.filterPerson === 'All' || state.filterPerson === person);
       // Tint the day with one band per person working.
       const stops = shown.map((person, i) => `color-mix(in srgb, ${window.DB.memberColor(person)} 20%, var(--surface)) ${(i / shown.length * 100).toFixed(1)}% ${((i + 1) / shown.length * 100).toFixed(1)}%`);
 
@@ -465,7 +432,7 @@
       `);
     }
 
-    const selectedHoliday = AU_PUBLIC_HOLIDAYS[state.selectedDate] || '';
+    const selectedHoliday = window.Region.holidayName(state.selectedDate);
 
     const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
 
@@ -576,15 +543,15 @@
             const hours = monthlyHoursByPerson[person] || 0;
             const shifts = monthlyWorkShiftsByPerson[person] || 0;
             const width = monthlyHoursTotal > 0 ? Math.max(0, Math.min(100, hours / monthlyHoursTotal * 100)) : 0;
-                        return `<div class="roster-insights-person" style="--member:${window.DB.memberColor(person)}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
+                        return `<div class="roster-insights-person" data-member="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="roster-insights-person-top"><strong>${escapeHtml(person)}</strong><span>${hours.toFixed(1)}h <small>· ${shifts} shifts</small></span></div><div class="roster-insights-track"><span style="width:${width.toFixed(1)}%"></span></div></div>`;
           }).join('')}
         </div>
         <p class="roster-insights-note">Based on scheduled start and finish times. Unpaid breaks are not deducted.</p>
       </section>`;
     container.innerHTML = `
       <div class="summary-strip">
-        ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
-        <button type="button" class="stat-card highlight ${state.filterPerson === 'Both' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">Everyone Off</div><div class="stat-value">${bothOffDays}</div></button>
+        ${personNames.map((person,i)=>`<button type="button" class="stat-card ${state.filterPerson===person?'is-active':''}" data-stat-filter="${escapeHtml(person)}" data-member="${escapeHtml(person)}" style="--member:${window.DB.memberColor(person)}"><div class="stat-label">${escapeHtml(person)} Shifts</div><div class="stat-value">${personDayCounts[person]||0}</div></button>`).join('')}
+        <button type="button" class="stat-card highlight ${state.filterPerson === 'All' ? 'is-active' : ''}" data-stat-filter="Both"><div class="stat-label">${personNames.length > 1 ? 'Everyone Off' : 'Days Off'}</div><div class="stat-value">${bothOffDays}</div></button>
       </div>
 
       ${renderWeatherCard(state.selectedDate, todayStr)}
@@ -606,11 +573,11 @@
       <div class="card roster-day-panel">
         <div class="day-head">
           <div><h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
-            <p>${state.filterPerson === 'Both' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p></div>
+            <p>${state.filterPerson === 'All' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p></div>
           <button type="button" id="selected-day-today" class="today-jump">Today</button>
         </div>
-        ${selectedHoliday ? `<div class="holiday-banner">Australian Public Holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
-        ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so both devices can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
+        ${selectedHoliday ? `<div class="holiday-banner">Public holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
+        ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so every device can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
 
         <div id="shift-list" style="display:flex;flex-direction:column;gap:8px;">
           ${
@@ -618,7 +585,6 @@
               ? selectedShifts
                   .map((s) => {
                     const color = window.DB.entryColor(s);
-                    const personClass = '';
                     const timeText = formatTimeRange(s);
                     const canDelete =
                       s.person === myName || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
@@ -628,10 +594,10 @@
                     const eParts = parseTime12Parts(s.end_time, '3', '00', 'PM');
 
                     return `
-                      <div class="shift-row is-clickable ${personClass} ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};">
+                      <div class="shift-row is-clickable ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(s.id)}" data-member="${escapeHtml(s.person || '')}" style="--member:${window.DB.memberColor(s.person)};border-left:4px solid ${color};">
                         <div class="shift-meta">
                           <div class="shift-title-line">
-                            <strong>${escapeHtml(s.person || 'Sachet')}</strong>
+                            <strong>${escapeHtml(s.person || 'Household member')}</strong>
                             <span class="tag-pill" style="background:${color};">${escapeHtml(s.company || s.entry_type || 'Shift')}</span>
                             ${isWorkShift(s) ? '' : `<span class="type-chip">${escapeHtml(typeMeta(s.entry_type).icon)} ${escapeHtml(s.entry_type)}</span>`}
                             ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:var(--text);">${escapeHtml(timeText)}</span>` : (isWorkShift(s) ? '' : '<span class="type-chip type-chip-muted">All day</span>')}
@@ -696,7 +662,7 @@
             ? `
               <div class="shift-detail-box" style="border-left:4px solid ${window.DB.entryColor(activeShift)};">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <strong>${escapeHtml(activeShift.person || 'Sachet')} · ${escapeHtml(typeMeta(activeShift.entry_type).icon)} ${escapeHtml(activeShift.entry_type || 'Shift')}</strong>
+                  <strong>${escapeHtml(activeShift.person || 'Household member')} · ${escapeHtml(typeMeta(activeShift.entry_type).icon)} ${escapeHtml(activeShift.entry_type || 'Shift')}</strong>
                   <button type="button" id="close-shift-detail" class="btn-ghost">Close</button>
                 </div>
                 <div style="margin-top:6px;font-size:0.9rem;display:flex;flex-direction:column;gap:3px;">
@@ -811,7 +777,7 @@
     container.querySelectorAll('[data-stat-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const picked = btn.dataset.statFilter;
-        state.filterPerson = state.filterPerson === picked && picked !== 'Both' ? 'Both' : picked;
+        state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
         state.selectedShiftId = null;
         state.editingShiftId = null;
         render();

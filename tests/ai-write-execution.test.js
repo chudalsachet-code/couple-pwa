@@ -48,9 +48,9 @@ test('AI destructive actions return every candidate instead of choosing the firs
   assert.match(ai, /selected exact ID/);
 });
 
-test('shift and reminder logic is pinned to Melbourne wall time', () => {
-  assert.match(ai, /Australia\/Melbourne wall time/);
-  assert.match(ai, /parseMelbourneDateTime\(args\.remind_at\)/);
+test('shift and reminder logic is uses the household time zone', () => {
+  assert.match(ai, /\$\{window\.Region\.timeZone\(\)\} wall time/);
+  assert.match(ai, /parseLocalDateTime\(args\.remind_at\)/);
 });
 
 

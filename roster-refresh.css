@@ -26,7 +26,7 @@
 #view-roster .calendar-filter-tools { justify-content:flex-end; }
 #view-roster .cal-nav-btn { min-height:38px; padding:8px 12px; border-radius:var(--r-m); font-size:12px; }
 #view-roster .cal-weekdays { gap:6px; margin-bottom:9px; color:var(--text-2); font-size:10px; letter-spacing:.08em; }
-#view-roster .cal-weekdays .wknd { color:var(--p2); }
+#view-roster .cal-weekdays .wknd { color:var(--warn); }
 #view-roster .cal-grid { gap:7px; }
 #view-roster .cal-empty { min-height:clamp(62px,8vw,86px); }
 #view-roster .cal-day {
@@ -197,7 +197,7 @@
 
 #view-roster .roster-insights-people { gap:12px; }
 #view-roster .roster-insights-people > * { min-width:0; padding:15px; border:1px solid var(--line); border-radius:var(--r-l); background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--surface)); box-shadow:0 8px 22px rgba(30,45,80,.06); }
-#view-roster .roster-insights-people > *:nth-child(2) { background:linear-gradient(145deg,color-mix(in srgb,var(--p2) 7%,var(--surface)),var(--surface)); }
+#view-roster .roster-insights-people > [data-member] { background:linear-gradient(145deg,color-mix(in srgb,var(--member) 7%,var(--surface)),var(--surface)); }
 #view-roster .roster-insights-people strong { color:var(--text); font-weight:700; }
 #view-roster .roster-insights-people small { color:var(--text-2); }
 
@@ -206,7 +206,7 @@
 
 /* The month overview is a compact, clearly grouped analytics card. */
 #view-roster .roster-month-insights { overflow:hidden; position:relative; background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,var(--surface)),var(--surface) 60%); box-shadow:0 8px 24px rgba(28,43,70,.055); }
-#view-roster .roster-month-insights::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--accent),var(--p2)); }
+#view-roster .roster-month-insights::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent); }
 #view-roster .roster-insights-head { align-items:center; }
 #view-roster .roster-insights-head strong { font-size:17px; }
 #view-roster .roster-insights-total { border:1px solid color-mix(in srgb,var(--accent) 20%,transparent); }

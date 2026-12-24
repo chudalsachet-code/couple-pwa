@@ -5,7 +5,7 @@
   --bg:#f2f2f7; --surface:#fff; --fill:#f4f4f7; --fill-2:#e6e6eb; --text:#111114; --text-2:#66666d;
   --line:rgba(60,60,67,.12); --line-2:rgba(60,60,67,.26); --scrim:rgba(0,0,0,.32);
   --accent:#0a6cdc; --accent-fill:#0a6cdc; --danger:#d0342c; --danger-fill:#d0342c; --success:#1d7f45; --success-fill:#1d7f45;
-  --warn:#9a5b00; --warn-fill:#a86400; --p2:#c22766; --p2-fill:#c22766;
+  --warn:#9a5b00; --warn-fill:#a86400;
   --r-s:10px; --r-m:14px; --r-l:18px; --r-xl:24px; --r-pill:999px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
   --t-caption:12px; --t-body:15px; --t-head:17px; --t-title:30px;
@@ -18,7 +18,7 @@
   color-scheme: dark;
   --bg:#000; --surface:#1c1c1e; --fill:#2a2a2d; --fill-2:#3a3a3e; --text:#f5f5f7; --text-2:#a5a5ad;
   --line:rgba(255,255,255,.1); --line-2:rgba(255,255,255,.24); --scrim:rgba(0,0,0,.62);
-  --accent:#4ea1ff; --accent-fill:#0a6cdc; --danger:#ff6961; --success:#4cd07a; --warn:#ffb648; --p2:#ff6fa5;
+  --accent:#4ea1ff; --accent-fill:#0a6cdc; --danger:#ff6961; --success:#4cd07a; --warn:#ffb648;
   --shadow:none;
 }
 :root, :root[data-theme=dark] {
@@ -341,7 +341,7 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .cal-day.is-weekend.has-people:not(.is-holiday):not(.is-today):not(.is-selected) { background:var(--day-tint) !important; }
 #view-roster .summary-strip { display:flex; overflow-x:auto; scrollbar-width:none; }
 #view-roster .summary-strip .stat-card { flex:1 0 96px; min-width:0; }
-#view-roster .stat-card[data-stat-filter]:not([data-stat-filter="Both"])::after { background:var(--member); }
+#view-roster .stat-card[data-member]::after { background:var(--member); }
 #view-roster .roster-insights-person { border-top:3px solid var(--member); }
 #view-roster .roster-insights-person .roster-insights-track span { background:var(--member); }
 .person-lock { color:var(--text); background:color-mix(in srgb, var(--member) 14%, var(--surface)); border:1px solid var(--member); }

@@ -13,8 +13,6 @@
   --border: var(--line);
   --primary: var(--accent);
   --primary-dark: var(--accent);
-  --sachet: var(--accent);
-  --sandhya: var(--p2);
   --both-off-bg: color-mix(in srgb, var(--success) 10%, var(--surface));
   --both-off-border: var(--success);
   --both-off-text: var(--success);
@@ -815,16 +813,6 @@ select:focus {
 
 .shift-row.is-clickable:active {
   transform: scale(0.985);
-}
-
-.shift-row.is-sachet {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.shift-row.is-sandhya {
-  background: color-mix(in srgb, var(--p2) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--p2) 30%, transparent);
 }
 
 .shift-row.is-selected {

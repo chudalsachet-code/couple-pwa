@@ -7,9 +7,11 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/pay-utils.js'), 'utf8');
-const sandbox = { window: {} };
+const regionSource = fs.readFileSync(path.join(__dirname, '../js/region.js'), 'utf8');
+const sandbox = { window: { APP_CONFIG: { TIME_ZONE: 'Australia/Melbourne' } } };
+vm.runInNewContext(regionSource, sandbox);
 vm.runInNewContext(source, sandbox);
-const { findOverlaps, getDayType, parseTimeMinutes, parseMelbourneDateTime } = sandbox.window.PayUtils;
+const { findOverlaps, getDayType, parseTimeMinutes, parseLocalDateTime } = sandbox.window.PayUtils;
 
 function shift(id, person, date, start, end, entryType = 'Shift') {
   return {
@@ -23,8 +25,8 @@ function shift(id, person, date, start, end, entryType = 'Shift') {
 }
 
 test('findOverlaps detects an overlap for the same person on the same day', () => {
-  const candidate = shift('candidate', 'Sachet', '2026-12-23', '9:00 AM', '1:00 PM');
-  const existing = shift('existing', 'Sachet', '2026-12-23', '12:00 PM', '4:00 PM');
+  const candidate = shift('candidate', 'Asha', '2026-12-23', '9:00 AM', '1:00 PM');
+  const existing = shift('existing', 'Asha', '2026-12-23', '12:00 PM', '4:00 PM');
   const conflicts = findOverlaps([candidate, existing]);
 
   assert.equal(conflicts.length, 1);
@@ -33,15 +35,15 @@ test('findOverlaps detects an overlap for the same person on the same day', () =
 });
 
 test('findOverlaps treats adjacent shifts as non-overlapping', () => {
-  const candidate = shift('candidate', 'Sachet', '2026-12-23', '9:00 AM', '1:00 PM');
-  const existing = shift('existing', 'Sachet', '2026-12-23', '1:00 PM', '5:00 PM');
+  const candidate = shift('candidate', 'Asha', '2026-12-23', '9:00 AM', '1:00 PM');
+  const existing = shift('existing', 'Asha', '2026-12-23', '1:00 PM', '5:00 PM');
 
   assert.equal(findOverlaps([candidate, existing]).length, 0);
 });
 
 test('findOverlaps detects an overnight shift crossing into the next day', () => {
-  const candidate = shift('candidate', 'Sachet', '2026-12-23', '10:00 PM', '6:00 AM');
-  const existing = shift('existing', 'Sachet', '2026-12-24', '5:00 AM', '9:00 AM');
+  const candidate = shift('candidate', 'Asha', '2026-12-23', '10:00 PM', '6:00 AM');
+  const existing = shift('existing', 'Asha', '2026-12-24', '5:00 AM', '9:00 AM');
   const conflicts = findOverlaps([candidate, existing]);
 
   assert.equal(conflicts.length, 1);
@@ -49,24 +51,24 @@ test('findOverlaps detects an overnight shift crossing into the next day', () =>
 });
 
 test('findOverlaps does not report overlaps between different people', () => {
-  const first = shift('first', 'Sachet', '2026-12-23', '9:00 AM', '1:00 PM');
-  const second = shift('second', 'Sandhya', '2026-12-23', '12:00 PM', '4:00 PM');
+  const first = shift('first', 'Asha', '2026-12-23', '9:00 AM', '1:00 PM');
+  const second = shift('second', 'Riley', '2026-12-23', '12:00 PM', '4:00 PM');
 
   assert.equal(findOverlaps([first, second]).length, 0);
 });
 
 test('findOverlaps ignores events and all-day entries', () => {
-  const work = shift('work', 'Sachet', '2026-12-23', '9:00 AM', '5:00 PM');
-  const event = shift('event', 'Sachet', '2026-12-23', '10:00 AM', '11:00 AM', 'Event');
-  const allDay = shift('all-day', 'Sachet', '2026-12-23', '', '', 'Personal');
+  const work = shift('work', 'Asha', '2026-12-23', '9:00 AM', '5:00 PM');
+  const event = shift('event', 'Asha', '2026-12-23', '10:00 AM', '11:00 AM', 'Event');
+  const allDay = shift('all-day', 'Asha', '2026-12-23', '', '', 'Personal');
 
   assert.equal(findOverlaps([work, event, allDay]).length, 0);
 });
 
 test('findOverlaps ignores invalid times and dates', () => {
-  const valid = shift('valid', 'Sachet', '2026-12-23', '9:00 AM', '5:00 PM');
-  const invalidTime = shift('invalid-time', 'Sachet', '2026-12-23', '25:00', '26:00');
-  const invalidDate = shift('invalid-date', 'Sachet', 'not-a-date', '10:00 AM', '11:00 AM');
+  const valid = shift('valid', 'Asha', '2026-12-23', '9:00 AM', '5:00 PM');
+  const invalidTime = shift('invalid-time', 'Asha', '2026-12-23', '25:00', '26:00');
+  const invalidDate = shift('invalid-date', 'Asha', 'not-a-date', '10:00 AM', '11:00 AM');
 
   assert.equal(findOverlaps([valid, invalidTime, invalidDate]).length, 0);
 });
@@ -88,17 +90,17 @@ test('12-hour times reject zero and values above twelve', () => {
   assert.equal(parseTimeMinutes('12:30 PM'), 750);
 });
 
-test('AI reminder wall times resolve using Melbourne daylight saving rules', () => {
-  assert.equal(parseMelbourneDateTime('2026-12-24T08:30').toISOString(), '2026-12-23T21:30:00.000Z');
-  assert.equal(parseMelbourneDateTime('2026-06-24T08:30').toISOString(), '2026-06-23T22:30:00.000Z');
-  assert.equal(parseMelbourneDateTime('2026-12-24T08:30:00+10:00').toISOString(), '2026-12-23T22:30:00.000Z');
-  assert.throws(() => parseMelbourneDateTime('2026-10-04T02:30'), /daylight saving/i);
+test('AI reminder wall times resolve using the household time zone daylight saving rules', () => {
+  assert.equal(parseLocalDateTime('2026-12-24T08:30').toISOString(), '2026-12-23T21:30:00.000Z');
+  assert.equal(parseLocalDateTime('2026-06-24T08:30').toISOString(), '2026-06-23T22:30:00.000Z');
+  assert.equal(parseLocalDateTime('2026-12-24T08:30:00+10:00').toISOString(), '2026-12-23T22:30:00.000Z');
+  assert.throws(() => parseLocalDateTime('2026-10-04T02:30'), /daylight saving/i);
 });
 
 
 test('AI reminder explicit-offset timestamps reject impossible calendar and clock fields', () => {
-  assert.throws(() => parseMelbourneDateTime('2026-02-30T08:30+11:00'), /valid reminder date and time/i);
-  assert.throws(() => parseMelbourneDateTime('2026-13-01T08:30+11:00'), /valid reminder date and time/i);
-  assert.throws(() => parseMelbourneDateTime('2026-02-28T25:30+11:00'), /valid reminder date and time/i);
-  assert.throws(() => parseMelbourneDateTime('2026-02-28T08:30+24:00'), /valid reminder date and time/i);
+  assert.throws(() => parseLocalDateTime('2026-02-30T08:30+11:00'), /valid reminder date and time/i);
+  assert.throws(() => parseLocalDateTime('2026-13-01T08:30+11:00'), /valid reminder date and time/i);
+  assert.throws(() => parseLocalDateTime('2026-02-28T25:30+11:00'), /valid reminder date and time/i);
+  assert.throws(() => parseLocalDateTime('2026-02-28T08:30+24:00'), /valid reminder date and time/i);
 });
