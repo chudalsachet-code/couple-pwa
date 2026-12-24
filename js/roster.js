@@ -198,18 +198,15 @@
 
   function renderEditTime(prefix, parts) { return `<div class="time-picker" data-time-prefix="${prefix}"><input type="hidden" class="${prefix}-hr" value="${parts.hr}"><input type="hidden" class="${prefix}-min" value="${parts.min}"><input type="hidden" class="${prefix}-ap" value="${parts.ap}"><button type="button" class="time-open-button" data-time-open-edit="${prefix}"><span class="time-open-value">${parts.hr}:${parts.min} ${parts.ap}</span><span class="time-open-hint">Tap to choose</span><span class="time-open-chevron">⌄</span></button></div>`; }
 
-  async function loadWeather(silent = false) {
-    if (!navigator.geolocation) { state.weatherStatus='error'; if(!silent) window.UI.notify('Weather needs location access, which this browser does not support.'); return; }
-    state.weatherStatus='loading';
+  async function loadWeather({ manual = false } = {}) {
+    state.weatherStatus = 'loading';
     try {
-      const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:3600000}));
-      const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=16`;
-      const res=await fetch(url); if(!res.ok) throw new Error('Forecast service unavailable.'); const data=await res.json();
-      const icons=(code)=>code===0?'☀️':code<=2?'🌤️':code===3?'☁️':code<=48?'🌫️':code<=67||code>=80&&code<=82?'🌧️':(code<=77||code===85||code===86)?'🌨️':code>=95?'⛈️':'🌤️';
-      const desc=(code)=>code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
-      state.weather={}; (data.daily?.time||[]).forEach((date,i)=>{const code=Number(data.daily.weather_code[i]??3); const description=desc(code); state.weather[date]={icon:icons(code),description,kind:/rain|thunder/i.test(description)?'rainy':/sunny|partly/i.test(description)?'sunny':'cloudy',temp:data.daily.temperature_2m_max?.[i],min:data.daily.temperature_2m_min?.[i],feels:data.daily.apparent_temperature_max?.[i],rain:data.daily.precipitation_probability_max?.[i],rainMm:data.daily.precipitation_sum?.[i],wind:data.daily.wind_speed_10m_max?.[i],uv:data.daily.uv_index_max?.[i],sunrise:data.daily.sunrise?.[i],sunset:data.daily.sunset?.[i]};});
-      state.weatherStatus='ready';
-    } catch(err) { state.weatherStatus='error'; if(!silent) window.UI.notify(err?.code===1?'Allow location access to show your local forecast.':(err.message||'Could not load weather forecast.')); }
+      const { days, at } = await window.Weather.load({ manual });
+      state.weather = days; state.weatherAt = at; state.weatherStatus = 'ready';
+    } catch (error) {
+      state.weather = {}; state.weatherStatus = error?.denied ? 'denied' : 'error';
+      if (manual) window.UI.notify(error?.message || 'Could not load weather forecast.');
+    }
   }
 
   // One weather card above the calendar: the selected day in detail plus the days ahead.
@@ -218,7 +215,7 @@
     const days = Object.keys(state.weather).filter(d => d >= todayStr).sort();
     if (state.weatherStatus !== 'ready' || !days.length) {
       const loading = state.weatherStatus === 'loading';
-      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
+      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
     }
     const shown = state.weather[dateStr] ? dateStr : days[0];
     const wx = state.weather[shown];
@@ -369,7 +366,8 @@
   // Load the shared data. Painting afterwards never needs the network.
   async function hydrateState() {
     state.shifts = await window.DB.listShifts();
-    if (state.weatherEnabled && !Object.keys(state.weather).length && state.weatherStatus === 'off') await loadWeather(true);
+    if (state.weatherStatus === 'ready' && Date.now() - state.weatherAt >= window.Weather.TTL) state.weatherStatus = 'off';
+    if (state.weatherEnabled && state.weatherStatus === 'off') await loadWeather();
   }
 
   // Everything the parts need, worked out once per paint from the loaded data.
@@ -1161,14 +1159,13 @@
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
       else if (hit(e, '#weather-toggle')) {
         state.weatherEnabled = !state.weatherEnabled;
-        if (state.weatherEnabled && state.weatherStatus === 'error') state.weatherStatus = 'off';
-        if (state.weatherEnabled && !Object.keys(state.weather).length) { state.weatherStatus = 'loading'; paint(); await loadWeather(); }
+        if (state.weatherEnabled && state.weatherStatus !== 'ready') { state.weatherStatus = 'loading'; paint(); await loadWeather({ manual: true }); }
         paint();
       } else if ((el = hit(e, '[data-wx-date]'))) {
         const d = el.dataset.wxDate;
         state.selectedDate = d;
         showMonth(new Date(d + 'T12:00:00'));
-      } else if (hit(e, '[data-wx-retry]')) { state.weatherStatus = 'off'; await loadWeather(); paint(); }
+      } else if (hit(e, '[data-wx-retry]')) { await loadWeather({ manual: true }); paint(); }
       else if ((el = hit(e, '#legacy-marks-import'))) importLegacyMarks(el);
       else if ((el = hit(e, '[data-time-open]'))) openTimePicker(el.dataset.timeOpen, container);
       else if ((el = hit(e, '[data-time-open-edit]'))) openTimePickerForEdit(el.dataset.timeOpenEdit, el.closest('.edit-shift-form'));
@@ -1276,7 +1273,7 @@
 
   // Refresh: reload shifts from Supabase and the forecast (if enabled), then redraw.
   async function refresh() {
-    if (state.weatherEnabled) { state.weather = {}; state.weatherStatus = 'off'; }
+    if (state.weatherEnabled && state.weatherStatus !== 'denied') state.weatherStatus = 'off';
     await render();
   }
 
