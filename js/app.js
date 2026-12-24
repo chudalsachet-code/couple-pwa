@@ -355,22 +355,28 @@
         console.warn('Live update failed:', err);
       }
     };
-    let realtimeWarningShown = false;
-    try { realtimeWarningShown = sessionStorage.getItem('roster_realtime_notice_shown') === '1'; } catch (_) {}
+    // Phones drop the live connection whenever the app is in the background, and it reconnects by itself.
+    // So there is no pop-up: the header only says "Sync paused" if it stays down while the app is open.
+    let pausedTimer = null;
+    let missedUpdates = false;
     window.DB.subscribeRealtime((table) => {
       pendingTables.add(table);
       if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
     }, (status, error) => {
       if (status === 'connected') {
+        clearTimeout(pausedTimer);
+        pausedTimer = null;
         setSyncPill('Synced');
+        // Catch up on anything that changed while disconnected.
+        if (missedUpdates && safeToAutoRefresh()) refreshCurrent({ silent: true });
+        missedUpdates = false;
       } else if (status === 'error') {
-        setSyncPill('Sync paused', 'is-error');
-        console.warn('Realtime sync is unavailable; manual Refresh remains available:', error);
-        if (!realtimeWarningShown) {
-          showToast('Live updates are temporarily unavailable. You can still use Refresh to sync.', false);
-          realtimeWarningShown = true;
-          try { sessionStorage.setItem('roster_realtime_notice_shown', '1'); } catch (_) {}
-        }
+        missedUpdates = true;
+        console.warn('Live updates disconnected; reconnecting:', error);
+        if (!pausedTimer) pausedTimer = setTimeout(() => {
+          pausedTimer = null;
+          if (!document.hidden && missedUpdates) setSyncPill('Sync paused', 'is-error');
+        }, 15000);
       }
     });
 
