@@ -195,11 +195,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Calendar, forecast and time-sheet refinements */
 .person-lock { display:inline-flex; align-items:center; gap:5px; padding:7px 11px; border-radius:var(--r-pill); font-size:11px; font-weight:700; white-space:nowrap; }
 
-
-.cal-day.is-today { border:2px solid var(--accent) !important; background:var(--surface) !important; box-shadow:0 0 0 2px rgba(82,111,206,.10) !important; }
-.cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:23px; height:23px; border-radius:var(--r-s); background:var(--accent); color:#fff !important; font-weight:700; }
-.cal-day.is-selected:not(.is-today) { border:1px solid var(--line) !important; background:var(--fill) !important; box-shadow:inset 0 0 0 1px #e4e9f2 !important; }
-.cal-day.is-selected:not(.is-today) .day-top > span:first-child { color:var(--text); font-weight:700; }
 .day-top { align-items:center; flex-wrap:wrap; }
 .note-indicator { display:inline-grid; place-items:center; width:16px; height:16px; border-radius:5px; background:var(--fill); color:var(--text-2); font-size:10px; line-height:1; }
 
@@ -272,11 +267,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .day-top { display:flex; width:100%; min-height:20px; flex-wrap:nowrap; justify-content:space-between; gap:2px; }
 
 .note-indicator { flex:0 0 17px; width:17px; height:17px; border:1px solid var(--text); background:var(--surface); color:var(--text); font-size:10px; font-weight:700; }
-.cal-day.is-today { border:2px solid var(--success) !important; background:color-mix(in srgb, var(--success) 10%, var(--surface)) !important; box-shadow:0 0 0 2px rgba(22,163,74,.10) !important; }
-.cal-day.is-today .day-top > span:first-child { background:var(--success) !important; color:#fff !important; }
-.cal-day.is-selected:not(.is-today) { position:relative; border:2px solid var(--accent) !important; background:var(--fill) !important; box-shadow:none !important; }
-.cal-day.is-selected:not(.is-today)::after { content:""; position:absolute; inset:0; background:var(--fill); pointer-events:none; border-radius:var(--r-s); }
-.cal-day.is-selected:not(.is-today) .day-top,.cal-day.is-selected:not(.is-today) .cal-dots-lanes { position:relative; z-index:1; }
+
 .time-option-grid.hours { grid-template-columns:1fr; }
 .time-modal .time-modal-label { margin-top:10px; }
 .time-option-grid.hours button { min-height:36px; }
@@ -292,8 +283,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 .time-option-grid.periods { grid-template-columns:1fr; margin-top:10px; }
 
-.cal-day.is-selected:not(.is-today)::after { z-index:2; }
-.cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; display:grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border-radius:var(--r-s); background:var(--surface); color:var(--accent); }
 .admin-approval-card { border:1px solid color-mix(in srgb, var(--accent) 30%, transparent); background:var(--surface); }
 .admin-approval-card h3 { display:flex; align-items:center; gap:8px; color:var(--text); }
 .admin-approval-card h3 span { display:inline-grid; place-items:center; min-width:22px; height:22px; padding:0 6px; border-radius:var(--r-pill); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent); font-size:11px; }
@@ -308,9 +297,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .reminder-form textarea { min-height:72px; }
 
 .cal-grid { grid-auto-rows:70px; }
-.cal-day.is-selected:not(.is-today) .day-top { position:static; z-index:auto; }
-.cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; }
-.cal-day.is-selected:not(.is-today) .note-indicator,.cal-day.is-selected:not(.is-today) .cal-dots-lanes { position:relative; z-index:1; }
+
 @media(max-width:560px) { .cal-grid { grid-auto-rows:62px; } }
 
 .time-wheel-column { min-width:0; }

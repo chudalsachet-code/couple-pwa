@@ -104,10 +104,6 @@ button:disabled { opacity:.55; }
 .cal-day.is-pressing { transform:scale(.92); }
 #view-roster .cal-day { background:var(--fill); }
 
-
-
-#view-roster .cal-day.is-holiday { background:color-mix(in srgb, var(--warn) 18%, var(--surface)); }
-#view-roster .cal-day.is-today { background:color-mix(in srgb, var(--accent) 12%, var(--surface)) !important; }
 .cal-day .day-top { color:var(--text); }
 
 /* Weather card stays a calm solid colour in both themes */
@@ -238,9 +234,6 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 }
 
 /* Warm weekend tint stays distinct without hiding shift ownership colours. */
-#view-roster .cal-day.is-weekend:not(.is-holiday):not(.is-today):not(.is-selected) { background:linear-gradient(145deg,rgba(255,222,120,.30),rgba(255,239,190,.24)) !important; border-color:rgba(190,145,30,.30) !important; }
-
-
 
 .roster-date-popover-foot { display:grid !important; grid-template-columns:1fr 1fr; gap:8px; flex-wrap:nowrap !important; }
 .roster-date-popover-foot button { min-width:0; padding:0 8px !important; white-space:normal; }
@@ -337,8 +330,7 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .app-toast { width:max-content; max-width:min(92vw, 420px); box-sizing:border-box; font-weight:500; line-height:1.4; text-align:center; }
 
 /* Household member colours (--member is set from the member's reserved colour) */
-#view-roster .cal-day.has-people { background:var(--day-tint); }
-#view-roster .cal-day.is-weekend.has-people:not(.is-holiday):not(.is-today):not(.is-selected) { background:var(--day-tint) !important; }
+
 #view-roster .summary-strip { display:flex; overflow-x:auto; scrollbar-width:none; }
 #view-roster .summary-strip .stat-card { flex:1 0 96px; min-width:0; }
 #view-roster .stat-card[data-member]::after { background:var(--member); }
@@ -433,3 +425,17 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 
 /* Roster redraw slots: wrappers that do not affect layout. */
 .r-slot { display:contents; }
+
+/* Calendar day states, all in one place. Later rules win: weekend < people < holiday < selected < today. */
+#view-roster .cal-day.is-weekend { background:linear-gradient(145deg,rgba(255,222,120,.30),rgba(255,239,190,.24)); border-color:rgba(190,145,30,.30); }
+#view-roster .cal-day.has-people { background:var(--day-tint); }
+#view-roster .cal-day.is-holiday { background:color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color:var(--warn); color:var(--text); }
+#view-roster .cal-day.is-selected { background:var(--fill); border:2px solid var(--text); box-shadow:0 6px 14px rgba(17,26,51,.18); }
+#view-roster .cal-day.is-today { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); border:2px solid var(--brand); box-shadow:none; }
+#view-roster .cal-day.is-today.is-selected { border-color:var(--text); box-shadow:0 6px 14px rgba(17,26,51,.18); }
+#view-roster .cal-day.is-holiday .day-top { color:var(--text); font-weight:700; }
+#view-roster .cal-day.is-holiday .day-top span { color:var(--text); font-weight:700; }
+#view-roster .cal-day.is-holiday .dot { box-shadow:0 0 0 1px rgba(255,255,255,.85); }
+#view-roster .cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; display:grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border-radius:var(--r-s); background:var(--surface); color:var(--accent); font-weight:700; }
+#view-roster .cal-day.is-selected.is-holiday:not(.is-today) .day-top > span:first-child { color:var(--text); }
+#view-roster .cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:25px; height:25px; border-radius:var(--r-s); background:var(--brand); color:#fff; font-weight:700; }
