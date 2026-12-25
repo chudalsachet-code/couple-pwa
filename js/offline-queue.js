@@ -48,7 +48,9 @@
         // Something added and deleted while offline never needs to reach the server.
         if (same.some(e => e.op === 'add') && !flushing) return;
       }
-      const key = `${entry.owner}|${entry.kind}:${entry.op}:${entry.id}`;
+      const key = entry.idempotencyKey
+        ? `${entry.owner}|${entry.kind}:idem:${entry.idempotencyKey}`
+        : `${entry.owner}|${entry.kind}:${entry.op}:${entry.id}`;
       const earlier = entries.find(e => e.key === key);
       lastSeq = Math.max(lastSeq + 1, Date.now());
       await store.put({ ...entry, key, seq: earlier && entry.op === 'add' ? earlier.seq : lastSeq });
