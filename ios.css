@@ -456,3 +456,10 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .expense-split-pick label, .expense-repeat { display:flex; align-items:center; gap:8px; min-height:36px; font-size:14px; }
 .expense-repeat[hidden] { display:none; }
 .expense-split-pick input, .expense-repeat input { width:20px; height:20px; flex:none; }
+
+/* AI suggestion buttons and payslip table */
+.ai-suggest-btn { display:block; width:100%; min-height:44px; margin-top:8px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); color:var(--accent); font:inherit; font-weight:600; text-align:left; }
+.ai-suggest-btn:disabled { color:var(--text-2); }
+.ai-payslip-table { width:100%; margin-top:8px; border-collapse:collapse; font-size:13px; }
+.ai-payslip-table th, .ai-payslip-table td { padding:6px 4px; border-bottom:1px solid var(--line); text-align:right; }
+.ai-payslip-table tbody th { text-align:left; }

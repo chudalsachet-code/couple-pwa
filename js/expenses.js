@@ -26,16 +26,17 @@
     const owed = shared ? window.Settle.transfers(window.Settle.balances(rows, members)) : [];
     const allRows = rows;
     rows = allRows.filter(r => !r.is_settlement);
-    const total = rows.reduce((sum,r)=>sum+Number(r.amount),0);
+    const spending = rows.filter(window.Settle.isSpending);
+    const total = spending.reduce((sum,r)=>sum+Number(r.amount),0);
     let rosterPeople=[]; try { rosterPeople=(await window.DB.listShifts()).map(s=>String(s.person||'').trim()).filter(Boolean); } catch (_) {}
     let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for expenses:',err); }
     const people=[...new Set([window.DB.currentPersonName,...memberNames,...rosterPeople,...allRows.map(r=>String(r.paid_by||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
-    const payerTotals=Object.fromEntries(people.map(person=>[person,rows.filter(r=>r.paid_by===person).reduce((sum,r)=>sum+Number(r.amount),0)]));
+    const payerTotals=Object.fromEntries(people.map(person=>[person,spending.filter(r=>r.paid_by===person).reduce((sum,r)=>sum+Number(r.amount),0)]));
     root.innerHTML = `
       <section class="expense-hero">
         <div class="expense-hero-top"><div><span class="expense-kicker">OUR HOUSEHOLD</span><h3>Shared expenses</h3><p>Keep track of what you spend together.</p></div><span class="expense-hero-icon">↗</span></div>
         <div class="expense-total-label">Total recorded</div><div class="expense-total">${money(total)}</div>
-        <div class="expense-month">This month: ${money(rows.filter(r=>String(r.spent_on).startsWith(localDate().slice(0,7))).reduce((sum,r)=>sum+Number(r.amount),0))}</div>
+        <div class="expense-month">This month: ${money(spending.filter(r=>String(r.spent_on).startsWith(localDate().slice(0,7))).reduce((sum,r)=>sum+Number(r.amount),0))}</div>
         <div class="expense-split">${people.map(person=>`<div><span>${esc(person)} paid</span><strong>${money(payerTotals[person]||0)}</strong></div>`).join('')}</div>
       </section>
       ${shared ? `<section class="card settle-card"><div class="expense-section-title"><div><span class="expense-kicker">SETTLE UP</span><h3>Who owes whom</h3></div></div>
@@ -49,7 +50,7 @@
           <div class="expense-form-grid">
             <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
             <label class="expense-field"><span>Date</span><input id="expense-date" type="date" value="${localDate()}" required /></label>
-            <label class="expense-field"><span>Category</span><select id="expense-category"><option>Groceries</option><option>Rent & bills</option><option>Transport</option><option>Eating out</option><option>Home</option><option>Health</option><option>Entertainment</option><option>General</option></select></label>
+            <label class="expense-field"><span>Category</span><select id="expense-category"><option>Groceries</option><option>Rent & bills</option><option>Transport</option><option>Eating out</option><option>Home</option><option>Health</option><option>Entertainment</option><option>General</option><option>Payslip note</option></select></label>
             <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
           </div>
           ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Shared equally between</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}

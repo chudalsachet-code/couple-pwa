@@ -42,5 +42,8 @@
     return new Date(Date.UTC(year, month, Math.min(dayOfMonth, last))).toISOString().slice(0, 10);
   }
 
-  window.Settle = Object.freeze({ balances, transfers, nextMonthly });
+  // Money actually spent: not a payment between members, and not a saved payslip check.
+  const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
+
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly });
 })();
