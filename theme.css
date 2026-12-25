@@ -223,3 +223,22 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 .header-data-tools-body>small { font-size:10px; line-height:1.4; color:var(--text-2); }
 .header-data-tools-body [data-export-bundle] { width:100%; justify-content:center; border:1px solid var(--line); border-radius:10px; }
 .header-data-tools-body [data-import-calendar] { width:100%; }
+
+/* Restrained GPU-friendly motion on the Home and Roster surfaces. */
+@keyframes roster-surface-in { from { opacity:0; transform:translate3d(0,7px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+#view-home .hm-card, #view-home .hm-stats, #view-roster .summary-strip, #view-roster .roster-calendar-main, #view-roster .roster-day-panel {
+  animation:roster-surface-in .24s ease-out both;
+}
+#view-home .hm-card:nth-of-type(2), #view-roster .roster-day-panel { animation-delay:35ms; }
+#view-home .hm-stats { animation-delay:0ms; }
+#view-roster .summary-strip .stat-card { transition:transform .16s ease, box-shadow .16s ease; }
+#view-roster .summary-strip .stat-card:active, #view-home .hm-stat:active { transform:translate3d(0,1px,0) scale(.985); }
+.bottom-nav .nav-item, .bottom-nav .nav-ico { transition:transform .2s ease, color .2s ease, background .2s ease; }
+.bottom-nav .nav-item:active { transform:translate3d(0,1px,0) scale(.97); }
+@media (max-width:700px) {
+  .header-more-popover, .bottom-nav { -webkit-backdrop-filter:saturate(160%) blur(12px); backdrop-filter:saturate(160%) blur(12px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #view-home .hm-card, #view-home .hm-stats, #view-roster .summary-strip, #view-roster .roster-calendar-main, #view-roster .roster-day-panel { animation:none !important; }
+  .bottom-nav .nav-item, .bottom-nav .nav-ico, #view-roster .summary-strip .stat-card { transition:none !important; }
+}
