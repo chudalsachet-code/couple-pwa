@@ -522,6 +522,7 @@
       await this.announcePending();
       if (result.sent) window.dispatchEvent(new CustomEvent('household:changed', { detail: { table: 'shopping' } }));
       if (result.sent) window.dispatchEvent(new CustomEvent('household:changed', { detail: { table: 'reminders' } }));
+      if (result.sent) window.dispatchEvent(new CustomEvent('household:changed', { detail: { table: 'recurring' } }));
       return result;
     },
 
@@ -943,7 +944,7 @@
       if (!client) throw new Error('Sign in to save an expense.');
       const household_id = await this.requireHousehold();
       const record = {
-        household_id, created_by: this.currentUser.id,
+        id: crypto.randomUUID(), household_id, created_by: this.currentUser.id,
         description: String(expense.description || '').trim(),
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
@@ -1018,7 +1019,7 @@
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
-      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: crypto.randomUUID(), data: record }, async () => {
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
         const { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
         if (error) throw new Error(`Could not save the recurring expense: ${error.message}`);
       });
