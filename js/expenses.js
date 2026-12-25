@@ -226,7 +226,7 @@
     });
     root.querySelectorAll('[data-repay-loan]').forEach(form=>form.addEventListener('submit',async event=>{
       event.preventDefault();const button=form.querySelector('button');button.disabled=true;const amount=form.querySelector('[name="amount"]').value;
-      try{const repayment=await window.DB.recordLoanRepayment(form.dataset.repayLoan,amount);const loan=loans.find(item=>item.id===form.dataset.repayLoan);await render();showLoanUndo(repayment,loan?.borrower_name||'borrower');}
+      try{form.dataset.idempotencyKey ||= (window.crypto?.randomUUID?.() || `repayment-${Date.now()}-${Math.random().toString(36).slice(2)}`);const repayment=await window.DB.recordLoanRepayment(form.dataset.repayLoan,amount,undefined,form.dataset.idempotencyKey);delete form.dataset.idempotencyKey;const loan=loans.find(item=>item.id===form.dataset.repayLoan);await render();showLoanUndo(repayment,loan?.borrower_name||'borrower');}
       catch(error){window.UI.notify(error.message);button.disabled=false;}
     }));
     root.querySelectorAll('[data-recover-loan]').forEach(button=>button.addEventListener('click',async()=>{
