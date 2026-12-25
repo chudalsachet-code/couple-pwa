@@ -984,7 +984,7 @@
       const category = String(value || '').trim().replace(/\\s+/g, ' ');
       if (!category || category.length > 40) return false;
       const household_id = await this.requireHousehold();
-      const category_key = category.normalize('NFKC').toLocaleLowerCase();
+      const category_key = category.normalize('NFKC').toLowerCase();
       const data = { household_id, created_by: this.currentUser.id, category, category_key, last_used_at: new Date().toISOString() };
       try {
         return await this.sendOrQueue({ kind: 'categories', op: 'remember', id: category_key, data }, async () => {
@@ -1080,6 +1080,7 @@
         owner_id: item.owner_id || null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
+      if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
