@@ -73,3 +73,25 @@ The existing Node suite passed on the preceding merged main commit (141 tests, 0
 - Auth provider settings, Edge Function secrets, VAPID keys, Gemini keys, or deployed function configuration.
 - Household pay visibility. Pay rates and pay-cycle settings remain shared as previously requested.
 - Offline queue semantics, AI write execution, shift overlap rules, or the four robot model assets.
+
+
+## Follow-up verification — 26 December 2026 (after PRs #90 and #91)
+
+This addendum supersedes time-sensitive observations above where noted. The original audit remains a record of the earlier review point.
+
+### Current repository state
+
+- Reviewed current `main` at `9cd8763aa5b777b844ec25bd815019e859efd672`.
+- PR #90, [Pause robot rendering when idle](https://github.com/chudalsachet-code/couple-pwa/pull/90), is merged. The renderer now stops scheduling frames when the launcher is offscreen, the document is hidden, reduced motion is requested, the AI chat is open, or the robot is being dragged; it resumes when the relevant state permits. The existing model assets and animation clips were not changed.
+- PR #91, [Pin Edge Function dependencies](https://github.com/chudalsachet-code/couple-pwa/pull/91), is merged. Both push functions now use exact versions of `@portable/web-push@0.2.0` and `@supabase/supabase-js@2.95.0`; the weekly briefing has its own Deno import map. A regression test guards against floating or major-only dependency versions.
+- The main-branch JavaScript test workflow and Supabase Edge Function type-check workflow for `9cd8763` both completed successfully. This confirms CI source checks only; it does not confirm live Edge Function deployment or real-device behaviour.
+- The prior report's statement that `weekly-briefing` still used floating `@latest` / `@2` imports is now superseded by PR #91.
+
+### Remaining limitations and safe next actions
+
+- **Production deployment not performed:** Edge Function source was merged, but no function was deployed to the live Supabase project. Deployment settings, JWT verification configuration, cron invocation, and live secret availability were not inspected or changed.
+- **Migration rollback gap remains:** `20261223090000_secure_household_invites` replaces the auth-user signup trigger function and invite grants; `20261225073320_enforce_suspended_account_access` creates restrictive RLS policies and write triggers across the then-existing RLS-enabled public tables. The exact pre-migration state is not established by repository files alone. No speculative down migrations were added.
+- **Robot asset size remains:** The four committed GLB assets total 44,129,332 bytes (about 42.1 MiB): `3d-robot-toy (1).glb` (1,566,156 bytes), `robot-rigged 3.glb` (13,573,544 bytes), `stone-golem-rigged 2.glb` (14,705,580 bytes), and `werewolf-rigged 4.glb` (14,284,052 bytes). The idle render-loop fix reduces ongoing GPU work, but it does not compress the files. No binary asset was altered because a compatible GLB optimization and visual/animation comparison pipeline was not available in this review.
+- **Device validation remains outstanding:** iPhone Safari/PWA, iPad, desktop browsers, VoiceOver, push delivery, and signed-in multi-device household isolation still require real device/browser and test-account coverage.
+
+No production database, migration, RLS policy, grant, account, secret, or deployed Edge Function was changed during these follow-up checks. Household pay visibility remains shared as previously requested.
