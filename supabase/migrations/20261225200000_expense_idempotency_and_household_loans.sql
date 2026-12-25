@@ -214,3 +214,32 @@ create policy account_active_guard on public.household_loan_repayments as restri
 drop trigger if exists reject_suspended_account_write on public.household_loan_repayments;
 create trigger reject_suspended_account_write before insert or update or delete on public.household_loan_repayments
   for each row execute function private.reject_suspended_account_write();
+
+
+-- Keep newly created recurring/category tables under the existing suspended-account baseline.
+-- The baseline migration predates these tables, so attach the same restrictive RLS + write guard.
+DO $guard$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['recurring_expenses','household_expense_categories'] LOOP
+    IF to_regclass(format('public.%I', t)) IS NOT NULL THEN
+      EXECUTE format('DROP POLICY IF EXISTS account_active_guard ON public.%I', t);
+      EXECUTE format('CREATE POLICY account_active_guard ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING (private.account_is_active()) WITH CHECK (private.account_is_active())', t);
+      EXECUTE format('DROP TRIGGER IF EXISTS reject_suspended_account_write ON public.%I', t);
+      EXECUTE format('CREATE TRIGGER reject_suspended_account_write BEFORE INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION private.reject_suspended_account_write()', t);
+    END IF;
+  END LOOP;
+END;
+$guard$;
+
+-- Realtime subscriptions are household-scoped by RLS; add both loan tables to the publication.
+DO $realtime$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='household_loans') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.household_loans;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='household_loan_repayments') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.household_loan_repayments;
+  END IF;
+END;
+$realtime$;
