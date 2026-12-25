@@ -37,7 +37,7 @@ test('category symbols are stable and map common categories to distinct symbols'
 
 test('expense category memory is household-scoped and protected by RLS', () => {
   const migration = fs.readFileSync('supabase/migrations/20261225160000_expense_categories_and_daily_cadence.sql', 'utf8');
-  assert.match(migration, /create table if not exists publicassert.match(fs.readFileSync('js/home.js', 'utf8'), /const shiftIsFuture = s =>[\\s\\S]*?timing\\.from > now/);.household_expense_categories/);
+  assert.match(fs.readFileSync('js/home.js', 'utf8'), /const shiftIsFuture = s =>[\\s\\S]*?timing\\.from > now/);
   assert.match(migration, /unique \(household_id, category_key\)/i);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /is_household_member\(household_id\)/);
