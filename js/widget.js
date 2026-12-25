@@ -206,10 +206,10 @@
         const mixer = new THREE.AnimationMixer(model);
         const clips = gltf.animations || [];
         const walkClip = clips.find(clip => /walk|walking|locomotion|run/i.test(clip.name || '')) || clips[0];
-        const motionScale = ['mint', 'sunny'].includes(style()) ? 0.6 : 1;
-        if (walkClip) mixer.clipAction(walkClip).setEffectiveTimeScale(motionScale).reset().play();
-        else console.warn('[AI widget] Robot 3 GLB has no embedded animation clip.');
-        threeRobot = { host, renderer, scene, camera, pivot, mixer, motionScale, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0 };
+        const motionScale = ['violet', 'mint', 'sunny'].includes(style()) ? 0.6 : 1;
+        const walkAction = walkClip ? mixer.clipAction(walkClip).setEffectiveTimeScale(motionScale).reset().play() : null;
+        if (!walkClip) console.warn('[AI widget] Selected robot GLB has no embedded animation clip.');
+        threeRobot = { host, renderer, scene, camera, pivot, mixer, walkAction, motionScale, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0, jumpTimer: 0 };
         renderer.render(scene, camera);
         lastFrameTime = 0;
         spinFrame = requestAnimationFrame(animateRobot);
@@ -343,6 +343,18 @@
       if (suppressClick || orbiting || movingLauncher) { e.preventDefault(); e.stopPropagation(); suppressClick=false; return; }
       el.classList.remove('is-tap-jump');
       void el.offsetWidth;
+      const jumpingBot = threeRobot;
+      if (jumpingBot?.walkAction && !reducedMotion.matches) {
+        window.clearTimeout(jumpingBot.jumpTimer);
+        // Ease the walk cycle by a further 30% for the full airborne interval.
+        jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale * 0.7);
+        jumpingBot.jumpTimer = window.setTimeout(() => {
+          if (threeRobot === jumpingBot && jumpingBot.walkAction) {
+            jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale);
+          }
+          jumpingBot.jumpTimer = 0;
+        }, 800);
+      }
       el.classList.add('is-tap-jump');
       window.setTimeout(() => el.classList.remove('is-tap-jump'), 850);
       window.AIWidget?.open?.();
