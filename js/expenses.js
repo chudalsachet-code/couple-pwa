@@ -98,7 +98,7 @@
         editingId=null; window.UI.setOpen('expense',false); await render();
       } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense'; }
     });
-    $('#recurring-add-toggle',root)?.addEventListener('click',()=>{ const form=$('#recurring-form',root); form.hidden=!form.hidden; if(!form.hidden) $('#recurring-name',root)?.focus(); });
+    $('#recurring-add-toggle',root)?.addEventListener('click',()=>{ const form=$('#recurring-form',root); form.hidden=!form.hidden; openRecurringForm=!form.hidden; if(!form.hidden) $('#recurring-name',root)?.focus(); });
     $('#recurring-cancel',root)?.addEventListener('click',()=>{ openRecurringForm=false; render(); });
     $('#recurring-form',root)?.addEventListener('submit',async e=>{
       e.preventDefault(); const btn=$('#recurring-save',root); if(btn.disabled)return; btn.disabled=true; btn.textContent='Saving…';
