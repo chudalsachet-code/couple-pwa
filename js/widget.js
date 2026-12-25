@@ -190,7 +190,6 @@
   let greetingTimeout = null;
   let waveTimeout = null;
   let jumpTimeout = null;
-  let jumpTimeout = null;
   let tapTimeout = null;
   let launcherObserver = null;
   let panelObserver = null;
