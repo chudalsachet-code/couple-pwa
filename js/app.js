@@ -322,6 +322,13 @@
     if ('serviceWorker' in navigator) {
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
       let reloadAfterUpdate = false;
+      let updateFallbackTimer = 0;
+      const reloadForUpdate = () => {
+        if (!reloadAfterUpdate) return;
+        reloadAfterUpdate = false;
+        window.clearTimeout(updateFallbackTimer);
+        window.location.reload();
+      };
       const showPwaUpdate = registration => {
         if (!registration?.waiting || !navigator.serviceWorker.controller) return;
         let banner = $('pwa-update-banner');
@@ -332,16 +339,27 @@
           banner.innerHTML = '<span>A new version of Our Roster is ready.</span><button type="button">Update now</button>';
           document.body.appendChild(banner);
           banner.querySelector('button').addEventListener('click', () => {
+            const button = banner.querySelector('button');
+            const waitingWorker = registration.waiting;
+            if (!waitingWorker) {
+              window.location.reload();
+              return;
+            }
             reloadAfterUpdate = true;
-            banner.querySelector('button').disabled = true;
-            banner.querySelector('button').textContent = 'Updating…';
-            registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            button.disabled = true;
+            button.textContent = 'Applying update…';
+            waitingWorker.addEventListener('statechange', () => {
+              if (waitingWorker.state === 'activated') reloadForUpdate();
+            });
+            navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate, { once: true });
+            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+            // Some installed browsers do not deliver controllerchange reliably.
+            // Never leave the button spinning forever; reload after a bounded wait.
+            updateFallbackTimer = window.setTimeout(reloadForUpdate, 10000);
           });
         }
       };
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloadAfterUpdate) window.location.reload();
-      });
+      navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
       try {
         const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
         await withTimeout(navigator.serviceWorker.ready, 5000);
