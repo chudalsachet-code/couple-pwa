@@ -1,6 +1,6 @@
 // The floating robot: style choice, show/hide switch and hold-to-move.
 (() => {
-  const HOLD_MS = 3000;
+  const HOLD_MS = 2000;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') || { matches: false };
   // Four different bodies, not recolours. The ids are unchanged so saved choices still apply.
   const STYLES = {
@@ -103,116 +103,63 @@
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
   let threeRobot = null;
-  let threeLoadPromise = null;
-  let threeFrame = 0;
 
   function disposeThreeRobot() {
-    if (threeFrame) cancelAnimationFrame(threeFrame);
-    threeFrame = 0;
     if (!threeRobot) return;
     threeRobot.scene.traverse(node => {
       if (node.geometry) node.geometry.dispose();
       const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
-      materials.forEach(material => {
-        Object.values(material).forEach(value => {
-          if (value && value.isTexture) value.dispose();
-        });
-        material.dispose();
-      });
+      materials.forEach(material => material.dispose());
     });
+    threeRobot.texture?.dispose?.();
     threeRobot.renderer.dispose();
     threeRobot.renderer.forceContextLoss?.();
     threeRobot = null;
   }
 
-  function canAnimateThreeRobot() {
-    const el = launcher();
-    return Boolean(threeRobot && isWidgetOneAvailable() && !document.hidden && el?.dataset.inViewport !== 'false');
-  }
-
-  function renderThreeRobot() {
-    if (!threeRobot || threeFrame) return;
-    const frame = () => {
-      threeFrame = 0;
-      if (!canAnimateThreeRobot()) return;
-      const { renderer, scene, camera, group } = threeRobot;
-      const el = launcher();
-      const t = performance.now() / 1000;
-      const thinking = el.classList.contains('is-thinking');
-      const responding = el.classList.contains('is-responding');
-      const waving = el.classList.contains('is-wave-left') || el.classList.contains('is-wave-right');
-      const jumping = el.classList.contains('is-joy-jump') || el.classList.contains('is-tap-jump');
-      const speed = thinking ? 3.2 : responding ? 5.2 : 1;
-      group.position.y = Math.sin(t * speed) * (responding ? .055 : .022) + (jumping ? Math.abs(Math.sin(t * 8)) * .16 : 0);
-      group.rotation.y = .12 + Math.sin(t * (thinking ? 1.8 : .55)) * (thinking ? .22 : .075) + (jumping ? Math.sin(t * 8) * .34 : 0);
-      group.rotation.x = Math.sin(t * .72) * .045 + (thinking ? -.12 : 0);
-      if (waving) group.rotation.z = Math.sin(t * 7) * .08;
-      else group.rotation.z = Math.sin(t * .9) * .018;
-      const pulse = responding ? 1 + Math.sin(t * 7) * .035 : thinking ? 1 + Math.sin(t * 4) * .018 : 1;
-      group.scale.setScalar(threeRobot.baseScale * pulse * (jumping ? 1.04 : 1));
-      renderer.render(scene, camera);
-      threeFrame = requestAnimationFrame(frame);
-    };
-    threeFrame = requestAnimationFrame(frame);
-  }
-
-  function syncThreeRobot() {
-    if (!threeRobot) return;
-    if (canAnimateThreeRobot() && !reducedMotion.matches) renderThreeRobot();
-    else {
-      if (threeFrame) cancelAnimationFrame(threeFrame);
-      threeFrame = 0;
-      threeRobot.renderer.render(threeRobot.scene, threeRobot.camera);
-    }
-  }
-
   async function mountThreeRobot() {
     const host = launcher()?.querySelector('.bot-3d-canvas');
     if (!host || style() !== 'classic' || isHidden()) { disposeThreeRobot(); return; }
-    if (threeRobot?.host === host) { syncThreeRobot(); return; }
+    if (threeRobot?.host === host) return;
     disposeThreeRobot();
     if (!threeLoadPromise) {
       threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
         .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
         .catch(error => { threeLoadPromise = null; throw error; });
     }
+    let renderer = null;
     try {
       const { THREE, GLTFLoader } = await threeLoadPromise;
       if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) return;
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(84, 92, false);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.setSize(134, 150, false);
+      renderer.setClearColor(0xf1f6fb, 1);
       renderer.domElement.setAttribute('aria-hidden', 'true');
       host.appendChild(renderer.domElement);
-
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(43, 84 / 92, .1, 50);
+      const camera = new THREE.PerspectiveCamera(43, 134 / 150, .1, 50);
       camera.position.set(0, 0, 2.65);
-      scene.add(new THREE.HemisphereLight(0xe9f8ff, 0x26354b, 2.15));
-      const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-      keyLight.position.set(-2.5, 3.5, 4);
-      scene.add(keyLight);
-      const rimLight = new THREE.DirectionalLight(0x53dfff, 1.8);
-      rimLight.position.set(3, 1, -2);
-      scene.add(rimLight);
       const group = new THREE.Group();
       scene.add(group);
-
-      const loader = new GLTFLoader();
-      loader.load(MODEL_URL, gltf => {
+      new GLTFLoader().load(MODEL_URL, gltf => {
         if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) {
-          gltf.scene.traverse(node => {
-            node.geometry?.dispose?.();
-            const mats = Array.isArray(node.material) ? node.material : [node.material].filter(Boolean);
-            mats.forEach(mat => mat.dispose?.());
-          });
+          gltf.scene.traverse(node => { node.geometry?.dispose?.(); const mats = Array.isArray(node.material) ? node.material : [node.material].filter(Boolean); mats.forEach(mat => mat.dispose?.()); });
           renderer.dispose();
           return;
         }
         const model = gltf.scene;
+        let texture = null;
+        model.traverse(node => {
+          if (!node.isMesh) return;
+          const oldMaterials = Array.isArray(node.material) ? node.material : [node.material];
+          const newMaterials = oldMaterials.map(source => {
+            if (source.map) texture = source.map;
+            return new THREE.MeshBasicMaterial({ map: source.map || null, color: source.color || 0xffffff, side: source.side, transparent: source.transparent, opacity: source.opacity });
+          });
+          oldMaterials.forEach(source => source.dispose());
+          node.material = Array.isArray(node.material) ? newMaterials : newMaterials[0];
+        });
         const bounds = new THREE.Box3().setFromObject(model);
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
@@ -221,16 +168,12 @@
         model.scale.setScalar(scale);
         model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
         group.add(model);
-        threeRobot = { host, renderer, scene, camera, group, baseScale: 1 };
-        host.closest('.bot-3d-scene')?.classList.add('is-model-loaded');
-        syncThreeRobot();
-      }, undefined, () => {
-        host.classList.add('is-model-error');
-        renderer.dispose();
-      });
+        threeRobot = { host, renderer, scene, camera, group, texture };
+        renderer.render(scene, camera);
+      }, undefined, () => { host.classList.add('is-model-error'); renderer?.dispose(); });
     } catch (_) {
-      // Keep the lightweight CSS robot visible if the 3D library or WebGL is unavailable.
       host.classList.add('is-model-error');
+      renderer?.dispose();
     }
   }
 
@@ -238,7 +181,7 @@
     const el = launcher();
     if (el) {
       disposeThreeRobot();
-      el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
+      el.innerHTML = style() === "classic" ? '<span class="ai-widget-launcher-icon"><span class="bot-3d-scene"><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>' : `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
       updateDockSide(el, false);
       if (style() === 'classic' && !isHidden()) mountThreeRobot();
     }
@@ -286,7 +229,7 @@
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) { moved = true; stop(); }
     });
     const end = () => {
-      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); updateDockSide(el, false); triggerWave(el.dataset.dockSide); }
+      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); updateDockSide(el, false); }
       dragging = false; start = null; stop();
     };
     el.addEventListener('pointerup', end);
@@ -319,13 +262,11 @@
 
 
   // Widget #1 activity clock. It counts only visible, mounted time and never runs for the other styles.
-  const WAVE_EVERY_MS = 15000;
   const JUMP_FIRST_MS = 50000;
   const JUMP_EVERY_MS = 55000;
   let activityInterval = null;
   let elapsedVisibleMs = 0;
   let lastActivityTick = 0;
-  let waveTimeout = null;
   let jumpTimeout = null;
   let tapTimeout = null;
   let launcherObserver = null;
@@ -337,23 +278,13 @@
     return Boolean(el && el.isConnected && !el.hidden && !isHidden() && style() === 'classic' && (!panel || panel.hidden));
   }
 
-  function updateDockSide(el = launcher(), waveOnChange = false) {
+  function updateDockSide(el = launcher()) {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const side = rect.left + rect.width / 2 >= window.innerWidth / 2 ? 'right' : 'left';
     const changed = el.dataset.dockSide !== side;
     el.dataset.dockSide = side;
-    if (waveOnChange && changed) triggerWave(side);
-  }
 
-  function triggerWave(side = launcher()?.dataset.dockSide || 'right') {
-    const el = launcher();
-    if (!el || !isWidgetOneAvailable() || reducedMotion.matches) return;
-    el.classList.remove('is-wave-left', 'is-wave-right');
-    void el.offsetWidth;
-    el.classList.add(side === 'left' ? 'is-wave-left' : 'is-wave-right');
-    clearTimeout(waveTimeout);
-    waveTimeout = window.setTimeout(() => el.classList.remove('is-wave-left', 'is-wave-right'), 2100);
   }
 
   function triggerJump() {
@@ -366,10 +297,8 @@
   function stopActivity(reset = false) {
     clearInterval(activityInterval);
     activityInterval = null;
-    clearTimeout(waveTimeout);
-    waveTimeout = null;
     const el = launcher();
-    el?.classList.remove('is-wave-left', 'is-wave-right', 'is-joy-jump', 'is-tap-jump');
+    el?.classList.remove('is-joy-jump', 'is-tap-jump');
     if (reset) {
       elapsedVisibleMs = 0; lastActivityTick = 0;
       if (el) { delete el.dataset.firstWaveDone; delete el.dataset.waveCount; delete el.dataset.greetingCount; delete el.dataset.jumpCount; }
@@ -386,18 +315,12 @@
       lastActivityTick = Date.now();
       if (!el.dataset.firstWaveDone) {
         el.dataset.firstWaveDone = '1';
-        triggerWave();
       }
       activityInterval = window.setInterval(() => {
         if (!isWidgetOneAvailable()) { stopActivity(true); return; }
         const now = Date.now();
         elapsedVisibleMs += Math.max(0, Math.min(1500, now - lastActivityTick));
         lastActivityTick = now;
-        const waveCount = Math.floor(elapsedVisibleMs / WAVE_EVERY_MS);
-        if (waveCount > Number(el.dataset.waveCount || 0)) {
-          el.dataset.waveCount = String(waveCount);
-          triggerWave();
-        }
         const jumpCount = elapsedVisibleMs < JUMP_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - JUMP_FIRST_MS) / JUMP_EVERY_MS);
         if (jumpCount > Number(el.dataset.jumpCount || 0)) {
           el.dataset.jumpCount = String(jumpCount);
@@ -411,8 +334,6 @@
     stopActivity(true);
     const el = launcher();
     if (el) {
-      delete el.dataset.firstWaveDone;
-      delete el.dataset.waveCount;
     }
     updateActivity();
   }
@@ -422,7 +343,6 @@
     const el = launcher(); if (!el) return;
     el.classList.toggle('is-paused', document.hidden || el.dataset.inViewport === 'false');
     if (document.hidden) stopActivity(false); else updateActivity();
-    syncThreeRobot();
   }
 
   function init() {
@@ -441,12 +361,12 @@
     if (!document.documentElement.dataset.botVisibilityBound) {
       document.documentElement.dataset.botVisibilityBound = '1';
       document.addEventListener('visibilitychange', updateAnimationVisibility, { passive: true });
-      launcherObserver = new MutationObserver(() => { updateActivity(); syncThreeRobot(); });
+      launcherObserver = new MutationObserver(() => updateActivity());
       const launcherNode = launcher();
       if (launcherNode) launcherObserver.observe(launcherNode, { attributes: true, attributeFilter: ['hidden'] });
       const panelNode = document.getElementById('ai-widget-panel');
       if (panelNode) {
-        panelObserver = new MutationObserver(() => { updateActivity(); syncThreeRobot(); });
+        panelObserver = new MutationObserver(() => updateActivity());
         panelObserver.observe(panelNode, { attributes: true, attributeFilter: ['hidden'] });
       }
     }
