@@ -435,8 +435,8 @@
       const jumpingBot = threeRobot;
       if (jumpingBot?.walkAction && !reducedMotion.matches) {
         window.clearTimeout(jumpingBot.jumpTimer);
-        // Ease the walk cycle by a further 30% for the full airborne interval.
-        jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale * 0.7);
+        // Slow the walk cycle by 80% (20% of its normal speed) for the full 1-second jump.
+        jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale * 0.2);
         jumpingBot.jumpTimer = window.setTimeout(() => {
           if (threeRobot === jumpingBot && jumpingBot.walkAction) {
             jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale);
