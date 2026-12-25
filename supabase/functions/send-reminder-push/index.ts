@@ -1,6 +1,6 @@
 
-import * as WebPush from "web-push";
-import { createClient } from "supabase";
+import * as WebPush from "npm:@portable/web-push@0.2.0";
+import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
 const corsHeaders = {
   // Cron / server-to-server only — do not allow browser origins
