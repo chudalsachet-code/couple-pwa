@@ -347,7 +347,8 @@
 .ai-widget-launcher.is-thinking .ai-bot-classic .bot-head { animation:bot3d-thinking-tilt 1.3s ease-in-out infinite; }
 .ai-widget-launcher.is-thinking .ai-bot-classic .bot-eyes { animation:bot3d-scan .9s ease-in-out infinite alternate; }
 .ai-widget-launcher.is-responding .ai-bot-classic .bot-glass { filter:drop-shadow(0 0 5px rgba(40,220,255,.9)); }
-.ai-widget-launcher.is-responding .ai-bot-classic .bot-hover-ring { animation:bot3d-energy-ring .8s ease-in-out infinite; }
+ .ai-widget-launcher.is-responding .ai-bot-classic .bot-hover-ring { animation:bot3d-energy-ring .8s ease-in-out infinite; }
+.ai-widget-launcher.is-responding .ai-bot-classic .bot-shadow { animation:bot3d-energy-shadow .8s ease-in-out infinite; }
 .ai-widget-launcher.is-responding .ai-bot-classic .bot-eyes { filter:drop-shadow(0 0 4px #52eaff); }
 .ai-widget-launcher.is-paused .ai-bot-classic *,
 .ai-widget-launcher.is-paused .ai-bot-classic *::before,
@@ -371,6 +372,7 @@
 @keyframes bot3d-shadow { 0%,100%{transform:scaleX(1);opacity:.3}50%{transform:scaleX(.78);opacity:.17} }
 @keyframes bot3d-ring { 0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.12);opacity:.85} }
 @keyframes bot3d-energy-ring { 0%,100%{transform:scale(.92);opacity:.42}50%{transform:scale(1.28);opacity:.95} }
+@keyframes bot3d-energy-shadow { 0%,100%{transform:scaleX(.88);opacity:.22}50%{transform:scaleX(1.12);opacity:.42} }
 @keyframes bot3d-tilt { 0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg)} }
 @keyframes bot3d-thinking-tilt { 0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)} }
 @keyframes bot3d-blink { 0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.12)} }
