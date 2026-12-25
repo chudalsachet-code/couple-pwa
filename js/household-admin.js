@@ -1,4 +1,4 @@
-// Household-owner member management. This never calls auth.admin.deleteUser and never deletes a global account.
+// Household-owner member management. This module only manages membership inside the active household.
 (() => {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rpc = async (name, args) => {
