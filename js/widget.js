@@ -128,7 +128,7 @@
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
         renderer.setPixelRatio(1);
         renderer.setSize(192, 192, false);
-        renderer.setClearColor(0x000000, 0);
+        renderer.setClearColor(0xf2f6fb, 1);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         const scene = new THREE.Scene();
         scene.add(new THREE.AmbientLight(0xffffff, 1.7));
