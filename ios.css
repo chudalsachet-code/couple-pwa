@@ -448,3 +448,11 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .calendar-filter-tools .cal-menu-list button { flex:0 0 auto; width:100%; height:auto; min-height:44px; padding:0 12px; border:0; border-radius:var(--r-s); background:none; color:var(--text); text-align:left; font:inherit; white-space:nowrap; }
 #view-roster .calendar-filter-tools .cal-menu-list button:hover { background:var(--fill); }
 .offline-banner { margin:0 0 10px; padding:10px 12px; border-radius:var(--r-m); background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--text); font-size:13px; }
+
+/* Settle-up, recurring and shared-with controls in Expenses */
+.settle-row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:6px 0; border-top:1px solid var(--line); }
+.expense-split-pick { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; border:0; }
+.expense-split-pick legend { margin-bottom:4px; color:var(--text-2); font-size:12px; font-weight:600; }
+.expense-split-pick label, .expense-repeat { display:flex; align-items:center; gap:8px; min-height:36px; font-size:14px; }
+.expense-repeat[hidden] { display:none; }
+.expense-split-pick input, .expense-repeat input { width:20px; height:20px; flex:none; }

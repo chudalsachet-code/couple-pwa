@@ -799,11 +799,11 @@
       }
 
       case 'list_expenses':
-        return { expenses: await db.listExpenses() };
+        return { expenses: (await db.listExpenses()).filter(x => !x.is_settlement) };
 
       case 'get_expense_report': {
         const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
-        const allExpenses = await db.listExpenses();
+        const allExpenses = (await db.listExpenses()).filter(x => !x.is_settlement);
         const expenses = allExpenses.filter(x => x.spent_on >= range.start && x.spent_on <= range.end);
         const days = Math.max(1, Math.round((parseDateOnly(range.end)-parseDateOnly(range.start))/86400000)+1);
         const previousEnd = localDateString(addDays(parseDateOnly(range.start),-1));
@@ -817,7 +817,7 @@
 
       case 'get_household_briefing': {
         const range = args.period === 'this_month' ? getRange('this_month') : getRange('this_week');
-        const [earnings, shifts, shopping, reminders, expenses] = await Promise.all([calculateEarnings({period:'custom',start_date:range.start,end_date:range.end}),getRoster({start_date:range.start,end_date:range.end,person:'both'}),getShoppingList(),db.listReminders(),db.listExpenses()]);
+        const [earnings, shifts, shopping, reminders, expenses] = await Promise.all([calculateEarnings({period:'custom',start_date:range.start,end_date:range.end}),getRoster({start_date:range.start,end_date:range.end,person:'both'}),getShoppingList(),db.listReminders(),db.listExpenses().then(rows=>rows.filter(x=>!x.is_settlement))]);
         const now=Date.now(), upcoming=reminders.filter(r=>r.status==='pending'&&new Date(r.remind_at).getTime()>=now).slice(0,8);
         const today=localDateString(), elapsed=Math.max(0,Math.min(6,Math.round((parseDateOnly(today)-parseDateOnly(range.start))/86400000))), previousStart=localDateString(addDays(parseDateOnly(range.start),-7)), previousEnd=localDateString(addDays(parseDateOnly(previousStart),elapsed));
         const spent=expenses.filter(x=>x.spent_on>=range.start&&x.spent_on<=today).reduce((n,x)=>n+Number(x.amount||0),0);

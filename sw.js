@@ -15,7 +15,7 @@ const APP_SHELL = [
   './js/db.js',
   './js/ics.js', './js/weather.js', './js/roster.js', './js/home.js',
   './js/pay-utils.js', './js/pay.js', './js/ai-guard.js', './js/ai.js', './js/shopping.js',
-  './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/app.js'
+  './js/settle.js', './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/app.js'
 ];
 
 self.addEventListener('install', (event) => {
