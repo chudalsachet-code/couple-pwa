@@ -59,7 +59,7 @@ test('the unified expense form uses a text category autocomplete and has no cate
 
 test('one-time expenses and recurring bills use separate save paths', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  assert.match(ui, /if \(!editingId && \$\('#expense-repeat',root\)\?\.checked\)\s*\{\s*result=await window\.DB\.addRecurring/);
+  assert.match(ui, /if \(!editingId && \(expenseType==='fixed' \|\| \$\('#expense-repeat',root\)\?\.checked\)\)\s*\{\s*result=await window\.DB\.addRecurring/);
   assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(db, /async rememberExpenseCategory/);
