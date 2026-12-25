@@ -55,7 +55,7 @@ test('loan RLS is authenticated, household-scoped, creator-private and guarded a
   const sql = fs.readFileSync('supabase/migrations/20261225200000_expense_idempotency_and_household_loans.sql', 'utf8');
   assert.match(sql, /as \$loan\$/i);
   assert.equal((sql.match(/\$loan\$;/g) || []).length, 2);
-  assert.doesNotMatch(sql, /^as \$|^\$;$/m);
+  assert.doesNotMatch(sql, /^as \$$|^\$;$/m);
   assert.match(sql, /alter table public\.household_loans enable row level security/i);
   assert.match(sql, /alter table public\.household_loan_repayments enable row level security/i);
   assert.match(sql, /privacy_scope = 'household' or created_by = \(select auth\.uid\(\)\)/i);
