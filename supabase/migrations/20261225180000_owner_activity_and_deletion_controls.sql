@@ -36,7 +36,7 @@ begin
   if tg_op = 'DELETE' then v_row := to_jsonb(old); else v_row := to_jsonb(new); end if;
   begin v_household := nullif(v_row->>'household_id','')::uuid; exception when others then v_household := null; end;
   if v_household is null and tg_table_name = 'households' then begin v_household := nullif(v_row->>'id','')::uuid; exception when others then v_household := null; end; end if;
-  begin v_target := nullif(coalesce(v_row->>'user_id', v_row->>'owner_id', v_row->>'created_by'),'')::uuid; exception when others then v_target := null; end;
+  begin v_target := nullif(coalesce(v_row->>'user_id', v_row->>'owner_id', v_row->>'created_by', v_row->>'sender_id', v_row->>'recipient_id'),'')::uuid; exception when others then v_target := null; end;
   v_id := coalesce(v_row->>'id', v_row->>'user_id', v_row->>'uuid');
   v_action := case tg_op when 'INSERT' then 'created' when 'UPDATE' then 'updated' else 'deleted' end;
   insert into public.app_activity_log(actor_user_id, target_user_id, household_id, entity, action, record_id)
@@ -54,7 +54,7 @@ begin
     'households','household_members','shifts','household_expenses','recurring_expenses',
     'shopping_items','reminders','calendar_events','events','household_chat_messages',
     'household_chat_threads','household_expense_categories','household_notes',
-    'household_invites','account_signup_requests','shift_history','app_error_reports','user_feedback','app_announcements','account_approvers','push_subscriptions','household_chat_push_deliveries','reminder_push_deliveries'
+    'household_invites','account_signup_requests','shift_history','app_errors','app_feedback','app_announcements','account_approvers','member_profiles','push_subscriptions','household_chat_push_deliveries','reminder_push_deliveries'
   ] loop
     if to_regclass(format('public.%I', t)) is not null then
       execute format('drop trigger if exists app_activity_capture on public.%I', t);
