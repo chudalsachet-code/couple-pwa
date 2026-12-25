@@ -320,32 +320,16 @@
 
   // Widget #1 activity clock. It counts only visible, mounted time and never runs for the other styles.
   const WAVE_EVERY_MS = 15000;
-  const GREETING_FIRST_MS = 10000;
-  const GREETING_EVERY_MS = 60000;
-  const GREETING_VISIBLE_MS = 2500;
   const JUMP_FIRST_MS = 50000;
   const JUMP_EVERY_MS = 55000;
   let activityInterval = null;
   let elapsedVisibleMs = 0;
   let lastActivityTick = 0;
-  let greetingTimeout = null;
   let waveTimeout = null;
   let jumpTimeout = null;
   let tapTimeout = null;
   let launcherObserver = null;
   let panelObserver = null;
-
-  function ensureGreeting(el) {
-    let pill = el.querySelector('.ai-widget-greeting');
-    if (!pill) {
-      pill = document.createElement('span');
-      pill.className = 'ai-widget-greeting';
-      pill.textContent = 'Hi, here to assist you!';
-      pill.setAttribute('aria-hidden', 'true');
-      el.appendChild(pill);
-    }
-    return pill;
-  }
 
   function isWidgetOneAvailable() {
     const el = launcher();
@@ -393,12 +377,10 @@
   function stopActivity(reset = false) {
     clearInterval(activityInterval);
     activityInterval = null;
-    clearTimeout(greetingTimeout);
     clearTimeout(waveTimeout);
-    greetingTimeout = waveTimeout = null;
+    waveTimeout = null;
     const el = launcher();
     el?.classList.remove('is-wave-left', 'is-wave-right', 'is-joy-jump', 'is-tap-jump');
-    el?.querySelector('.ai-widget-greeting')?.classList.remove('is-visible');
     if (reset) {
       elapsedVisibleMs = 0; lastActivityTick = 0;
       if (el) { delete el.dataset.firstWaveDone; delete el.dataset.waveCount; delete el.dataset.greetingCount; delete el.dataset.jumpCount; }
@@ -427,11 +409,6 @@
           el.dataset.waveCount = String(waveCount);
           triggerWave();
         }
-        const greetingCount = elapsedVisibleMs < GREETING_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - GREETING_FIRST_MS) / GREETING_EVERY_MS);
-        if (greetingCount > Number(el.dataset.greetingCount || 0)) {
-          el.dataset.greetingCount = String(greetingCount);
-          triggerWave();
-        }
         const jumpCount = elapsedVisibleMs < JUMP_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - JUMP_FIRST_MS) / JUMP_EVERY_MS);
         if (jumpCount > Number(el.dataset.jumpCount || 0)) {
           el.dataset.jumpCount = String(jumpCount);
@@ -447,7 +424,6 @@
     if (el) {
       delete el.dataset.firstWaveDone;
       delete el.dataset.waveCount;
-      delete el.dataset.greetingCount;
     }
     updateActivity();
   }
