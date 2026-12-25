@@ -6,8 +6,8 @@
   const STYLES = {
     classic: { name: 'Robot 1' },
     violet: { name: 'Robot 2' },
-    mint: { name: 'Mechanical Bird' },
-    sunny: { name: 'Humanoid Robot' }
+    mint: { name: 'Robot 3' },
+    sunny: { name: 'Robot 4' }
   };
 
   const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
@@ -112,6 +112,7 @@
   let spinEnabled = false;
   let spinFrame = 0;
   let lastFrameTime = 0;
+  let idlePhase = 0;
 
   function disposeThreeRobot() {
     if (!threeRobot) return;
@@ -132,7 +133,10 @@
     lastFrameTime = now;
     const bot = threeRobot;
     if (!document.hidden && !reducedMotion.matches && !bot.dragging) {
+      idlePhase += delta * 0.72;
+      const idleYaw = Math.sin(idlePhase) * 0.34;
       if (spinEnabled) bot.velocity += delta * 0.75;
+      bot.pivot.rotation.y += ((bot.baseYaw || 0) + idleYaw - bot.pivot.rotation.y) * Math.min(1, delta * 1.8);
       bot.pivot.rotation.y += bot.velocity * delta;
       bot.velocity *= Math.pow(0.94, delta * 60);
       if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
@@ -193,7 +197,7 @@
         model.scale.setScalar(scale);
         model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
         pivot.add(model);
-        threeRobot = { host, renderer, scene, camera, pivot, velocity: 0, dragging: false, targetTilt: 0 };
+        threeRobot = { host, renderer, scene, camera, pivot, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0 };
         renderer.render(scene, camera);
         lastFrameTime = 0;
         spinFrame = requestAnimationFrame(animateRobot);
@@ -209,6 +213,55 @@
     }
   }
 
+
+  // One shared WebGL context renders all four GLB previews using scissored viewports.
+  let pickerPreviewState = null;
+  async function mountPickerPreviews(picker) {
+    if (pickerPreviewState?.picker === picker) return;
+    pickerPreviewState?.renderer?.dispose();
+    pickerPreviewState?.renderer?.forceContextLoss?.();
+    pickerPreviewState = { picker, renderer: null, scenes: new Map(), frame: 0 };
+    const state = pickerPreviewState;
+    try {
+      const { THREE, GLTFLoader } = await threeLoadPromise || await (threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)]).then(([T,L]) => ({ THREE:T, GLTFLoader:L.GLTFLoader })));
+      if (!picker.isConnected || pickerPreviewState !== state) return;
+      const canvas = document.createElement('canvas');
+      canvas.className = 'bot-picker-preview-canvas';
+      picker.appendChild(canvas);
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true, powerPreference:'low-power' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setClearColor(0x000000, 0);
+      state.renderer = renderer;
+      const loader = new GLTFLoader();
+      await Promise.all(Object.entries(MODEL_URLS).map(([id,url]) => new Promise(resolve => loader.load(url, gltf => {
+        const scene = new THREE.Scene();
+        const pivot = new THREE.Group(); scene.add(pivot);
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+        const scale = 1.05 / (Math.max(size.x,size.y,size.z) || 1);
+        model.scale.setScalar(scale); model.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+        pivot.add(model);
+        const camera = new THREE.PerspectiveCamera(42,1,.1,30); camera.position.set(0,0,2.4);
+        state.scenes.set(id,{ scene,pivot,camera,phase:Math.random()*6.28 }); resolve();
+      }, undefined, () => resolve()))));
+      const render = now => {
+        if (pickerPreviewState !== state || !picker.isConnected || document.hidden || reducedMotion.matches) { state.frame=requestAnimationFrame(render); return; }
+        const rect=picker.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,1.5);
+        const w=Math.max(1,Math.round(rect.width*dpr)), h=Math.max(1,Math.round(rect.height*dpr));
+        renderer.setSize(w,h,false); renderer.setScissorTest(true); renderer.setClearColor(0x000000,0); renderer.clear(true,true,true);
+        for (const [id,entry] of state.scenes) {
+          const slot=picker.querySelector('[data-preview="'+id+'"]'); if(!slot) continue;
+          const r=slot.getBoundingClientRect(), x=Math.round((r.left-rect.left)*dpr), y=Math.round((rect.bottom-r.bottom)*dpr), sw=Math.max(1,Math.round(r.width*dpr)), sh=Math.max(1,Math.round(r.height*dpr));
+          renderer.setViewport(x,y,sw,sh); renderer.setScissor(x,y,sw,sh);
+          entry.pivot.rotation.y=Math.sin(now*.0007+entry.phase)*.32;
+          entry.camera.aspect=sw/sh; entry.camera.updateProjectionMatrix(); renderer.render(entry.scene,entry.camera);
+        }
+        state.frame=requestAnimationFrame(render);
+      };
+      state.frame=requestAnimationFrame(render);
+    } catch (error) { console.warn('[AI widget] GLB previews unavailable; using live CSS fallback.',error); picker.classList.add('has-preview-fallback'); }
+  }
+
   function draw() {
     const el = launcher();
     if (el) {
@@ -219,8 +272,9 @@
     }
     const picker = document.querySelector('[data-bot-picker]');
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}">${svg(id)}<span>${s.name}</span></button>`).join('');
+      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><span class="bot-preview-slot" data-preview="${id}" aria-hidden="true"></span><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
+    if (picker) mountPickerPreviews(picker);
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
   }
@@ -296,6 +350,10 @@
     el.addEventListener('lostpointercapture',end);
     el.addEventListener('click',e => {
       if (suppressClick || orbiting || movingLauncher) { e.preventDefault(); e.stopPropagation(); suppressClick=false; return; }
+      el.classList.remove('is-tap-jump');
+      void el.offsetWidth;
+      el.classList.add('is-tap-jump');
+      window.setTimeout(() => el.classList.remove('is-tap-jump'), 850);
       window.AIWidget?.open?.();
     });
     el.addEventListener('keydown',e => {
