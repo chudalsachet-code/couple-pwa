@@ -159,8 +159,12 @@
         }
       };
       const [shifts, expenses, shopping, reminders] = await Promise.all(['shifts', 'household_expenses', 'shopping_items', 'reminders'].map(readAll));
-      // Not there until the settle-up database update has been applied.
-      const recurring = await readAll('recurring_expenses').catch(() => []);
+      // Optional financial ledgers are exported when their migrations are available.
+      const [recurring, loans, loan_repayments] = await Promise.all([
+        readAll('recurring_expenses').catch(() => []),
+        readAll('household_loans').catch(() => []),
+        readAll('household_loan_repayments').catch(() => [])
+      ]);
       await this.loadMembers();
       const colors = this.getCompanyColors();
       const names = [...new Set([...Object.keys(colors), ...shifts.map((s) => String(s.company || '').trim().toLowerCase())])].filter(Boolean).sort();
@@ -168,7 +172,7 @@
         exported_at: new Date().toISOString(),
         members: this.members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role, colour: MEMBER_COLORS[m.color_index] || null })),
         labels: names.map((name) => ({ name, colour: colors[name] || null })),
-        shifts, expenses, recurring_expenses: recurring, shopping, reminders
+        shifts, expenses, recurring_expenses: recurring, loans, loan_repayments, shopping, reminders
       };
     },
 
