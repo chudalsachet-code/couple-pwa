@@ -102,6 +102,7 @@
   const MODEL_URL = new URL('./3d-robot-toy (1).glb', document.baseURI).href;
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
+  let threeLoadPromise = null;
   let threeRobot = null;
 
   function disposeThreeRobot() {
@@ -170,8 +171,9 @@
         group.add(model);
         threeRobot = { host, renderer, scene, camera, group, texture };
         renderer.render(scene, camera);
-      }, undefined, () => { host.classList.add('is-model-error'); renderer?.dispose(); });
-    } catch (_) {
+      }, undefined, error => { console.error('[AI widget] Robot model failed to load:', error); host.classList.add('is-model-error'); renderer?.dispose(); });
+    } catch (error) {
+      console.error('[AI widget] 3D renderer could not start:', error);
       host.classList.add('is-model-error');
       renderer?.dispose();
     }
