@@ -21,6 +21,7 @@
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
+    calendarView: 'monthly',
     selectedDate: (() => { const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; })(),
     selectedShiftId: null,
     editingShiftId: null,
@@ -353,7 +354,7 @@
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar">
-          <div class="cal-month-title"><span></span><small></small></div>
+          <div class="cal-month-title"><button type="button" data-calendar-month aria-label="Change calendar view"><span></span></button><button type="button" data-calendar-year aria-label="Show yearly calendar"><small></small></button></div>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
@@ -551,14 +552,33 @@
 
   function renderCalendar(container, model) {
     const title = container.querySelector('.cal-month-title');
-    title.querySelector('span').textContent = model.first.toLocaleString('en-AU', { month: 'long' });
-    title.querySelector('small').textContent = state.year;
+    const monthButton=title.querySelector('[data-calendar-month]');
+    const yearButton=title.querySelector('[data-calendar-year]');
+    monthButton.querySelector('span').textContent=model.first.toLocaleString('en-AU',{month:'long'});
+    yearButton.querySelector('small').textContent=state.year;
+    monthButton.dataset.view=state.calendarView;
+    monthButton.setAttribute('aria-label','Calendar view: '+state.calendarView+'. Tap to change');
+    yearButton.setAttribute('aria-pressed',String(state.calendarView==='yearly'));
 
     const legendItems = companyList(model.companyLegend).slice(0, 8)
       .map(item => `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`)
       .join('');
+    let calendarHtml=model.cells;
+    if(state.calendarView==='yearly'){
+      calendarHtml='<div class="cal-year-grid">'+Array.from({length:12},(_,month)=>`<button type="button" data-year-month="${month}" class="${month===state.month?'is-selected':''}">${new Date(state.year,month,1).toLocaleString('en-AU',{month:'long'})}</button>`).join('')+'</div>';
+    } else if(state.calendarView==='daily'||state.calendarView==='weekly'){
+      const selected=new Date(state.selectedDate+'T12:00:00');
+      const monday=new Date(selected);monday.setDate(selected.getDate()-((selected.getDay()+6)%7));
+      const dates=state.calendarView==='daily'?[state.selectedDate]:Array.from({length:7},(_,i)=>fmtDate(monday.getFullYear(),monday.getMonth(),monday.getDate()+i));
+      const cells=dates.map(date=>{
+        const d=new Date(date+'T12:00:00'), entries=(model.filteredByDate[date]||[]).filter(isWorkShift);
+        const cls=['cal-day',date===model.todayStr?'is-today':'',date===state.selectedDate?'is-selected':'',d.getDay()===0||d.getDay()===6?'is-weekend':'',entries.length?'has-people':''].filter(Boolean).join(' ');
+        return `<button type="button" class="${cls}" data-date="${date}"><span class="day-top"><span>${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}</span></span><span class="cal-dots-lanes"><span class="dot-lane mid">${entries.slice(0,5).map(entry=>`<span class="dot" style="background:${escapeHtml(window.DB.entryColor(entry))}"></span>`).join('')}</span></span><small>${entries.length?entries.length+' shift'+(entries.length===1?'':'s'):'No shifts'}</small></button>`;
+      });
+      calendarHtml=state.calendarView==='weekly'?'<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="cal-grid cal-week-view">'+cells.join('')+'</div>':'<div class="cal-grid cal-day-view">'+cells.join('')+'</div>';
+    }
     const slot = slotOf(container, 'calendar');
-    setSlot(slot, renderCalendarMonth(model.cells, legendItems));
+    setSlot(slot, state.calendarView==='monthly'?renderCalendarMonth(calendarHtml,legendItems):calendarHtml+(legendItems?'<div class="legend-row">'+legendItems+'</div>':''));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
   }
 
@@ -1202,7 +1222,22 @@
         state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
         state.selectedShiftId = null; state.editingShiftId = null;
         paint();
-      } else if (hit(e, '#cal-prev')) showMonth(new Date(state.year, state.month - 1, 1));
+      } else if (hit(e, '[data-calendar-month]')) {
+        state.calendarView=state.calendarView==='daily'?'weekly':state.calendarView==='weekly'?'monthly':'daily';
+        paint();
+      } else if (hit(e, '[data-calendar-year]')) {
+        state.calendarView=state.calendarView==='yearly'?'monthly':'yearly'; paint();
+      } else if ((el=hit(e,'[data-year-month]'))) {
+        state.month=Number(el.dataset.yearMonth);state.selectedDate=fmtDate(state.year,state.month,1);state.calendarView='monthly';paint();
+      } else if (hit(e, '#cal-prev')) {
+        if(state.calendarView==='yearly'){state.year--;paint();}
+        else if(state.calendarView==='weekly'||state.calendarView==='daily'){const d=new Date(state.selectedDate+'T12:00:00');d.setDate(d.getDate()-(state.calendarView==='weekly'?7:1));state.selectedDate=fmtDate(d.getFullYear(),d.getMonth(),d.getDate());showMonth(d);}
+        else showMonth(new Date(state.year,state.month-1,1));
+      } else if (hit(e, '#cal-next')) {
+        if(state.calendarView==='yearly'){state.year++;paint();}
+        else if(state.calendarView==='weekly'||state.calendarView==='daily'){const d=new Date(state.selectedDate+'T12:00:00');d.setDate(d.getDate()+(state.calendarView==='weekly'?7:1));state.selectedDate=fmtDate(d.getFullYear(),d.getMonth(),d.getDate());showMonth(d);}
+        else showMonth(new Date(state.year,state.month+1,1));
+      }
       else if (hit(e, '#cal-next')) showMonth(new Date(state.year, state.month + 1, 1));
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
       else if ((el = hit(e, '[data-wx-date]'))) {
