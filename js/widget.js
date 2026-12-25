@@ -102,12 +102,12 @@
   const MODEL_URLS = {
     classic: new URL('./3d-robot-toy (1).glb', document.baseURI).href,
     violet: new URL('./3d-robot-2.glb', document.baseURI).href,
-    mint: new URL('./3d-bird-like-mechanical-creature 3.glb', document.baseURI).href,
+    mint: new URL('./robot-rigged 3.glb', document.baseURI).href,
     sunny: new URL('./mint-animated-humanoid-robot-in-t-pose 4.glb', document.baseURI).href
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
-  const THUMBNAILS = { classic:'./assets/bot-thumbnails/robot-1.svg', violet:'./assets/bot-thumbnails/robot-2.svg', mint:'./assets/bot-thumbnails/robot-3.svg', sunny:'./assets/bot-thumbnails/robot-4.svg' };
+  const THUMBNAILS = { classic:'./assets/bot-thumbnails/robot-1.svg', violet:'./assets/bot-thumbnails/robot-2.svg', mint:'./assets/bot-thumbnails/robot-3.jpg', sunny:'./assets/bot-thumbnails/robot-4.svg' };
   let threeLoadPromise = null;
   let threeRobot = null;
   let spinEnabled = false;
@@ -143,6 +143,7 @@
       bot.pivot.rotation.y += bot.velocity * delta;
       bot.velocity *= Math.pow(0.94, delta * 60);
       if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
+      bot.mixer?.update(delta);
       bot.pivot.rotation.x += (bot.targetTilt - bot.pivot.rotation.x) * Math.min(1, delta * 8);
       bot.renderer.render(bot.scene, bot.camera);
     }
@@ -170,6 +171,13 @@
       renderer.domElement.setAttribute('aria-hidden', 'true');
       host.appendChild(renderer.domElement);
       const scene = new THREE.Scene();
+      scene.add(new THREE.AmbientLight(0xffffff, 1.65));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+      keyLight.position.set(2, 3, 4);
+      scene.add(keyLight);
+      const fillLight = new THREE.DirectionalLight(0x9cebd0, 0.8);
+      fillLight.position.set(-3, 1, -2);
+      scene.add(fillLight);
       const camera = new THREE.PerspectiveCamera(43, 134 / 150, .1, 50);
       camera.position.set(0, 0, 2.65);
       const pivot = new THREE.Group();
@@ -181,16 +189,11 @@
           return;
         }
         const model = gltf.scene;
+        // Keep the original skinned materials and rig intact for GLB animation playback.
         model.traverse(node => {
           if (!node.isMesh) return;
-          const oldMaterials = Array.isArray(node.material) ? node.material : [node.material];
-          const newMaterials = oldMaterials.map(source => new THREE.MeshBasicMaterial({
-            map: source.map || null, color: source.color || 0xffffff, side: THREE.DoubleSide,
-            transparent: Boolean(source.transparent), opacity: source.opacity ?? 1,
-            alphaTest: source.alphaTest || 0
-          }));
-          oldMaterials.forEach(source => source.dispose?.());
-          node.material = Array.isArray(node.material) ? newMaterials : newMaterials[0];
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach(material => { material.side = THREE.DoubleSide; });
         });
         const bounds = new THREE.Box3().setFromObject(model);
         const size = bounds.getSize(new THREE.Vector3());
@@ -200,7 +203,12 @@
         model.scale.setScalar(scale);
         model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
         pivot.add(model);
-        threeRobot = { host, renderer, scene, camera, pivot, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0 };
+        const mixer = new THREE.AnimationMixer(model);
+        const clips = gltf.animations || [];
+        const walkClip = clips.find(clip => /walk|walking|locomotion|run/i.test(clip.name || '')) || clips[0];
+        if (walkClip) mixer.clipAction(walkClip).reset().play();
+        else console.warn('[AI widget] Robot 3 GLB has no embedded animation clip.');
+        threeRobot = { host, renderer, scene, camera, pivot, mixer, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0 };
         renderer.render(scene, camera);
         lastFrameTime = 0;
         spinFrame = requestAnimationFrame(animateRobot);
