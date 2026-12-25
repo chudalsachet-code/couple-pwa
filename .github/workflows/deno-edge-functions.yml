@@ -33,3 +33,4 @@ jobs:
           deno check supabase/functions/gemini-proxy/index.ts
           deno check supabase/functions/send-reminder-push/index.ts
           deno check supabase/functions/delete-account/index.ts
+          deno check supabase/functions/weekly-briefing/index.ts

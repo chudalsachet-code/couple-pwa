@@ -1051,6 +1051,18 @@
       await this.addHistorySafe(`${name(from)} paid ${name(to)} ${window.Region.money(cents / 100)}`);
     },
 
+    // null = not available yet (database update not applied); otherwise whether the briefing is on.
+    async getBriefingEnabled() {
+      const { data, error } = await window.supabaseClient.from('weekly_briefing_optouts').select('user_id').eq('user_id', this.currentUser.id);
+      return error ? null : !data?.length;
+    },
+
+    async setBriefingEnabled(enabled) {
+      const table = window.supabaseClient.from('weekly_briefing_optouts');
+      const { error } = enabled ? await table.delete().eq('user_id', this.currentUser.id) : await table.insert({ user_id: this.currentUser.id });
+      if (error && error.code !== '23505') throw new Error(`Could not save that choice: ${error.message}`);
+    },
+
     async listHistory() {
       const client = window.supabaseClient;
       const local = readLocal('history', []);
