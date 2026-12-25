@@ -57,7 +57,7 @@ function render(root,opts={}){
 }
 async function runRefresh(force=false){
  const root=document.getElementById('off-days-plans');if(!root)return;
- if(!state.members.length){try{state.members=await window.DB.listHouseholdMembers()}catch(_){state.members=[]}const expected=Number(window.DB?.currentHouseholdMemberCount||1);if(state.members.length<expected){if(expected>1){state.ready=true;state.error='Could not verify all household members. Try again when the roster is synced.';render(root,{windows:[],error:state.error});return}state.members=[{display_name:window.DB?.currentPersonName||'You'}]}}
+ if(!state.members.length){state.members=Array.isArray(window.DB?.members)?window.DB.members.filter(member=>String(member.display_name||'').trim()):[];if(!state.members.length){try{state.members=await window.DB.listHouseholdMembers()}catch(_){state.members=[]}}const expected=Number(window.DB?.currentHouseholdMemberCount||1);if(state.members.length<expected){if(expected>1){state.ready=true;state.error='Could not verify all household members. Try again when the roster is synced.';render(root,{windows:[],error:state.error});return}state.members=[{display_name:window.DB?.currentPersonName||'You'}]}}
  const windows=classifyWindows(state.rows,state.members,iso(new Date()),7);state.windows=windows;
  if(!windows.length){state.cards=[];state.error='';state.ready=true;state.signature='no-shared-off-days';render(root,{windows});return}
  const weather=weatherSummary(windows),key=cacheKey(windows,weather),cached=safeRead(key);
