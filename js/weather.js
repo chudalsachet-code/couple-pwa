@@ -48,11 +48,11 @@
   // This runs only when a position is first seen (or an older cache has no name).
   async function reverseGeocode(lat, lon) {
     try {
-      const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '10', addressdetails: '1' });
+      const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '14', addressdetails: '1' });
       const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, { headers: { 'Accept-Language': 'en-AU', Accept: 'application/json' } });
       if (!response.ok) return '';
       const address = (await response.json()).address || {};
-      const locality = address.suburb || address.city_district || address.city || address.town || address.village || address.municipality || address.county;
+      const locality = address.suburb || address.neighbourhood || address.locality || address.city_district || address.town || address.village || address.city || address.municipality || address.county;
       return [locality, address.city && locality !== address.city ? address.city : '', address.state, address.country]
         .filter((part, index, all) => part && all.indexOf(part) === index)
         .join(', ');
@@ -71,9 +71,9 @@
     const saved = cached();
     if (saved && !manual && now - saved.at < TTL) {
       let place = saved.place || '';
-      if (!place && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
-        place = await reverseGeocode(saved.lat, saved.lon);
-        if (place) write(CACHE_KEY, JSON.stringify({ ...saved, place }));
+      if ((!place || saved.placePrecision !== 'suburb-v1') && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
+        place = await reverseGeocode(saved.lat, saved.lon) || place;
+        if (place) write(CACHE_KEY, JSON.stringify({ ...saved, place, placePrecision: 'suburb-v1' }));
       }
       return { days: saved.days, at: saved.at, place };
     }
@@ -85,19 +85,35 @@
         const { coords } = await position();
         lat = round(coords.latitude); lon = round(coords.longitude); positionedAt = now;
       } catch (error) {
-        if (error?.code !== 1) throw error;
-        write(DENIED_KEY, '1'); write(CACHE_KEY, null);
-        throw Object.assign(new Error('Allow location access to show your local forecast.'), { denied: true });
+        if (error?.code === 1) {
+          write(DENIED_KEY, '1');
+          if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
+          throw Object.assign(new Error('Allow location access to show your local forecast.'), { denied: true });
+        }
+        if (error?.code === 3 || error?.name === 'TimeoutError') {
+          if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
+          throw new Error('Location is taking too long. Check your connection and try again.');
+        }
+        if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
+        throw error;
       }
     }
     // A fresh forecast for the same spot is still good, even after reading the position again.
     const reuse = saved && saved.key === keyOf(lat, lon) && now - saved.at < TTL;
-    const days = reuse ? saved.days : await fetchForecast(lat, lon);
-    const at = reuse ? saved.at : now;
-    const place = saved && saved.key === keyOf(lat, lon) && saved.place
+    let days, at;
+    try {
+      days = reuse ? saved.days : await fetchForecast(lat, lon);
+      at = reuse ? saved.at : now;
+    } catch (error) {
+      if (!saved?.days) throw error;
+      return { days: saved.days, at: saved.at, place: saved.place || '' };
+    }
+    const samePosition = saved && saved.key === keyOf(lat, lon);
+    let place = samePosition && saved.place && saved.placePrecision === 'suburb-v1'
       ? saved.place
       : await reverseGeocode(lat, lon);
-    write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days, place }));
+    if (!place && samePosition) place = saved.place || '';
+    write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days, place, placePrecision: 'suburb-v1' }));
     return { days, at, place };
   }
 
