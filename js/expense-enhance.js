@@ -16,6 +16,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'expense-category-choice';
+      button.dataset.category = name;
       button.innerHTML = '<span aria-hidden="true"></span><span></span>';
       button.children[0].textContent = symbol;
       button.children[1].textContent = name;
@@ -30,7 +31,7 @@
     }
     input.insertAdjacentElement('afterend', wrap);
     input.addEventListener('change', () => {
-      wrap.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.textContent.trim().slice(2).toLowerCase() === input.value.trim().toLowerCase())));
+      wrap.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category.toLowerCase() === input.value.trim().toLowerCase())));
     });
   }
   const root = document.getElementById('view-expenses');
