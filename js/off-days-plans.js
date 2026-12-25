@@ -12,11 +12,11 @@ function minutes(v){if(!v)return null;if(window.PayUtils?.parseTimeMinutes)retur
 function classifyWindows(rows,members,startDate,days=7){
  const names=(members||[]).map(m=>String(m.display_name||m.name||'').trim()).filter(Boolean);if(!names.length)return[];
  const entries=(rows||[]).filter(r=>isShift(r)&&r.shift_date>=startDate&&r.shift_date<addDays(startDate,days));const out=[];
- for(let i=0;i<days;i++){const date=addDays(startDate,i),day=entries.filter(r=>r.shift_date===date),per=names.map(name=>day.filter(r=>String(r.person||'').trim().toLowerCase()===name.toLowerCase()));
+ for(let i=0;i<days;i++){const date=addDays(startDate,i),day=entries.filter(r=>r.shift_date===date),per=names.map(name=>day.filter(r=>String(r.person||'').trim().toLowerCase()===name.toLowerCase())),unassigned=day.some(r=>!names.some(name=>String(r.person||'').trim().toLowerCase()===name.toLowerCase()));
   if(!day.length){const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';out.push({date,windowType:'weekend',windowLabel:dayName(date)+' · '+suffix,start_time:'',end_time:''});continue}
   const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';
-  if(per.every(shifts=>shifts.every(s=>{const end=minutes(s.end_time);return end!==null&&end<1020})))out.push({date,windowType:'evening',windowLabel:dayName(date)+' evening · '+suffix,start_time:'17:00',end_time:'23:59'});
-  if(per.every(shifts=>shifts.every(s=>{const start=minutes(s.start_time);return start!==null&&start>720})))out.push({date,windowType:'morning',windowLabel:dayName(date)+' morning · '+suffix,start_time:'00:00',end_time:'12:00'});
+  if(!unassigned&&per.every(shifts=>shifts.every(s=>{const end=minutes(s.end_time);return end!==null&&end<1020})))out.push({date,windowType:'evening',windowLabel:dayName(date)+' evening · '+suffix,start_time:'17:00',end_time:'23:59'});
+  if(!unassigned&&per.every(shifts=>shifts.every(s=>{const start=minutes(s.start_time);return start!==null&&start>720})))out.push({date,windowType:'morning',windowLabel:dayName(date)+' morning · '+suffix,start_time:'00:00',end_time:'12:00'});
  }
  const p={weekend:0,evening:1,morning:2};return out.sort((a,b)=>a.date.localeCompare(b.date)||p[a.windowType]-p[b.windowType]).slice(0,3)
 }
@@ -52,7 +52,7 @@ function render(root,opts={}){
  (opts.error&&cards.length?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="odp-retry" data-odp-retry>Retry</button>':'')+
  (windows.length&&!nearby.length?'<p class="odp-footnote">No verified nearby places are available; these ideas focus on general activities.</p>':nearby.length?'<p class="odp-footnote">Nearby place names from OpenStreetMap contributors.</p>':'');
  root.querySelectorAll('[data-odp-add]').forEach(b=>b.addEventListener('click',async()=>{const i=+b.dataset.odpAdd,card=cards[i],info=windows[i]||windows[0];if(!card||!info||b.disabled)return;b.disabled=true;try{const saved=await window.DB.addShift({shift_date:info.date,person:window.DB.currentPersonName,company:card.title,label:card.title,start_time:'',end_time:'',entry_type:'Event',color:'#7c3aed'});window.UI?.notify?.(saved?.queued?'Plan queued and will sync when you are online.':'Plan added to your roster.');await window.HomeView?.refresh?.()}catch(e){window.UI?.notify?.(e?.message||'Could not add this plan.');b.disabled=false}}));
- root.querySelectorAll('[data-odp-ask]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.odpAsk,c=cards[i],w=windows[i]||windows[0];if(!c||!w)return;const prompt='Help us plan '+w.windowType+' time on '+w.date+'. Suggested idea: '+c.title+'. '+c.description+' Tailor this to our household and ask before adding anything to the roster.';window.AIView?.setMode?.('ai');window.AIWidget?.openPage?.();setTimeout(()=>window.AIView?.handleSend?.(prompt),80)}));
+ root.querySelectorAll('[data-odp-ask]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.odpAsk,c=cards[i],w=windows[i]||windows[0];if(!c||!w)return;const prompt='Help us plan '+w.windowType+' time on '+w.date+'. Suggested idea: '+c.title+'. '+c.description+' Tailor this to our household and ask before adding anything to the roster.';window.AIWidget?.openPage?.();setTimeout(()=>window.AIView?.prefill?.(prompt),80)}));
  root.querySelector('[data-odp-retry]')?.addEventListener('click',()=>refresh(state.rows,{force:true}));
 }
 async function runRefresh(force=false){
