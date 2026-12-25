@@ -228,7 +228,7 @@
     void el.offsetWidth;
     el.classList.add(side === 'left' ? 'is-wave-left' : 'is-wave-right');
     clearTimeout(waveTimeout);
-    waveTimeout = window.setTimeout(() => el.classList.remove('is-wave-left', 'is-wave-right'), 1250);
+    waveTimeout = window.setTimeout(() => el.classList.remove('is-wave-left', 'is-wave-right'), 2100);
   }
 
   function triggerJump() {
@@ -269,7 +269,7 @@
     if (!el?.isConnected) { stopActivity(true); return; }
     if (!isWidgetOneAvailable()) { stopActivity(true); return; }
     updateDockSide(el, false);
-    if (document.hidden) { stopActivity(false); return; }
+    if (document.hidden || el.dataset.inViewport === 'false') { stopActivity(false); return; }
     if (!activityInterval) {
       lastActivityTick = Date.now();
       if (!el.dataset.firstWaveDone) {
