@@ -1329,6 +1329,7 @@ Rules:
     if ((!prompt && !imagePart) || state.busy) return;
     state.messages.push({ role: 'user', text: prompt });
     state.busy = true;
+    setRobotMood('thinking');
     saveMessages();
     render();
     try {
@@ -1354,12 +1355,15 @@ Rules:
         }
       }
       speak(reply);
+      setRobotMood('responding');
       refreshViews();
     } catch (err) {
       console.error('AI chat error:', err);
       state.messages.push({ role: 'error', text: err?.message || 'Something went wrong. Please try again.' });
     } finally {
       state.busy = false;
+      setRobotMood('responding');
+      window.setTimeout(() => { if (!state.busy) setRobotMood('idle'); }, 1900);
       saveMessages();
       render();
     }
@@ -1542,6 +1546,13 @@ Rules:
       const input = form.querySelector('#household-chat-input');
       sendHouseholdChatMessage(input?.value || '', form);
     });
+  }
+
+  function setRobotMood(mood) {
+    const launcher = document.getElementById('ai-widget-launcher');
+    if (!launcher) return;
+    launcher.classList.toggle('is-thinking', mood === 'thinking');
+    launcher.classList.toggle('is-responding', mood === 'responding');
   }
 
   function setWidgetState(isOpen, dismissed = false) {
