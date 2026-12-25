@@ -59,6 +59,8 @@ test('recurring payment path keeps the existing recurring-date unique charge gua
   assert.match(migration, /unique index if not exists household_expenses_recurring_once[\s\S]*?\(recurring_id, spent_on\)/i);
   assert.match(db, /insertError\.code !== '23505'/);
   assert.match(db, /\.eq\('next_due', old_due\)/);
+  assert.match(db, /data\.recurring_id = item\.id;\\s*const queued = await this\.sendOrQueue/);
+  assert.doesNotMatch(db, /const queued = data\.recurring_id/);
 });
 
 test('dues migration extends the existing table without changing its RLS policies', () => {
