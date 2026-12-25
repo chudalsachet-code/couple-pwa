@@ -71,10 +71,29 @@
     const total = shifts.reduce((n, s) => n + hours(s), 0);
     const pay = shifts.reduce((n, s) => n + hours(s) * (window.DB.getRateForCompany(s.company, window.PayUtils.getDayType(s.shift_date)) || 0), 0);
     const toBuy = state.shopping.filter(i => !i.checked).length;
-    const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
-    return `<section class="hm-stats" aria-label="Next 7 days">
-        ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
-        ${stat('pay', 'Est. gross pay', pay > 0 ? '
+    const stat = (tab, label, value) => \`<button type="button" class="hm-stat" data-go="\${tab}"><span>\${label}</span><strong>\${value}</strong></button>\`;
+    return \`<section class="hm-stats" aria-label="Next 7 days">
+        \${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
+        \${stat('pay', 'Est. gross pay', pay > 0 ? '$' + pay.toFixed(0) : 'Set rates')}
+        \${stat('shopping', 'To buy', toBuy)}
+      </section>
+      <section class="hm-card">
+        <div class="hm-card-head"><h2>Next 7 days</h2><span>\${shifts.length} shift\${shifts.length === 1 ? '' : 's'}</span></div>
+        <div class="hm-week">\${week.map(date => {
+          const day = shifts.filter(s => s.shift_date === date).sort(byStart);
+          const shiftIsFuture = s => {
+            if (date > today) return true;
+            const timing = span(s);
+            return Boolean(timing && timing.from > now);
+          };
+          const future = day.some(shiftIsFuture);
+          const d = new Date(date + 'T12:00:00');
+          return \`<button type="button" class="hm-day\${date === today ? ' is-today' : ''}\${future ? ' is-working' : ''}" data-go="roster" data-date="\${date}" aria-label="\${esc(dayLabel(date, today))}: \${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
+            <small>\${d.toLocaleDateString('en-AU', { weekday: 'narrow' })}</small><b>\${d.getDate()}</b>
+            <i>\${day.length ? esc(clock(day[0].start_time)) : 'off'}</i></button>\`;
+        }).join('')}</div>
+      </section>\`;
+  }
 
   function actionsHtml() {
     const item = (action, name, label, add) => `<button type="button" data-go="${action}"${add ? ` data-add="${add}"` : ''}><span>${icon(name, 22)}</span>${label}</button>`;
