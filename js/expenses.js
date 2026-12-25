@@ -78,7 +78,7 @@
           <p class="expense-feedback" id="recurring-feedback" role="status" aria-live="polite"></p>
         </form>
         ${recurring.length ? recurring.map(r=>`<div class="recurring-row">
-          <div class="recurring-row-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${money(r.amount)} · ${esc(r.billing_cycle || 'monthly')} · next ${dateLabel(r.next_due)}${r.pending?' · Waiting to sync':''}</small>
+          <div class="recurring-row-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${money(r.amount)} · ${esc(r.billing_cycle || 'monthly')} · next ${dateLabel(r.next_due)}${r.owner_id ? ' · ' + esc(members.find(m=>m.user_id===r.owner_id)?.display_name || 'Assigned owner') : ' · Household'}${r.pending?' · Waiting to sync':''}</small>
           <label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(r.amount)}" step="0.01" value="${Number(r.covered_amount||0)}" data-covered="${esc(r.id)}" aria-label="Amount set aside for ${esc(r.description)}" /></label></div>
           <div class="recurring-row-actions"><button type="button" class="btn-ghost" data-pay-recurring="${esc(r.id)}" ${r.is_active===false?'disabled':''}>Mark paid</button><button type="button" class="btn-ghost" data-pause-recurring="${esc(r.id)}">${r.is_active===false?'Resume':'Pause'}</button><button type="button" class="expense-delete" data-stop="${esc(r.id)}" aria-label="Stop ${esc(r.description)}">×</button></div>
         </div>`).join('') : '<p class="muted">No recurring bills yet. Add rent, electricity, SIM or internet once and track each due date here.</p>'}
@@ -147,5 +147,5 @@
       btn.disabled=true; try { await window.DB.deleteRecurring(btn.dataset.stop); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
   }
-  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }, openRecurring:()=>{ openRecurringForm=true; document.querySelector('[data-tab=\"expenses\"]')?.click(); }};
+  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }, openRecurring:()=>{ openRecurringForm=true; }};
 })();
