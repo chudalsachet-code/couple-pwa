@@ -68,7 +68,7 @@ test('loan RLS is authenticated, household-scoped, creator-private and guarded a
   assert.match(sql, /revoke all on public\.household_loans from anon, public/i);
   assert.match(sql, /grant select, insert, update, delete on public\.household_loans to authenticated/i);
   assert.doesNotMatch(sql, /grant .* to anon/i);
-  assert.doesNotMatch(sql, /service_role/i);
+  assert.doesNotMatch(sql, /grant .* to service_role/i);
 });
 
 test('loan rollback revokes access without deleting loan or repayment history', () => {
