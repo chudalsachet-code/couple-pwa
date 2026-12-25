@@ -15,32 +15,40 @@
   const isFixedExpense = row => row.expense_type === 'fixed' || Boolean(row.recurring_id);
 
   function loansHtml(loans) {
-    const money = value => window.Region.money(value);
     const outstanding = loans.reduce((sum, loan) => sum + window.Settle.loanRecovery(loan).outstandingCents, 0) / 100;
+    const openCount = loans.filter(loan => window.Settle.loanRecovery(loan).outstandingCents > 0).length;
     return `<section class="card loans-card" id="loans-given-card">
-      <div class="expense-section-title"><div><span class="expense-kicker">MONEY LENT</span><h3>Loans Given</h3></div><strong class="loan-outstanding-total">${money(outstanding)} outstanding</strong></div>
-      <form id="loan-form" class="loan-form">
-        <label class="expense-field"><span>Borrower name</span><input name="borrower_name" maxlength="80" placeholder="Friend or family member" required /></label>
-        <div class="expense-form-grid">
-          <label class="expense-field"><span>Relationship</span><select name="relationship"><option value="friend">Friend</option><option value="family">Family</option></select></label>
-          <label class="expense-field"><span>Amount lent (${window.Region.currency()})</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
-          <label class="expense-field"><span>Date lent</span><input name="lent_on" type="date" value="${localDate()}" required /></label>
-          <label class="expense-field"><span>Due date <small>Optional</small></span><input name="due_on" type="date" /></label>
-        </div>
-        <label class="expense-field"><span>Privacy</span><select name="privacy_scope"><option value="household">Household — visible to members</option><option value="private">Private to creator</option></select></label>
-        <div class="expense-form-actions"><button type="submit" class="btn-primary">Record loan</button></div>
-        <p class="expense-feedback" id="loan-feedback" role="status" aria-live="polite"></p>
-      </form>
-      <div class="loan-list">${loans.length ? loans.map(loan=>{
-        const balance=window.Settle.loanRecovery(loan);
-        return `<article class="loan-row">
-          <div class="loan-row-head"><div><strong>${esc(loan.borrower_name)}</strong><span class="loan-tag">${loan.relationship==='family'?'Family':'Friend'}</span>${loan.privacy_scope==='private'?'<span class="loan-private-tag">Private</span>':''}</div><strong>${money(balance.outstandingCents/100)} left</strong></div>
-          <div class="loan-row-meta">Lent ${dateLabel(loan.lent_on)}${loan.due_on?' · Due '+dateLabel(loan.due_on):''} · ${money(loan.amount)} lent</div>
-          <div class="loan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${balance.progress}"><span style="width:${balance.progress}%"></span></div>
-          ${balance.recovered?`<p class="loan-recovered">Recovered${loan.recovered_at?' · '+dateLabel(String(loan.recovered_at).slice(0,10)):''}</p>`:`<div class="loan-repayment-actions"><form data-repay-loan="${esc(loan.id)}"><input name="amount" type="number" min="0.01" max="${(balance.outstandingCents/100).toFixed(2)}" step="0.01" placeholder="Repayment amount" aria-label="Repayment amount for ${esc(loan.borrower_name)}" required /><button type="submit" class="btn-ghost">Log repayment</button></form><button type="button" class="btn-primary" data-recover-loan="${esc(loan.id)}">Recovered</button></div>`}
-          ${loan.repayments?.length?`<div class="loan-repayment-history"><small>Repayments</small>${loan.repayments.map(rep=>`<div><span>${dateLabel(rep.paid_on)} · ${money(rep.amount)}</span>${rep.created_by===window.DB.currentUser?.id?`<button type="button" data-undo-repayment="${esc(rep.id)}">Undo</button>`:''}</div>`).join('')}</div>`:''}
-        </article>`;
-      }).join(''):'<p class="expense-empty"><strong>No loans recorded</strong><span>Loans stay separate from your household expense totals.</span></p>'}</div>
+      <div class="expense-section-title">
+        <div><span class="expense-kicker">MONEY LENT</span><h3>Loans Given</h3></div>
+        <strong class="loan-outstanding-total">${money(outstanding)} outstanding</strong>
+      </div>
+      <button type="button" class="loans-toggle" id="loans-given-toggle" aria-expanded="false" aria-controls="loans-given-content">
+        <span>Show Loans Given</span><span class="loan-count-badge" aria-label="${openCount} open loans">${openCount}</span>
+      </button>
+      <div id="loans-given-content" class="loans-content" hidden>
+        <form id="loan-form" class="loan-form">
+          <label class="expense-field"><span>Borrower name</span><input name="borrower_name" maxlength="80" placeholder="Friend or family member" required /></label>
+          <div class="expense-form-grid">
+            <label class="expense-field"><span>Relationship</span><select name="relationship"><option value="friend">Friend</option><option value="family">Family</option></select></label>
+            <label class="expense-field"><span>Amount lent (${window.Region.currency()})</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+            <label class="expense-field"><span>Date lent</span><input name="lent_on" type="date" value="${localDate()}" required /></label>
+            <label class="expense-field"><span>Due date <small>Optional</small></span><input name="due_on" type="date" /></label>
+          </div>
+          <label class="expense-field"><span>Privacy</span><select name="privacy_scope"><option value="household">Household — visible to members</option><option value="private">Private to creator</option></select></label>
+          <div class="expense-form-actions"><button type="submit" class="btn-primary">Record loan</button></div>
+          <p class="expense-feedback" id="loan-feedback" role="status" aria-live="polite"></p>
+        </form>
+        <div class="loan-list">${loans.length ? loans.map(loan=>{
+          const balance=window.Settle.loanRecovery(loan);
+          return `<article class="loan-row">
+            <div class="loan-row-head"><div><strong>${esc(loan.borrower_name)}</strong><span class="loan-tag">${loan.relationship==='family'?'Family':'Friend'}</span>${loan.privacy_scope==='private'?'<span class="loan-private-tag">Private</span>':''}</div><strong>${money(balance.outstandingCents/100)} left</strong></div>
+            <div class="loan-row-meta">Lent ${dateLabel(loan.lent_on)}${loan.due_on?' · Due '+dateLabel(loan.due_on):''} · ${money(loan.amount)} lent</div>
+            <div class="loan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${balance.progress}"><span style="width:${balance.progress}%"></span></div>
+            ${balance.recovered?`<p class="loan-recovered">Recovered${loan.recovered_at?' · '+dateLabel(String(loan.recovered_at).slice(0,10)):''}</p>`:`<div class="loan-repayment-actions"><form data-repay-loan="${esc(loan.id)}"><input name="amount" type="number" min="0.01" max="${(balance.outstandingCents/100).toFixed(2)}" step="0.01" placeholder="Repayment amount" aria-label="Repayment amount for ${esc(loan.borrower_name)}" required /><button type="submit" class="btn-ghost">Log repayment</button></form><button type="button" class="btn-primary" data-recover-loan="${esc(loan.id)}">Recovered</button></div>`}
+            ${loan.repayments?.length?`<div class="loan-repayment-history"><small>Repayments</small>${loan.repayments.map(rep=>`<div><span>${dateLabel(rep.paid_on)} · ${money(rep.amount)}</span>${rep.created_by===window.DB.currentUser?.id?`<button type="button" data-undo-repayment="${esc(rep.id)}">Undo</button>`:''}</div>`).join('')}</div>`:''}
+          </article>`;
+        }).join(''):'<p class="expense-empty"><strong>No loans recorded</strong><span>Loans stay separate from your household expense totals.</span></p>'}</div>
+      </div>
     </section>`;
   }
 
@@ -105,14 +113,13 @@
             <label class="expense-field"><span>Payer</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
           </div>
           <fieldset class="expense-type-toggle expense-wide"><legend>Expense type</legend>
-            <label><input type="radio" name="expense-type" value="fixed" id="expense-type-fixed" ${expenseType==='fixed'?'checked':''}/> Fixed Bill</label>
-            <label><input type="radio" name="expense-type" value="variable" id="expense-type-variable" ${expenseType!=='fixed'?'checked':''}/> Variable / One-Off</label>
+            <label><input type="radio" name="expense-type" value="fixed" id="expense-type-fixed" ${expenseType==='fixed'?'checked':''}/> Recurring / Fixed Bill</label>
+            <label><input type="radio" name="expense-type" value="variable" id="expense-type-variable" ${expenseType!=='fixed'?'checked':''}/> One-time / Variable</label>
           </fieldset>
           ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split equally between</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
-          ${Array.isArray(recurring) ? `<div class="expense-recurring-options expense-wide">
-            <label class="expense-repeat" id="expense-repeat-wrap" ${expenseType==='fixed'?'hidden':''}><input type="checkbox" id="expense-repeat" ${openRecurringForm?'checked':''} /> Repeat this variable expense</label>
-            <p class="expense-fixed-note" id="expense-fixed-note" ${expenseType==='fixed'?'':'hidden'}>Fixed bills repeat automatically. Choose their cadence below.</p>
-            <div id="expense-cadence-wrap" class="expense-cadence-wrap" ${expenseType==='fixed'||openRecurringForm?'':'hidden'}>
+          ${Array.isArray(recurring) ? `<div class="expense-recurring-options expense-wide" id="expense-recurring-options" ${expenseType==='fixed'?'':'hidden'}>
+            <p class="expense-fixed-note" id="expense-fixed-note">Recurring bills repeat automatically. Choose their cadence below.</p>
+            <div id="expense-cadence-wrap" class="expense-cadence-wrap">
               <label class="expense-field"><span>Cadence</span><select id="expense-cadence"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
               <p class="expense-cadence-preview" id="expense-next-preview">Choose an anchor date to preview the next due date.</p>
             </div>
@@ -146,7 +153,7 @@
         const entry={id:editingId,description:$('#expense-description',root).value,amount:$('#expense-amount',root).value,spent_on:$('#expense-date',root).value,category:$('#expense-category',root).value,paid_by:$('#expense-payer',root).value,notes:$('#expense-notes',root).value,expense_type:expenseType};
         if (shared) entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
         let result;
-        if (!editingId && (expenseType==='fixed' || $('#expense-repeat',root)?.checked)) {
+        if (!editingId && expenseType==='fixed') {
           result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Expense saved to the offline queue.');
@@ -161,9 +168,7 @@
     const syncExpenseType=()=>{
       const fixed=expenseType==='fixed';
       $('#expense-date-label',root).textContent=fixed?'Anchor date':'Date';
-      $('#expense-repeat-wrap',root)?.toggleAttribute('hidden',fixed);
-      $('#expense-fixed-note',root)?.toggleAttribute('hidden',!fixed);
-      const cadenceWrap=$('#expense-cadence-wrap',root); if(cadenceWrap) cadenceWrap.hidden=!(fixed || $('#expense-repeat',root)?.checked);
+      const recurringOptions=$('#expense-recurring-options',root); if(recurringOptions) recurringOptions.hidden=!fixed;
       updateNextPreview();
     };
     root.querySelectorAll('[name="expense-type"]').forEach(radio=>radio.addEventListener('change',()=>{
@@ -171,7 +176,6 @@
       const repeat=$('#expense-repeat',root); if(repeat) repeat.checked=false;
       syncExpenseType();
     }));
-    $('#expense-repeat',root)?.addEventListener('change',event=>{openRecurringForm=event.target.checked;syncExpenseType();});
     const autoDetectType=()=>{
       if(expenseTypeTouched)return;
       const value=[$('#expense-category',root)?.value,$('#expense-description',root)?.value].join(' ');
@@ -190,6 +194,12 @@
       const fixed=$('#expense-type-fixed',root); if(fixed){fixed.checked=true;fixed.dispatchEvent(new Event('change',{bubbles:true}));}
       $('#expense-form-card',root).scrollIntoView({behavior:'smooth',block:'start'});
       $('#expense-description',root)?.focus();
+    });
+    $('#loans-given-toggle',root)?.addEventListener('click',event=>{
+      const button=event.currentTarget, content=$('#loans-given-content',root), expanded=button.getAttribute('aria-expanded')==='true';
+      button.setAttribute('aria-expanded',String(!expanded));
+      content.hidden=expanded;
+      button.querySelector('span').textContent=expanded?'Show Loans Given':'Hide Loans Given';
     });
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
       try { const result=await window.DB.setRecurringCovered(input.dataset.covered,input.value,input.max); if(result.queued) window.UI.notify('Set-aside amount will sync when online.'); await render(); }
