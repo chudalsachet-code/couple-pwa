@@ -159,11 +159,10 @@
         }
       };
       const [shifts, expenses, shopping, reminders] = await Promise.all(['shifts', 'household_expenses', 'shopping_items', 'reminders'].map(readAll));
-      // Optional financial ledgers are exported when their migrations are available.
+      // These financial ledgers are part of the deployed schema; fail rather than
+      // silently produce an incomplete financial export.
       const [recurring, loans, loan_repayments] = await Promise.all([
-        readAll('recurring_expenses').catch(() => []),
-        readAll('household_loans').catch(() => []),
-        readAll('household_loan_repayments').catch(() => [])
+        readAll('recurring_expenses'), readAll('household_loans'), readAll('household_loan_repayments')
       ]);
       await this.loadMembers();
       const colors = this.getCompanyColors();
@@ -1102,7 +1101,7 @@
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
         const { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
@@ -1185,7 +1184,7 @@
       const record = { household_id, created_by: this.currentUser.id, borrower_name, relationship: input.relationship, amount, lent_on, due_on, privacy_scope: input.privacy_scope };
       const { data, error } = await window.supabaseClient.from('household_loans').insert(record).select('*').single();
       if (error) throw new Error(`Could not save loan: ${error.message}`);
-      await this.addHistorySafe(`${this.currentPersonName} recorded a loan to ${borrower_name}`);
+      if (record.privacy_scope !== 'private') await this.addHistorySafe(`${this.currentPersonName} recorded a household loan`);
       return { ...data, repayments: [] };
     },
 
@@ -1208,7 +1207,7 @@
         }
         throw new Error(`Could not record repayment: ${error.message}`);
       }
-      await this.addHistorySafe(`${this.currentPersonName} recorded a repayment from ${loan.borrower_name}`);
+      if (loan.privacy_scope !== 'private') await this.addHistorySafe(`${this.currentPersonName} recorded a household loan repayment`);
       return data;
     },
 
