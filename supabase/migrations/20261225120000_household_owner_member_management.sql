@@ -46,6 +46,12 @@ begin
     where hm.user_id=v_actor and hm.role='admin' limit 1;
   if v_household is null then raise exception 'Only this household admin can manage its members.' using errcode='42501'; end if;
   perform 1 from public.households h where h.id=v_household for update;
+  -- Re-check after acquiring the household lock so a concurrent ownership transfer cannot
+  -- leave a now-demoted actor with stale authorization.
+  if not exists (select 1 from public.household_members hm
+    where hm.household_id=v_household and hm.user_id=v_actor and hm.role='admin') then
+    raise exception 'Household admin privileges changed. Refresh and try again.' using errcode='42501';
+  end if;
   if p_target_user is null or p_target_user=v_actor then raise exception 'You cannot remove yourself. Transfer ownership first.'; end if;
   select hm.display_name,hm.role into v_target_name,v_target_role
     from public.household_members hm
