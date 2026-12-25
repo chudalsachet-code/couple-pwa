@@ -1,6 +1,7 @@
 // The floating robot: style choice, show/hide switch and hold-to-move.
 (() => {
-  const HOLD_MS = 3000;\n  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') || { matches: false };
+  const HOLD_MS = 3000;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') || { matches: false };
   // Four different bodies, not recolours. The ids are unchanged so saved choices still apply.
   const STYLES = {
     classic: { name: 'Robot' },
@@ -154,6 +155,7 @@
     el.addEventListener('lostpointercapture', end);
     el.addEventListener('click', e => {
       if (moved && e.detail !== 0) { moved = false; return; }
+      if (!reducedMotion.matches) { el.classList.remove('is-tap-jump'); void el.offsetWidth; el.classList.add('is-tap-jump'); clearTimeout(tapTimeout); tapTimeout = window.setTimeout(() => el.classList.remove('is-tap-jump'), 520); }
       window.AIWidget?.open?.();
     });
   }
@@ -176,14 +178,19 @@
 
 
   // Widget #1 activity clock. It counts only visible, mounted time and never runs for the other styles.
-  const WAVE_EVERY_MS = 30000;
+  const WAVE_EVERY_MS = 15000;
+  const GREETING_FIRST_MS = 10000;
   const GREETING_EVERY_MS = 60000;
-  const GREETING_VISIBLE_MS = 2000;
+  const GREETING_VISIBLE_MS = 2500;
+  const JUMP_FIRST_MS = 50000;
+  const JUMP_EVERY_MS = 55000;
   let activityInterval = null;
   let elapsedVisibleMs = 0;
   let lastActivityTick = 0;
   let greetingTimeout = null;
-  let waveTimeout = null;\n  let jumpTimeout = null;\n  let tapTimeout = null;
+  let waveTimeout = null;
+  let jumpTimeout = null;
+  let tapTimeout = null;\n  let jumpTimeout = null;\n  let tapTimeout = null;
   let launcherObserver = null;
   let panelObserver = null;
 
@@ -224,7 +231,14 @@
     waveTimeout = window.setTimeout(() => el.classList.remove('is-wave-left', 'is-wave-right'), 1250);
   }
 
-  function triggerJump() {\n    const el = launcher();\n    if (!el || !isWidgetOneAvailable() || reducedMotion.matches) return;\n    el.classList.remove('is-joy-jump'); void el.offsetWidth; el.classList.add('is-joy-jump');\n    clearTimeout(jumpTimeout); jumpTimeout = window.setTimeout(() => el.classList.remove('is-joy-jump'), 1500);\n  }\n\n  function showGreeting() {
+  function triggerJump() {
+    const el = launcher();
+    if (!el || !isWidgetOneAvailable() || reducedMotion.matches) return;
+    el.classList.remove('is-joy-jump'); void el.offsetWidth; el.classList.add('is-joy-jump');
+    clearTimeout(jumpTimeout); jumpTimeout = window.setTimeout(() => el.classList.remove('is-joy-jump'), 1500);
+  }
+
+  function showGreeting() {
     const el = launcher();
     if (!el || !isWidgetOneAvailable()) return;
     const pill = ensureGreeting(el);
@@ -272,11 +286,16 @@
           el.dataset.waveCount = String(waveCount);
           triggerWave();
         }
-        const greetingCount = Math.floor(elapsedVisibleMs / GREETING_EVERY_MS);
+        const greetingCount = elapsedVisibleMs < GREETING_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - GREETING_FIRST_MS) / GREETING_EVERY_MS);
         if (greetingCount > Number(el.dataset.greetingCount || 0)) {
           el.dataset.greetingCount = String(greetingCount);
           triggerWave();
           showGreeting();
+        }
+        const jumpCount = elapsedVisibleMs < JUMP_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - JUMP_FIRST_MS) / JUMP_EVERY_MS);
+        if (jumpCount > Number(el.dataset.jumpCount || 0)) {
+          el.dataset.jumpCount = String(jumpCount);
+          triggerJump();
         }
       }, 1000);
     }
