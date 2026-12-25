@@ -1693,5 +1693,13 @@ Rules:
     const target = document.getElementById('ai-widget-body');
     if (target) return render(target);
   }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage };
+
+  function prefill(text) {
+    activeMode = 'ai';
+    updateModeSwitcher();
+    renderWidget();
+    const input = document.getElementById('ai-prompt-input');
+    if (input) { input.value = String(text || ''); input.focus(); }
+  }
+  window.AIView = { render, renderWidget, handleSend, prefill, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage };
 })();
