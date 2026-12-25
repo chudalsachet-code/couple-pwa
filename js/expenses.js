@@ -155,17 +155,22 @@
         if (shared) entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
         let result;
         if (editingId && editingOriginalType==='variable' && expenseType==='fixed') {
-          // Converting a one-off expense creates the recurring schedule as well as
-          // updating the original expense's classification. Keep the original row
-          // as history; the recurring schedule drives future due dates/payments.
-          result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
-          await window.DB.saveExpense(entry);
+          // Reuse the same conversion ID if the user retries after a transient failure.
+          // DB coordinates the recurring insert, expense update and compensating delete.
+          const form=$('#expense-form',root);
+          form.dataset.conversionId ||= (window.crypto?.randomUUID?.() || `rent-conversion-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+          result=await window.DB.convertExpenseToRecurring(entry,$('#expense-cadence',root)?.value || 'monthly',form.dataset.conversionId);
+          delete form.dataset.conversionId;
         } else if (!editingId && expenseType==='fixed') {
           result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Expense saved to the offline queue.');
         editingId=null; editingOriginalType=null; openRecurringForm=false; expenseType='variable'; expenseTypeTouched=false; window.UI.setOpen('expense',false); await render();
-      } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense'; }
+      } catch(err) {
+        if (err.rollbackQueued) delete $('#expense-form',root).dataset.conversionId;
+        $('#expense-feedback',root).textContent=err.message;
+        btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense';
+      }
     });
     const updateNextPreview=()=>{
       const start=$('#expense-date',root)?.value, cadence=$('#expense-cadence',root)?.value || 'monthly';
