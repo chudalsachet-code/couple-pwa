@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/weather.js'), 'utf8');
 
-function load({ deny = false } = {}) {
+function load({ deny = false, timeout = false, offline = false, address = { suburb: 'Fitzroy', city: 'Melbourne', state: 'Victoria', country: 'Australia' } } = {}) {
   const local = new Map();
   const calls = { position: 0, fetch: 0, geocode: 0 };
   const sandbox = {
@@ -16,13 +16,14 @@ function load({ deny = false } = {}) {
     URLSearchParams,
     localStorage: { getItem: k => local.get(k) ?? null, setItem: (k, v) => local.set(k, v), removeItem: k => local.delete(k) },
     navigator: {
-      geolocation: { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
+      geolocation: { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : timeout ? fail({ code: 3 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
       permissions: { query: async () => ({ state: 'granted' }) }
     },
     fetch: async url => {
+      if (offline) throw new Error('Network unavailable');
       if (String(url).includes('nominatim.openstreetmap.org')) {
         calls.geocode++;
-        return { ok: true, json: async () => ({ address: { suburb: 'Fitzroy', city: 'Melbourne', state: 'Victoria', country: 'Australia' } }) };
+        return { ok: true, json: async () => ({ address }) };
       }
       calls.fetch++;
       return { ok: true, json: async () => ({ daily: { time: ['2026-12-25'], weather_code: [0] } }) };
@@ -51,4 +52,32 @@ test('a blocked permission is remembered until the person retries', async () => 
   await assert.rejects(Weather.load({ manual: true }));
   assert.equal(calls.position, 2);
   assert.equal(calls.geocode, 0);
+});
+
+
+test('reverse geocoding prefers neighbourhood-level names over the city', async () => {
+  const { Weather } = load({ address: { neighbourhood: 'Northcote', town: 'Darebin', city: 'Melbourne', state: 'Victoria', country: 'Australia' } });
+  const result = await Weather.load({ now: 5000 });
+  assert.equal(result.place, 'Northcote, Melbourne, Victoria, Australia');
+});
+
+test('a geolocation timeout falls back to the last cached forecast without marking permission denied', async () => {
+  const first = load();
+  await first.Weather.load({ now: 1000 });
+  const timedOut = load({ timeout: true });
+  timedOut.local.set('couple_pwa_weather', first.local.get('couple_pwa_weather'));
+  const result = await timedOut.Weather.load({ manual: true, now: 2000 });
+  assert.equal(result.place, 'Fitzroy, Melbourne, Victoria, Australia');
+  assert.deepEqual(result.days, JSON.parse(first.local.get('couple_pwa_weather')).days);
+  assert.equal(timedOut.local.get('roster_weather_denied'), undefined);
+});
+
+test('an offline forecast refresh keeps the previous cached forecast', async () => {
+  const first = load();
+  await first.Weather.load({ now: 1000 });
+  const offline = load({ offline: true });
+  offline.local.set('couple_pwa_weather', first.local.get('couple_pwa_weather'));
+  const result = await offline.Weather.load({ manual: true, now: 1000 + first.Weather.TTL + 1 });
+  assert.equal(result.place, 'Fitzroy, Melbourne, Victoria, Australia');
+  assert.deepEqual(result.days, JSON.parse(first.local.get('couple_pwa_weather')).days);
 });
