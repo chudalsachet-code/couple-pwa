@@ -143,8 +143,8 @@
       const waving = el.classList.contains('is-wave-left') || el.classList.contains('is-wave-right');
       const jumping = el.classList.contains('is-joy-jump') || el.classList.contains('is-tap-jump');
       const speed = thinking ? 3.2 : responding ? 5.2 : 1;
-      group.position.y = Math.sin(t * speed) * (responding ? .055 : .022);
-      group.rotation.y = .12 + Math.sin(t * (thinking ? 1.8 : .55)) * (thinking ? .22 : .075);
+      group.position.y = Math.sin(t * speed) * (responding ? .055 : .022) + (jumping ? Math.abs(Math.sin(t * 8)) * .16 : 0);
+      group.rotation.y = .12 + Math.sin(t * (thinking ? 1.8 : .55)) * (thinking ? .22 : .075) + (jumping ? Math.sin(t * 8) * .34 : 0);
       group.rotation.x = Math.sin(t * .72) * .045 + (thinking ? -.12 : 0);
       if (waving) group.rotation.z = Math.sin(t * 7) * .08;
       else group.rotation.z = Math.sin(t * .9) * .018;
@@ -239,7 +239,6 @@
     if (el) {
       disposeThreeRobot();
       el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
-      ensureGreeting(el);
       updateDockSide(el, false);
       if (style() === 'classic' && !isHidden()) mountThreeRobot();
     }
@@ -432,7 +431,6 @@
         if (greetingCount > Number(el.dataset.greetingCount || 0)) {
           el.dataset.greetingCount = String(greetingCount);
           triggerWave();
-          showGreeting();
         }
         const jumpCount = elapsedVisibleMs < JUMP_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - JUMP_FIRST_MS) / JUMP_EVERY_MS);
         if (jumpCount > Number(el.dataset.jumpCount || 0)) {
