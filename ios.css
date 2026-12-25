@@ -463,3 +463,14 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .ai-payslip-table { width:100%; margin-top:8px; border-collapse:collapse; font-size:13px; }
 .ai-payslip-table th, .ai-payslip-table td { padding:6px 4px; border-bottom:1px solid var(--line); text-align:right; }
 .ai-payslip-table tbody th { text-align:left; }
+
+/* Lightweight page transitions layered after the iOS reset above. */
+@keyframes roster-tab-glide-in { from { opacity:.94; transform:translate3d(0,5px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+.tab-view:not(.hidden) { animation:roster-tab-glide-in .18s ease-out both; }
+#view-roster .summary-strip .stat-card { animation:roster-tab-glide-in .22s ease-out both; }
+#view-roster .summary-strip .stat-card:nth-child(2) { animation-delay:25ms; }
+#view-roster .summary-strip .stat-card:nth-child(3) { animation-delay:45ms; }
+#view-roster .summary-strip .stat-card:nth-child(4) { animation-delay:65ms; }
+@media (prefers-reduced-motion:reduce) {
+  .tab-view:not(.hidden), #view-roster .summary-strip .stat-card { animation:none !important; }
+}
