@@ -44,6 +44,24 @@
     return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 12000, maximumAge: 3600000 }));
   }
 
+  // Convert the forecast coordinates into a human-readable place name.
+  // This runs only when a position is first seen (or an older cache has no name).
+  async function reverseGeocode(lat, lon) {
+    try {
+      const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '10', addressdetails: '1' });
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, { headers: { 'Accept-Language': 'en-AU', Accept: 'application/json' } });
+      if (!response.ok) return '';
+      const address = (await response.json()).address || {};
+      const locality = address.suburb || address.city_district || address.city || address.town || address.village || address.municipality || address.county;
+      return [locality, address.city && locality !== address.city ? address.city : '', address.state, address.country]
+        .filter((part, index, all) => part && all.indexOf(part) === index)
+        .join(', ');
+    } catch (_) {
+      // A geocoding outage must never prevent the weather forecast from loading.
+      return '';
+    }
+  }
+
   // `manual` means the person tapped for weather, the only time a blocked permission is tried again.
   // Returns { days, at }. Throws with .denied set when location is blocked.
   async function load({ manual = false, now = Date.now() } = {}) {
@@ -51,7 +69,14 @@
     else if (read(DENIED_KEY)) throw Object.assign(new Error('Location is blocked.'), { denied: true });
 
     const saved = cached();
-    if (saved && !manual && now - saved.at < TTL) return { days: saved.days, at: saved.at };
+    if (saved && !manual && now - saved.at < TTL) {
+      let place = saved.place || '';
+      if (!place && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
+        place = await reverseGeocode(saved.lat, saved.lon);
+        if (place) write(CACHE_KEY, JSON.stringify({ ...saved, place }));
+      }
+      return { days: saved.days, at: saved.at, place };
+    }
 
     let lat = saved?.lat, lon = saved?.lon, positionedAt = saved?.positionedAt;
     const needPosition = manual || lat === undefined || (now - positionedAt >= POSITION_TTL && await locationGranted());
@@ -69,8 +94,11 @@
     const reuse = saved && saved.key === keyOf(lat, lon) && now - saved.at < TTL;
     const days = reuse ? saved.days : await fetchForecast(lat, lon);
     const at = reuse ? saved.at : now;
-    write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days }));
-    return { days, at };
+    const place = saved && saved.key === keyOf(lat, lon) && saved.place
+      ? saved.place
+      : await reverseGeocode(lat, lon);
+    write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days, place }));
+    return { days, at, place };
   }
 
   window.Weather = Object.freeze({ load, TTL });
