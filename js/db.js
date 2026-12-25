@@ -1049,10 +1049,7 @@
         if (update) {
           const { error } = await client.from('household_expenses').update({ ...data, updated_at: new Date().toISOString() })
             .eq('id', record.id).eq('household_id', household_id);
-          if (error) {
-            if (expense.conversion_id) await this.rollbackExpenseConversion(expense.conversion_id);
-            throw new Error(`Could not update expense: ${error.message}`);
-          }
+          if (error) throw new Error(`Could not update expense: ${error.message}`);
         } else {
           const { error } = await client.from('household_expenses').insert(record);
           if (error) throw new Error(`Could not save expense: ${error.message}`);
@@ -1266,7 +1263,7 @@
     },
 
     async convertExpenseToRecurring(expense, billingCycle = 'monthly', correlationId = uuid()) {
-      const household_id = await this.requireHousehold();
+      await this.requireHousehold();
       const conversionId = correlationId;
       const recurring = await this.addRecurring({
         ...expense, id: conversionId, conversion_id: conversionId,
@@ -1277,8 +1274,12 @@
         const updated = await this.saveExpense({ ...expense, conversion_id: conversionId, expense_type: 'fixed' });
         return { recurring, expense: updated, pending: Boolean(recurring.pending || updated.pending), conversion_id: conversionId };
       } catch (error) {
-        try { await this.rollbackExpenseConversion(conversionId); }
-        catch (rollbackError) { throw rollbackError; }
+        try {
+          const rollback = await this.deleteRecurring(conversionId);
+          if (rollback?.queued) error.rollbackQueued = true;
+        } catch (rollbackError) {
+          throw new Error(`The expense update failed and its recurring bill could not be rolled back: ${rollbackError.message}. Conversion reference: ${conversionId}`);
+        }
         throw error;
       }
     },
