@@ -468,7 +468,47 @@
     window.AIWidget?.close?.();
   }, true);
 
+  document.addEventListener('change', async (event) => {
+    if (!event.target.matches('[data-more-ics-file]') || !event.target.files?.[0]) return;
+    const file = event.target.files[0];
+    try {
+      const parsed = window.ICS.parse(await file.text());
+      const result = await window.DB.importShifts(parsed.entries);
+      window.UI.notify(`Calendar import complete: ${result.added} added, ${result.duplicates} duplicates, ${result.skipped.length} skipped.`);
+    } catch (error) { window.UI.notify(error.message || 'Could not import this calendar.'); }
+    finally { event.target.value = ''; }
+  });
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-export-bundle]')) {
+      e.preventDefault();
+      const menu=e.target.closest('.header-more-menu');
+      const selected=[...document.querySelectorAll('[data-export-category]:checked')].map(input=>input.dataset.exportCategory);
+      if (!selected.length) { window.UI.notify('Select at least one category to export.'); return; }
+      const button=e.target.closest('[data-export-bundle]'); button.disabled=true;
+      try {
+        const full=await window.DB.exportHousehold();
+        const bundle={format:'the-roster-export',version:1,exported_at:full.exported_at};
+        for (const key of selected) {
+          if (key==='calendar_ics') bundle.calendar_ics=window.ICS.build(full.shifts||[],{timeZone:window.Region.timeZone()});
+          else if (key==='expenses') bundle.expenses=full.expenses;
+          else if (key==='loans') { bundle.loans=full.loans; bundle.loan_repayments=full.loan_repayments; }
+          else bundle[key]=full[key];
+        }
+        const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob), link=document.createElement('a');
+        link.href=url; link.download='the-roster-export-'+new Date().toISOString().slice(0,10)+'.json';
+        document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+        if(menu)menu.open=false;
+        window.UI.notify('Selected data exported into one JSON bundle.');
+      } catch(error) { window.UI.notify(error.message||'Export failed.'); }
+      finally { button.disabled=false; }
+      return;
+    }
+    if (e.target.closest('[data-import-calendar]')) {
+      e.preventDefault(); const menu=e.target.closest('.header-more-menu');
+      if(menu)menu.open=false;
+      document.querySelector('[data-more-ics-file]')?.click(); return;
+    }
     if (e.target.closest('[data-open-ai]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
