@@ -430,10 +430,10 @@
             jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale);
           }
           jumpingBot.jumpTimer = 0;
-        }, 800);
+        }, 1000);
       }
       el.classList.add('is-tap-jump');
-      window.setTimeout(() => el.classList.remove('is-tap-jump'), 850);
+      window.setTimeout(() => el.classList.remove('is-tap-jump'), 1000);
       window.AIWidget?.open?.();
     });
     el.addEventListener('keydown',e => {
