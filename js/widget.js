@@ -59,14 +59,18 @@
   function svg(key) {
     const id = SHAPES[key] ? key : 'classic';
     if (id === 'classic') return `<span class="ai-bot ai-bot-classic bot-3d-scene" aria-hidden="true">
-      <span class="bot-3d-shadow"></span><span class="bot-3d-model">
-        <span class="bot-leg bot-leg-left"><i></i><b></b></span><span class="bot-leg bot-leg-right"><i></i><b></b></span>
-        <span class="bot-torso"><i class="bot-chest-core">AI</i><i class="bot-chest-line"></i></span>
-        <span class="bot-arm bot-arm-left"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
-        <span class="bot-arm bot-arm-right"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
-        <span class="bot-neck"></span><span class="bot-head"><i class="bot-ear bot-ear-left"></i><i class="bot-ear bot-ear-right"></i>
-          <span class="bot-visor"><i class="bot-eye bot-eye-left"></i><i class="bot-eye bot-eye-right"></i><i class="bot-visor-glint"></i></span>
-          <i class="bot-crown-light"></i></span>
+      <span class="bot-3d-shadow"></span>
+      <span class="bot-3d-canvas" aria-hidden="true"></span>
+      <span class="bot-3d-fallback">
+        <span class="bot-3d-model">
+          <span class="bot-leg bot-leg-left"><i></i><b></b></span><span class="bot-leg bot-leg-right"><i></i><b></b></span>
+          <span class="bot-torso"><i class="bot-chest-core">AI</i><i class="bot-chest-line"></i></span>
+          <span class="bot-arm bot-arm-left"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
+          <span class="bot-arm bot-arm-right"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
+          <span class="bot-neck"></span><span class="bot-head"><i class="bot-ear bot-ear-left"></i><i class="bot-ear bot-ear-right"></i>
+            <span class="bot-visor"><i class="bot-eye bot-eye-left"></i><i class="bot-eye bot-eye-right"></i><i class="bot-visor-glint"></i></span>
+            <i class="bot-crown-light"></i></span>
+        </span>
       </span></span>`;
     return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
       <ellipse class="bot-shadow" cx="50" cy="107" rx="24" ry="4" fill="#000" opacity=".18"/>${SHAPES[id]}</svg>`;
@@ -95,15 +99,151 @@
     updateDockSide(el, false);
   }
 
+  const MODEL_URL = new URL('./3d-robot-toy.glb', document.baseURI).href;
+  const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
+  const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
+  let threeRobot = null;
+  let threeLoadPromise = null;
+  let threeFrame = 0;
+
+  function disposeThreeRobot() {
+    if (threeFrame) cancelAnimationFrame(threeFrame);
+    threeFrame = 0;
+    if (!threeRobot) return;
+    threeRobot.scene.traverse(node => {
+      if (node.geometry) node.geometry.dispose();
+      const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
+      materials.forEach(material => {
+        Object.values(material).forEach(value => {
+          if (value && value.isTexture) value.dispose();
+        });
+        material.dispose();
+      });
+    });
+    threeRobot.renderer.dispose();
+    threeRobot.renderer.forceContextLoss?.();
+    threeRobot = null;
+  }
+
+  function canAnimateThreeRobot() {
+    const el = launcher();
+    return Boolean(threeRobot && isWidgetOneAvailable() && !document.hidden && el?.dataset.inViewport !== 'false');
+  }
+
+  function renderThreeRobot() {
+    if (!threeRobot || threeFrame) return;
+    const frame = () => {
+      threeFrame = 0;
+      if (!canAnimateThreeRobot()) return;
+      const { renderer, scene, camera, group } = threeRobot;
+      const el = launcher();
+      const t = performance.now() / 1000;
+      const thinking = el.classList.contains('is-thinking');
+      const responding = el.classList.contains('is-responding');
+      const waving = el.classList.contains('is-wave-left') || el.classList.contains('is-wave-right');
+      const jumping = el.classList.contains('is-joy-jump') || el.classList.contains('is-tap-jump');
+      const speed = thinking ? 3.2 : responding ? 5.2 : 1;
+      group.position.y = Math.sin(t * speed) * (responding ? .055 : .022);
+      group.rotation.y = .12 + Math.sin(t * (thinking ? 1.8 : .55)) * (thinking ? .22 : .075);
+      group.rotation.x = Math.sin(t * .72) * .045 + (thinking ? -.12 : 0);
+      if (waving) group.rotation.z = Math.sin(t * 7) * .08;
+      else group.rotation.z = Math.sin(t * .9) * .018;
+      const pulse = responding ? 1 + Math.sin(t * 7) * .035 : thinking ? 1 + Math.sin(t * 4) * .018 : 1;
+      group.scale.setScalar(threeRobot.baseScale * pulse * (jumping ? 1.04 : 1));
+      renderer.render(scene, camera);
+      threeFrame = requestAnimationFrame(frame);
+    };
+    threeFrame = requestAnimationFrame(frame);
+  }
+
+  function syncThreeRobot() {
+    if (!threeRobot) return;
+    if (canAnimateThreeRobot() && !reducedMotion.matches) renderThreeRobot();
+    else {
+      if (threeFrame) cancelAnimationFrame(threeFrame);
+      threeFrame = 0;
+      threeRobot.renderer.render(threeRobot.scene, threeRobot.camera);
+    }
+  }
+
+  async function mountThreeRobot() {
+    const host = launcher()?.querySelector('.bot-3d-canvas');
+    if (!host || style() !== 'classic' || isHidden()) { disposeThreeRobot(); return; }
+    if (threeRobot?.host === host) { syncThreeRobot(); return; }
+    disposeThreeRobot();
+    if (!threeLoadPromise) {
+      threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
+        .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
+        .catch(error => { threeLoadPromise = null; throw error; });
+    }
+    try {
+      const { THREE, GLTFLoader } = await threeLoadPromise;
+      if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) return;
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(84, 92, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.domElement.setAttribute('aria-hidden', 'true');
+      host.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(43, 84 / 92, .1, 50);
+      camera.position.set(0, 0, 2.65);
+      scene.add(new THREE.HemisphereLight(0xe9f8ff, 0x26354b, 2.15));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+      keyLight.position.set(-2.5, 3.5, 4);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0x53dfff, 1.8);
+      rimLight.position.set(3, 1, -2);
+      scene.add(rimLight);
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const loader = new GLTFLoader();
+      loader.load(MODEL_URL, gltf => {
+        if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) {
+          gltf.scene.traverse(node => {
+            node.geometry?.dispose?.();
+            const mats = Array.isArray(node.material) ? node.material : [node.material].filter(Boolean);
+            mats.forEach(mat => mat.dispose?.());
+          });
+          renderer.dispose();
+          return;
+        }
+        const model = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const maxDimension = Math.max(size.x, size.y, size.z) || 1;
+        const scale = 1.32 / maxDimension;
+        model.scale.setScalar(scale);
+        model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+        group.add(model);
+        threeRobot = { host, renderer, scene, camera, group, baseScale: 1 };
+        host.closest('.bot-3d-scene')?.classList.add('is-model-loaded');
+        syncThreeRobot();
+      }, undefined, () => {
+        host.classList.add('is-model-error');
+        renderer.dispose();
+      });
+    } catch (_) {
+      // Keep the lightweight CSS robot visible if the 3D library or WebGL is unavailable.
+      host.classList.add('is-model-error');
+    }
+  }
+
   function draw() {
     const el = launcher();
     if (el) {
+      disposeThreeRobot();
       el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
       ensureGreeting(el);
       updateDockSide(el, false);
+      if (style() === 'classic' && !isHidden()) mountThreeRobot();
     }
     const picker = document.querySelector('[data-bot-picker]');
-    // Built once, so choosing a style does not remove the tapped button (which would close the menu).
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
       `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}">${svg(id)}<span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
@@ -319,6 +459,7 @@
     const el = launcher(); if (!el) return;
     el.classList.toggle('is-paused', document.hidden || el.dataset.inViewport === 'false');
     if (document.hidden) stopActivity(false); else updateActivity();
+    syncThreeRobot();
   }
 
   function init() {
@@ -337,12 +478,12 @@
     if (!document.documentElement.dataset.botVisibilityBound) {
       document.documentElement.dataset.botVisibilityBound = '1';
       document.addEventListener('visibilitychange', updateAnimationVisibility, { passive: true });
-      launcherObserver = new MutationObserver(() => updateActivity());
+      launcherObserver = new MutationObserver(() => { updateActivity(); syncThreeRobot(); });
       const launcherNode = launcher();
       if (launcherNode) launcherObserver.observe(launcherNode, { attributes: true, attributeFilter: ['hidden'] });
       const panelNode = document.getElementById('ai-widget-panel');
       if (panelNode) {
-        panelObserver = new MutationObserver(() => updateActivity());
+        panelObserver = new MutationObserver(() => { updateActivity(); syncThreeRobot(); });
         panelObserver.observe(panelNode, { attributes: true, attributeFilter: ['hidden'] });
       }
     }
