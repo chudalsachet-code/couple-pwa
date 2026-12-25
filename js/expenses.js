@@ -65,6 +65,8 @@
   async function render() {
     const root = $('#view-expenses');
     if (!root) return;
+    // Do not replace a form while the user is entering or editing an expense.
+    if (window.UI?.isOpen?.('expense') && root.querySelector('#expense-form')) return;
     root.innerHTML = '<div class="expense-loading">Loading your household expenses…</div>';
     let rows;
     try { rows = await window.DB.listExpenses(); }
