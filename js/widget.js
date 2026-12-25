@@ -136,7 +136,7 @@
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) { moved = true; stop(); }
     });
     const end = () => {
-      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); updateDockSide(el, true); }
+      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); updateDockSide(el, false); triggerWave(el.dataset.dockSide); }
       dragging = false; start = null; stop();
     };
     el.addEventListener('pointerup', end);
@@ -153,11 +153,13 @@
     if (!pick) return;
     write('style', pick.dataset.botStyle);
     draw();
+    resetActivityForWidgetChange();
   });
   document.addEventListener('change', e => {
     if (!e.target.matches('[data-bot-toggle]')) return;
     write('hidden_v1', e.target.checked ? '0' : '1');
     draw();
+    resetActivityForWidgetChange();
     window.AIWidget?.sync?.();
   });
   window.addEventListener('resize', place);
@@ -190,7 +192,7 @@
   function isWidgetOneAvailable() {
     const el = launcher();
     const panel = document.getElementById('ai-widget-panel');
-    return Boolean(el && el.isConnected && !el.hidden && !isHidden() && style() === 'classic' && (!panel || panel.hidden) && !document.hidden);
+    return Boolean(el && el.isConnected && !el.hidden && !isHidden() && style() === 'classic' && (!panel || panel.hidden));
   }
 
   function updateDockSide(el = launcher(), waveOnChange = false) {
