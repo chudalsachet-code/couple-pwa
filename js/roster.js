@@ -382,7 +382,13 @@
   async function hydrateState() {
     state.shifts = await window.DB.listShifts();
     if (state.weatherStatus === 'ready' && Date.now() - state.weatherAt >= window.Weather.TTL) state.weatherStatus = 'off';
-    if (state.weatherStatus === 'off') await loadWeather();
+    // Weather is optional: never hold the roster render on geolocation or forecast network calls.
+    // Paint the usable roster first, then refresh the weather card when the background request settles.
+    if (state.weatherStatus === 'off') {
+      void loadWeather().then(() => {
+        if (document.getElementById('view-roster')) paint();
+      });
+    }
   }
 
   // Everything the parts need, worked out once per paint from the loaded data.
