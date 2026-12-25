@@ -13,12 +13,12 @@ function classifyWindows(rows,members,startDate,days=7){
  const names=(members||[]).map(m=>String(m.display_name||m.name||'').trim()).filter(Boolean);if(!names.length)return[];
  const entries=(rows||[]).filter(r=>isShift(r)&&r.shift_date>=startDate&&r.shift_date<addDays(startDate,days));const out=[];
  for(let i=0;i<days;i++){const date=addDays(startDate,i),day=entries.filter(r=>r.shift_date===date),per=names.map(name=>day.filter(r=>String(r.person||'').trim().toLowerCase()===name.toLowerCase())),unassigned=day.some(r=>!names.some(name=>String(r.person||'').trim().toLowerCase()===name.toLowerCase()));
-  if(!day.length){const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';out.push({date,windowType:'weekend',windowLabel:dayName(date)+' · '+suffix,start_time:'',end_time:''});continue}
+  if(!day.length){const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';out.push({date,windowType:'dayoff',windowLabel:dayName(date)+' · '+suffix,start_time:'',end_time:''});continue}
   const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';
   if(!unassigned&&per.every(shifts=>shifts.every(s=>{const end=minutes(s.end_time);return end!==null&&end<1020})))out.push({date,windowType:'evening',windowLabel:dayName(date)+' evening · '+suffix,start_time:'17:00',end_time:'23:59'});
   if(!unassigned&&per.every(shifts=>shifts.every(s=>{const start=minutes(s.start_time);return start!==null&&start>720})))out.push({date,windowType:'morning',windowLabel:dayName(date)+' morning · '+suffix,start_time:'00:00',end_time:'12:00'});
  }
- const p={weekend:0,evening:1,morning:2};return out.sort((a,b)=>a.date.localeCompare(b.date)||p[a.windowType]-p[b.windowType]).slice(0,3)
+ const p={dayoff:0,evening:1,morning:2};return out.sort((a,b)=>a.date.localeCompare(b.date)||p[a.windowType]-p[b.windowType]).slice(0,3)
 }
 function weatherFor(date){const c=safeRead('couple_pwa_weather'),d=c?.days?.[date];if(!d)return null;const t=Number(d.temp);return{icon:String(d.icon||'🌤️'),temp:Number.isFinite(t)?Math.round(t):null,description:String(d.description||''),rain:Number(d.rain||0),location:String(c.place||'').split(',')[0].trim()}}
 async function locationGranted(){try{return(await navigator.permissions?.query?.({name:'geolocation'}))?.state==='granted'}catch(_){return false}}
@@ -35,7 +35,7 @@ function preferences(){const raw=safeRead('couple_pwa_household_preferences')||s
 function cacheKey(windows,weather){return('offdays_ai_'+String(window.DB?.currentHouseholdId||'household')+'_'+windows.map(x=>x.date+':'+x.windowType).join('|')+'_'+windows.map(x=>weather.byDate[x.date]?.description||'unknown').join('|')).replace(/[^a-zA-Z0-9_-]/g,'_')}
 async function requestPlans(windows,members,nearby,weather){
  const session=await window.supabaseClient?.auth?.getSession?.(),token=session?.data?.session?.access_token;if(!token)throw new Error('Sign in again to get shared plan ideas.');
- const planner={windowType:windows[0]?.windowType||'weekend',dates:windows.map(x=>({date:x.date,windowType:x.windowType,windowLabel:x.windowLabel})),memberCount:members.length,weather,nearby:nearby.slice(0,8).map(x=>({title:x.title,category:x.category})),preferences:preferences()};
+ const planner={windowType:windows[0]?.windowType||'dayoff',dates:windows.map(x=>({date:x.date,windowType:x.windowType,windowLabel:x.windowLabel})),memberCount:members.length,weather,nearby:nearby.slice(0,8).map(x=>({title:x.title,category:x.category})),preferences:preferences()};
  const res=await fetch(window.APP_CONFIG.SUPABASE_URL+'/functions/v1/dynamic-processor',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,apikey:window.APP_CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({mode:'off-day-planner',model:'gemini-3.5-flash-lite',planner})});
  const data=await res.json().catch(()=>({}));if(!res.ok){const e=new Error(data?.error||'Plan suggestions unavailable ('+res.status+').');e.status=res.status;e.retryAfter=res.headers.get('Retry-After');throw e}
  if(!Array.isArray(data.cards)||!data.cards.length)throw new Error('The planner returned an invalid response.');

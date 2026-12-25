@@ -33,7 +33,7 @@
 
   // entry = { kind: 'shopping'|'reminders', op: 'add'|'toggle'|'delete', id, owner, data }
   function create(store) {
-    let flushing = null;
+    const flushing = new Map();
     let lastSeq = 0;
 
     async function list(owner) {
@@ -58,7 +58,8 @@
 
     // Sends in order. A lost connection stops and keeps the rest; a refusal drops that one entry.
     function flush(owner, send) {
-      flushing ||= (async () => {
+      if (flushing.has(owner)) return flushing.get(owner);
+      const task = (async () => {
         const failed = [];
         let sent = 0;
         // Read again after each send, so writes made while sending are not missed.
@@ -73,8 +74,12 @@
           if (current?.seq === entry.seq) await store.remove(entry.key);
         }
         return { sent, failed };
-      })().finally(() => { flushing = null; });
-      return flushing;
+      })();
+      const tracked = task.finally(() => {
+        if (flushing.get(owner) === tracked) flushing.delete(owner);
+      });
+      flushing.set(owner, tracked);
+      return tracked;
     }
 
     // What the list should look like once the queued writes have been sent.
