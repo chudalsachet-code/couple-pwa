@@ -284,8 +284,13 @@
       state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
       closeDatePopover(); paint();
     });
-    popover.querySelector('.roster-date-popover-add')?.addEventListener('click', async () => {
-      closeDatePopover(); window.RosterView.openAdd(dateStr); await render();
+    popover.querySelector('.roster-date-popover-add')?.addEventListener('click', () => {
+      closeDatePopover();
+      state.selectedDate = dateStr;
+      state.year = Number(dateStr.slice(0, 4));
+      state.month = Number(dateStr.slice(5, 7)) - 1;
+      window.UI.setOpen('shift');
+      addSheet?.open();
     });
     popover.querySelectorAll('[data-popover-edit]').forEach(button => button.addEventListener('click', async () => {
       const id = button.dataset.popoverEdit;
