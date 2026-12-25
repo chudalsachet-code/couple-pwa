@@ -41,3 +41,8 @@ Add a new file to `supabase/migrations/` (timestamp prefix), apply it, and add a
 - Do not reset/replay production migrations while the documented Dashboard/manual schema drift remains unreconciled. See `docs/MIGRATION_RECONCILIATION.md`.
 - Run the lightweight regression suite with `node --test tests/*.test.js` (also run by GitHub Actions).
 See `docs/AUDIT_2026-12.md` for the full list of findings and what is still open.
+
+
+## Household owner member management
+
+Household `household_members.role = 'admin'` is the household-owner role. It is separate from `account_approvers`, which remains app-wide administration only. Household owners can transfer ownership or remove a member from their own household through server-authorized RPCs. Removing membership does not delete the person's Supabase Auth account or affect data in other households. See [Household owner management](docs/HOUSEHOLD_OWNER_MANAGEMENT.md) for authorization, migration, rollback and deployment details.
