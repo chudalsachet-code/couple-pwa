@@ -230,6 +230,7 @@
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
       <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°C')}</b><em>${n(w.min, '°C')}</em></button>`; }).join('')}</div>
+      ${state.weatherPlace ? '<p class="wx-note">Place name © OpenStreetMap contributors</p>' : ''}
     </section>`;
   }
 
@@ -1234,7 +1235,8 @@
         state.selectedShiftId = null; state.editingShiftId = null;
         paint();
       } else if (hit(e, '[data-calendar-month]')) {
-        state.calendarView=state.calendarView==='daily'?'weekly':state.calendarView==='weekly'?'monthly':'daily';
+        // Each tap zooms in one level: month, week, day, then back to the month.
+        state.calendarView=state.calendarView==='monthly'?'weekly':state.calendarView==='weekly'?'daily':'monthly';
         paint();
       } else if (hit(e, '[data-calendar-year]')) {
         state.calendarView=state.calendarView==='yearly'?'monthly':'yearly'; paint();

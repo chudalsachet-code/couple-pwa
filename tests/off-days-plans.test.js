@@ -11,3 +11,16 @@ test('empty nearby data is explicitly passed and prompt forbids invented places'
 test('planner-specific rate limit is separate from standard AI quota',()=>{const edge=fs.readFileSync('supabase/functions/gemini-proxy/index.ts','utf8'),sql=fs.readFileSync('supabase/migrations/20261225190000_off_day_planner_rate_limit.sql','utf8');assert.match(edge,/p_intent: "off-day-planner", p_limit: 6, p_window_seconds: 3600/);assert.match(edge,/"Retry-After": String\(retryAfter\)/);assert.match(sql,/primary key\(user_id,intent\)/i);assert.match(sql,/enable row level security/i)});
 
 test('the strict planner schema accepts neutral full-day-off windows',()=>{const edge=fs.readFileSync('supabase/functions/gemini-proxy/index.ts','utf8');assert.ok(edge.includes('const allowedTypes = ["dayoff", "weekend", "evening", "morning"]'))});
+
+test('a night shift blocks that evening and the next morning', () => {
+  const { logic } = load();
+  const rows = [{ entry_type: 'Shift', shift_date: '2026-12-28', person: 'Alex', start_time: '10:00 PM', end_time: '06:00 AM' }];
+  const got = logic.classifyWindows(rows, [{ display_name: 'Alex' }], '2026-12-28', 2).map(w => w.date + ' ' + w.windowType);
+  assert.deepEqual([...got], ['2026-12-28 morning', '2026-12-29 evening']);
+});
+
+test('the AI planner is only called from the ideas button', () => {
+  const source = fs.readFileSync('js/off-days-plans.js', 'utf8');
+  assert.equal(source.match(/requestPlans\(/g).length, 2); // definition and askForIdeas
+  assert.match(source, /data-odp-ideas\]'\)\?\.addEventListener\('click',askForIdeas\)/);
+});

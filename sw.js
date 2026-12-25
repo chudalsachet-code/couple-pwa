@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v71';
+const CACHE_NAME = 'couple-pwa-v72';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
@@ -14,7 +14,7 @@ const APP_SHELL = [
   './js/config.js', './js/ui.js', './js/icons.js', './js/region.js', './js/offline-queue.js',
   './js/db.js', './js/suspension-guard.js',
   './js/household-admin.js',
-  './js/ics.js', './js/weather.js', './js/roster.js', './js/home.js',
+  './js/ics.js', './js/data-import.js', './js/weather.js', './js/roster.js', './js/home.js',
   './js/pay-utils.js', './js/pay.js', './js/ai-guard.js', './js/ai-actions.js', './js/ai.js', './js/off-days-plans.js', './js/shopping.js',
   './js/settle.js', './js/expenses.js', './js/expense-enhance.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/app.js'
 ];

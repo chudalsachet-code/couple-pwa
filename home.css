@@ -122,3 +122,12 @@
 .hm-loan-row small { color:var(--text-2); font-size:10px; }
 .hm-loan-row>strong { color:var(--text); font-size:12px; white-space:nowrap; }
 @media(max-width:520px) { .hm-dues-card .hm-due-row { grid-template-columns:30px minmax(58px,.5fr) minmax(0,1.4fr) auto; } .hm-dues-card .hm-due-amount { display:none; } }
+
+.hm-wx-now { display:flex; align-items:center; gap:12px; }
+.hm-wx-now i { font-style:normal; font-size:36px; }
+.hm-wx-now > div { min-width:0; }
+.hm-wx-now p { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; margin:0; }
+.hm-wx-now strong { font-size:28px; letter-spacing:-.03em; }
+.hm-wx-now p span { font-weight:700; overflow-wrap:anywhere; }
+.hm-wx-now small, .hm-wx-credit { color:var(--text-2); font-size:11px; }
+.hm-wx-credit { display:block; margin-top:6px; }

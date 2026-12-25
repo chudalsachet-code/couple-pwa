@@ -380,7 +380,7 @@
     const userIsEditing = () => {
       const a = document.activeElement;
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.tab-view')) return true;
-      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop'));
+      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover'));
     };
     const flushRealtime = async () => {
       realtimeTimer = null;
@@ -496,6 +496,21 @@
     } catch (error) { window.UI.notify(error.message || 'Could not import this calendar.'); }
     finally { event.target.value = ''; }
   });
+  document.addEventListener('change', async event => {
+    if (!event.target.matches('[data-more-bundle-file]')) return;
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      const selected = [...document.querySelectorAll('[data-export-category]:checked')].map(input => input.dataset.exportCategory);
+      if (file.size > 5 * 1024 * 1024) throw new Error('That file is too large to import.');
+      const plan = window.DataImport.plan(await file.text(), selected);
+      if (!plan.total) throw new Error('Nothing in that file matches the ticked categories.');
+      if (!await window.UI.confirm(`Import ${window.DataImport.describe(plan)}? Records you already have are left as they are.`, 'Import')) return;
+      const result = await window.DataImport.run(plan);
+      window.UI.notify(`Import finished: ${result.added} added, ${result.duplicates} already there, ${result.skipped.length} skipped.${result.skipped[0] ? ' First skipped: ' + result.skipped[0] : ''}`);
+      await refreshCurrent({ silent: true });
+    } catch (error) { window.UI.notify(error.message || 'Could not import that file.'); }
+    finally { event.target.value = ''; }
+  });
   // Backdrop dismissal is a tap, not a drag or a text-selection gesture.
   let backdropStart = null;
   document.addEventListener('pointerdown', event => {
@@ -505,7 +520,7 @@
   }, true);
   document.addEventListener('click', event => {
     const target=event.target;
-    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,#account-panel')) return;
+    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,.roster-toast-backdrop,#account-panel')) return;
     if (!backdropStart) return; // retain keyboard-generated clicks
     const start=backdropStart; backdropStart=null;
     const moved=Math.hypot(event.clientX-start.x,event.clientY-start.y)>10;
@@ -545,6 +560,11 @@
       } catch(error) { window.UI.notify(error.message||'Export failed.'); }
       finally { button.disabled=false; }
       return;
+    }
+    if (e.target.closest('[data-import-bundle]')) {
+      e.preventDefault(); const menu=e.target.closest('.header-more-menu');
+      if(menu)menu.open=false;
+      document.querySelector('[data-more-bundle-file]')?.click(); return;
     }
     if (e.target.closest('[data-import-calendar]')) {
       e.preventDefault(); const menu=e.target.closest('.header-more-menu');
@@ -624,7 +644,7 @@
   let hiddenAt = 0;
   function safeToAutoRefresh() {
     if ($('app-screen')?.classList.contains('hidden')) return false;
-    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop')) return false;
+    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover')) return false;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
     return !hasUnsavedInput();
