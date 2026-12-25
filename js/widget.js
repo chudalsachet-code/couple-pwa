@@ -24,9 +24,8 @@
         </defs>
         <ellipse class="bot-shadow" cx="50" cy="105" rx="25" ry="5" fill="#28cfff" opacity=".32"/>
         <ellipse class="bot-hover-ring" cx="50" cy="104" rx="29" ry="6" fill="url(#bot-glow)"/>
-        <g class="bot-chat-bubbles"><g class="bot-bubble bot-bubble-one"><rect x="76" y="18" width="21" height="14" rx="5" fill="#bceaff" fill-opacity=".78" stroke="#fff" stroke-opacity=".9"/><path d="M81 24h11M81 28h7" stroke="#318edb" stroke-width="1.4" stroke-linecap="round"/></g><g class="bot-bubble-two"><rect x="3" y="43" width="22" height="15" rx="5" fill="#c9edff" fill-opacity=".8" stroke="#fff" stroke-opacity=".9"/><path d="M8 49h12M8 53h7" stroke="#318edb" stroke-width="1.4" stroke-linecap="round"/></g></g>
         <g class="bot-body"><path d="M35 68h30l5 25q-20 12-40 0z" fill="url(#bot-shell)" stroke="#aabbd0" stroke-width="1.2"/><path d="M38 72q12 5 24 0" fill="none" stroke="#fff" stroke-width="2.2"/>
-          <g class="bot-arm-left"><ellipse cx="29" cy="81" rx="7" ry="12" fill="url(#bot-side)" stroke="#a9b9cc"/></g><g class="bot-arm-right"><ellipse cx="71" cy="81" rx="7" ry="12" fill="url(#bot-side)" stroke="#a9b9cc"/></g>
+          <g class="bot-arm bot-arm-left"><path d="M31 76Q25 82 25 89" fill="none" stroke="url(#bot-side)" stroke-width="8" stroke-linecap="round"/><circle cx="25" cy="91" r="5.5" fill="url(#bot-shell)" stroke="#a9b9cc" stroke-width="1"/></g><g class="bot-arm bot-arm-right"><path d="M69 76Q75 82 75 89" fill="none" stroke="url(#bot-side)" stroke-width="8" stroke-linecap="round"/><circle cx="75" cy="91" r="5.5" fill="url(#bot-shell)" stroke="#a9b9cc" stroke-width="1"/></g>
           <rect x="40" y="80" width="20" height="13" rx="5" fill="url(#bot-blue)" stroke="#d8f8ff"/><text x="50" y="89.2" text-anchor="middle" font-size="7" font-weight="800" fill="#fff" font-family="Arial,sans-serif">AI</text><path d="M40 98q10 4 20 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>
         <g class="bot-head"><ellipse cx="50" cy="42" rx="35" ry="29" fill="url(#bot-shell)" stroke="#aabbd0" stroke-width="1.5"/><path d="M23 27q8-12 25-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
           <ellipse cx="15.5" cy="43" rx="5.5" ry="9" fill="url(#bot-side)" stroke="#9eafc3"/><ellipse cx="84.5" cy="43" rx="5.5" ry="9" fill="url(#bot-side)" stroke="#9eafc3"/>
@@ -82,11 +81,16 @@
     el.style.left = `${Math.min(Math.max(4, left), window.innerWidth - el.offsetWidth - 4)}px`;
     el.style.top = `${Math.min(Math.max(4, top), window.innerHeight - el.offsetHeight - 4)}px`;
     el.style.right = el.style.bottom = 'auto';
+    updateDockSide(el, false);
   }
 
   function draw() {
     const el = launcher();
-    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
+    if (el) {
+      el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
+      ensureGreeting(el);
+      updateDockSide(el, false);
+    }
     const picker = document.querySelector('[data-bot-picker]');
     // Built once, so choosing a style does not remove the tapped button (which would close the menu).
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
@@ -128,11 +132,11 @@
     });
     el.addEventListener('pointermove', e => {
       if (!start) return;
-      if (dragging) return move(el, e.clientX - start.dx, e.clientY - start.dy);
+      if (dragging) { move(el, e.clientX - start.dx, e.clientY - start.dy); updateDockSide(el, false); return; }
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) { moved = true; stop(); }
     });
     const end = () => {
-      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); }
+      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); updateDockSide(el, true); }
       dragging = false; start = null; stop();
     };
     el.addEventListener('pointerup', end);
@@ -158,16 +162,134 @@
   });
   window.addEventListener('resize', place);
 
+
+  // Widget #1 activity clock. It counts only visible, mounted time and never runs for the other styles.
+  const WAVE_EVERY_MS = 30000;
+  const GREETING_EVERY_MS = 60000;
+  const GREETING_VISIBLE_MS = 2000;
+  let activityInterval = null;
+  let elapsedVisibleMs = 0;
+  let lastActivityTick = 0;
+  let greetingTimeout = null;
+  let waveTimeout = null;
+  let launcherObserver = null;
+  let panelObserver = null;
+
+  function ensureGreeting(el) {
+    let pill = el.querySelector('.ai-widget-greeting');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'ai-widget-greeting';
+      pill.textContent = 'Hi User, here to assist you!';
+      pill.setAttribute('aria-hidden', 'true');
+      el.appendChild(pill);
+    }
+    return pill;
+  }
+
+  function isWidgetOneAvailable() {
+    const el = launcher();
+    const panel = document.getElementById('ai-widget-panel');
+    return Boolean(el && el.isConnected && !el.hidden && !isHidden() && style() === 'classic' && (!panel || panel.hidden) && !document.hidden);
+  }
+
+  function updateDockSide(el = launcher(), waveOnChange = false) {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const side = rect.left + rect.width / 2 >= window.innerWidth / 2 ? 'right' : 'left';
+    const changed = el.dataset.dockSide !== side;
+    el.dataset.dockSide = side;
+    if (waveOnChange && changed) triggerWave(side);
+  }
+
+  function triggerWave(side = launcher()?.dataset.dockSide || 'right') {
+    const el = launcher();
+    if (!el || !isWidgetOneAvailable() || reducedMotion?.matches) return;
+    el.classList.remove('is-wave-left', 'is-wave-right');
+    void el.offsetWidth;
+    el.classList.add(side === 'left' ? 'is-wave-left' : 'is-wave-right');
+    clearTimeout(waveTimeout);
+    waveTimeout = window.setTimeout(() => el.classList.remove('is-wave-left', 'is-wave-right'), 1250);
+  }
+
+  function showGreeting() {
+    const el = launcher();
+    if (!el || !isWidgetOneAvailable()) return;
+    const pill = ensureGreeting(el);
+    pill.classList.remove('is-visible');
+    void pill.offsetWidth;
+    pill.classList.add('is-visible');
+    clearTimeout(greetingTimeout);
+    greetingTimeout = window.setTimeout(() => pill.classList.remove('is-visible'), GREETING_VISIBLE_MS);
+  }
+
+  function stopActivity(reset = false) {
+    clearInterval(activityInterval);
+    activityInterval = null;
+    clearTimeout(greetingTimeout);
+    clearTimeout(waveTimeout);
+    greetingTimeout = waveTimeout = null;
+    const el = launcher();
+    el?.classList.remove('is-wave-left', 'is-wave-right');
+    el?.querySelector('.ai-widget-greeting')?.classList.remove('is-visible');
+    if (reset) { elapsedVisibleMs = 0; lastActivityTick = 0; }
+  }
+
+  function updateActivity() {
+    const el = launcher();
+    if (!el?.isConnected) { stopActivity(true); return; }
+    if (!isWidgetOneAvailable()) { stopActivity(true); return; }
+    updateDockSide(el, false);
+    if (document.hidden) { stopActivity(false); return; }
+    if (!activityInterval) {
+      lastActivityTick = Date.now();
+      if (!el.dataset.firstWaveDone) {
+        el.dataset.firstWaveDone = '1';
+        triggerWave();
+      }
+      activityInterval = window.setInterval(() => {
+        if (!isWidgetOneAvailable()) { stopActivity(true); return; }
+        const now = Date.now();
+        elapsedVisibleMs += Math.max(0, Math.min(1500, now - lastActivityTick));
+        lastActivityTick = now;
+        const waveCount = Math.floor(elapsedVisibleMs / WAVE_EVERY_MS);
+        if (waveCount > Number(el.dataset.waveCount || 0)) {
+          el.dataset.waveCount = String(waveCount);
+          triggerWave();
+        }
+        const greetingCount = Math.floor(elapsedVisibleMs / GREETING_EVERY_MS);
+        if (greetingCount > Number(el.dataset.greetingCount || 0)) {
+          el.dataset.greetingCount = String(greetingCount);
+          triggerWave();
+          showGreeting();
+        }
+      }, 1000);
+    }
+  }
+
+  function resetActivityForWidgetChange() {
+    stopActivity(true);
+    const el = launcher();
+    if (el) {
+      delete el.dataset.firstWaveDone;
+      delete el.dataset.waveCount;
+      delete el.dataset.greetingCount;
+    }
+    updateActivity();
+  }
+
   let visibilityObserver = null;
   function updateAnimationVisibility() {
     const el = launcher(); if (!el) return;
     el.classList.toggle('is-paused', document.hidden || el.dataset.inViewport === 'false');
+    if (document.hidden) stopActivity(false); else updateActivity();
   }
 
   function init() {
     const el = launcher(); if (!el) return;
     if (!el.dataset.bound) { el.dataset.bound = '1'; bindHold(el); }
     draw();
+    resetActivityForWidgetChange();
     if (!visibilityObserver && 'IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(entries => {
         const entry = entries[0];
@@ -179,10 +301,18 @@
     if (!document.documentElement.dataset.botVisibilityBound) {
       document.documentElement.dataset.botVisibilityBound = '1';
       document.addEventListener('visibilitychange', updateAnimationVisibility, { passive: true });
+      launcherObserver = new MutationObserver(() => updateActivity());
+      const launcherNode = launcher();
+      if (launcherNode) launcherObserver.observe(launcherNode, { attributes: true, attributeFilter: ['hidden'] });
+      const panelNode = document.getElementById('ai-widget-panel');
+      if (panelNode) {
+        panelObserver = new MutationObserver(() => updateActivity());
+        panelObserver.observe(panelNode, { attributes: true, attributeFilter: ['hidden'] });
+      }
     }
     updateAnimationVisibility();
     window.AIWidget?.sync?.();
   }
 
-  window.AIBot = { init, place, isHidden };
+  window.AIBot = { init, place, isHidden, refreshMascot: resetActivityForWidgetChange };
 })();
