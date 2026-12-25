@@ -1,0 +1,95 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+function load(path, globals = {}) {
+  const context = vm.createContext(globals);
+  vm.runInContext(fs.readFileSync(path, 'utf8'), context);
+  return context;
+}
+
+test('recurring next dates support daily, weekly, fortnightly and monthly cadences', () => {
+  const window = {};
+  load('js/settle.js', { window });
+  const next = window.Settle.nextRecurring;
+  assert.equal(next('2026-12-25', 'daily'), '2026-12-26');
+  assert.equal(next('2026-12-25', 'weekly'), '2027-01-01');
+  assert.equal(next('2026-12-25', 'fortnightly'), '2027-01-08');
+  assert.equal(next('2027-01-31', 'monthly', 31), '2027-02-28');
+  assert.equal(next('2027-02-28', 'monthly', 31), '2027-03-31');
+});
+
+test('category symbols are stable and map common categories to distinct symbols', () => {
+  const window = {};
+  load('js/settle.js', { window });
+  const symbol = window.Settle.categorySymbol;
+  assert.equal(symbol('Rent'), '⌂');
+  assert.equal(symbol('Electricity'), 'ϟ');
+  assert.equal(symbol('SIM/Mobile'), '▣');
+  assert.equal(symbol('Wi-Fi/Internet'), '◉');
+  assert.equal(symbol('Groceries'), '▤');
+  assert.equal(symbol('Shopping'), '◇');
+  assert.equal(symbol('My custom category'), symbol('My custom category'));
+  assert.ok(symbol('My custom category'));
+});
+
+test('expense category memory is household-scoped and protected by RLS', () => {
+  const migration = fs.readFileSync('supabase/migrations/20261225160000_expense_categories_and_daily_cadence.sql', 'utf8');
+  assert.match(migration, /create table if not exists public\.household_expense_categories/);
+  assert.match(migration, /unique \(household_id, category_key\)/i);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /is_household_member\(household_id\)/);
+  assert.match(migration, /created_by = \(select auth\.uid\(\)\)/);
+  assert.match(migration, /revoke all .* from anon, public/i);
+  assert.match(migration, /grant select, insert, update .* to authenticated/i);
+});
+
+test('the unified expense form uses a text category autocomplete and has no category icons', () => {
+  const ui = fs.readFileSync('js/expenses.js', 'utf8');
+  assert.match(ui, /id="expense-category" list="expense-category-suggestions"/);
+  assert.match(ui, /datalist id="expense-category-suggestions"/);
+  assert.match(ui, /id="expense-repeat"/);
+  assert.match(ui, /id="expense-cadence"/);
+  assert.match(ui, /anchor_date:entry\.spent_on/);
+  assert.doesNotMatch(ui.slice(ui.indexOf('<form id="expense-form"'), ui.indexOf('</form>')), /🛒|🏠|⚡|📱|🌐|categorySymbol/);
+  assert.match(ui, /window\.Settle\.categorySymbol\(r\.category\)/);
+});
+
+test('one-time expenses and recurring bills use separate save paths', () => {
+  const ui = fs.readFileSync('js/expenses.js', 'utf8');
+  assert.match(ui, /if \(!editingId && \$\('#expense-repeat',root\)\?\.checked\)\s*\{\s*result=await window\.DB\.addRecurring/);
+  assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(db, /async rememberExpenseCategory/);
+  assert.match(db, /async listExpenseCategories/);
+  assert.match(db, /kind: 'expenses', op: update \? 'update' : 'add'/);
+  assert.match(db, /kind: 'categories', op: 'remember'/);
+});
+
+test('offline overlays preserve expense creates, edits and memorized categories', async () => {
+  const store = (() => {
+    const map = new Map();
+    return { all: async () => [...map.values()], put: async e => map.set(e.key, e), remove: async k => map.delete(k) };
+  })();
+  const window = {};
+  load('js/offline-queue.js', { window });
+  const queue = window.OfflineQueue.create(store);
+  await queue.add({ owner:'user|house', kind:'expenses', op:'add', id:'e1', data:{id:'e1',description:'Groceries',amount:25} });
+  await queue.add({ owner:'user|house', kind:'expenses', op:'update', id:'e1', data:{id:'e1',description:'Weekly groceries',amount:30} });
+  const expenses = await queue.overlay('user|house','expenses',[]);
+  assert.equal(expenses[0].description,'Weekly groceries');
+  assert.equal(expenses[0].amount,30);
+  await queue.add({ owner:'user|house', kind:'categories', op:'remember', id:'groceries', data:{category:'Groceries',category_key:'groceries'} });
+  const categories = await queue.overlay('user|house','categories',[]);
+  assert.equal(categories[0].category,'Groceries');
+  assert.equal(categories[0].pending,true);
+});
+
+test('recurring offline payment remains unique per bill and due date', () => {
+  const migration = fs.readFileSync('supabase/migrations/20261225060000_expense_settle_up_recurring.sql', 'utf8');
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(migration, /household_expenses_recurring_once[\s\S]*?\(recurring_id, spent_on\)/i);
+  assert.match(db, /\.eq\('next_due', old_due\)/);
+  assert.match(db, /insertError\.code !== '23505'/);
+});
