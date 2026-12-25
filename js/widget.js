@@ -192,7 +192,9 @@
 
   function disposeThreeRobot() {
     if (!threeRobot) return;
-    cancelAnimationFrame(spinFrame);
+    if (spinFrame) cancelAnimationFrame(spinFrame);
+    spinFrame = 0;
+    lastFrameTime = 0;
     threeRobot.scene.traverse(node => {
       node.geometry?.dispose?.();
       const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
@@ -203,30 +205,50 @@
     threeRobot = null;
   }
 
+  function robotCanAnimate() {
+    const bot = threeRobot;
+    if (!bot || document.hidden || reducedMotion.matches || bot.dragging || isHidden()) return false;
+    const panel = document.getElementById('ai-widget-panel');
+    if (panel && !panel.hidden) return false;
+    const el = launcher();
+    return !el || el.dataset.inViewport !== 'false';
+  }
+
+  function stopRobotAnimation() {
+    if (spinFrame) cancelAnimationFrame(spinFrame);
+    spinFrame = 0;
+    lastFrameTime = 0;
+  }
+
+  function syncRobotAnimation() {
+    if (robotCanAnimate()) {
+      if (!spinFrame) spinFrame = requestAnimationFrame(animateRobot);
+    } else {
+      stopRobotAnimation();
+    }
+  }
+
   function animateRobot(now = 0) {
-    if (!threeRobot) return;
+    spinFrame = 0;
+    if (!threeRobot || !robotCanAnimate()) return;
     const delta = Math.min(0.05, lastFrameTime ? (now - lastFrameTime) / 1000 : 0);
     lastFrameTime = now;
     const bot = threeRobot;
-    const chatPanel = document.getElementById('ai-widget-panel');
-    const chatOpen = Boolean(chatPanel && !chatPanel.hidden);
-    if (!document.hidden && !reducedMotion.matches && !bot.dragging && !chatOpen) {
-      // A jump is an isolated motion: freeze the GLB mixer, idle sway, spin,
-      // momentum and tilt until the one-second jump has fully landed.
-      if (!bot.isJumping) {
-        idlePhase += delta * 0.72 * (bot.motionScale || 1);
-        const idleYaw = Math.sin(idlePhase) * 0.34;
-        if (spinEnabled) bot.velocity += delta * 0.75 * (bot.motionScale || 1);
-        bot.pivot.rotation.y += ((bot.baseYaw || 0) + idleYaw - bot.pivot.rotation.y) * Math.min(1, delta * 1.8);
-        bot.pivot.rotation.y += bot.velocity * delta;
-        bot.velocity *= Math.pow(0.94, delta * 60);
-        if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
-        bot.mixer?.update(delta);
-        bot.pivot.rotation.x += (bot.targetTilt - bot.pivot.rotation.x) * Math.min(1, delta * 8);
-      }
-      bot.renderer.render(bot.scene, bot.camera);
+    // A jump is an isolated motion: freeze the GLB mixer, idle sway, spin,
+    // momentum and tilt until the one-second jump has fully landed.
+    if (!bot.isJumping) {
+      idlePhase += delta * 0.72 * (bot.motionScale || 1);
+      const idleYaw = Math.sin(idlePhase) * 0.34;
+      if (spinEnabled) bot.velocity += delta * 0.75 * (bot.motionScale || 1);
+      bot.pivot.rotation.y += ((bot.baseYaw || 0) + idleYaw - bot.pivot.rotation.y) * Math.min(1, delta * 1.8);
+      bot.pivot.rotation.y += bot.velocity * delta;
+      bot.velocity *= Math.pow(0.94, delta * 60);
+      if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
+      bot.mixer?.update(delta);
+      bot.pivot.rotation.x += (bot.targetTilt - bot.pivot.rotation.x) * Math.min(1, delta * 8);
     }
-    spinFrame = requestAnimationFrame(animateRobot);
+    bot.renderer.render(bot.scene, bot.camera);
+    syncRobotAnimation();
   }
 
   async function mountThreeRobot() {
@@ -291,7 +313,7 @@
         threeRobot = { host, renderer, scene, camera, pivot, mixer, walkAction, motionScale, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0, jumpTimer: 0 };
         renderer.render(scene, camera);
         lastFrameTime = 0;
-        spinFrame = requestAnimationFrame(animateRobot);
+        syncRobotAnimation();
       }, undefined, error => {
         console.error('[AI widget] Robot model failed to load:', error);
         host.classList.add('is-model-error');
@@ -370,12 +392,12 @@
   function bindGiggleLifecycle() {
     const panel=document.getElementById('ai-widget-panel');
     if (panel && !giggleObserver) {
-      giggleObserver=new MutationObserver(scheduleGiggle);
+      giggleObserver=new MutationObserver(() => { scheduleGiggle(); syncRobotAnimation(); });
       giggleObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
     }
     if (!giggleLifecycleBound) {
       document.addEventListener('visibilitychange',scheduleGiggle);
-      reducedMotion.addEventListener?.('change',scheduleGiggle);
+      reducedMotion.addEventListener?.('change', () => { scheduleGiggle(); syncRobotAnimation(); });
       giggleLifecycleBound=true;
     }
     scheduleGiggle();
@@ -398,6 +420,7 @@
         write('pos_v1', JSON.stringify({ left: box.left, top: box.top }));
       }
       if (threeRobot) threeRobot.dragging = false;
+      syncRobotAnimation();
       scrim?.remove(); scrim = null;
       document.body.classList.remove('is-moving-bot');
       movingLauncher = false; orbiting = false; start = null;
@@ -526,6 +549,7 @@
   function updateAnimationVisibility() {
     const el = launcher(); if (!el) return;
     updateActivity();
+    syncRobotAnimation();
   }
 
   function init() {
@@ -545,12 +569,12 @@
     if (!document.documentElement.dataset.botVisibilityBound) {
       document.documentElement.dataset.botVisibilityBound = '1';
       document.addEventListener('visibilitychange', () => { if (document.hidden && threeRobot) { threeRobot.velocity=0; } updateAnimationVisibility(); }, { passive: true });
-      launcherObserver = new MutationObserver(() => updateActivity());
+      launcherObserver = new MutationObserver(() => { updateActivity(); syncRobotAnimation(); });
       const launcherNode = launcher();
       if (launcherNode) launcherObserver.observe(launcherNode, { attributes: true, attributeFilter: ['hidden'] });
       const panelNode = document.getElementById('ai-widget-panel');
       if (panelNode) {
-        panelObserver = new MutationObserver(() => updateActivity());
+        panelObserver = new MutationObserver(() => { updateActivity(); syncRobotAnimation(); });
         panelObserver.observe(panelNode, { attributes: true, attributeFilter: ['hidden'] });
       }
     }
