@@ -7,7 +7,6 @@
 const CACHE_NAME = 'couple-pwa-v80';
 const APP_SHELL = [
   './', './index.html', './3d-robot-toy%20(1).glb', './stone-golem-rigged%202.glb', './robot-rigged%203.glb', './werewolf-rigged%204.glb',
-  './assets/bot-thumbnails/robot-1.svg', './assets/bot-thumbnails/robot-2.jpg', './assets/bot-thumbnails/robot-3.jpg', './assets/bot-thumbnails/robot-4.svg',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
   './manifest.json', './icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
