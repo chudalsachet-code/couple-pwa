@@ -111,7 +111,7 @@
       } catch(err) { $('#recurring-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent='Save recurring bill'; }
     });
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
-      try { const result=await window.DB.setRecurringCovered(input.dataset.covered,input.value); if(result.queued) window.UI.notify('Set-aside amount will sync when online.'); await render(); }
+      try { const result=await window.DB.setRecurringCovered(input.dataset.covered,input.value,input.max); if(result.queued) window.UI.notify('Set-aside amount will sync when online.'); await render(); }
       catch(err) { window.UI.notify(err.message); await render(); }
     }));
     root.querySelectorAll('[data-pause-recurring]').forEach(btn=>btn.addEventListener('click',async()=>{
