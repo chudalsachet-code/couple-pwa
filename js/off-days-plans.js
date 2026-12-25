@@ -72,7 +72,7 @@ function refresh(rows,options={}){
  if(!window.APP_CONFIG?.OFF_DAYS_PLANS_ENABLED){root.hidden=true;return}root.hidden=false;
  const signature=JSON.stringify((rows||[]).filter(isShift).map(x=>[x.id,x.shift_date,x.person,x.start_time,x.end_time]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))),day=iso(new Date());
  if(!options.force&&state.ready&&state.rosterSignature===signature&&state.day===day){render(root,{cards:state.cards,windows:state.windows,nearby:state.nearby,error:state.error});return}
- if(state.rosterSignature!==signature||state.day!==day){state.members=[];state.ready=false}
+ if(state.rosterSignature!==signature||state.day!==day){state.members=[];state.ready=false;state.windows=[];state.cards=[];state.nearby=[];state.error=''}
  state.rows=rows||[];state.rosterSignature=signature;state.day=day;clearTimeout(state.timer);render(root,{loading:true,windows:state.windows});state.timer=setTimeout(()=>runRefresh(Boolean(options.force)),350)
 }
 window.OffDaysPlansLogic=Object.freeze({classifyWindows,weatherFor,cacheKey,AI_TTL,NEARBY_TTL,isFresh:(entry,now=Date.now(),ttl=AI_TTL)=>Boolean(entry?.at&&now-entry.at<ttl)});
