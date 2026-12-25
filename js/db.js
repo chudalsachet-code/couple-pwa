@@ -960,12 +960,23 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Sign in to view shared expenses.');
       const household_id = await this.requireHousehold();
-      return this.withQueued('expenses', 'expenses', async () => {
+      const rows = await this.withQueued('expenses', 'expenses', async () => {
         const { data, error } = await client.from('household_expenses').select('*')
           .eq('household_id', household_id).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
         if (error) throw new Error(`Could not load expenses: ${error.message}`);
         return data || [];
       });
+      // A queued recurring payment is also a pending expense until its two-step
+      // insert/next_due update has synced successfully.
+      let queued = [];
+      try { queued = await this.offlineQueue()?.list(this.queueOwner()) || []; } catch (_) {}
+      const pendingPayments = queued.filter(entry => entry.kind === 'recurring' && entry.op === 'pay')
+        .filter(entry => !rows.some(row => row.idempotency_key && row.idempotency_key === entry.data?.idempotency_key))
+        .map(entry => {
+          const { old_due, next_due, ...expense } = entry.data || {};
+          return { ...expense, id: 'pending-' + String(entry.id), pending: true, expense_type: 'fixed' };
+        });
+      return [...pendingPayments, ...rows];
     },
 
     async listExpenseCategories() {
