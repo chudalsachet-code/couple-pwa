@@ -60,13 +60,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // leave all cross-origin traffic alone
 
-  const networkResponse = fetch(request);
+  // Revalidate code and pages with the server so a deploy is never masked by the HTTP cache
+  // (GitHub Pages allows 10 minutes). Unchanged files cost only a 304. Models keep normal caching.
+  const isAppCode = request.mode === 'navigate' || ['document', 'script', 'style', 'manifest'].includes(request.destination);
+  const networkResponse = isAppCode ? fetch(request, { cache: 'no-cache' }) : fetch(request);
   // Register the cache update while the fetch event is still dispatching. Cache failures are
   // best-effort and must never become unhandled promise rejections or replace a valid response.
   const cacheUpdate = networkResponse
-    .then((response) => response && response.ok
-      ? caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()))
-      : undefined)
+    .then((response) => {
+      if (!response || !response.ok) return undefined;
+      const copy = response.clone(); // must happen now: the page consumes the body straight away
+      return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    })
     .catch(() => {});
   event.waitUntil(cacheUpdate);
   event.respondWith(

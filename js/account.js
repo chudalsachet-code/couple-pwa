@@ -233,10 +233,21 @@
 
   // Errors are reported so the owner can fix them: only the message and file, never what was typed.
   let reported = 0;
+  const seenErrors = new Set();
+  // Error text can echo what someone typed or a database value, so strip it before it is stored.
+  const scrub = text => String(text)
+    .replace(/[^\s@()<>"']+@[^\s@()<>"']+\.[a-z]{2,}/gi, '[email]')
+    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[token]')
+    .replace(/(https?:\/\/[^\s?#]+)[?#]\S*/gi, '$1')
+    .replace(/=\([^)]*\)/g, '=(…)')
+    .replace(/\d{4,}/g, '#');
   function reportError(message, source) {
     if (!window.DB?.currentUser?.id || reported >= 5 || !message) return;
+    const clean = scrub(message);
+    if (seenErrors.has(clean)) return;
+    seenErrors.add(clean);
     reported += 1;
-    Promise.resolve(window.supabaseClient?.rpc('report_error', { p_message: String(message), p_source: String(source || ''), p_version: APP_VERSION })).catch(() => {});
+    Promise.resolve(window.supabaseClient?.rpc('report_error', { p_message: clean, p_source: String(source || ''), p_version: APP_VERSION })).catch(() => {});
   }
   window.addEventListener('error', (e) => reportError(e.message, `${String(e.filename || '').split('/').pop()}:${e.lineno || 0}`));
   window.addEventListener('unhandledrejection', (e) => reportError(e.reason?.message || e.reason, 'background task'));

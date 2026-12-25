@@ -246,6 +246,12 @@
     try { await switchTabInner(tab); } catch (err) {
       console.error('Could not open tab:', err);
       showToast(err?.message || 'Could not load this page.', true);
+      globalThis.reportError?.(err); // reaches the signed-in error log in account.js
+      const view = $(`view-${tab}`);
+      if (view && !view.textContent.trim()) {
+        view.innerHTML = '<div class="hm-empty"><strong>This page could not load.</strong><br><button type="button" class="hm-add">Try again</button></div>';
+        view.querySelector('button').addEventListener('click', () => { view.innerHTML = ''; switchTab(tab); });
+      }
     }
   }
 
@@ -331,8 +337,10 @@
         window.clearTimeout(updateFallbackTimer);
         window.location.reload();
       };
-      const showPwaUpdate = registration => {
-        if (!registration?.waiting || !navigator.serviceWorker.controller) return;
+      // False on the very first visit, when taking control is not an update.
+      let hadController = Boolean(navigator.serviceWorker.controller);
+      const showPwaUpdate = (registration, alreadyActive = false) => {
+        if (!alreadyActive && (!registration?.waiting || !navigator.serviceWorker.controller)) return;
         let banner = $('pwa-update-banner');
         if (!banner) {
           banner = document.createElement('div');
@@ -342,7 +350,7 @@
           document.body.appendChild(banner);
           banner.querySelector('button').addEventListener('click', () => {
             const button = banner.querySelector('button');
-            const waitingWorker = registration.waiting;
+            const waitingWorker = registration?.waiting;
             if (!waitingWorker) {
               window.location.reload();
               return;
@@ -362,6 +370,11 @@
         }
       };
       navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
+      // The worker activates on its own, so offer a reload to pages still running the old code.
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloadAfterUpdate) showPwaUpdate(null, true);
+        hadController = true;
+      });
       try {
         const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
         await withTimeout(navigator.serviceWorker.ready, 5000);
@@ -373,6 +386,10 @@
           });
         });
         registration.update().catch(err => console.warn('PWA update check failed:', err));
+        // An installed app can stay open for days, so look again whenever it comes back.
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) registration.update().catch(() => {});
+        });
       } catch (err) {
         console.warn('Service worker registration failed:', err);
       }

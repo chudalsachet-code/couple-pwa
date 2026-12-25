@@ -394,6 +394,13 @@
     }
   }
 
+  // Replays a short zoom on the calendar after a month, week, day or year change.
+  function zoomCalendar() {
+    const calendar = document.querySelector('#view-roster .roster-calendar-main');
+    if (!calendar) return;
+    calendar.classList.remove('cal-zoom'); void calendar.offsetWidth; calendar.classList.add('cal-zoom');
+  }
+
   // Everything the parts need, worked out once per paint from the loaded data.
   function buildModel() {
     const myName = window.DB.currentPersonName;
@@ -1245,9 +1252,9 @@
       } else if (hit(e, '[data-calendar-month]')) {
         // Each tap zooms in one level: month, week, day, then back to the month.
         state.calendarView=state.calendarView==='monthly'?'weekly':state.calendarView==='weekly'?'daily':'monthly';
-        paint();
+        paint(); zoomCalendar();
       } else if (hit(e, '[data-calendar-year]')) {
-        state.calendarView=state.calendarView==='yearly'?'monthly':'yearly'; paint();
+        state.calendarView=state.calendarView==='yearly'?'monthly':'yearly'; paint(); zoomCalendar();
       } else if ((el=hit(e,'[data-year-month]'))) {
         state.month=Number(el.dataset.yearMonth);state.selectedDate=fmtDate(state.year,state.month,1);state.calendarView='monthly';paint();
       } else if (hit(e, '#cal-prev')) navigateCalendar(-1);

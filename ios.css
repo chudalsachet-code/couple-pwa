@@ -94,7 +94,7 @@ button:disabled { opacity:.55; }
 
 /* Touch targets */
 #view-roster .calendar-filter-tools button { min-height:44px; min-width:44px; background:var(--fill); border:0; color:var(--text); }
-#view-roster .calendar-filter-tools .weather-icon-toggle { width:44px; }
+
 .shop-delete, .expense-row-end button, .time-modal-close, .roster-date-popover-close { min-width:44px; min-height:44px; }
 .shop-row, .expense-row, .shift-row, .reminder-row { border-color:var(--line); }
 
@@ -479,7 +479,6 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #sync-failed-banner span { flex:1; min-width:0; overflow-wrap:anywhere; }
 #sync-failed-banner button { min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--fill); color:var(--text); font:inherit; font-weight:700; }
 
-
 /* Desktop override: this file is loaded after ui-refresh.css, so restore a
    spacious workspace after the mobile-first 720px iOS shell constraint. */
 @media (min-width: 900px) {
@@ -513,3 +512,13 @@ body.has-sheet .sheet-scrim { touch-action:none; }
   .app-shell { max-width: 1760px; }
   .tab-view, .tab-view:not(.hidden) { max-width: 1640px; }
 }
+
+/* Full-screen blur is costly to animate on phones. */
+@media (max-width:759px) {
+  .time-modal-backdrop, .roster-toast-backdrop, .ui-sheet-backdrop, .sheet-scrim, .bot-scrim { -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+}
+
+/* The header's nowrap made the export list wider than the More menu. */
+.header-data-tools, .header-data-tools-body { min-width:0; white-space:normal; }
+/* White on the light blue used in dark mode is hard to read for today's date. */
+:root[data-theme=dark] #view-roster .cal-day.is-today .day-top > span:first-child { color:#0b1220; }
