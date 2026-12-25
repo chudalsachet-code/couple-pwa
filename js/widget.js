@@ -103,7 +103,7 @@
     classic: new URL('./3d-robot-toy (1).glb', document.baseURI).href,
     violet: new URL('./stone-golem-rigged 2.glb', document.baseURI).href,
     mint: new URL('./robot-rigged 3.glb', document.baseURI).href,
-    sunny: new URL('./mint-animated-humanoid-robot-in-t-pose 4.glb', document.baseURI).href
+    sunny: new URL('./werewolf-rigged 4.glb', document.baseURI).href
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
@@ -136,9 +136,9 @@
     const chatPanel = document.getElementById('ai-widget-panel');
     const chatOpen = Boolean(chatPanel && !chatPanel.hidden);
     if (!document.hidden && !reducedMotion.matches && !bot.dragging && !chatOpen) {
-      idlePhase += delta * 0.72;
+      idlePhase += delta * 0.72 * (bot.motionScale || 1);
       const idleYaw = Math.sin(idlePhase) * 0.34;
-      if (spinEnabled) bot.velocity += delta * 0.75;
+      if (spinEnabled) bot.velocity += delta * 0.75 * (bot.motionScale || 1);
       bot.pivot.rotation.y += ((bot.baseYaw || 0) + idleYaw - bot.pivot.rotation.y) * Math.min(1, delta * 1.8);
       bot.pivot.rotation.y += bot.velocity * delta;
       bot.velocity *= Math.pow(0.94, delta * 60);
@@ -206,9 +206,10 @@
         const mixer = new THREE.AnimationMixer(model);
         const clips = gltf.animations || [];
         const walkClip = clips.find(clip => /walk|walking|locomotion|run/i.test(clip.name || '')) || clips[0];
-        if (walkClip) mixer.clipAction(walkClip).reset().play();
+        const motionScale = ['mint', 'sunny'].includes(style()) ? 0.6 : 1;
+        if (walkClip) mixer.clipAction(walkClip).setEffectiveTimeScale(motionScale).reset().play();
         else console.warn('[AI widget] Robot 3 GLB has no embedded animation clip.');
-        threeRobot = { host, renderer, scene, camera, pivot, mixer, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0 };
+        threeRobot = { host, renderer, scene, camera, pivot, mixer, motionScale, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0 };
         renderer.render(scene, camera);
         lastFrameTime = 0;
         spinFrame = requestAnimationFrame(animateRobot);
