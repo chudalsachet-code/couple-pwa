@@ -77,3 +77,23 @@ test('loan rollback revokes access without deleting loan or repayment history', 
   assert.match(down, /revoke all on public\.household_loan_repayments/i);
   assert.doesNotMatch(down, /drop table|delete from|truncate/i);
 });
+
+
+test('finance migration guards recurring/category tables and publishes loan tables to realtime', () => {
+  const sql = fs.readFileSync('supabase/migrations/20261225200000_expense_idempotency_and_household_loans.sql', 'utf8');
+  assert.match(sql, /ARRAY\['recurring_expenses','household_expense_categories'\]/);
+  assert.match(sql, /reject_suspended_account_write/);
+  assert.match(sql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.household_loans/i);
+  assert.match(sql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.household_loan_repayments/i);
+});
+
+test('fixed bill date validation accepts ISO dates and private loan actions stay out of shared history', () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  const ui = fs.readFileSync('js/expenses.js', 'utf8');
+  assert.match(db, /!\/^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
+  assert.match(db, /record\.privacy_scope !== 'private'.*addHistorySafe/);
+  assert.match(db, /loan\.privacy_scope !== 'private'.*addHistorySafe/);
+  assert.match(db, /readAll\('household_loans'\), readAll\('household_loan_repayments'\)/);
+  assert.match(ui, /form\.dataset\.idempotencyKey \|\|=/);
+  assert.match(ui, /form\.dataset\.idempotencyKey\);delete form\.dataset\.idempotencyKey/);
+});
