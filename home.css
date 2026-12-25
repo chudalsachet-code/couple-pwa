@@ -68,3 +68,35 @@
 .home-page .hm-export > div button { min-height:40px; padding:0 12px; border:0; border-radius:var(--r-s); background:var(--paper); text-align:left; color:var(--ink); font-size:12px; font-weight:700; }
 
 .hm-hero h1 { margin:0 0 15px; color:#fff; font-size:26px; letter-spacing:-.035em; }
+
+
+/* Recurring dues summary — uses the same Home card surfaces and theme tokens. */
+.hm-dues-totals { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:2px 0 12px; }
+.hm-dues-totals > div { display:grid; gap:3px; min-width:0; padding:10px 12px; border-radius:var(--r-m); background:var(--paper); }
+.hm-dues-totals small { color:var(--soft); font-size:11px; font-weight:650; }
+.hm-dues-totals strong { color:var(--ink); font-size:20px; font-variant-numeric:tabular-nums; }
+.hm-dues-progress { height:8px; overflow:hidden; border-radius:var(--r-pill); background:var(--paper); }
+.hm-dues-progress span { display:block; height:100%; border-radius:inherit; background:var(--success); transition:width .2s ease; }
+.hm-dues-pace { margin:8px 0 12px; color:var(--soft); font-size:12px; line-height:1.45; }
+.hm-due-row { display:flex; align-items:center; gap:9px; padding:10px 0; border-top:1px solid var(--line); min-width:0; }
+.hm-due-date { flex:0 0 48px; color:var(--brand); font-size:11px; font-weight:750; }
+.hm-due-name { display:grid; gap:2px; flex:1; min-width:0; }
+.hm-due-name strong { font-size:13px; overflow-wrap:anywhere; }
+.hm-due-name small,.hm-dues-note { color:var(--soft); font-size:10px; }
+.hm-due-amount { font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.home-page .hm-due-paid { min-height:34px; padding:0 10px; border:0; border-radius:var(--r-pill); background:color-mix(in srgb,var(--success) 10%,var(--surface)); color:var(--success); font-size:11px; font-weight:700; }
+.hm-dues-note { display:block; margin-top:8px; }
+@media(max-width:380px) { .hm-due-row { gap:6px; } .hm-due-date { flex-basis:42px; } .hm-due-amount { font-size:11px; } .home-page .hm-due-paid { padding:0 8px; } }
+
+
+
+/* Category markers appear in dashboard/list rows only, never in entry controls. */
+.hm-category-symbol { flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border-radius:var(--r-m); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); color:var(--brand); font-size:16px; font-weight:700; }
+.hm-due-row { gap:8px; }
+.hm-due-date { flex:0 0 45px; }
+.hm-recent-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); min-width:0; }
+.hm-recent-copy { display:grid; gap:2px; flex:1; min-width:0; }
+.hm-recent-copy strong { font-size:13px; overflow-wrap:anywhere; }
+.hm-recent-copy small { color:var(--soft); font-size:11px; }
+.hm-recent-amount { white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
+

@@ -3,8 +3,8 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const when = (v) => v ? new Date(v).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'never';
   const rpc = (name, args) => window.DB.ownerCall(name, args);
-  const SECTIONS = [['overview', 'Overview'], ['households', 'Households'], ['accounts', 'Accounts'], ['messages', 'Messages'], ['system', 'System']];
-  const state = { section: 'overview', search: '', filter: 'all', data: null, extra: null };
+  const SECTIONS = [['overview', 'Overview'], ['households', 'Households'], ['accounts', 'Accounts'], ['activity', 'Activity log'], ['messages', 'Messages'], ['system', 'System']];
+  const state = { section: 'overview', search: '', filter: 'all', data: null, extra: null, logs: [] };
 
   const root = () => document.getElementById('view-admin');
   const activeSince = (at, days) => Boolean(at) && Date.now() - new Date(at).getTime() < days * 86400000;
@@ -37,7 +37,7 @@
       const list = (x.households || []).filter((h) => !q || `${h.name} ${(h.people || []).map((p) => p.name).join(' ')}`.toLowerCase().includes(q));
       return list.map((h) => `<details class="account-card admin-house"><summary><strong>${esc(h.name)}</strong><small>${h.members} member${h.members === 1 ? '' : 's'} · ${h.active_week} active this week · ${h.shifts_30d} shifts added in 30 days</small></summary>
           ${(h.people || []).map((p) => `<div class="account-row"><i class="member-dot" style="background:${window.DB.memberColors[p.color_index] || '#888'}"></i><span>${esc(p.name || 'Member')} <small>${esc(p.role || '')}</small></span><small>${esc(when(p.last_seen))}</small></div>`).join('') || '<p class="label-hint">No members.</p>'}
-          <small>Created ${esc(when(h.created_at))}</small></details>`).join('') || '<p class="label-hint">No households match.</p>';
+          <small>Created ${esc(when(h.created_at))}</small><div class="account-actions"><button type="button" class="account-btn is-danger" data-delete-household="${esc(h.id)}" data-name="${esc(h.name)}">Delete household</button></div></details>`).join('') || '<p class="label-hint">No households match.</p>';
     },
     accounts({ data: d, extra: x }) {
       const q = state.search.toLowerCase();
@@ -49,7 +49,13 @@
         return !q || `${a.name} ${a.email} ${a.household}`.toLowerCase().includes(q);
       });
       return `<button type="button" class="account-btn" data-export>Export list (CSV)</button>
-        ${card(list.map((a) => `<div class="account-item"><div><strong>${esc(a.name || 'No name')}${a.owner ? ' · Owner' : ''}</strong><small>${esc(a.email)}</small><small>${esc(a.household || 'No household')}${a.role ? ` · ${esc(a.role)}` : ''}</small><small>Last active: ${esc(when(x.last_seen?.[a.user_id]))} · <b class="${a.suspended ? 'is-bad' : ''}">${accountState(a)}</b></small></div>${a.owner ? '' : `<button type="button" class="account-btn ${a.suspended ? '' : 'is-danger'}" data-suspend="${esc(a.user_id)}" data-on="${a.suspended ? '' : '1'}" data-name="${esc(a.name || a.email)}">${a.suspended ? 'Restore' : 'Suspend'}</button>`}</div>`).join(''), 'No accounts match.')}`;
+        ${card(list.map((a) => `<div class="account-item"><div><strong>${esc(a.name || 'No name')}${a.owner ? ' · Owner' : ''}</strong><small>${esc(a.email)}</small><small>${esc(a.household || 'No household')}${a.role ? ` · ${esc(a.role)}` : ''}</small><small>Last active: ${esc(when(x.last_seen?.[a.user_id]))} · <b class="${a.suspended ? 'is-bad' : ''}">${accountState(a)}</b></small></div>${a.owner ? '' : `<div class="account-actions"><button type="button" class="account-btn ${a.suspended ? '' : 'is-danger'}" data-suspend="${esc(a.user_id)}" data-on="${a.suspended ? '' : '1'}" data-name="${esc(a.name || a.email)}">${a.suspended ? 'Restore' : 'Suspend'}</button><button type="button" class="account-btn is-danger" data-delete-user="${esc(a.user_id)}" data-email="${esc(a.email)}" data-name="${esc(a.name || a.email)}">Delete account</button></div>`}</div>`).join(''), 'No accounts match.')}`;
+    },
+    activity({ logs, data: d }) {
+      const names = new Map((d.accounts || []).map((a) => [a.user_id, a.name || a.email || a.user_id]));
+      const label = (id) => id ? (names.get(id) || ('User ' + String(id).slice(0, 8))) : 'System';
+      return '<p class="label-hint">Metadata-only activity across households. It records who changed which area and when, not chat text, expense amounts, passwords or other row contents.</p>' +
+        card((logs || []).map((l) => '<div class="account-item"><div><strong>' + esc(label(l.actor_user_id)) + ' ' + esc(l.action) + ' ' + esc(l.entity) + '</strong><small>Household: ' + esc(l.household_id || '—') + ' · Record: ' + esc(l.record_id || '—') + '</small></div><small>' + esc(when(l.created_at)) + '</small></div>').join(''), 'No activity has been recorded yet.');
     },
     messages({ extra: x }) {
       const live = (x.announcements || []).find((a) => !a.ended_at);
@@ -87,7 +93,7 @@
     el.querySelector('[data-tools]').innerHTML = !searchable ? '' : `<input type="search" data-search placeholder="Search ${state.section}" aria-label="Search ${state.section}" value="${esc(state.search)}" />${state.section === 'accounts' ? `<select data-filter aria-label="Filter accounts">${[['all', 'All'], ['active', 'Active this week'], ['inactive', 'Away 30 days'], ['suspended', 'Suspended']].map(([v, l]) => `<option value="${v}" ${state.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}`;
     el.querySelectorAll('[data-section]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.section === state.section)));
     paintBody();
-    el.querySelector('[data-updated]').textContent = `Updated ${when(state.data.generated_at)}. Other households' shifts, expenses and chats are never shown.`;
+    el.querySelector('[data-updated]').textContent = `Updated ${when(state.data.generated_at)}. Activity records metadata only; it does not expose message or expense contents.`;
   }
   // Redraws only the list, so the search box keeps the keyboard open.
   function paintBody() { root().querySelector('[data-body]').innerHTML = views[state.section](state); }
@@ -96,6 +102,7 @@
     const body = root().querySelector('[data-body]');
     try {
       [state.data, state.extra] = await Promise.all([rpc('owner_overview'), rpc('owner_insights')]);
+      state.logs = await rpc('owner_activity_log', { p_limit: 250, p_before: null }).catch(() => []);
       paint();
     } catch (err) {
       body.innerHTML = `<p class="label-hint label-error">${esc(err.message)}</p><button type="button" class="account-btn" data-reload>Try again</button>`;
@@ -114,10 +121,30 @@
   }
 
   async function act(button) {
-    const { section, suspend, on, name, revoke, review, user } = button.dataset;
+    const { section, suspend, on, name, revoke, review, user, deleteHousehold, deleteUser, email } = button.dataset;
     const sure = (message, action) => window.UI.confirm(message, action);
     if (section) { state.section = section; state.search = ''; paint(); return; }
     if ('export' in button.dataset) { exportAccounts(); return; }
+    if (deleteHousehold) {
+      const typed = window.prompt('This permanently deletes the household and its household data. Type the exact household name to continue: ' + name);
+      if (typed === null) return;
+      button.disabled = true;
+      try { await rpc('owner_delete_household', { p_household: deleteHousehold, p_confirm_name: typed }); await load(); }
+      catch (err) { button.disabled = false; window.UI.notify(err.message); }
+      return;
+    }
+    if (deleteUser) {
+      const typed = window.prompt('This permanently deletes the sign-in account for ' + name + '. Their household ownership must be transferred first. Type their exact email address to continue: ' + email);
+      if (typed === null) return;
+      if (typed.trim().toLowerCase() !== String(email || '').trim().toLowerCase()) { window.UI.notify('Email confirmation did not match.'); return; }
+      button.disabled = true;
+      try {
+        const { error } = await window.supabaseClient.functions.invoke('owner-delete-user', { body: { user_id: deleteUser, confirm_email: typed } });
+        if (error) { const detail = await error.context?.json?.().catch(() => null); throw new Error(detail?.error || error.message || 'Account deletion failed.'); }
+        await load();
+      } catch (err) { button.disabled = false; window.UI.notify(err.message); }
+      return;
+    }
     if ('reload' in button.dataset) { button.disabled = true; await load(); button.disabled = false; return; }
     let call;
     if (suspend) {
