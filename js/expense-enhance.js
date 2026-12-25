@@ -1,38 +1,33 @@
-// Add one-tap category choices to the expense form without changing its save model.
+// One-tap category choices, taken from the household's remembered categories. Text only.
 (() => {
-  const categories = [
-    ['🛒', 'Groceries'], ['🏠', 'Rent & bills'], ['🚗', 'Transport'],
-    ['☕', 'Eating out'], ['🪴', 'Home'], ['💊', 'Health'],
-    ['🎬', 'Entertainment'], ['📦', 'General']
-  ];
+  const LIMIT = 8;
   function enhance(root) {
     const input = root.querySelector('#expense-category');
     if (!input || input.dataset.quickChoices === 'ready') return;
     input.dataset.quickChoices = 'ready';
+    const names = [...root.querySelectorAll('#expense-category-suggestions option')].map(option => option.value).filter(Boolean).slice(0, LIMIT);
     const wrap = document.createElement('div');
     wrap.className = 'expense-category-choices';
+    wrap.setAttribute('role', 'group');
     wrap.setAttribute('aria-label', 'Quick categories');
-    for (const [symbol, name] of categories) {
+    const sync = () => wrap.querySelectorAll('button').forEach(button =>
+      button.setAttribute('aria-pressed', String(button.textContent.toLowerCase() === input.value.trim().toLowerCase())));
+    for (const name of names) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'expense-category-choice';
-      button.dataset.category = name;
-      button.innerHTML = '<span aria-hidden="true"></span><span></span>';
-      button.children[0].textContent = symbol;
-      button.children[1].textContent = name;
-      button.addEventListener('click', () => {
+      button.textContent = name;
+      button.addEventListener('click', event => {
+        event.preventDefault();
         input.value = name;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
-        wrap.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       });
-      button.setAttribute('aria-pressed', String(input.value.toLowerCase() === name.toLowerCase()));
       wrap.appendChild(button);
     }
     input.insertAdjacentElement('afterend', wrap);
-    input.addEventListener('change', () => {
-      wrap.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category.toLowerCase() === input.value.trim().toLowerCase())));
-    });
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    sync();
   }
   const root = document.getElementById('view-expenses');
   if (!root) return;

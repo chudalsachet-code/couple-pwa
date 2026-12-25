@@ -262,8 +262,9 @@
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;
-      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${item.next_due}?`,'Mark paid'))return;
       button.disabled=true;
+      const due=new Date(item.next_due+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
+      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${due}?`,'Mark paid')){button.disabled=false;return;}
       try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
       catch(err) { window.UI.notify(err.message); button.disabled=false; }
     }));

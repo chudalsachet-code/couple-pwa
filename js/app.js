@@ -151,7 +151,25 @@
   }
   let onHouseholdChange = null;
   window.addEventListener('household:changed', (e) => onHouseholdChange?.(e.detail.table));
-  window.addEventListener('sync:pending', (e) => { pendingWrites = e.detail.count; showSyncState(); });
+  window.addEventListener('sync:pending', (e) => { pendingWrites = e.detail.count; showSyncState(); showFailedWrites(e.detail); });
+
+  // Writes the server refused stay on this device until the person decides what to do with them.
+  function showFailedWrites({ failed = 0, reason = '' }) {
+    let banner = $('sync-failed-banner');
+    if (!failed) { banner?.remove(); return; }
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'sync-failed-banner';
+      banner.setAttribute('role', 'alert');
+      banner.innerHTML = '<span></span><button type="button" data-retry>Retry</button><button type="button" data-discard>Discard</button>';
+      banner.querySelector('[data-retry]').addEventListener('click', () => window.DB.retryFailedWrites().catch(err => console.warn('Retry failed:', err)));
+      banner.querySelector('[data-discard]').addEventListener('click', async () => {
+        if (await window.UI.confirm('Discard the changes that could not be saved? This cannot be undone.', 'Discard')) await window.DB.discardFailedWrites();
+      });
+      document.body.appendChild(banner);
+    }
+    banner.querySelector('span').textContent = `${failed} change${failed === 1 ? '' : 's'} not saved. ${reason}`.trim();
+  }
 
   async function refreshCurrent({ silent = false } = {}) {
     if (refreshing) return;
@@ -614,6 +632,7 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
+    flushOfflineWrites();
     if (hiddenAt && Date.now() - hiddenAt > 30000 && safeToAutoRefresh()) refreshCurrent({ silent: true });
   });
   window.addEventListener('online', async () => {

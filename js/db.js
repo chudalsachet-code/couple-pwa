@@ -54,9 +54,11 @@
     return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? 'PM' : 'AM'}`;
   }
 
-  // Dates follow the device's calendar day, not UTC (which is "yesterday" on Australian mornings).
+  // Keeps the code and HTTP status so the offline queue can tell temporary failures from refusals.
+  const writeError = (error, status) => Object.assign(new Error(error.message), { code: error.code, status });
   function uuid() { return globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); }); }
 
+  // Dates follow the device's calendar day, not UTC (which is "yesterday" on Australian mornings).
   function localToday() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -469,8 +471,23 @@
       try { return (await this.offlineQueue()?.list(this.queueOwner()))?.length || 0; } catch (_) { return 0; }
     },
 
+    async failedWrites() {
+      try { return (await this.offlineQueue()?.failures?.(this.queueOwner())) || []; } catch (_) { return []; }
+    },
+
+    async retryFailedWrites() {
+      await this.offlineQueue()?.retry(this.queueOwner());
+      return this.flushQueue();
+    },
+
+    async discardFailedWrites() {
+      await this.offlineQueue()?.discard(this.queueOwner());
+      await this.announcePending();
+    },
+
     async announcePending() {
-      window.dispatchEvent(new CustomEvent('sync:pending', { detail: { count: await this.pendingCount() } }));
+      const failed = await this.failedWrites();
+      window.dispatchEvent(new CustomEvent('sync:pending', { detail: { count: await this.pendingCount(), failed: failed.length, reason: failed[0]?.dead?.message || '' } }));
     },
 
     // Runs a write now, or queues it when there is no connection. Returns true if it was queued.
@@ -492,18 +509,19 @@
       if (kind === 'expenses') {
         const rows = window.supabaseClient.from('household_expenses');
         if (op === 'add') {
-          const { error } = await rows.insert(data);
-          if (error && error.code !== '23505') throw new Error(error.message);
+          const { error, status } = await rows.insert(data);
+          if (error && error.code !== '23505') throw writeError(error, status);
         } else if (op === 'update') {
-          const { error } = await rows.update({ ...data, updated_at: new Date().toISOString() })
-            .eq('id', id).eq('household_id', this.currentHouseholdId);
-          if (error) {
-            const failure = new Error(error.message);
+          const { data: changed, error, status } = await rows.update({ ...data, updated_at: new Date().toISOString() })
+            .eq('id', id).eq('household_id', this.currentHouseholdId).select('id');
+          if (error || (changed && !changed.length)) {
+            const failure = error ? writeError(error, status) : new Error('That expense no longer exists, so the edit was not saved.');
             // A transient transport failure must remain retryable. Compensate only
             // permanent server rejection; otherwise a later successful retry could
             // be followed by a stale queued delete of the recurring row.
-            if (correlationId && !window.OfflineQueue?.isNetworkError?.(failure)) {
+            if (correlationId && !window.OfflineQueue?.isNetworkError?.(failure) && !window.OfflineQueue?.isTransientError?.(failure)) {
               await this.rollbackExpenseConversion(correlationId);
+              failure.discard = true;
             }
             throw failure;
           }
@@ -511,30 +529,30 @@
         return;
       }
       if (kind === 'categories') {
-        const { error } = await window.supabaseClient.from('household_expense_categories')
+        const { error, status } = await window.supabaseClient.from('household_expense_categories')
           .upsert(data, { onConflict: 'household_id,category_key' });
-        if (error) throw new Error(error.message);
+        if (error) throw writeError(error, status);
         return;
       }
       if (kind === 'recurring') {
         const rows = window.supabaseClient.from('recurring_expenses');
         if (op === 'add') {
-          const { error } = await rows.insert(data);
-          if (error && error.code !== '23505') throw new Error(error.message);
+          const { error, status } = await rows.insert(data);
+          if (error && error.code !== '23505') throw writeError(error, status);
         } else if (op === 'delete') {
-          const { error } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId);
-          if (error) throw new Error(error.message);
+          const { error, status } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId);
+          if (error) throw writeError(error, status);
         } else if (op === 'cover') {
-          const { error } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
-          if (error) throw new Error(error.message);
+          const { error, status } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
+          if (error) throw writeError(error, status);
         } else if (op === 'pay') {
           const { old_due, next_due, ...expense } = data;
           const billId = data.recurring_id || id;
-          const { error: insertError } = await window.supabaseClient.from('household_expenses').insert(expense);
-          if (insertError && insertError.code !== '23505') throw new Error(insertError.message);
-          const { data: updated, error } = await rows.update({ next_due, covered_amount: 0, last_paid_on: old_due })
+          const { error: insertError, status: insertStatus } = await window.supabaseClient.from('household_expenses').insert(expense);
+          if (insertError && insertError.code !== '23505') throw writeError(insertError, insertStatus);
+          const { data: updated, error, status } = await rows.update({ next_due, covered_amount: 0, last_paid_on: old_due })
             .eq('id', billId).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id');
-          if (error) throw new Error(error.message);
+          if (error) throw writeError(error, status);
           if (!updated?.length) {
             const { data: current, error: checkError } = await rows.select('next_due').eq('id', billId).eq('household_id', this.currentHouseholdId).single();
             if (checkError || current?.next_due !== next_due) throw new Error(checkError?.message || 'The due date changed. Refresh before marking paid.');
@@ -544,11 +562,11 @@
       }
       const table = kind === 'shopping' ? 'shopping_items' : 'reminders';
       const rows = window.supabaseClient.from(table);
-      let error;
-      if (op === 'add') ({ error } = await rows.insert(data));
-      else if (op === 'toggle') ({ error } = await rows.update({ checked: data.checked }).eq('id', id).eq('household_id', this.currentHouseholdId));
-      else ({ error } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId));
-      if (error && !(op === 'add' && error.code === '23505')) throw new Error(error.message);
+      let error, status;
+      if (op === 'add') ({ error, status } = await rows.insert(data));
+      else if (op === 'toggle') ({ error, status } = await rows.update({ checked: data.checked }).eq('id', id).eq('household_id', this.currentHouseholdId));
+      else ({ error, status } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId));
+      if (error && !(op === 'add' && error.code === '23505')) throw writeError(error, status);
     },
 
     async flushQueue() {
@@ -1010,7 +1028,7 @@
     },
 
     async rememberExpenseCategory(value) {
-      const category = String(value || '').trim().replace(/\\s+/g, ' ');
+      const category = String(value || '').trim().replace(/\s+/g, ' ');
       if (!category || category.length > 40) return false;
       const household_id = await this.requireHousehold();
       const category_key = category.normalize('NFKC').toLowerCase();
@@ -1022,8 +1040,9 @@
           if (error) throw Object.assign(new Error(error.message), { code: error.code });
         });
       } catch (error) {
-        if (['42P01','PGRST205','42501'].includes(error.code)) { console.warn('Expense category memory needs its database migration.'); return false; }
-        throw error;
+        // Category memory is a convenience: failing here must not make a saved expense look unsaved.
+        console.warn('Could not remember the expense category:', error.message);
+        return false;
       }
     },
 
@@ -1032,7 +1051,7 @@
       if (!client) throw new Error('Sign in to save an expense.');
       const household_id = await this.requireHousehold();
       const record = {
-        id: expense.id || uuid(), household_id, created_by: this.currentUser.id,
+        id: expense.id || expense.client_id || uuid(), household_id, created_by: this.currentUser.id,
         description: String(expense.description || '').trim(),
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
@@ -1040,8 +1059,9 @@
         spent_on: expense.spent_on || localToday(),
         notes: String(expense.notes || '').trim(),
         expense_type: expense.expense_type === 'fixed' ? 'fixed' : 'variable',
-        idempotency_key: expense.idempotency_key || (expense.id ? undefined : uuid())
+        idempotency_key: expense.idempotency_key || (expense.id ? undefined : expense.client_id || uuid())
       };
+      if (expense.recurring_id) record.recurring_id = expense.recurring_id;
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
@@ -1053,12 +1073,14 @@
       if (update) delete data.created_by;
       const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, idempotencyKey: update ? undefined : record.idempotency_key, correlationId: expense.conversion_id || undefined, data }, async () => {
         if (update) {
-          const { error } = await client.from('household_expenses').update({ ...data, updated_at: new Date().toISOString() })
-            .eq('id', record.id).eq('household_id', household_id);
+          const { data: changed, error } = await client.from('household_expenses').update({ ...data, updated_at: new Date().toISOString() })
+            .eq('id', record.id).eq('household_id', household_id).select('id');
           if (error) throw new Error(`Could not update expense: ${error.message}`);
+          if (changed && !changed.length) throw new Error('Expense was not updated. Refresh and try again.');
         } else {
           const { error } = await client.from('household_expenses').insert(record);
-          if (error) throw new Error(`Could not save expense: ${error.message}`);
+          // 23505: an earlier attempt with this same id already reached the server.
+          if (error && error.code !== '23505') throw new Error(`Could not save expense: ${error.message}`);
         }
       });
       await this.rememberExpenseCategory(record.category);
@@ -1235,7 +1257,7 @@
       if (!loan) throw new Error('That loan is not available in this household.');
       const balance = window.Settle.loanRecovery(loan);
       if (!balance.outstandingCents) throw new Error('This loan is already fully recovered.');
-      return this.recordLoanRepayment(loanId, balance.outstandingCents / 100);
+      return this.recordLoanRepayment(loanId, balance.outstandingCents / 100, undefined, `recover:${loanId}:${balance.outstandingCents}`);
     },
 
     async undoLoanRepayment(repaymentId) {
@@ -1271,13 +1293,15 @@
     async convertExpenseToRecurring(expense, billingCycle = 'monthly', correlationId = uuid()) {
       await this.requireHousehold();
       const conversionId = correlationId;
+      // The expense being converted is already recorded, so the bill is next due one cycle later.
+      const next_due = window.Settle.nextRecurring(expense.spent_on, billingCycle, Number(String(expense.spent_on).slice(8, 10)));
       const recurring = await this.addRecurring({
         ...expense, id: conversionId, conversion_id: conversionId,
-        anchor_date: expense.spent_on, next_due: expense.spent_on,
+        anchor_date: expense.spent_on, next_due,
         billing_cycle: billingCycle
       });
       try {
-        const updated = await this.saveExpense({ ...expense, conversion_id: conversionId, expense_type: 'fixed' });
+        const updated = await this.saveExpense({ ...expense, conversion_id: conversionId, recurring_id: conversionId, expense_type: 'fixed' });
         await this.addHistorySafe(`${this.currentPersonName} converted ${expense.description} to a recurring bill`);
         return { recurring, expense: updated, pending: Boolean(recurring.pending || updated.pending), conversion_id: conversionId };
       } catch (error) {

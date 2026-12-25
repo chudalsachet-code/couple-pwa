@@ -6,10 +6,6 @@
 }
 #view-expenses .expense-form-card .expense-section-title { align-items:center; margin-bottom:18px; }
 #view-expenses .expense-form-card .expense-section-title h3 { margin:3px 0 0; font-size:20px; letter-spacing:-.35px; }
-#view-expenses .expense-form-card .expense-plus {
-  display:grid; place-items:center; width:42px; height:42px; border-radius:14px;
-  background:var(--accent-fill); color:#fff; font-size:25px; box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 20%,transparent);
-}
 #view-expenses .expense-form { display:grid; gap:15px; }
 #view-expenses .expense-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
 #view-expenses .expense-field { display:grid; align-content:start; gap:7px; min-width:0; }
