@@ -73,5 +73,5 @@
 - JavaScript syntax workflow: `node --check` over `js/**/*.js` plus `sw.js`.
 - Deno workflow: Deno v2 type-checks the Gemini proxy, reminder push, delete-account, and weekly-briefing Edge Functions.
 - New regression coverage added for the weekday full-day-off classification, concurrent flushes for different owners, manifest icon paths, service-worker cache-write failure, and hardened historical push setup scripts.
-- Local test execution was unavailable because this environment could not clone the GitHub repository; CI results on the resulting pull request are the authoritative executable check.
+- Local test execution was unavailable because this environment could not clone the GitHub repository. CI on final PR head `634b2a1cdd5a83200becf97841a3d91b25172a4e` passed: 133 Node tests, 0 failures; JavaScript syntax checks passed; Deno v2 Edge Function type-check passed. Both duplicate Node workflows also passed.
 - Not executed here: browser smoke tests, authenticated household end-to-end tests, Android install/update, iOS Home Screen PWA tests, VoiceOver/touch-target testing, live Supabase checks, or a GitHub Pages deployment smoke test.
