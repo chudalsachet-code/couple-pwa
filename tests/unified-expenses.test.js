@@ -247,9 +247,9 @@ test('open sheets are protected from background renders and backdrop dismissal g
 test('More menu exports selected categories in one bundle and keeps calendar import single-format', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   const app = fs.readFileSync('js/app.js', 'utf8');
-  for (const category of ['shifts','expenses','recurring_expenses','loans','shopping','reminders','calendar_ics']) assert.ok(html.includes('data-export-category="'+category+'"'));
+  for (const category of ['shifts','expenses','settlements','recurring_expenses','loans','shopping','reminders','calendar_ics']) assert.ok(html.includes('data-export-category="'+category+'"'));
   assert.match(app, /data-export-bundle/);
-  assert.match(app, /format:'the-roster-export'/);
+  assert.match(app, /format:'the-roster-export'/);\n  assert.match(app, /bundle\.settlements=\(full\.expenses\|\|\[\]\)\.filter/);
   assert.match(app, /data-more-ics-file/);
   assert.match(app, /window\.ICS\.parse/);
   assert.match(app, /window\.DB\.importShifts/);
