@@ -90,7 +90,7 @@ test('finance migration guards recurring/category tables and publishes loan tabl
 test('fixed bill date validation accepts ISO dates and private loan actions stay out of shared history', () => {
   const db = fs.readFileSync('js/db.js', 'utf8');
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  assert.match(db, /!\/^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
+  assert.match(db, /!\/\^\\d\{4\}-\\d\{2\}-\\d\{2}\$\/\.test\(record\.next_due/);
   assert.match(db, /record\.privacy_scope !== 'private'.*addHistorySafe/);
   assert.match(db, /loan\.privacy_scope !== 'private'.*addHistorySafe/);
   assert.match(db, /readAll\('household_loans'\), readAll\('household_loan_repayments'\)/);
