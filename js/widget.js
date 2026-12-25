@@ -99,7 +99,7 @@
     updateDockSide(el, false);
   }
 
-  const MODEL_URL = new URL('./3d-robot-toy.glb', document.baseURI).href;
+  const MODEL_URL = new URL('./3d-robot-toy (1).glb', document.baseURI).href;
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
   let threeRobot = null;
