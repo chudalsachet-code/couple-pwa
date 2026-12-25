@@ -103,10 +103,11 @@
     classic: new URL('./3d-robot-toy (1).glb', document.baseURI).href,
     violet: new URL('./3d-robot-2.glb', document.baseURI).href,
     mint: new URL('./3d-bird-like-mechanical-creature 3.glb', document.baseURI).href,
-    sunny: new URL('./3d-humanoid-robot 4.glb', document.baseURI).href
+    sunny: new URL('./mint-animated-humanoid-robot-in-t-pose 4.glb', document.baseURI).href
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
+  const THUMBNAILS = { classic:'./assets/bot-thumbnails/robot-1.svg', violet:'./assets/bot-thumbnails/robot-2.svg', mint:'./assets/bot-thumbnails/robot-3.svg', sunny:'./assets/bot-thumbnails/robot-4.svg' };
   let threeLoadPromise = null;
   let threeRobot = null;
   let spinEnabled = false;
@@ -216,80 +217,48 @@
   }
 
 
-  // One shared WebGL context renders all four GLB previews using scissored viewports.
-  let pickerPreviewState = null;
-  async function mountPickerPreviews(picker) {
-    if (pickerPreviewState?.picker === picker) return;
-    if (pickerPreviewState) {
-      cancelAnimationFrame(pickerPreviewState.frame);
-      pickerPreviewState.scenes.forEach(entry => entry.scene.traverse(node => {
-        node.geometry?.dispose?.();
-        const mats=Array.isArray(node.material)?node.material:[node.material].filter(Boolean);
-        mats.forEach(mat=>mat.dispose?.());
-      }));
-      pickerPreviewState.renderer?.dispose();
-      pickerPreviewState.renderer?.forceContextLoss?.();
-    }
-    pickerPreviewState = { picker, renderer: null, scenes: new Map(), frame: 0 };
-    const state = pickerPreviewState;
-    try {
-      const { THREE, GLTFLoader } = await threeLoadPromise || await (threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)]).then(([T,L]) => ({ THREE:T, GLTFLoader:L.GLTFLoader })));
-      if (!picker.isConnected || pickerPreviewState !== state) return;
-      const canvas = document.createElement('canvas');
-      canvas.className = 'bot-picker-preview-canvas';
-      picker.appendChild(canvas);
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true, powerPreference:'low-power' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setClearColor(0x000000, 0);
-      state.renderer = renderer;
-      const loader = new GLTFLoader();
-      await Promise.all(Object.entries(MODEL_URLS).map(([id,url]) => new Promise(resolve => loader.load(url, gltf => {
-        const scene = new THREE.Scene();
-        scene.add(new THREE.AmbientLight(0xffffff, 2.0));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 2.2); keyLight.position.set(2,3,4); scene.add(keyLight);
-        const fillLight = new THREE.DirectionalLight(0x8edcff, 1.0); fillLight.position.set(-3,1,2); scene.add(fillLight);
-        const pivot = new THREE.Group(); scene.add(pivot);
-        const model = gltf.scene;
-        const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-        const scale = 1.05 / (Math.max(size.x,size.y,size.z) || 1);
-        model.scale.setScalar(scale); model.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
-        pivot.add(model);
-        const camera = new THREE.PerspectiveCamera(42,1,.1,30); camera.position.set(0,0,2.4);
-        state.scenes.set(id,{ scene,pivot,camera,phase:Object.keys(MODEL_URLS).indexOf(id)*1.57 }); resolve();
-      }, undefined, () => resolve()))));
-      const render = now => {
-        if (pickerPreviewState !== state || !picker.isConnected || document.hidden || reducedMotion.matches) { state.frame=requestAnimationFrame(render); return; }
-        const rect=picker.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,1.5);
-        const w=Math.max(1,Math.round(rect.width*dpr)), h=Math.max(1,Math.round(rect.height*dpr));
-        if (canvas.width!==w || canvas.height!==h) renderer.setSize(w,h,false); renderer.setScissorTest(true); renderer.setClearColor(0x000000,0); renderer.clear(true,true,true);
-        for (const [id,entry] of state.scenes) {
-          const slot=picker.querySelector('[data-preview="'+id+'"]'); if(!slot) continue;
-          const r=slot.getBoundingClientRect(), x=Math.round((r.left-rect.left)*dpr), y=Math.round((rect.bottom-r.bottom)*dpr), sw=Math.max(1,Math.round(r.width*dpr)), sh=Math.max(1,Math.round(r.height*dpr));
-          renderer.setViewport(x,y,sw,sh); renderer.setScissor(x,y,sw,sh);
-          entry.pivot.rotation.y=Math.sin(now*.0007+entry.phase)*.32;
-          entry.camera.aspect=sw/sh; entry.camera.updateProjectionMatrix(); renderer.render(entry.scene,entry.camera);
-        }
-        state.frame=requestAnimationFrame(render);
-      };
-      state.frame=requestAnimationFrame(render);
-    } catch (error) { console.warn('[AI widget] GLB previews unavailable; using live CSS fallback.',error); picker.classList.add('has-preview-fallback'); }
-  }
-
   function draw() {
     const el = launcher();
     if (el) {
       disposeThreeRobot();
-      el.innerHTML = '<span class="ai-widget-launcher-icon"><span class="bot-3d-scene"><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>';
+      el.innerHTML = '<span class="ai-widget-launcher-icon" aria-hidden="true"><span class="bot-3d-scene"><span class="bot-3d-shadow"></span><span class="bot-3d-canvas" aria-hidden="true"></span><span class="bot-giggle-cue" aria-hidden="true">✦</span></span></span>';
       updateDockSide(el, false);
       if (!isHidden()) mountThreeRobot();
     }
     const picker = document.querySelector('[data-bot-picker]');
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><span class="bot-preview-slot" data-preview="${id}" aria-hidden="true"></span><span>${s.name}</span></button>`).join('');
+      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" src="${THUMBNAILS[id]}" alt="" loading="lazy" decoding="async"><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
-    if (picker) mountPickerPreviews(picker);
+    picker?.querySelectorAll('.bot-preview-slot').forEach(img => { img.src = THUMBNAILS[img.closest('[data-bot-style]')?.dataset.botStyle] || THUMBNAILS.classic; });
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
+  }
+
+  let giggleTimer = 0, giggleObserver = null, giggleLifecycleBound = false;
+  function stopGiggle() { clearTimeout(giggleTimer); giggleTimer = 0; launcher()?.classList.remove('is-giggling'); }
+  function scheduleGiggle() {
+    clearTimeout(giggleTimer); giggleTimer = 0;
+    const el=launcher(), panel=document.getElementById('ai-widget-panel');
+    if (!el || isHidden() || document.hidden || reducedMotion.matches || (panel && !panel.hidden)) return;
+    giggleTimer=window.setTimeout(() => {
+      if (document.hidden || reducedMotion.matches || (panel && !panel.hidden) || !el.isConnected) return scheduleGiggle();
+      el.classList.remove('is-giggling'); void el.offsetWidth; el.classList.add('is-giggling');
+      window.setTimeout(()=>el.classList.remove('is-giggling'),1100);
+      giggleTimer=window.setTimeout(()=>{ giggleTimer=0; scheduleGiggle(); },15000);
+    },15000);
+  }
+  function bindGiggleLifecycle() {
+    const panel=document.getElementById('ai-widget-panel');
+    if (panel && !giggleObserver) {
+      giggleObserver=new MutationObserver(scheduleGiggle);
+      giggleObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
+    }
+    if (!giggleLifecycleBound) {
+      document.addEventListener('visibilitychange',scheduleGiggle);
+      reducedMotion.addEventListener?.('change',scheduleGiggle);
+      giggleLifecycleBound=true;
+    }
+    scheduleGiggle();
   }
 
   function bindHold(el) {
@@ -423,6 +392,7 @@
     if (!el.dataset.bound) { el.dataset.bound = '1'; bindHold(el); }
     draw();
     resetActivityForWidgetChange();
+    bindGiggleLifecycle();
     if (!visibilityObserver && 'IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(entries => {
         const entry = entries[0];
