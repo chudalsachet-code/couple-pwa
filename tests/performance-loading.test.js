@@ -22,7 +22,9 @@ test('roster hydration does not wait for optional weather or geolocation', () =>
   const hydrate = source.slice(start, end);
   assert.match(hydrate, /state\.shifts\s*=\s*await window\.DB\.listShifts\(\)/);
   assert.match(hydrate, /void loadWeather\(\)\.then/);
+  assert.match(hydrate, /renderWeather\(container, buildModel\(\)\)/);
   assert.doesNotMatch(hydrate, /await loadWeather\(/);
+  assert.doesNotMatch(hydrate, /container\) paint\(\)/);
 });
 
 test('large robot picker previews are only requested after the picker becomes visible', () => {
