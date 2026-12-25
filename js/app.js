@@ -513,7 +513,8 @@
         const bundle={format:'the-roster-export',version:1,exported_at:full.exported_at};
         for (const key of selected) {
           if (key==='calendar_ics') bundle.calendar_ics=window.ICS.build(full.shifts||[],{timeZone:window.Region.timeZone()});
-          else if (key==='expenses') bundle.expenses=full.expenses;
+          else if (key==='expenses') bundle.expenses=(full.expenses||[]).filter(row=>!row.is_settlement);
+          else if (key==='settlements') bundle.settlements=(full.expenses||[]).filter(row=>Boolean(row.is_settlement));
           else if (key==='loans') { bundle.loans=full.loans; bundle.loan_repayments=full.loan_repayments; }
           else bundle[key]=full[key];
         }
