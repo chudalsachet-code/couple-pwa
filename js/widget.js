@@ -155,8 +155,10 @@
     el.addEventListener('lostpointercapture', end);
     el.addEventListener('click', e => {
       if (moved && e.detail !== 0) { moved = false; return; }
-      if (!reducedMotion.matches) { el.classList.remove('is-tap-jump'); void el.offsetWidth; el.classList.add('is-tap-jump'); clearTimeout(tapTimeout); tapTimeout = window.setTimeout(() => el.classList.remove('is-tap-jump'), 520); }
-      window.AIWidget?.open?.();
+      if (reducedMotion.matches) { window.AIWidget?.open?.(); return; }
+      el.classList.remove('is-tap-jump'); void el.offsetWidth; el.classList.add('is-tap-jump');
+      clearTimeout(tapTimeout);
+      tapTimeout = window.setTimeout(() => { el.classList.remove('is-tap-jump'); window.AIWidget?.open?.(); }, 500);
     });
   }
 
