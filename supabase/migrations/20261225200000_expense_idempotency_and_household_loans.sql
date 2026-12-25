@@ -136,7 +136,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $loan$
 declare
   v_principal numeric(12,2);
   v_household_id uuid;
@@ -157,7 +157,7 @@ begin
   end if;
   return new;
 end;
-$;
+$loan$;
 revoke all on function private.validate_household_loan_repayment() from public, anon, authenticated;
 drop trigger if exists household_loan_repayment_validate on public.household_loan_repayments;
 create trigger household_loan_repayment_validate
@@ -170,7 +170,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $loan$
 declare
   v_loan_id uuid;
   v_total numeric(12,2);
@@ -193,7 +193,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$;
+$loan$;
 revoke all on function private.sync_household_loan_recovery() from public, anon, authenticated;
 drop trigger if exists household_loan_repayment_recovery on public.household_loan_repayments;
 create trigger household_loan_repayment_recovery
