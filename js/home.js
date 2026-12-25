@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   // The household-wide roster overview stays hidden until the person asks to see it.
-  const state = { rows: [], reminders: [], shopping: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
+  const state = { rows: [], reminders: [], shopping: [], recurring: null, from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const iso = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
   const plusDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
@@ -128,6 +128,27 @@
     </section>`;
   }
 
+  function duesHtml(today) {
+    if (!Array.isArray(state.recurring)) return '';
+    const summary = window.Settle.dueSummary(state.recurring, today, 30);
+    const money = value => window.Region.money(value);
+    const dateText = date => date === today ? 'Today' : new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
+    const gap = summary.neededCents / 100;
+    const pace = gap / 30;
+    const names = summary.upcoming.slice(0,3).map(x=>x.description).join(', ');
+    return `<section class="hm-card hm-dues-card">
+      <div class="hm-card-head"><h2>Next Dues &amp; Target Needed</h2><button type="button" class="hm-add" data-go="expenses" data-add="recurring">+ Add bill</button></div>
+      <div class="hm-dues-totals"><div><small>Total due (overdue + next 30 days)</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Amount still needed</small><strong>${money(gap)}</strong></div></div>
+      <div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
+      <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day over 30 days).` : 'Your upcoming bills are covered.'}` : 'No active bills due in the next 30 days.'}</div>
+      ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
+        <span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
+        <strong class="hm-due-amount">${money(item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button>
+      </div>`).join('') : '<p class="hm-empty">No active bills due in the next 30 days.</p>'}
+      <small class="hm-dues-note">Upcoming active bills · next 30 days. Set-aside amounts are managed in Expenses.</small>
+    </section>`;
+  }
+
   function filtered() {
     const q = state.search.trim().toLowerCase();
     return state.rows.filter(s => (!state.from || s.shift_date >= state.from) && (!state.to || s.shift_date <= state.to)
@@ -183,7 +204,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;
@@ -192,6 +213,7 @@
       // Shortcuts open the exact form, not just the page.
       if (add === 'shift') window.RosterView?.openAdd?.();
       else if (add === 'expense') window.ExpensesView?.openAdd?.();
+      else if (add === 'recurring') window.ExpensesView?.openRecurring?.();
       else if (add === 'reminder') window.RemindersView?.openAdd?.();
       else if (date) window.RosterView?.goTo?.(date);
       // Focused inside the tap so the iPhone keyboard can open.
@@ -199,6 +221,13 @@
       if (bridge) { const view = $('view-shopping'); if (view) view.innerHTML = ''; }
       document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();
       if (bridge) focusWhenReady('#shop-input', bridge);
+    }));
+    root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
+      const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;
+      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${item.next_due}?`,'Mark paid'))return;
+      button.disabled=true;
+      try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
+      catch(err) { window.UI.notify(err.message); button.disabled=false; }
     }));
     root.querySelector('[data-more]')?.addEventListener('click', () => { state.moreUpcoming = !state.moreUpcoming; render(); });
     root.querySelector('[data-overview]')?.addEventListener('click', () => {
@@ -227,9 +256,10 @@
       const [rows, reminders, shopping] = await Promise.all([
         window.DB.listShifts(),
         window.DB.listReminders().catch(() => []),
-        window.DB.listShopping().catch(() => [])
+        window.DB.listShopping().catch(() => []),
+        window.DB.listRecurring().catch(() => null)
       ]);
-      Object.assign(state, { rows, reminders, shopping });
+      Object.assign(state, { rows, reminders, shopping, recurring });
       render();
     } catch (err) {
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';

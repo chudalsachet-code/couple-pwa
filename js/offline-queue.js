@@ -83,6 +83,8 @@
         if (e.op === 'add') result = [...result.filter(r => r.id !== e.id), { ...e.data, pending: true }];
         if (e.op === 'toggle') result = result.map(r => r.id === e.id ? { ...r, checked: e.data.checked, pending: true } : r);
         if (e.op === 'delete') result = result.filter(r => r.id !== e.id);
+        if (kind === 'recurring' && e.op === 'pay') result = result.map(r => r.id === (e.data.recurring_id || e.id) ? { ...r, next_due: e.data.next_due, covered_amount: 0, pending: true } : r);
+        if (kind === 'recurring' && e.op === 'cover') result = result.map(r => r.id === e.id ? { ...r, covered_amount: e.data.covered_amount, pending: true } : r);
       }
       return result;
     }

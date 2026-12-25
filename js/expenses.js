@@ -5,6 +5,7 @@
   const localDate = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
   const dateLabel = value => new Date(value+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
   let editingId = null;
+  let openRecurringForm = false;
 
   async function render() {
     const root = $('#view-expenses');
@@ -60,7 +61,28 @@
           <p class="expense-feedback" id="expense-feedback" role="status" aria-live="polite"></p>
         </form>
       </section>
-      ${recurring?.length ? `<section class="card recurring-card"><div class="expense-section-title"><div><span class="expense-kicker">EVERY MONTH</span><h3>Recurring</h3></div></div>${recurring.map(r=>`<div class="settle-row"><span><strong>${esc(r.description)}</strong> ${money(r.amount)} · next ${dateLabel(r.next_due)}</span><button type="button" class="btn-ghost" data-stop="${esc(r.id)}">Stop</button></div>`).join('')}</section>` : ''}
+      ${Array.isArray(recurring) ? `<section class="card recurring-card">
+        <div class="expense-section-title"><div><span class="expense-kicker">RECORD ONCE</span><h3>Recurring bills</h3></div><button type="button" class="btn-ghost" id="recurring-add-toggle">+ Add bill</button></div>
+        <form id="recurring-form" class="expense-form recurring-form" ${openRecurringForm ? '' : 'hidden'}>
+          <label class="expense-field expense-wide"><span>Bill name</span><input id="recurring-name" maxlength="180" placeholder="e.g. Home Wi-Fi" required /></label>
+          <div class="expense-form-grid">
+            <label class="expense-field"><span>Category</span><select id="recurring-category"><option>Electricity</option><option>SIM/Mobile</option><option>Wi-Fi/Internet</option><option>Rent</option><option>Water</option><option>Gas</option><option>Insurance</option><option>Subscriptions</option><option>Other</option></select></label>
+            <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="recurring-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div></label>
+            <label class="expense-field"><span>Billing cycle</span><select id="recurring-cycle"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
+            <label class="expense-field"><span>Next due</span><input id="recurring-date" type="date" value="${localDate()}" required /></label>
+            <label class="expense-field"><span>Paid by</span><select id="recurring-payer">${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
+            <label class="expense-field"><span>Bill owner <small>Optional</small></span><select id="recurring-owner"><option value="">Shared household</option>${members.map(m=>`<option value="${esc(m.user_id)}">${esc(m.display_name)}</option>`).join('')}</select></label>
+          </div>
+          ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split between</legend>${members.map(m=>`<label><input type="checkbox" name="recurring-split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
+          <div class="expense-form-actions"><button type="button" class="btn-ghost" id="recurring-cancel">Cancel</button><button type="submit" class="btn-primary" id="recurring-save">Save recurring bill</button></div>
+          <p class="expense-feedback" id="recurring-feedback" role="status" aria-live="polite"></p>
+        </form>
+        ${recurring.length ? recurring.map(r=>`<div class="recurring-row">
+          <div class="recurring-row-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${money(r.amount)} · ${esc(r.billing_cycle || 'monthly')} · next ${dateLabel(r.next_due)}${r.owner_id ? ' · ' + esc(members.find(m=>m.user_id===r.owner_id)?.display_name || 'Assigned owner') : ' · Household'}${r.pending?' · Waiting to sync':''}</small>
+          <label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(r.amount)}" step="0.01" value="${Number(r.covered_amount||0)}" data-covered="${esc(r.id)}" aria-label="Amount set aside for ${esc(r.description)}" /></label></div>
+          <div class="recurring-row-actions"><button type="button" class="btn-ghost" data-pay-recurring="${esc(r.id)}" ${r.is_active===false?'disabled':''}>Mark paid</button><button type="button" class="btn-ghost" data-pause-recurring="${esc(r.id)}">${r.is_active===false?'Resume':'Pause'}</button><button type="button" class="expense-delete" data-stop="${esc(r.id)}" aria-label="Stop ${esc(r.description)}">×</button></div>
+        </div>`).join('') : '<p class="muted">No recurring bills yet. Add rent, electricity, SIM or internet once and track each due date here.</p>'}
+      </section>` : ''}
       <section class="card expense-history-card">
         <div class="expense-section-title"><div><span class="expense-kicker">ACTIVITY</span><h3>Recent expenses</h3></div><span class="expense-count">${rows.length} ${rows.length===1?'entry':'entries'}</span></div>
         <div class="expense-list">${rows.length ? rows.map(r=>`<article class="expense-row"><div class="expense-row-icon" aria-hidden="true">${({Groceries:'🛒','Rent & bills':'🏠',Transport:'🚗','Eating out':'☕',Home:'🪴',Health:'＋',Entertainment:'🎟️'}[r.category]||'◈')}</div><div class="expense-row-copy"><strong>${esc(r.description)}</strong><span>${esc(r.category)} · ${dateLabel(r.spent_on)} · ${esc(r.paid_by)}${r.settled_at?' · Settled':''}</span>${r.notes?`<small>${esc(r.notes)}</small>`:''}</div><div class="expense-row-end"><strong>${money(r.amount)}</strong><div><button type="button" class="expense-edit" data-edit="${r.id}">Edit</button><button type="button" class="expense-delete" data-delete="${r.id}" aria-label="Delete ${esc(r.description)}">×</button></div></div></article>`).join(''):'<div class="expense-empty"><span>◈</span><strong>No expenses yet</strong><p>Add your first shared expense above. Your entries will sync between both accounts.</p></div>'}</div>
@@ -76,6 +98,31 @@
         editingId=null; window.UI.setOpen('expense',false); await render();
       } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense'; }
     });
+    $('#recurring-add-toggle',root)?.addEventListener('click',()=>{ const form=$('#recurring-form',root); form.hidden=!form.hidden; openRecurringForm=!form.hidden; if(!form.hidden) $('#recurring-name',root)?.focus(); });
+    $('#recurring-cancel',root)?.addEventListener('click',()=>{ openRecurringForm=false; render(); });
+    $('#recurring-form',root)?.addEventListener('submit',async e=>{
+      e.preventDefault(); const btn=$('#recurring-save',root); if(btn.disabled)return; btn.disabled=true; btn.textContent='Saving…';
+      try {
+        const item={description:$('#recurring-name',root).value,category:$('#recurring-category',root).value,amount:$('#recurring-amount',root).value,billing_cycle:$('#recurring-cycle',root).value,next_due:$('#recurring-date',root).value,paid_by:$('#recurring-payer',root).value,owner_id:$('#recurring-owner',root).value||null};
+        if(shared) item.split_between=[...root.querySelectorAll('[name="recurring-split"]:checked')].map(box=>box.value);
+        const result=await window.DB.addRecurring(item); openRecurringForm=false;
+        if(result?.pending) window.UI.notify('Recurring bill saved to the offline queue.');
+        await render();
+      } catch(err) { $('#recurring-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent='Save recurring bill'; }
+    });
+    root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
+      try { const result=await window.DB.setRecurringCovered(input.dataset.covered,input.value,input.max); if(result.queued) window.UI.notify('Set-aside amount will sync when online.'); await render(); }
+      catch(err) { window.UI.notify(err.message); await render(); }
+    }));
+    root.querySelectorAll('[data-pause-recurring]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const item=recurring.find(x=>x.id===btn.dataset.pauseRecurring); if(!item)return;
+      btn.disabled=true; try { await window.DB.setRecurringActive(item.id,item.is_active===false); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
+    }));
+    root.querySelectorAll('[data-pay-recurring]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const item=recurring.find(x=>x.id===btn.dataset.payRecurring); if(!item || btn.disabled)return;
+      if(!await window.UI.confirm(`Mark ${item.description} (${money(item.amount)}) as paid for ${dateLabel(item.next_due)}?`,'Mark paid'))return;
+      btn.disabled=true; try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
+    }));
     const sheet=window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editingId?'Edit expense':'Add expense',button:'+ Add expense',onClose:()=>{ if(editingId){editingId=null;render();} }});
     $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;window.UI.setOpen('expense',false);render();});
     root.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -100,5 +147,5 @@
       btn.disabled=true; try { await window.DB.deleteRecurring(btn.dataset.stop); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
   }
-  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }};
+  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }, openRecurring:()=>{ openRecurringForm=true; }};
 })();
