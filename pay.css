@@ -356,7 +356,7 @@
 .recurring-card { padding:19px; }
 .recurring-form { margin:0 0 14px; padding:14px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill); }
 .recurring-form[hidden] { display:none; }
-.recurring-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+.recurring-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:12px 0; border-top:1px solid var(--line); }
 .recurring-row-main { display:grid; gap:4px; min-width:0; flex:1; }
 .recurring-row-main > strong { color:var(--text); font-size:13px; overflow-wrap:anywhere; }
 .recurring-row-main > small { color:var(--text-2); font-size:10px; line-height:1.4; }
@@ -376,9 +376,7 @@
 .expense-cadence-wrap[hidden] { display:none; }
 .expense-cadence-wrap .expense-field { max-width:240px; }
 .expense-cadence-preview { margin:0; color:var(--text-2); font-size:11px; line-height:1.45; }
-.recurring-row { align-items:center; }
 .recurring-row-icon { flex:0 0 38px; width:38px; height:38px; display:grid; place-items:center; border-radius:var(--r-m); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); color:var(--brand); font-size:19px; }
-.recurring-row-main { min-width:0; }
 
 
 
@@ -422,3 +420,31 @@
 .loan-undo-toast { position:fixed; z-index:10020; left:12px; right:12px; bottom:calc(86px + env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r-l); background:var(--surface); color:var(--text); box-shadow:0 10px 32px rgba(15,23,42,.2); font-size:12px; font-weight:650; }
 .loan-undo-toast button { min-height:36px; padding:0 13px; border:0; border-radius:var(--r-s); background:var(--accent); color:#fff; font:inherit; font-weight:750; }
 @media(max-width:520px) { #view-expenses .loans-card { padding:15px; } #view-expenses .loan-repayment-actions { align-items:stretch; } }
+
+
+/* Keep the expenses view's final cards and loan ledger within the viewport. */
+#view-expenses, #view-expenses > * { min-width: 0; }
+#view-expenses .expense-hero,
+#view-expenses .expense-form-card,
+#view-expenses .recurring-card,
+#view-expenses .expense-history-card,
+#view-expenses .loans-card { max-width: 100%; min-width: 0; }
+#view-expenses .loans-toggle {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; min-height:42px; margin-top:10px; padding:8px 11px;
+  border:1px solid var(--line); border-radius:var(--r-m);
+  background:color-mix(in srgb,var(--accent) 6%,var(--surface));
+  color:var(--text); font-size:12px; font-weight:700; text-align:left;
+}
+#view-expenses .loan-count-badge {
+  display:inline-grid; place-items:center; min-width:23px; height:23px; padding:0 7px;
+  border-radius:var(--r-pill); background:var(--fill); color:var(--text-2);
+  font-size:10px; font-weight:750; font-variant-numeric:tabular-nums;
+}
+#view-expenses .loans-toggle[aria-expanded="true"] { border-color:color-mix(in srgb,var(--accent) 35%,var(--line)); }
+#view-expenses .loans-content[hidden] { display:none !important; }
+#view-expenses .loans-content { min-width:0; padding-top:12px; }
+@media(max-width:520px) {
+  #view-expenses .loans-toggle { min-height:40px; }
+  #view-expenses .loan-repayment-actions form { flex-basis:100%; }
+}
