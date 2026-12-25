@@ -386,7 +386,9 @@
     // Paint the usable roster first, then refresh the weather card when the background request settles.
     if (state.weatherStatus === 'off') {
       void loadWeather().then(() => {
-        if (document.getElementById('view-roster')) paint();
+        const container = document.getElementById('view-roster');
+        // Refresh only the weather slot; don't rebuild the calendar or disturb an open form.
+        if (container) renderWeather(container, buildModel());
       });
     }
   }
