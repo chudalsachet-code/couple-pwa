@@ -256,7 +256,7 @@
     clearTimeout(waveTimeout);
     greetingTimeout = waveTimeout = null;
     const el = launcher();
-    el?.classList.remove('is-wave-left', 'is-wave-right');
+    el?.classList.remove('is-wave-left', 'is-wave-right', 'is-joy-jump', 'is-tap-jump');
     el?.querySelector('.ai-widget-greeting')?.classList.remove('is-visible');
     if (reset) {
       elapsedVisibleMs = 0; lastActivityTick = 0;
