@@ -4,10 +4,10 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v77';
+const CACHE_NAME = 'couple-pwa-v78';
 const APP_SHELL = [
-  './', './index.html', './3d-robot-toy%20(1).glb', './3d-robot-2.glb', './robot-rigged%203.glb', './mint-animated-humanoid-robot-in-t-pose%204.glb',
-  './assets/bot-thumbnails/robot-1.svg', './assets/bot-thumbnails/robot-2.svg', './assets/bot-thumbnails/robot-3.jpg', './assets/bot-thumbnails/robot-4.svg',
+  './', './index.html', './3d-robot-toy%20(1).glb', './stone-golem-rigged%202.glb', './robot-rigged%203.glb', './mint-animated-humanoid-robot-in-t-pose%204.glb',
+  './assets/bot-thumbnails/robot-1.svg', './assets/bot-thumbnails/robot-2.jpg', './assets/bot-thumbnails/robot-3.jpg', './assets/bot-thumbnails/robot-4.svg',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
   './manifest.json', './icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
