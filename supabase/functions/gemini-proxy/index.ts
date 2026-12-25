@@ -166,10 +166,10 @@ Deno.serve(async (req: Request) => {
     const weather = planner.weather as Record<string, unknown>;
     const weatherSummary = String(weather.summary || "").slice(0, 500);
     const suburbCandidate = String(weather.location || "").split(",")[0].trim().slice(0, 80);
-    const suburb = /\\d|\\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\\b/i.test(suburbCandidate) ? "" : suburbCandidate;
+    const suburb = /\d|\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\b/i.test(suburbCandidate) ? "" : suburbCandidate;
     const preferences = (planner.preferences as unknown[]).map((value) => String(value).slice(0, 90))
-      .filter((value) => !/\\d/.test(value) &&
-        !/\\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\\b/i.test(value));
+      .filter((value) => !/\d/.test(value) &&
+        !/\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\b/i.test(value));
     const rainy = /rain|storm|wet/i.test(weatherSummary) ||
       Object.values((weather.byDate && typeof weather.byDate === "object" ? weather.byDate : {}) as Record<string, unknown>)
         .some((value) => value && typeof value === "object" && Number((value as Record<string, unknown>).rain || 0) >= 60);
