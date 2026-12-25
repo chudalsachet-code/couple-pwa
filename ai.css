@@ -418,3 +418,32 @@ body:not(.dark-mode) #ai-widget-launcher .bot-3d-canvas canvas {
   #ai-widget-launcher.is-giggling { animation:none!important; }
   #ai-widget-launcher .bot-giggle-cue { animation:none!important; }
 }
+
+/* Compact, edge-dockable launcher: 60% visual scale with an exact-fit 80×90 stage. */
+#ai-widget-launcher {
+  width:80px;
+  height:90px;
+  min-width:44px;
+  min-height:44px;
+  overflow:visible;
+}
+#ai-widget-launcher > .ai-widget-launcher-icon,
+#ai-widget-launcher .bot-3d-scene,
+#ai-widget-launcher .bot-3d-canvas,
+#ai-widget-launcher .bot-3d-canvas canvas {
+  width:80px !important;
+  height:90px !important;
+}
+#ai-widget-launcher .bot-3d-canvas,
+#ai-widget-launcher .bot-3d-canvas canvas {
+  overflow:visible;
+  pointer-events:none;
+}
+.ai-widget-root {
+  overflow:visible;
+  pointer-events:none;
+}
+.ai-widget-launcher,
+.ai-widget-panel {
+  pointer-events:auto;
+}
