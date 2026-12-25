@@ -271,3 +271,23 @@ test('all modified browser scripts parse and relevant CSS blocks balance', () =>
     assert.equal((css.match(/\\{/g)||[]).length,(css.match(/\\}/g)||[]).length,file+' braces balanced');
   }
 });
+
+
+test('queued rent conversion compensates permanent server rejection but preserves transient network retries', async () => {
+  const window = { OfflineQueue: { isNetworkError: error => /failed to fetch|network request failed/i.test(error.message) } };
+  load('js/db.js', { window });
+  const db = window.DB;
+  db.currentHouseholdId = 'house-1';
+  let rollbackCalls = 0;
+  db.rollbackExpenseConversion = async () => { rollbackCalls++; };
+  const sendError = message => {
+    const builder = { eq: () => builder, then: resolve => Promise.resolve({ error: { message } }).then(resolve) };
+    window.supabaseClient = { from: () => ({ update: () => builder }) };
+  };
+  sendError('Failed to fetch');
+  await assert.rejects(db.sendQueued({ kind:'expenses', op:'update', id:'e1', data:{id:'e1'}, correlationId:'c1' }), /Failed to fetch/);
+  assert.equal(rollbackCalls, 0, 'network failure must remain retryable without queuing a stale delete');
+  sendError('new row violates check constraint');
+  await assert.rejects(db.sendQueued({ kind:'expenses', op:'update', id:'e1', data:{id:'e1'}, correlationId:'c1' }), /check constraint/);
+  assert.equal(rollbackCalls, 1, 'permanent rejection must trigger compensation');
+});
