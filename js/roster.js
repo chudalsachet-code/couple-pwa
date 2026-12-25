@@ -29,6 +29,7 @@
     shifts: [],
     colorInitialized: false,
     weather: {},
+    weatherPlace: '',
     weatherStatus: 'off',
     weatherEnabled: (() => { try { return localStorage.getItem('roster_calendar_weather') !== '0'; } catch (_) { return true; } })(),
     legacyMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })(),
@@ -201,8 +202,8 @@
   async function loadWeather({ manual = false } = {}) {
     state.weatherStatus = 'loading';
     try {
-      const { days, at } = await window.Weather.load({ manual });
-      state.weather = days; state.weatherAt = at; state.weatherStatus = 'ready';
+      const { days, at, place } = await window.Weather.load({ manual });
+      state.weather = days; state.weatherAt = at; state.weatherPlace = place || ''; state.weatherStatus = 'ready';
     } catch (error) {
       state.weather = {}; state.weatherStatus = error?.denied ? 'denied' : 'error';
       if (manual) window.UI.notify(error?.message || 'Could not load weather forecast.');
@@ -224,6 +225,7 @@
     const at = d => new Date(d + 'T12:00:00');
     const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
     return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
+      <div class="wx-location"><span aria-hidden="true">📍</span><div><strong>${escapeHtml(state.weatherPlace || 'Location name unavailable')}</strong><small>Forecast location</small></div></div>
       <div class="wx-now"><div><small>${escapeHtml(label)}</small><strong>${n(wx.temp, '°')}</strong><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
