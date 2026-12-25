@@ -46,3 +46,10 @@ The expenses, chat-message, and chat-push rollback scripts also delete persisted
 Do not run `supabase db push`, replay, or reset against production yet. Recovering the historical SQL and aligning recorded migration filenames does not itself reconcile all subsequent Dashboard/manual DDL drift or the incomplete original bootstrap history. A separately reviewed, forward-only baseline strategy is still required before a clean project can be safely rebuilt. New migrations must have matching rollback files and must be tested in a disposable environment before production application.
 
 No SQL was applied to Supabase as part of this PR.
+
+
+## Household owner management — 25 December 2026
+
+The feature branch adds migration `20261225120000_household_owner_member_management` and its matching rollback. It creates a household-scoped audit log and owner RPCs. These functions derive the acting user from `auth.uid()`, require `household_members.role='admin'` in the caller's household, lock the household and re-check authorization after the lock, and reject self-removal or removal of the last admin. The RPCs only delete a household membership row; they do not delete auth users or touch records in other households. The migration was syntax/transaction checked inside a rolled-back transaction and is not applied to production.
+
+The rollback drops the new RPCs and audit table, including audit history written after deployment. Export audit history before using it if retention is required. Apply only after PR review and a disposable-environment test; do not replay the full migration history against production.
