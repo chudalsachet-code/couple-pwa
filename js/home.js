@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   // The household-wide roster overview stays hidden until the person asks to see it.
-  const state = { rows: [], reminders: [], shopping: [], recurring: null, expenses: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
+  const state = { rows: [], reminders: [], shopping: [], recurring: null, expenses: [], loans: null, dueHorizonDays: 14, recentFilter: 'all', from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const iso = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
   const plusDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
@@ -128,32 +128,55 @@
     </section>`;
   }
 
+  function dueInLabel(date, today) {
+    const days=Math.round((new Date(date+'T00:00:00Z')-new Date(today+'T00:00:00Z'))/86400000);
+    return days<0?`Overdue ${Math.abs(days)}d`:days===0?'Due today':days===1?'Due tomorrow':`Due in ${days}d`;
+  }
+
   function duesHtml(today) {
     if (!Array.isArray(state.recurring)) return '';
-    const summary = window.Settle.dueSummary(state.recurring, today, 30);
+    const horizon=state.dueHorizonDays||14;
+    const summary = window.Settle.dueSummary(state.recurring, today, horizon);
     const money = value => window.Region.money(value);
-    const dateText = date => date === today ? 'Today' : new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
     const gap = summary.neededCents / 100;
-    const pace = gap / 30;
+    const pace = gap / horizon;
     const names = summary.upcoming.slice(0,3).map(x=>x.description).join(', ');
     return `<section class="hm-card hm-dues-card">
-      <div class="hm-card-head"><h2>Next Dues &amp; Target Needed</h2><button type="button" class="hm-add" data-go="expenses" data-add="recurring">+ Add bill</button></div>
-      <div class="hm-dues-totals"><div><small>Total due (overdue + next 30 days)</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Amount still needed</small><strong>${money(gap)}</strong></div></div>
+      <div class="hm-card-head"><h2>Upcoming Bills</h2><button type="button" class="hm-add" data-go="expenses" data-add="recurring">+ Add bill</button></div>
+      <div class="hm-horizon-tabs" role="group" aria-label="Upcoming bill period">${[7,14,30].map(days=>`<button type="button" data-due-horizon="${days}" class="${horizon===days?'active':''}">${days} days</button>`).join('')}</div>
+      <div class="hm-dues-totals"><div><small>Due in next ${horizon} days</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Funding gap</small><strong>${money(gap)}</strong></div></div>
       <div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
-      <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day over 30 days).` : 'Your upcoming bills are covered.'}` : 'No active bills due in the next 30 days.'}</div>
+      <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% funded · ${gap ? `${money(gap)} still needed for ${esc(names || 'upcoming bills')} (about ${money(pace)} per day).` : 'Your upcoming bills are fully funded.'}` : `No active bills due in the next ${horizon} days.`}</div>
       ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
-        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
-        <strong class="hm-due-amount">${money(item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button>
-      </div>`).join('') : '<p class="hm-empty">No active bills due in the next 30 days.</p>'}
-      <small class="hm-dues-note">Upcoming active bills · next 30 days. Set-aside amounts are managed in Expenses.</small>
+        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dueInLabel(item.next_due,today))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
+        <strong class="hm-due-amount">${money(item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Mark Paid</button>
+      </div>`).join('') : '<p class="hm-empty">No active bills in this period.</p>'}
+      <small class="hm-dues-note">Bills are listed by due date. Mark Paid records the expense and advances its next due date.</small>
     </section>`;
   }
 
   function recentExpensesHtml() {
-    const rows=(state.expenses||[]).filter(row=>window.Settle.isSpending(row) && !row.recurring_id).slice(0,4);
+    const all=(state.expenses||[]).filter(row=>window.Settle.isSpending(row));
+    const isFixed=row=>row.expense_type==='fixed'||Boolean(row.recurring_id);
+    const rows=all.filter(row=>state.recentFilter==='all'||(state.recentFilter==='fixed'&&isFixed(row))||(state.recentFilter==='variable'&&!isFixed(row))||(state.recentFilter==='pending'&&row.pending)).slice(0,4);
+    const totals=Object.entries(all.reduce((map,row)=>{const key=row.category||'General';map[key]=(map[key]||0)+Number(row.amount||0);return map;},{})).sort((a,b)=>b[1]-a[1]).slice(0,4);
     return `<section class="hm-card hm-recent-expenses">
-      <div class="hm-card-head"><h2>Recent spending</h2><button type="button" class="hm-add" data-go="expenses">View all</button></div>
-      ${rows.length ? rows.map(row=>`<div class="hm-recent-row"><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong></div>`).join('') : '<p class="hm-empty">Your one-time expenses will appear here.</p>'}
+      <div class="hm-card-head"><h2>Recent Expenses</h2><button type="button" class="hm-add" data-go="expenses">View all</button></div>
+      <div class="hm-recent-filters" role="group" aria-label="Filter recent expenses">${[['all','All'],['fixed','Fixed'],['variable','Variable'],['pending','Pending Sync']].map(([value,label])=>`<button type="button" data-recent-filter="${value}" class="${state.recentFilter===value?'active':''}">${label}</button>`).join('')}</div>
+      <div class="hm-category-totals">${totals.map(([name,value])=>`<span><small>${esc(name)}</small><strong>${window.Region.money(value)}</strong></span>`).join('')}</div>
+      ${rows.length ? rows.map(row=>`<div class="hm-recent-row"><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}${row.pending?' · Pending sync':''}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong></div>`).join('') : '<p class="hm-empty">No expenses match this filter.</p>'}
+    </section>`;
+  }
+
+  function loansHtml() {
+    if (!Array.isArray(state.loans)) return '';
+    const loans=state.loans;
+    const total=loans.reduce((sum,loan)=>sum+window.Settle.loanRecovery(loan).outstandingCents,0)/100;
+    return `<section class="hm-card hm-loans-card">
+      <div class="hm-card-head"><h2>Loans Given</h2><button type="button" class="hm-add" data-go="expenses">Manage</button></div>
+      <div class="hm-loans-total"><small>Still owed to you</small><strong>${window.Region.money(total)}</strong></div>
+      ${loans.length?loans.slice(0,3).map(loan=>{const balance=window.Settle.loanRecovery(loan);return `<div class="hm-loan-row"><span><strong>${esc(loan.borrower_name)}</strong><small>${loan.relationship==='family'?'Family':'Friend'} · ${loan.due_on?'Due '+new Date(loan.due_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'}):'No due date'}</small></span><strong>${window.Region.money(balance.outstandingCents/100)}</strong></div>`;}).join(''):'<p class="hm-empty">No loans recorded.</p>'}
+      <small class="hm-dues-note">Loans are tracked separately and never included in expense totals.</small>
     </section>`;
   }
   function filtered() {
@@ -211,7 +234,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;
@@ -231,11 +254,12 @@
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;
-      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${item.next_due}?`,'Mark paid'))return;
       button.disabled=true;
       try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
       catch(err) { window.UI.notify(err.message); button.disabled=false; }
     }));
+    root.querySelectorAll('[data-due-horizon]').forEach(button=>button.addEventListener('click',()=>{state.dueHorizonDays=Number(button.dataset.dueHorizon);render();}));
+    root.querySelectorAll('[data-recent-filter]').forEach(button=>button.addEventListener('click',()=>{state.recentFilter=button.dataset.recentFilter;render();}));
     root.querySelector('[data-more]')?.addEventListener('click', () => { state.moreUpcoming = !state.moreUpcoming; render(); });
     root.querySelector('[data-overview]')?.addEventListener('click', () => {
       state.open = !state.open;
@@ -260,14 +284,15 @@
     const root = $('view-home'); if (!root) return;
     if (!root.querySelector('.home-page')) root.innerHTML = '<div class="hm-empty">Loading your day…</div>';
     try {
-      const [rows, reminders, shopping, recurring, expenses] = await Promise.all([
+      const [rows, reminders, shopping, recurring, expenses, loans] = await Promise.all([
         window.DB.listShifts(),
         window.DB.listReminders().catch(() => []),
         window.DB.listShopping().catch(() => []),
         window.DB.listRecurring().catch(() => null),
-        window.DB.listExpenses().catch(() => [])
+        window.DB.listExpenses().catch(() => []),
+        window.DB.listLoans().catch(() => null)
       ]);
-      Object.assign(state, { rows, reminders, shopping, recurring, expenses });
+      Object.assign(state, { rows, reminders, shopping, recurring, expenses, loans });
       render();
     } catch (err) {
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';
