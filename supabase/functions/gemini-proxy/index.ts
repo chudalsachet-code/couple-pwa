@@ -194,7 +194,7 @@ Deno.serve(async (req: Request) => {
     let plannerResponse: Response;
     try {
       plannerResponse = await fetch(
-        \`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(model)}:generateContent\`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
