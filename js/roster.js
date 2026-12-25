@@ -935,6 +935,17 @@
     paint();
   }
 
+  function navigateCalendar(direction) {
+    if(state.calendarView==='yearly'){state.year+=direction;paint();return;}
+    if(state.calendarView==='daily'||state.calendarView==='weekly'){
+      const date=new Date(state.selectedDate+'T12:00:00');
+      date.setDate(date.getDate()+direction*(state.calendarView==='weekly'?7:1));
+      state.selectedDate=fmtDate(date.getFullYear(),date.getMonth(),date.getDate());
+      showMonth(date);return;
+    }
+    showMonth(new Date(state.year,state.month+direction,1));
+  }
+
   function selectToday() {
     const n = new Date();
     state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
@@ -1209,7 +1220,7 @@
     on('touchend', e => {
       const t = e.changedTouches?.[0]; if (!t || !swipe) return;
       const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y; swipe = null;
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) showMonth(new Date(state.year, state.month + (dx < 0 ? 1 : -1), 1));
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) navigateCalendar(dx < 0 ? 1 : -1);
     }, { passive: true });
 
     on('click', async e => {
@@ -1229,15 +1240,8 @@
         state.calendarView=state.calendarView==='yearly'?'monthly':'yearly'; paint();
       } else if ((el=hit(e,'[data-year-month]'))) {
         state.month=Number(el.dataset.yearMonth);state.selectedDate=fmtDate(state.year,state.month,1);state.calendarView='monthly';paint();
-      } else if (hit(e, '#cal-prev')) {
-        if(state.calendarView==='yearly'){state.year--;paint();}
-        else if(state.calendarView==='weekly'||state.calendarView==='daily'){const d=new Date(state.selectedDate+'T12:00:00');d.setDate(d.getDate()-(state.calendarView==='weekly'?7:1));state.selectedDate=fmtDate(d.getFullYear(),d.getMonth(),d.getDate());showMonth(d);}
-        else showMonth(new Date(state.year,state.month-1,1));
-      } else if (hit(e, '#cal-next')) {
-        if(state.calendarView==='yearly'){state.year++;paint();}
-        else if(state.calendarView==='weekly'||state.calendarView==='daily'){const d=new Date(state.selectedDate+'T12:00:00');d.setDate(d.getDate()+(state.calendarView==='weekly'?7:1));state.selectedDate=fmtDate(d.getFullYear(),d.getMonth(),d.getDate());showMonth(d);}
-        else showMonth(new Date(state.year,state.month+1,1));
-      }
+      } else if (hit(e, '#cal-prev')) navigateCalendar(-1);
+      else if (hit(e, '#cal-next')) navigateCalendar(1);
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
       else if ((el = hit(e, '[data-wx-date]'))) {
         const d = el.dataset.wxDate;
