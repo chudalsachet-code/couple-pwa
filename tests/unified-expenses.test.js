@@ -119,3 +119,12 @@ test('expense and weather scripts parse cleanly and CSS blocks are balanced', ()
     assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, file + ' has balanced rule blocks');
   }
 });
+
+
+test('editing a variable expense allows conversion to a fixed recurring bill', () => {
+  const source = fs.readFileSync('js/expenses.js', 'utf8');
+  assert.match(source, /editingOriginalType==='variable' && expenseType==='fixed'/);
+  assert.match(source, /result=await window\.DB\.addRecurring\(\{\.\.\.entry,anchor_date:entry\.spent_on,next_due:entry\.spent_on,billing_cycle:\$\('#expense-cadence',root\)\?\.value \|\| 'monthly'\}\);\s*await window\.DB\.saveExpense\(entry\);/);
+  assert.match(source, /radio\.disabled=Boolean\(r\.recurring_id\)/);
+  assert.match(source, /editingOriginalType=isFixedExpense\(r\)\?'fixed':'variable'/);
+});
