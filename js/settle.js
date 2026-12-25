@@ -63,7 +63,7 @@
   function dueSummary(items, today, horizonDays = 30) {
     const end = new Date(today + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + horizonDays);
     const endDate = end.toISOString().slice(0, 10);
-    const upcoming = (items || []).filter(x => x.is_active !== false && x.next_due >= today && x.next_due <= endDate)
+    const upcoming = (items || []).filter(x => x.is_active !== false && x.next_due <= endDate)
       .sort((a,b) => a.next_due.localeCompare(b.next_due));
     const total = upcoming.reduce((n,x) => n + Math.round(Number(x.amount || 0) * 100), 0);
     const covered = upcoming.reduce((n,x) => n + Math.min(Math.round(Number(x.amount || 0) * 100), Math.round(Number(x.covered_amount || 0) * 100)), 0);
