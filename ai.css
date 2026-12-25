@@ -455,3 +455,30 @@ body:not(.dark-mode) #ai-widget-launcher .bot-3d-canvas canvas {
   background: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* Center every GLB preview in its picker tile and suppress image long-press actions. */
+[data-bot-picker] [data-bot-style] {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  text-align:center;
+}
+[data-bot-picker] .bot-preview-slot {
+  flex:0 0 88px;
+  width:88px;
+  height:88px;
+  max-width:100%;
+  margin:0 auto 8px;
+  object-fit:contain;
+  object-position:50% 50%;
+  display:block;
+  align-self:center;
+  pointer-events:none;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-user-drag:none;
+  user-drag:none;
+}
