@@ -31,7 +31,7 @@
     weather: {},
     weatherPlace: '',
     weatherStatus: 'off',
-    weatherEnabled: (() => { try { return localStorage.getItem('roster_calendar_weather') !== '0'; } catch (_) { return true; } })(),
+    weatherEnabled: true,
     legacyMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })(),
     saving: false
   };
@@ -212,11 +212,10 @@
 
   // One weather card above the calendar: the selected day in detail plus the days ahead.
   function renderWeatherCard(dateStr, todayStr) {
-    if (!state.weatherEnabled) return '';
     const days = Object.keys(state.weather).filter(d => d >= todayStr).sort();
     if (state.weatherStatus !== 'ready' || !days.length) {
       const loading = state.weatherStatus === 'loading';
-      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
+      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location access is needed for local weather' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : state.weatherStatus === 'denied' ? 'Tap Try again and allow location. If blocked, enable it in browser or device settings.' : 'Check your connection, then try again.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
     }
     const shown = state.weather[dateStr] ? dateStr : days[0];
     const wx = state.weather[shown];
@@ -225,8 +224,8 @@
     const at = d => new Date(d + 'T12:00:00');
     const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
     return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
-      <div class="wx-location"><span aria-hidden="true">📍</span><div><strong>${escapeHtml(state.weatherPlace || 'Location name unavailable')}</strong><small>Forecast location</small></div></div>
-      <div class="wx-now"><div><small>${escapeHtml(label)}</small><strong>${n(wx.temp, '°')}</strong><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
+      
+      <div class="wx-now"><div><small>${escapeHtml(label)}</small><div class="wx-temp-line"><strong>${n(wx.temp, '°')}</strong><span class="wx-inline-place">📍 ${escapeHtml(state.weatherPlace || 'Location name unavailable')}</span></div><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
       <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
@@ -358,7 +357,7 @@
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle"></button>
+
             <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
               <div class="cal-menu-list">
                 <button type="button" data-ics-export>Export calendar (.ics)</button>
@@ -382,7 +381,7 @@
   async function hydrateState() {
     state.shifts = await window.DB.listShifts();
     if (state.weatherStatus === 'ready' && Date.now() - state.weatherAt >= window.Weather.TTL) state.weatherStatus = 'off';
-    if (state.weatherEnabled && state.weatherStatus === 'off') await loadWeather();
+    if (state.weatherStatus === 'off') await loadWeather();
   }
 
   // Everything the parts need, worked out once per paint from the loaded data.
@@ -554,13 +553,6 @@
     const title = container.querySelector('.cal-month-title');
     title.querySelector('span').textContent = model.first.toLocaleString('en-AU', { month: 'long' });
     title.querySelector('small').textContent = state.year;
-
-    const toggle = container.querySelector('#weather-toggle');
-    toggle.classList.toggle('is-on', state.weatherEnabled);
-    toggle.setAttribute('aria-pressed', String(state.weatherEnabled));
-    toggle.setAttribute('aria-label', state.weatherEnabled ? 'Calendar weather on. Tap to turn off' : 'Calendar weather off. Tap to turn on');
-    toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
-    toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? '◌' : state.weatherEnabled ? '☀️' : '🌙';
 
     const legendItems = companyList(model.companyLegend).slice(0, 8)
       .map(item => `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`)
@@ -1213,11 +1205,7 @@
       } else if (hit(e, '#cal-prev')) showMonth(new Date(state.year, state.month - 1, 1));
       else if (hit(e, '#cal-next')) showMonth(new Date(state.year, state.month + 1, 1));
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
-      else if (hit(e, '#weather-toggle')) {
-        state.weatherEnabled = !state.weatherEnabled;
-        if (state.weatherEnabled && state.weatherStatus !== 'ready') { state.weatherStatus = 'loading'; paint(); await loadWeather({ manual: true }); }
-        paint();
-      } else if ((el = hit(e, '[data-wx-date]'))) {
+      else if ((el = hit(e, '[data-wx-date]'))) {
         const d = el.dataset.wxDate;
         state.selectedDate = d;
         showMonth(new Date(d + 'T12:00:00'));
