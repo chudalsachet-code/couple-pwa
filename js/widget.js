@@ -210,15 +210,19 @@
     const chatPanel = document.getElementById('ai-widget-panel');
     const chatOpen = Boolean(chatPanel && !chatPanel.hidden);
     if (!document.hidden && !reducedMotion.matches && !bot.dragging && !chatOpen) {
-      idlePhase += delta * 0.72 * (bot.motionScale || 1);
-      const idleYaw = Math.sin(idlePhase) * 0.34;
-      if (spinEnabled) bot.velocity += delta * 0.75 * (bot.motionScale || 1);
-      bot.pivot.rotation.y += ((bot.baseYaw || 0) + idleYaw - bot.pivot.rotation.y) * Math.min(1, delta * 1.8);
-      bot.pivot.rotation.y += bot.velocity * delta;
-      bot.velocity *= Math.pow(0.94, delta * 60);
-      if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
-      bot.mixer?.update(delta);
-      bot.pivot.rotation.x += (bot.targetTilt - bot.pivot.rotation.x) * Math.min(1, delta * 8);
+      // A jump is an isolated motion: freeze the GLB mixer, idle sway, spin,
+      // momentum and tilt until the one-second jump has fully landed.
+      if (!bot.isJumping) {
+        idlePhase += delta * 0.72 * (bot.motionScale || 1);
+        const idleYaw = Math.sin(idlePhase) * 0.34;
+        if (spinEnabled) bot.velocity += delta * 0.75 * (bot.motionScale || 1);
+        bot.pivot.rotation.y += ((bot.baseYaw || 0) + idleYaw - bot.pivot.rotation.y) * Math.min(1, delta * 1.8);
+        bot.pivot.rotation.y += bot.velocity * delta;
+        bot.velocity *= Math.pow(0.94, delta * 60);
+        if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
+        bot.mixer?.update(delta);
+        bot.pivot.rotation.x += (bot.targetTilt - bot.pivot.rotation.x) * Math.min(1, delta * 8);
+      }
       bot.renderer.render(bot.scene, bot.camera);
     }
     spinFrame = requestAnimationFrame(animateRobot);
@@ -433,19 +437,27 @@
       el.classList.remove('is-tap-jump');
       void el.offsetWidth;
       const jumpingBot = threeRobot;
-      if (jumpingBot?.walkAction && !reducedMotion.matches) {
+      if (jumpingBot) {
         window.clearTimeout(jumpingBot.jumpTimer);
-        // Slow the walk cycle by 80% (20% of its normal speed) for the full 1-second jump.
-        jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale * 0.2);
+        jumpingBot.isJumping = true;
+        jumpingBot.velocity = 0;
+        if (jumpingBot.walkAction) jumpingBot.walkAction.paused = true;
         jumpingBot.jumpTimer = window.setTimeout(() => {
-          if (threeRobot === jumpingBot && jumpingBot.walkAction) {
-            jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale);
+          if (threeRobot === jumpingBot) {
+            jumpingBot.isJumping = false;
+            if (jumpingBot.walkAction) {
+              jumpingBot.walkAction.paused = false;
+              jumpingBot.walkAction.setEffectiveTimeScale(jumpingBot.motionScale);
+            }
           }
           jumpingBot.jumpTimer = 0;
         }, 1000);
       }
       el.classList.add('is-tap-jump');
-      window.setTimeout(() => el.classList.remove('is-tap-jump'), 1000);
+      window.setTimeout(() => {
+        el.classList.remove('is-tap-jump');
+        scheduleGiggle();
+      }, 1000);
       window.AIWidget?.open?.();
     });
     el.addEventListener('keydown',e => {
