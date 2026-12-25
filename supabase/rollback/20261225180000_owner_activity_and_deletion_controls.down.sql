@@ -5,7 +5,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'household_members','shifts','household_expenses','recurring_expenses',
+    'households','household_members','shifts','household_expenses','recurring_expenses',
     'shopping_items','reminders','calendar_events','events','household_chat_messages',
     'household_chat_threads','household_expense_categories','household_notes',
     'household_invites','account_signup_requests'
