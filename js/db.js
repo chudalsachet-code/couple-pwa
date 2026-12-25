@@ -55,6 +55,8 @@
   }
 
   // Dates follow the device's calendar day, not UTC (which is "yesterday" on Australian mornings).
+  function uuid() { return globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); }); }
+
   function localToday() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1005,7 +1007,7 @@
       const household_id = await this.requireHousehold();
       const frequency = ['weekly','fortnightly','monthly','quarterly','yearly'].includes(item.billing_cycle) ? item.billing_cycle : 'monthly';
       const record = {
-        id: globalThis.crypto?.randomUUID?.() || String(Date.now()), household_id, created_by: this.currentUser.id,
+        id: uuid(), household_id, created_by: this.currentUser.id,
         description: String(item.description || '').trim(),
         category: String(item.category || 'Rent & bills').trim(),
         amount: Math.round(Number(item.amount) * 100) / 100,
