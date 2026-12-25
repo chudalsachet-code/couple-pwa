@@ -85,8 +85,14 @@
     return fallback[hash % fallback.length];
   }
 
+  function loanRecovery(loan, repayments = loan?.repayments || []) {
+    const principalCents = Math.max(0, Math.round(Number(loan?.amount || 0) * 100));
+    const repaidCents = repayments.reduce((sum, row) => sum + Math.max(0, Math.round(Number(row.amount || 0) * 100)), 0);
+    return { principalCents, repaidCents, outstandingCents: Math.max(0, principalCents - repaidCents), progress: principalCents ? Math.min(100, Math.round(repaidCents / principalCents * 100)) : 0, recovered: principalCents > 0 && repaidCents >= principalCents };
+  }
+
   // Money actually spent: not a payment between members, and not a saved payslip check.
   const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
 
-  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, dueSummary, categorySymbol });
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, dueSummary, categorySymbol, loanRecovery });
 })();

@@ -159,8 +159,11 @@
         }
       };
       const [shifts, expenses, shopping, reminders] = await Promise.all(['shifts', 'household_expenses', 'shopping_items', 'reminders'].map(readAll));
-      // Not there until the settle-up database update has been applied.
-      const recurring = await readAll('recurring_expenses').catch(() => []);
+      // These financial ledgers are part of the deployed schema; fail rather than
+      // silently produce an incomplete financial export.
+      const [recurring, loans, loan_repayments] = await Promise.all([
+        readAll('recurring_expenses'), readAll('household_loans'), readAll('household_loan_repayments')
+      ]);
       await this.loadMembers();
       const colors = this.getCompanyColors();
       const names = [...new Set([...Object.keys(colors), ...shifts.map((s) => String(s.company || '').trim().toLowerCase())])].filter(Boolean).sort();
@@ -168,7 +171,7 @@
         exported_at: new Date().toISOString(),
         members: this.members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role, colour: MEMBER_COLORS[m.color_index] || null })),
         labels: names.map((name) => ({ name, colour: colors[name] || null })),
-        shifts, expenses, recurring_expenses: recurring, shopping, reminders
+        shifts, expenses, recurring_expenses: recurring, loans, loan_repayments, shopping, reminders
       };
     },
 
@@ -431,7 +434,7 @@
       const changed = (table) => window.dispatchEvent(new CustomEvent('household:changed', { detail: { table } }));
       try {
         const channel = client.channel('couple-pwa-sync');
-        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', recurring_expenses: 'recurring', shift_history: 'history', app_settings: 'settings', reminders: 'reminders' };
+        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', recurring_expenses: 'recurring', household_loans: 'loans', household_loan_repayments: 'loans', shift_history: 'history', app_settings: 'settings', reminders: 'reminders' };
         for (const [table, name] of Object.entries(tables)) {
           for (const event of ['INSERT', 'UPDATE', 'DELETE']) {
             const filter = event === 'DELETE' ? {} : { filter: `household_id=eq.${household}` };
@@ -956,12 +959,26 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Sign in to view shared expenses.');
       const household_id = await this.requireHousehold();
-      return this.withQueued('expenses', 'expenses', async () => {
+      const rows = await this.withQueued('expenses', 'expenses', async () => {
         const { data, error } = await client.from('household_expenses').select('*')
           .eq('household_id', household_id).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
         if (error) throw new Error(`Could not load expenses: ${error.message}`);
         return data || [];
       });
+      // A queued recurring payment is also a pending expense until its two-step
+      // insert/next_due update has synced successfully.
+      let queued = [];
+      try { queued = await this.offlineQueue()?.list(this.queueOwner()) || []; } catch (_) {}
+      const pendingPaymentKeys = new Set(queued.filter(entry => entry.kind === 'recurring' && entry.op === 'pay')
+        .map(entry => entry.data?.idempotency_key).filter(Boolean));
+      const visibleRows = rows.map(row => pendingPaymentKeys.has(row.idempotency_key) ? { ...row, pending: true } : row);
+      const pendingPayments = queued.filter(entry => entry.kind === 'recurring' && entry.op === 'pay')
+        .filter(entry => !rows.some(row => row.idempotency_key && row.idempotency_key === entry.data?.idempotency_key))
+        .map(entry => {
+          const { old_due, next_due, ...expense } = entry.data || {};
+          return { ...expense, id: 'pending-' + String(entry.id), pending: true, expense_type: 'fixed' };
+        });
+      return [...pendingPayments, ...visibleRows].sort((a,b) => String(b.spent_on||'').localeCompare(String(a.spent_on||'')));
     },
 
     async listExpenseCategories() {
@@ -1009,7 +1026,9 @@
         amount: Math.round(Number(expense.amount) * 100) / 100,
         paid_by: String(expense.paid_by || '').trim(),
         spent_on: expense.spent_on || localToday(),
-        notes: String(expense.notes || '').trim()
+        notes: String(expense.notes || '').trim(),
+        expense_type: expense.expense_type === 'fixed' ? 'fixed' : 'variable',
+        idempotency_key: expense.idempotency_key || (expense.id ? undefined : uuid())
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
@@ -1020,7 +1039,7 @@
       const update = Boolean(expense.id);
       const data = { ...record };
       if (update) delete data.created_by;
-      const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, data }, async () => {
+      const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, idempotencyKey: update ? undefined : record.idempotency_key, data }, async () => {
         if (update) {
           const { error } = await client.from('household_expenses').update({ ...data, updated_at: new Date().toISOString() })
             .eq('id', record.id).eq('household_id', household_id);
@@ -1082,7 +1101,7 @@
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
         const { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
@@ -1127,12 +1146,87 @@
         household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
         amount: item.amount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
-        notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
+        notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due,
+        expense_type: 'fixed', idempotency_key: `recurring:${item.id}:${item.next_due}`
       };
       data.recurring_id = item.id;
-      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, idempotencyKey: data.idempotency_key, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
       await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
       return { queued, next_due };
+    },
+
+    async listLoans() {
+      const household_id = await this.requireHousehold();
+      const { data, error } = await window.supabaseClient.from('household_loans').select('*')
+        .eq('household_id', household_id).order('lent_on', { ascending: false });
+      if (error) throw new Error(`Could not load loans given: ${error.message}`);
+      const loans = data || [];
+      if (!loans.length) return [];
+      const { data: repayments, error: repaymentError } = await window.supabaseClient.from('household_loan_repayments')
+        .select('id,loan_id,created_by,amount,paid_on,created_at')
+        .eq('household_id', household_id).in('loan_id', loans.map(loan => loan.id))
+        .order('paid_on', { ascending: false });
+      if (repaymentError) throw new Error(`Could not load loan repayments: ${repaymentError.message}`);
+      return loans.map(loan => ({ ...loan, repayments: (repayments || []).filter(row => row.loan_id === loan.id) }));
+    },
+
+    async createLoan(input) {
+      const household_id = await this.requireHousehold();
+      const borrower_name = String(input.borrower_name || '').trim();
+      const amount = Math.round(Number(input.amount) * 100) / 100;
+      const lent_on = input.lent_on || localToday();
+      const due_on = input.due_on || null;
+      if (!borrower_name || borrower_name.length > 80) throw new Error('Enter the borrower name (up to 80 characters).');
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter an amount greater than zero.');
+      if (!['friend','family'].includes(input.relationship)) throw new Error('Choose Friend or Family.');
+      if (!['household','private'].includes(input.privacy_scope)) throw new Error('Choose a loan privacy setting.');
+      if (due_on && due_on < lent_on) throw new Error('The due date cannot be before the date lent.');
+      const record = { household_id, created_by: this.currentUser.id, borrower_name, relationship: input.relationship, amount, lent_on, due_on, privacy_scope: input.privacy_scope };
+      const { data, error } = await window.supabaseClient.from('household_loans').insert(record).select('*').single();
+      if (error) throw new Error(`Could not save loan: ${error.message}`);
+      if (record.privacy_scope !== 'private') await this.addHistorySafe(`${this.currentPersonName} recorded a household loan`);
+      return { ...data, repayments: [] };
+    },
+
+    async recordLoanRepayment(loanId, amount, paidOn = localToday(), idempotencyKey = uuid()) {
+      const household_id = await this.requireHousehold();
+      const value = Math.round(Number(amount) * 100) / 100;
+      if (!Number.isFinite(value) || value <= 0) throw new Error('Enter a repayment greater than zero.');
+      const loans = await this.listLoans();
+      const loan = loans.find(row => row.id === loanId);
+      if (!loan) throw new Error('That loan is not available in this household.');
+      const balance = window.Settle.loanRecovery(loan);
+      if (value * 100 > balance.outstandingCents) throw new Error('The repayment cannot exceed the outstanding balance.');
+      const record = { household_id, loan_id: loanId, created_by: this.currentUser.id, amount: value, paid_on: paidOn || localToday(), idempotency_key: idempotencyKey };
+      const { data, error } = await window.supabaseClient.from('household_loan_repayments').insert(record).select('*').single();
+      if (error) {
+        if (error.code === '23505') {
+          const { data: existing, error: lookupError } = await window.supabaseClient.from('household_loan_repayments').select('*')
+            .eq('household_id', household_id).eq('idempotency_key', idempotencyKey).single();
+          if (!lookupError && existing) return existing;
+        }
+        throw new Error(`Could not record repayment: ${error.message}`);
+      }
+      if (loan.privacy_scope !== 'private') await this.addHistorySafe(`${this.currentPersonName} recorded a household loan repayment`);
+      return data;
+    },
+
+    async recoverLoan(loanId) {
+      const loans = await this.listLoans();
+      const loan = loans.find(row => row.id === loanId);
+      if (!loan) throw new Error('That loan is not available in this household.');
+      const balance = window.Settle.loanRecovery(loan);
+      if (!balance.outstandingCents) throw new Error('This loan is already fully recovered.');
+      return this.recordLoanRepayment(loanId, balance.outstandingCents / 100);
+    },
+
+    async undoLoanRepayment(repaymentId) {
+      const household_id = await this.requireHousehold();
+      const { data, error } = await window.supabaseClient.from('household_loan_repayments').delete()
+        .eq('id', repaymentId).eq('household_id', household_id).eq('created_by', this.currentUser.id).select('id');
+      if (error) throw new Error(`Could not undo repayment: ${error.message}`);
+      if (!data?.length) throw new Error('Only the person who recorded this repayment can undo it.');
+      return true;
     },
 
     async deleteRecurring(id) {

@@ -59,7 +59,7 @@ test('the unified expense form uses a text category autocomplete and has no cate
 
 test('one-time expenses and recurring bills use separate save paths', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  assert.match(ui, /if \(!editingId && \$\('#expense-repeat',root\)\?\.checked\)\s*\{\s*result=await window\.DB\.addRecurring/);
+  assert.match(ui, /if \(!editingId && \(expenseType==='fixed' \|\| \$\('#expense-repeat',root\)\?\.checked\)\)\s*\{\s*result=await window\.DB\.addRecurring/);
   assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(db, /async rememberExpenseCategory/);
@@ -85,6 +85,13 @@ test('offline overlays preserve expense creates, edits and memorized categories'
   const categories = await queue.overlay('user|house','categories',[]);
   assert.equal(categories[0].category,'Groceries');
   assert.equal(categories[0].pending,true);
+});
+
+test('queued recurring payments appear in recent expenses as pending fixed bills', () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(db, /pendingPaymentKeys = new Set/);
+  assert.match(db, /pending: true, expense_type: 'fixed'/);
+  assert.match(db, /pendingPaymentKeys\.has\(row\.idempotency_key\)/);
 });
 
 test('recurring offline payment remains unique per bill and due date', () => {
