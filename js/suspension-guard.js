@@ -38,7 +38,14 @@
   }
 
   client.auth.onAuthStateChange((event, session) => {
+    // A suspended account is signed out locally. Reset the one-session guard when
+    // the user signs out so another household account can sign in without reloading.
+    if (event === 'SIGNED_OUT') {
+      stopped = false;
+      return;
+    }
     if (['INITIAL_SESSION', 'SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
+      if (event === 'SIGNED_IN') stopped = false;
       queueMicrotask(() => verifyActiveAccount(session));
     }
   });

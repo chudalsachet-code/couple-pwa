@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v72';
+const CACHE_NAME = 'couple-pwa-v83';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
@@ -19,12 +19,31 @@ const APP_SHELL = [
   './js/settle.js', './js/expenses.js', './js/expense-enhance.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/app.js'
 ];
 
+// Keep installation bounded: one missing or slow optional asset must not block an app update.
+// Large 3D models are cached on first use by the fetch handler, not downloaded during installation.
+async function precacheAsset(cache, asset) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(new Request(asset, { cache: 'reload', signal: controller.signal }));
+    if (response.ok && response.type !== 'opaque') await cache.put(asset, response);
+  } catch (_) {
+    // Best effort: the network-first fetch handler can cache this asset when it is next requested.
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(APP_SHELL.map((asset) => precacheAsset(cache, asset)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {

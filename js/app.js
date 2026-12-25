@@ -320,8 +320,17 @@
   async function bootApp() {
     hydrateIcons();
     if ('serviceWorker' in navigator) {
+      // Registration and precaching must never delay the first usable screen.
+      void (async () => {
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
       let reloadAfterUpdate = false;
+      let updateFallbackTimer = 0;
+      const reloadForUpdate = () => {
+        if (!reloadAfterUpdate) return;
+        reloadAfterUpdate = false;
+        window.clearTimeout(updateFallbackTimer);
+        window.location.reload();
+      };
       const showPwaUpdate = registration => {
         if (!registration?.waiting || !navigator.serviceWorker.controller) return;
         let banner = $('pwa-update-banner');
@@ -332,16 +341,27 @@
           banner.innerHTML = '<span>A new version of Our Roster is ready.</span><button type="button">Update now</button>';
           document.body.appendChild(banner);
           banner.querySelector('button').addEventListener('click', () => {
+            const button = banner.querySelector('button');
+            const waitingWorker = registration.waiting;
+            if (!waitingWorker) {
+              window.location.reload();
+              return;
+            }
             reloadAfterUpdate = true;
-            banner.querySelector('button').disabled = true;
-            banner.querySelector('button').textContent = 'Updating…';
-            registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            button.disabled = true;
+            button.textContent = 'Applying update…';
+            waitingWorker.addEventListener('statechange', () => {
+              if (waitingWorker.state === 'activated') reloadForUpdate();
+            });
+            navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate, { once: true });
+            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+            // Some installed browsers do not deliver controllerchange reliably.
+            // Never leave the button spinning forever; reload after a bounded wait.
+            updateFallbackTimer = window.setTimeout(reloadForUpdate, 10000);
           });
         }
       };
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloadAfterUpdate) window.location.reload();
-      });
+      navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
       try {
         const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
         await withTimeout(navigator.serviceWorker.ready, 5000);
@@ -356,14 +376,16 @@
       } catch (err) {
         console.warn('Service worker registration failed:', err);
       }
+      })();
     }
-    try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
+    // Use locally cached settings for the first paint; refresh shared values in the background.
+    const settingsSync = Promise.resolve()
+      .then(() => window.DB?.pullSettings?.())
+      .catch(err => console.warn('Settings sync failed:', err));
     syncHouseholdLayout();
     setLoggedIn(true);
-    await window.PushNotifications?.init?.();
+    // Push status waits for service-worker readiness; keep that work off the render path.
     window.AIView?.renderWidget?.();
-    window.AIBot?.init?.();
-    window.AIView?.startReminderChecks?.();
     showSyncState();
     setHeaderDate();
     const TAB_TABLES = {
@@ -459,6 +481,20 @@
 
     if (shared) startTab = shared.target;
     await switchTab(startTab);
+    const runWhenIdle = callback => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 2500 });
+      else window.setTimeout(callback, 900);
+    };
+    runWhenIdle(() => {
+      void Promise.resolve().then(() => window.PushNotifications?.init?.())
+        .catch(error => console.warn('Push notification setup failed:', error));
+      window.AIBot?.init?.();
+      window.AIView?.startReminderChecks?.();
+    });
+    void settingsSync.then(() => {
+      // Repaint once settings arrive, but never overwrite a form or active edit.
+      if (safeToAutoRefresh()) return renderTab(currentTab);
+    }).catch(error => console.warn('Could not refresh after settings sync:', error));
     if (shared) await prefillShared(shared);
     else if (addFromRoute && startTab === 'roster') { window.RosterView?.openAdd?.(); await window.RosterView?.render?.(); }
     document.dispatchEvent(new Event('roster:ready'));
