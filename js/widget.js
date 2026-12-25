@@ -101,13 +101,13 @@
 
   const MODEL_URLS = {
     classic: new URL('./3d-robot-toy (1).glb', document.baseURI).href,
-    violet: new URL('./3d-robot-2.glb', document.baseURI).href,
+    violet: new URL('./stone-golem-rigged 2.glb', document.baseURI).href,
     mint: new URL('./robot-rigged 3.glb', document.baseURI).href,
     sunny: new URL('./mint-animated-humanoid-robot-in-t-pose 4.glb', document.baseURI).href
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
-  const THUMBNAILS = { classic:'./assets/bot-thumbnails/robot-1.svg', violet:'./assets/bot-thumbnails/robot-2.svg', mint:'./assets/bot-thumbnails/robot-3.jpg', sunny:'./assets/bot-thumbnails/robot-4.svg' };
+  const THUMBNAILS = { classic:'./assets/bot-thumbnails/robot-1.svg', violet:'./assets/bot-thumbnails/robot-2.jpg', mint:'./assets/bot-thumbnails/robot-3.jpg', sunny:'./assets/bot-thumbnails/robot-4.svg' };
   let threeLoadPromise = null;
   let threeRobot = null;
   let spinEnabled = false;
