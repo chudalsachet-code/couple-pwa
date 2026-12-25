@@ -309,7 +309,12 @@
       if (!isHidden()) mountThreeRobot();
     }
     const picker = document.querySelector('[data-bot-picker]');
-    if (picker && !picker.dataset.previewProtectionBound) {\n      picker.dataset.previewProtectionBound = 'true';\n      picker.addEventListener('contextmenu', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });\n      picker.addEventListener('dragstart', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });\n    }\n    if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
+    if (picker && !picker.dataset.previewProtectionBound) {
+      picker.dataset.previewProtectionBound = 'true';
+      picker.addEventListener('contextmenu', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });
+      picker.addEventListener('dragstart', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });
+    }
+    if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
       `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" alt="${s.name} 3D model preview" loading="lazy" decoding="async" draggable="false"><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
     if (!thumbnailRenderPromise && Object.keys(thumbnailImages).length !== Object.keys(MODEL_URLS).length) {
