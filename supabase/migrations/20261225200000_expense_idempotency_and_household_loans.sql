@@ -96,7 +96,7 @@ create policy loan_repayments_select_visible on public.household_loan_repayments
   using (
     exists (
       select 1 from public.household_loans l
-      where l.id = loan_id and l.household_id = household_id
+      where l.id = loan_id and l.household_id = household_loan_repayments.household_id
         and public.is_household_member(l.household_id)
         and (l.privacy_scope = 'household' or l.created_by = (select auth.uid()))
     )
@@ -108,7 +108,7 @@ create policy loan_repayments_insert_visible on public.household_loan_repayments
     created_by = (select auth.uid())
     and exists (
       select 1 from public.household_loans l
-      where l.id = loan_id and l.household_id = household_id
+      where l.id = loan_id and l.household_id = household_loan_repayments.household_id
         and public.is_household_member(l.household_id)
         and (l.privacy_scope = 'household' or l.created_by = (select auth.uid()))
     )
@@ -120,7 +120,7 @@ create policy loan_repayments_delete_creator on public.household_loan_repayments
     created_by = (select auth.uid())
     and exists (
       select 1 from public.household_loans l
-      where l.id = loan_id and l.household_id = household_id
+      where l.id = loan_id and l.household_id = household_loan_repayments.household_id
         and public.is_household_member(l.household_id)
         and (l.privacy_scope = 'household' or l.created_by = (select auth.uid()))
     )
@@ -129,15 +129,48 @@ create policy loan_repayments_delete_creator on public.household_loan_repayments
 revoke all on public.household_loan_repayments from anon, public;
 grant select, insert, delete on public.household_loan_repayments to authenticated;
 
--- Lock the parent loan row before checking the total, preventing concurrent repayments
--- from exceeding the original amount. The trigger runs in a private schema and is not callable
--- as a client RPC. RLS remains the first authorization boundary.
+-- Serialize repayments on the parent row before insert, so two devices cannot
+-- concurrently record more than the principal amount.
+create or replace function private.validate_household_loan_repayment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_principal numeric(12,2);
+  v_household_id uuid;
+  v_total numeric(12,2);
+begin
+  if new.created_by is distinct from (select auth.uid()) then
+    raise exception 'Repayment creator must match the signed-in user.' using errcode = '42501';
+  end if;
+  select l.amount, l.household_id into v_principal, v_household_id
+    from public.household_loans l where l.id = new.loan_id for update;
+  if not found or v_household_id is distinct from new.household_id then
+    raise exception 'Loan not found in this household.' using errcode = '23503';
+  end if;
+  select coalesce(sum(r.amount), 0) into v_total
+    from public.household_loan_repayments r where r.loan_id = new.loan_id;
+  if v_total + new.amount > v_principal then
+    raise exception 'Repayments cannot exceed the amount lent.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.validate_household_loan_repayment() from public, anon, authenticated;
+drop trigger if exists household_loan_repayment_validate on public.household_loan_repayments;
+create trigger household_loan_repayment_validate
+  before insert on public.household_loan_repayments
+  for each row execute function private.validate_household_loan_repayment();
+
+-- Recalculate recovered_at after each repayment or undo.
 create or replace function private.sync_household_loan_recovery()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
   v_loan_id uuid;
   v_total numeric(12,2);
@@ -151,30 +184,16 @@ begin
     if tg_op = 'DELETE' then return old; end if;
     raise exception 'Loan not found.' using errcode = '23503';
   end if;
-
-  if tg_op = 'INSERT' then
-    if new.created_by is distinct from (select auth.uid()) then
-      raise exception 'Repayment creator must match the signed-in user.' using errcode = '42501';
-    end if;
-    select coalesce(sum(r.amount), 0) into v_total
-      from public.household_loan_repayments r where r.loan_id = v_loan_id;
-    if v_total > v_principal then
-      raise exception 'Repayments cannot exceed the amount lent.' using errcode = '23514';
-    end if;
-  else
-    select coalesce(sum(r.amount), 0) into v_total
-      from public.household_loan_repayments r where r.loan_id = v_loan_id;
-  end if;
-
+  select coalesce(sum(r.amount), 0) into v_total
+    from public.household_loan_repayments r where r.loan_id = v_loan_id;
   update public.household_loans
     set recovered_at = case when v_total >= v_principal then coalesce(recovered_at, now()) else null end,
         updated_at = now()
     where id = v_loan_id and household_id = v_household_id;
-
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$$;
+$;
 revoke all on function private.sync_household_loan_recovery() from public, anon, authenticated;
 drop trigger if exists household_loan_repayment_recovery on public.household_loan_repayments;
 create trigger household_loan_repayment_recovery
