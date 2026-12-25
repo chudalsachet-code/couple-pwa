@@ -34,6 +34,7 @@ declare
 begin
   if tg_op = 'DELETE' then v_row := to_jsonb(old); else v_row := to_jsonb(new); end if;
   begin v_household := nullif(v_row->>'household_id','')::uuid; exception when others then v_household := null; end;
+  if v_household is null and tg_table_name = 'households' then begin v_household := nullif(v_row->>'id','')::uuid; exception when others then v_household := null; end; end if;
   v_id := coalesce(v_row->>'id', v_row->>'user_id', v_row->>'uuid');
   v_action := case tg_op when 'INSERT' then 'created' when 'UPDATE' then 'updated' else 'deleted' end;
   insert into public.app_activity_log(actor_user_id, household_id, entity, action, record_id)
@@ -48,7 +49,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'household_members','shifts','household_expenses','recurring_expenses',
+    'households','household_members','shifts','household_expenses','recurring_expenses',
     'shopping_items','reminders','calendar_events','events','household_chat_messages',
     'household_chat_threads','household_expense_categories','household_notes',
     'household_invites','account_signup_requests'
