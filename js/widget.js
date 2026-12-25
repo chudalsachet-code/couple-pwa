@@ -4,10 +4,10 @@
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') || { matches: false };
   // Four different bodies, not recolours. The ids are unchanged so saved choices still apply.
   const STYLES = {
-    classic: { name: 'Robot' },
-    violet: { name: 'Orbit' },
-    mint: { name: 'Capsule' },
-    sunny: { name: 'Retro TV' }
+    classic: { name: 'Robot 1' },
+    violet: { name: 'Robot 2' },
+    mint: { name: 'Mechanical Bird' },
+    sunny: { name: 'Humanoid Robot' }
   };
 
   const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
@@ -99,7 +99,12 @@
     updateDockSide(el, false);
   }
 
-  const MODEL_URL = new URL('./3d-robot-toy (1).glb', document.baseURI).href;
+  const MODEL_URLS = {
+    classic: new URL('./3d-robot-toy (1).glb', document.baseURI).href,
+    violet: new URL('./3d-robot-2.glb', document.baseURI).href,
+    mint: new URL('./3d-bird-like-mechanical-creature 3.glb', document.baseURI).href,
+    sunny: new URL('./3d-humanoid-robot 4.glb', document.baseURI).href
+  };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
   let threeLoadPromise = null;
@@ -120,7 +125,7 @@
 
   async function mountThreeRobot() {
     const host = launcher()?.querySelector('.bot-3d-canvas');
-    if (!host || style() !== 'classic' || isHidden()) { disposeThreeRobot(); return; }
+    if (!host || isHidden()) { disposeThreeRobot(); return; }
     if (threeRobot?.host === host) return;
     disposeThreeRobot();
     if (!threeLoadPromise) {
@@ -143,7 +148,7 @@
       camera.position.set(0, 0, 2.65);
       const group = new THREE.Group();
       scene.add(group);
-      new GLTFLoader().load(MODEL_URL, gltf => {
+      new GLTFLoader().load(MODEL_URLS[style()] || MODEL_URLS.classic, gltf => {
         if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) {
           gltf.scene.traverse(node => { node.geometry?.dispose?.(); const mats = Array.isArray(node.material) ? node.material : [node.material].filter(Boolean); mats.forEach(mat => mat.dispose?.()); });
           renderer.dispose();
@@ -183,9 +188,9 @@
     const el = launcher();
     if (el) {
       disposeThreeRobot();
-      el.innerHTML = style() === "classic" ? '<span class="ai-widget-launcher-icon"><span class="bot-3d-scene"><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>' : `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
+      el.innerHTML = '<span class="ai-widget-launcher-icon"><span class="bot-3d-scene"><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>';
       updateDockSide(el, false);
-      if (style() === 'classic' && !isHidden()) mountThreeRobot();
+      if (!isHidden()) mountThreeRobot();
     }
     const picker = document.querySelector('[data-bot-picker]');
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
