@@ -69,3 +69,14 @@
   #view-expenses .expense-form-card { max-width:900px; margin-inline:auto; }
   #view-expenses .expense-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+#view-expenses .expense-category-choices { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+#view-expenses .expense-category-choice {
+  display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 10px;
+  border:1px solid var(--line); border-radius:var(--r-pill); background:var(--surface);
+  color:var(--text-2); font-size:12px; font-weight:650; cursor:pointer;
+}
+#view-expenses .expense-category-choice[aria-pressed=true] {
+  border-color:var(--accent); background:color-mix(in srgb,var(--accent) 11%,var(--surface)); color:var(--accent);
+}
+#view-expenses .expense-category-choice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
