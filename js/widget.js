@@ -1,6 +1,6 @@
 // The floating robot: style choice, show/hide switch and hold-to-move.
 (() => {
-  const HOLD_MS = 3000;
+  const HOLD_MS = 3000;\n  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') || { matches: false };
   // Four different bodies, not recolours. The ids are unchanged so saved choices still apply.
   const STYLES = {
     classic: { name: 'Robot' },
@@ -57,6 +57,16 @@
 
   function svg(key) {
     const id = SHAPES[key] ? key : 'classic';
+    if (id === 'classic') return `<span class="ai-bot ai-bot-classic bot-3d-scene" aria-hidden="true">
+      <span class="bot-3d-shadow"></span><span class="bot-3d-model">
+        <span class="bot-leg bot-leg-left"><i></i><b></b></span><span class="bot-leg bot-leg-right"><i></i><b></b></span>
+        <span class="bot-torso"><i class="bot-chest-core">AI</i><i class="bot-chest-line"></i></span>
+        <span class="bot-arm bot-arm-left"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
+        <span class="bot-arm bot-arm-right"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
+        <span class="bot-neck"></span><span class="bot-head"><i class="bot-ear bot-ear-left"></i><i class="bot-ear bot-ear-right"></i>
+          <span class="bot-visor"><i class="bot-eye bot-eye-left"></i><i class="bot-eye bot-eye-right"></i><i class="bot-visor-glint"></i></span>
+          <i class="bot-crown-light"></i></span>
+      </span></span>`;
     return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
       <ellipse class="bot-shadow" cx="50" cy="107" rx="24" ry="4" fill="#000" opacity=".18"/>${SHAPES[id]}</svg>`;
   }
@@ -173,7 +183,7 @@
   let elapsedVisibleMs = 0;
   let lastActivityTick = 0;
   let greetingTimeout = null;
-  let waveTimeout = null;
+  let waveTimeout = null;\n  let jumpTimeout = null;\n  let tapTimeout = null;
   let launcherObserver = null;
   let panelObserver = null;
 
@@ -182,7 +192,7 @@
     if (!pill) {
       pill = document.createElement('span');
       pill.className = 'ai-widget-greeting';
-      pill.textContent = 'Hi User, here to assist you!';
+      pill.textContent = 'Hi, here to assist you!';
       pill.setAttribute('aria-hidden', 'true');
       el.appendChild(pill);
     }
@@ -206,7 +216,7 @@
 
   function triggerWave(side = launcher()?.dataset.dockSide || 'right') {
     const el = launcher();
-    if (!el || !isWidgetOneAvailable() || reducedMotion?.matches) return;
+    if (!el || !isWidgetOneAvailable() || reducedMotion.matches) return;
     el.classList.remove('is-wave-left', 'is-wave-right');
     void el.offsetWidth;
     el.classList.add(side === 'left' ? 'is-wave-left' : 'is-wave-right');
@@ -214,7 +224,7 @@
     waveTimeout = window.setTimeout(() => el.classList.remove('is-wave-left', 'is-wave-right'), 1250);
   }
 
-  function showGreeting() {
+  function triggerJump() {\n    const el = launcher();\n    if (!el || !isWidgetOneAvailable() || reducedMotion.matches) return;\n    el.classList.remove('is-joy-jump'); void el.offsetWidth; el.classList.add('is-joy-jump');\n    clearTimeout(jumpTimeout); jumpTimeout = window.setTimeout(() => el.classList.remove('is-joy-jump'), 1500);\n  }\n\n  function showGreeting() {
     const el = launcher();
     if (!el || !isWidgetOneAvailable()) return;
     const pill = ensureGreeting(el);
@@ -236,7 +246,7 @@
     el?.querySelector('.ai-widget-greeting')?.classList.remove('is-visible');
     if (reset) {
       elapsedVisibleMs = 0; lastActivityTick = 0;
-      if (el) { delete el.dataset.firstWaveDone; delete el.dataset.waveCount; delete el.dataset.greetingCount; }
+      if (el) { delete el.dataset.firstWaveDone; delete el.dataset.waveCount; delete el.dataset.greetingCount; delete el.dataset.jumpCount; }
     }
   }
 
