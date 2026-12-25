@@ -266,10 +266,10 @@
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
-    if (safeTab === 'roster' && window.RosterView && !window.UI?.isOpen?.('shift')) { await window.RosterView.render(); await renderAdminApprovals(); }
+    if (safeTab === 'roster' && window.RosterView && (!window.UI?.isOpen?.('shift') || !$('view-roster')?.querySelector('#shift-form'))) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-    if (safeTab === 'expenses' && window.ExpensesView && !window.UI?.isOpen?.('expense')) await window.ExpensesView.render();
+    if (safeTab === 'expenses' && window.ExpensesView && (!window.UI?.isOpen?.('expense') || !$('view-expenses')?.querySelector('#expense-form'))) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
