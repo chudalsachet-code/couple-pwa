@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   // The household-wide roster overview stays hidden until the person asks to see it.
-  const state = { rows: [], reminders: [], shopping: [], recurring: null, from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
+  const state = { rows: [], reminders: [], shopping: [], recurring: null, expenses: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const iso = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
   const plusDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
@@ -142,13 +142,20 @@
       <div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
       <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day over 30 days).` : 'Your upcoming bills are covered.'}` : 'No active bills due in the next 30 days.'}</div>
       ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
-        <span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
+        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
         <strong class="hm-due-amount">${money(item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button>
       </div>`).join('') : '<p class="hm-empty">No active bills due in the next 30 days.</p>'}
       <small class="hm-dues-note">Upcoming active bills · next 30 days. Set-aside amounts are managed in Expenses.</small>
     </section>`;
   }
 
+  function recentExpensesHtml() {
+    const rows=(state.expenses||[]).filter(row=>window.Settle.isSpending(row) && !row.recurring_id).slice(0,4);
+    return `<section class="hm-card hm-recent-expenses">
+      <div class="hm-card-head"><h2>Recent spending</h2><button type="button" class="hm-add" data-go="expenses">View all</button></div>
+      ${rows.length ? rows.map(row=>`<div class="hm-recent-row"><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong></div>`).join('') : '<p class="hm-empty">Your one-time expenses will appear here.</p>'}
+    </section>`;
+  }
   function filtered() {
     const q = state.search.trim().toLowerCase();
     return state.rows.filter(s => (!state.from || s.shift_date >= state.from) && (!state.to || s.shift_date <= state.to)
@@ -204,7 +211,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;
@@ -253,13 +260,14 @@
     const root = $('view-home'); if (!root) return;
     if (!root.querySelector('.home-page')) root.innerHTML = '<div class="hm-empty">Loading your day…</div>';
     try {
-      const [rows, reminders, shopping] = await Promise.all([
+      const [rows, reminders, shopping, recurring, expenses] = await Promise.all([
         window.DB.listShifts(),
         window.DB.listReminders().catch(() => []),
         window.DB.listShopping().catch(() => []),
-        window.DB.listRecurring().catch(() => null)
+        window.DB.listRecurring().catch(() => null),
+        window.DB.listExpenses().catch(() => [])
       ]);
-      Object.assign(state, { rows, reminders, shopping, recurring });
+      Object.assign(state, { rows, reminders, shopping, recurring, expenses });
       render();
     } catch (err) {
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';

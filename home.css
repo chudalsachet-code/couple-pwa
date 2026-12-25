@@ -88,3 +88,15 @@
 .hm-dues-note { display:block; margin-top:8px; }
 @media(max-width:380px) { .hm-due-row { gap:6px; } .hm-due-date { flex-basis:42px; } .hm-due-amount { font-size:11px; } .home-page .hm-due-paid { padding:0 8px; } }
 
+
+
+/* Category markers appear in dashboard/list rows only, never in entry controls. */
+.hm-category-symbol { flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border-radius:var(--r-m); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); color:var(--brand); font-size:16px; font-weight:700; }
+.hm-due-row { gap:8px; }
+.hm-due-date { flex:0 0 45px; }
+.hm-recent-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); min-width:0; }
+.hm-recent-copy { display:grid; gap:2px; flex:1; min-width:0; }
+.hm-recent-copy strong { font-size:13px; overflow-wrap:anywhere; }
+.hm-recent-copy small { color:var(--soft); font-size:11px; }
+.hm-recent-amount { white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
+

@@ -46,7 +46,8 @@
   function nextRecurring(date, cycle = 'monthly', dayOfMonth) {
     const [year, month, day] = String(date).split('-').map(Number);
     const base = new Date(Date.UTC(year, month - 1, day));
-    if (cycle === 'weekly') base.setUTCDate(base.getUTCDate() + 7);
+    if (cycle === 'daily') base.setUTCDate(base.getUTCDate() + 1);
+    else if (cycle === 'weekly') base.setUTCDate(base.getUTCDate() + 7);
     else if (cycle === 'fortnightly') base.setUTCDate(base.getUTCDate() + 14);
     else {
       const months = cycle === 'quarterly' ? 3 : cycle === 'yearly' ? 12 : 1;
@@ -70,8 +71,22 @@
     return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 0, endDate };
   }
 
+  function categorySymbol(category) {
+    const value = String(category || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const known = [
+      [/rent|housing|lease/, '⌂'], [/electric|power/, 'ϟ'], [/sim|mobile|phone/, '▣'], [/wi fi|wifi|internet|broadband/, '◉'],
+      [/grocer|food|supermarket/, '▤'], [/shop|retail/, '◇'], [/transport|fuel|petrol|travel/, '↗'], [/health|medical|pharmacy/, '＋'],
+      [/restaurant|eating out|cafe|coffee/, '◒'], [/water|utility/, '≈'], [/gas/, '♨'], [/insurance/, '盾'], [/subscription|streaming/, '▷']
+    ];
+    const match = known.find(([pattern]) => pattern.test(value));
+    if (match) return match[1];
+    const fallback = ['◈','◇','○','▣','⌑','⌁','△','⊙'];
+    let hash = 0; for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return fallback[hash % fallback.length];
+  }
+
   // Money actually spent: not a payment between members, and not a saved payslip check.
   const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
 
-  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, dueSummary });
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, dueSummary, categorySymbol });
 })();
