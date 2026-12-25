@@ -1009,7 +1009,9 @@
         amount: Math.round(Number(expense.amount) * 100) / 100,
         paid_by: String(expense.paid_by || '').trim(),
         spent_on: expense.spent_on || localToday(),
-        notes: String(expense.notes || '').trim()
+        notes: String(expense.notes || '').trim(),
+        expense_type: expense.expense_type === 'fixed' ? 'fixed' : 'variable',
+        idempotency_key: expense.idempotency_key || (expense.id ? undefined : uuid())
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
@@ -1020,7 +1022,7 @@
       const update = Boolean(expense.id);
       const data = { ...record };
       if (update) delete data.created_by;
-      const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, data }, async () => {
+      const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, idempotencyKey: update ? undefined : record.idempotency_key, data }, async () => {
         if (update) {
           const { error } = await client.from('household_expenses').update({ ...data, updated_at: new Date().toISOString() })
             .eq('id', record.id).eq('household_id', household_id);
@@ -1133,6 +1135,80 @@
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
       await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
       return { queued, next_due };
+    },
+
+    async listLoans() {
+      const household_id = await this.requireHousehold();
+      const { data, error } = await window.supabaseClient.from('household_loans').select('*')
+        .eq('household_id', household_id).order('lent_on', { ascending: false });
+      if (error) throw new Error(`Could not load loans given: ${error.message}`);
+      const loans = data || [];
+      if (!loans.length) return [];
+      const { data: repayments, error: repaymentError } = await window.supabaseClient.from('household_loan_repayments')
+        .select('id,loan_id,created_by,amount,paid_on,created_at')
+        .eq('household_id', household_id).in('loan_id', loans.map(loan => loan.id))
+        .order('paid_on', { ascending: false });
+      if (repaymentError) throw new Error(`Could not load loan repayments: ${repaymentError.message}`);
+      return loans.map(loan => ({ ...loan, repayments: (repayments || []).filter(row => row.loan_id === loan.id) }));
+    },
+
+    async createLoan(input) {
+      const household_id = await this.requireHousehold();
+      const borrower_name = String(input.borrower_name || '').trim();
+      const amount = Math.round(Number(input.amount) * 100) / 100;
+      const lent_on = input.lent_on || localToday();
+      const due_on = input.due_on || null;
+      if (!borrower_name || borrower_name.length > 80) throw new Error('Enter the borrower name (up to 80 characters).');
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter an amount greater than zero.');
+      if (!['friend','family'].includes(input.relationship)) throw new Error('Choose Friend or Family.');
+      if (!['household','private'].includes(input.privacy_scope)) throw new Error('Choose a loan privacy setting.');
+      if (due_on && due_on < lent_on) throw new Error('The due date cannot be before the date lent.');
+      const record = { household_id, created_by: this.currentUser.id, borrower_name, relationship: input.relationship, amount, lent_on, due_on, privacy_scope: input.privacy_scope };
+      const { data, error } = await window.supabaseClient.from('household_loans').insert(record).select('*').single();
+      if (error) throw new Error(`Could not save loan: ${error.message}`);
+      await this.addHistorySafe(`${this.currentPersonName} recorded a loan to ${borrower_name}`);
+      return { ...data, repayments: [] };
+    },
+
+    async recordLoanRepayment(loanId, amount, paidOn = localToday(), idempotencyKey = uuid()) {
+      const household_id = await this.requireHousehold();
+      const value = Math.round(Number(amount) * 100) / 100;
+      if (!Number.isFinite(value) || value <= 0) throw new Error('Enter a repayment greater than zero.');
+      const loans = await this.listLoans();
+      const loan = loans.find(row => row.id === loanId);
+      if (!loan) throw new Error('That loan is not available in this household.');
+      const balance = window.Settle.loanRecovery(loan);
+      if (value * 100 > balance.outstandingCents) throw new Error('The repayment cannot exceed the outstanding balance.');
+      const record = { household_id, loan_id: loanId, created_by: this.currentUser.id, amount: value, paid_on: paidOn || localToday(), idempotency_key: idempotencyKey };
+      const { data, error } = await window.supabaseClient.from('household_loan_repayments').insert(record).select('*').single();
+      if (error) {
+        if (error.code === '23505') {
+          const { data: existing, error: lookupError } = await window.supabaseClient.from('household_loan_repayments').select('*')
+            .eq('household_id', household_id).eq('idempotency_key', idempotencyKey).single();
+          if (!lookupError && existing) return existing;
+        }
+        throw new Error(`Could not record repayment: ${error.message}`);
+      }
+      await this.addHistorySafe(`${this.currentPersonName} recorded a repayment from ${loan.borrower_name}`);
+      return data;
+    },
+
+    async recoverLoan(loanId) {
+      const loans = await this.listLoans();
+      const loan = loans.find(row => row.id === loanId);
+      if (!loan) throw new Error('That loan is not available in this household.');
+      const balance = window.Settle.loanRecovery(loan);
+      if (!balance.outstandingCents) throw new Error('This loan is already fully recovered.');
+      return this.recordLoanRepayment(loanId, balance.outstandingCents / 100);
+    },
+
+    async undoLoanRepayment(repaymentId) {
+      const household_id = await this.requireHousehold();
+      const { data, error } = await window.supabaseClient.from('household_loan_repayments').delete()
+        .eq('id', repaymentId).eq('household_id', household_id).eq('created_by', this.currentUser.id).select('id');
+      if (error) throw new Error(`Could not undo repayment: ${error.message}`);
+      if (!data?.length) throw new Error('Only the person who recorded this repayment can undo it.');
+      return true;
     },
 
     async deleteRecurring(id) {
