@@ -1120,8 +1120,8 @@
         }
       });
       await this.rememberExpenseCategory(record.category);
-      if (!queued && record.next_due > localToday()) await this.remindDue(record, record.next_due);
-      await this.addHistorySafe(`${this.currentPersonName} added a recurring bill: ${record.description}`);
+      if (!item.conversion_id && !queued && record.next_due > localToday()) await this.remindDue(record, record.next_due);
+      if (!item.conversion_id) await this.addHistorySafe(`${this.currentPersonName} added a recurring bill: ${record.description}`);
       return { ...record, pending: queued };
     },
 
@@ -1272,6 +1272,7 @@
       });
       try {
         const updated = await this.saveExpense({ ...expense, conversion_id: conversionId, expense_type: 'fixed' });
+        await this.addHistorySafe(`${this.currentPersonName} converted ${expense.description} to a recurring bill`);
         return { recurring, expense: updated, pending: Boolean(recurring.pending || updated.pending), conversion_id: conversionId };
       } catch (error) {
         try {
