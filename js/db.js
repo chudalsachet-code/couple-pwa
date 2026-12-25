@@ -429,7 +429,7 @@
       const changed = (table) => window.dispatchEvent(new CustomEvent('household:changed', { detail: { table } }));
       try {
         const channel = client.channel('couple-pwa-sync');
-        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', shift_history: 'history', app_settings: 'settings', reminders: 'reminders' };
+        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', recurring_expenses: 'recurring', shift_history: 'history', app_settings: 'settings', reminders: 'reminders' };
         for (const [table, name] of Object.entries(tables)) {
           for (const event of ['INSERT', 'UPDATE', 'DELETE']) {
             const filter = event === 'DELETE' ? {} : { filter: `household_id=eq.${household}` };
@@ -484,13 +484,34 @@
     },
 
     async sendQueued({ kind, op, id, data }) {
+      if (kind === 'recurring') {
+        const rows = window.supabaseClient.from('recurring_expenses');
+        if (op === 'add') {
+          const { error } = await rows.insert(data);
+          if (error && error.code !== '23505') throw new Error(error.message);
+        } else if (op === 'cover') {
+          const { error } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
+          if (error) throw new Error(error.message);
+        } else if (op === 'pay') {
+          const { old_due, next_due, ...expense } = data;
+          const { error: insertError } = await window.supabaseClient.from('household_expenses').insert(expense);
+          if (insertError && insertError.code !== '23505') throw new Error(insertError.message);
+          const { data: updated, error } = await rows.update({ next_due, covered_amount: 0, last_paid_on: old_due })
+            .eq('id', id).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id');
+          if (error) throw new Error(error.message);
+          if (!updated?.length) {
+            const { data: current, error: checkError } = await rows.select('next_due').eq('id', id).eq('household_id', this.currentHouseholdId).single();
+            if (checkError || current?.next_due !== next_due) throw new Error(checkError?.message || 'The due date changed. Refresh before marking paid.');
+          }
+        }
+        return;
+      }
       const table = kind === 'shopping' ? 'shopping_items' : 'reminders';
       const rows = window.supabaseClient.from(table);
       let error;
       if (op === 'add') ({ error } = await rows.insert(data));
       else if (op === 'toggle') ({ error } = await rows.update({ checked: data.checked }).eq('id', id).eq('household_id', this.currentHouseholdId));
       else ({ error } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId));
-      // 23505: this item already arrived on an earlier attempt.
       if (error && !(op === 'add' && error.code === '23505')) throw new Error(error.message);
     },
 
@@ -960,20 +981,28 @@
       return true;
     },
 
-    // Returns null until the database has the settle-up and recurring additions.
+    // Returns null when the optional recurring schema has not been applied yet.
     async listRecurring() {
       const household_id = await this.requireHousehold();
-      const { data, error } = await window.supabaseClient.from('recurring_expenses').select('*')
-        .eq('household_id', household_id).order('next_due', { ascending: true });
-      if (error) {
+      try {
+        return await this.withQueued('recurring', 'recurring', async () => {
+          const { data, error } = await window.supabaseClient.from('recurring_expenses').select('*')
+            .eq('household_id', household_id).order('next_due', { ascending: true });
+          if (error) {
+            if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw Object.assign(new Error(error.message), { code: error.code });
+            throw new Error(`Could not load recurring expenses: ${error.message}`);
+          }
+          return data || [];
+        });
+      } catch (error) {
         if (['42P01', 'PGRST205', '42501'].includes(error.code)) return null;
-        throw new Error(`Could not load recurring expenses: ${error.message}`);
+        throw error;
       }
-      return data || [];
     },
 
     async addRecurring(item) {
       const household_id = await this.requireHousehold();
+      const frequency = ['weekly','fortnightly','monthly','quarterly','yearly'].includes(item.billing_cycle) ? item.billing_cycle : 'monthly';
       const record = {
         household_id, created_by: this.currentUser.id,
         description: String(item.description || '').trim(),
@@ -982,14 +1011,56 @@
         paid_by: await this.validateHouseholdPersonName(item.paid_by),
         split_between: item.split_between?.length ? item.split_between : null,
         day_of_month: Number(String(item.next_due).slice(8, 10)),
-        next_due: item.next_due
+        next_due: item.next_due, billing_cycle: frequency, is_active: true,
+        owner_id: item.owner_id || null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      const { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
-      if (error) throw new Error(`Could not save the recurring expense: ${error.message}`);
-      if (record.next_due > localToday()) await this.remindDue(record, record.next_due);
-      await this.addHistorySafe(`${this.currentPersonName} added a monthly expense: ${record.description}`);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
+      if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: crypto.randomUUID(), data: record }, async () => {
+        const { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
+        if (error) throw new Error(`Could not save the recurring expense: ${error.message}`);
+      });
+      if (!queued && record.next_due > localToday()) await this.remindDue(record, record.next_due);
+      await this.addHistorySafe(`${this.currentPersonName} added a recurring bill: ${record.description}`);
+      return { ...record, pending: queued };
+    },
+
+    async setRecurringActive(id, active) {
+      const household_id = await this.requireHousehold();
+      const { error } = await window.supabaseClient.from('recurring_expenses').update({ is_active: Boolean(active) })
+        .eq('id', id).eq('household_id', household_id);
+      if (error) throw new Error(`Could not update recurring bill: ${error.message}`);
+    },
+
+    async setRecurringCovered(id, amount) {
+      const household_id = await this.requireHousehold();
+      const value = Math.max(0, Math.round(Number(amount) * 100) / 100);
+      const { data: row, error: readError } = await window.supabaseClient.from('recurring_expenses')
+        .select('amount').eq('id', id).eq('household_id', household_id).single();
+      if (readError) throw new Error(readError.message);
+      if (value > Number(row.amount)) throw new Error('The amount set aside cannot exceed the bill amount.');
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'cover', id, data: { covered_amount: value } }, async () => {
+        const { error } = await window.supabaseClient.from('recurring_expenses').update({ covered_amount: value }).eq('id', id).eq('household_id', household_id);
+        if (error) throw new Error(error.message);
+      });
+      return { queued, covered_amount: value };
+    },
+
+    async markRecurringPaid(item) {
+      const household_id = await this.requireHousehold();
+      if (!item?.id || !item.next_due || item.is_active === false) throw new Error('This recurring bill is not active.');
+      const next_due = window.Settle.nextRecurring(item.next_due, item.billing_cycle || 'monthly', item.day_of_month);
+      const data = {
+        household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
+        amount: item.amount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
+        split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
+        notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
+      };
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
+      await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
+      return { queued, next_due };
     },
 
     async deleteRecurring(id) {
@@ -1004,32 +1075,8 @@
       } catch (error) { console.warn('Could not create the due-date reminder:', error); }
     },
 
-    // Adds every monthly expense that has fallen due. Safe to run on several devices at once.
-    async addDueRecurring(items) {
-      const household_id = await this.requireHousehold();
-      const client = window.supabaseClient;
-      const today = localToday();
-      let added = 0;
-      for (const item of items) {
-        let due = item.next_due;
-        for (let i = 0; i < 12 && due <= today; i += 1) {
-          const { error } = await client.from('household_expenses').insert({
-            household_id, created_by: this.currentUser.id, description: item.description, category: item.category,
-            amount: item.amount, paid_by: item.paid_by, split_between: item.split_between, spent_on: due, notes: 'Added monthly', recurring_id: item.id
-          });
-          if (error && error.code !== '23505') throw new Error(`Could not add ${item.description}: ${error.message}`);
-          if (!error) added += 1;
-          const next = window.Settle.nextMonthly(due, item.day_of_month);
-          // Only the device that moves the date forward creates the next reminder.
-          const { data, error: moveError } = await client.from('recurring_expenses').update({ next_due: next })
-            .eq('id', item.id).eq('next_due', due).select('id');
-          if (moveError) throw new Error(`Could not update ${item.description}: ${moveError.message}`);
-          if (data?.length && next > today) await this.remindDue(item, next);
-          due = next;
-        }
-      }
-      return added;
-    },
+    // Bills are no longer silently recorded as paid on their due date. Members mark payment explicitly.
+    async addDueRecurring() { return 0; },
 
     // Records that one member paid another. Once nobody owes anything, shared items are marked settled.
     async recordSettlement({ from, to, cents }) {
