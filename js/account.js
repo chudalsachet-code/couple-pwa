@@ -64,6 +64,7 @@
 
       <h4>Household members</h4>
       <div class="account-card">${people.map(memberHtml).join('')}</div>
+      <div data-household-management></div>
 
       <h4>Region</h4>
       <div class="account-card">
@@ -117,6 +118,12 @@
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn is-danger-fill" disabled>Delete my account</button>
       </form>`;
+
+    // Household admin controls are rendered only after the server confirms the current role.
+    if (window.HouseholdAdmin) {
+      const management = body.querySelector('[data-household-management]');
+      await window.HouseholdAdmin.render(management, people, me);
+    }
 
     // One busy/error routine for every form on this page.
     const onSubmit = (selector, action) => {
