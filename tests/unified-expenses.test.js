@@ -211,3 +211,63 @@ test('Home Mark Paid asks for explicit confirmation before recording payment', (
   assert.match(home, /window\.UI\.confirm\(\`Mark \$\{item\.description\}[\s\S]*?\,'Mark paid'\)/);
   assert.ok(home.indexOf('window.UI.confirm') < home.indexOf('window.DB.markRecurringPaid(item)'));
 });
+
+
+test('calendar headers provide daily, weekly, monthly and yearly drill-down without extra view switchers', () => {
+  const roster = fs.readFileSync('js/roster.js', 'utf8');
+  assert.match(roster, /calendarView: 'monthly'/);
+  assert.match(roster, /data-calendar-month/);
+  assert.match(roster, /data-calendar-year/);
+  assert.match(roster, /state\.calendarView==='daily'\?'weekly':state\.calendarView==='weekly'\?'monthly':'daily'/);
+  assert.match(roster, /data-year-month/);
+  assert.match(roster, /cal-week-view/);
+  assert.match(roster, /cal-day-view/);
+  assert.doesNotMatch(roster, /id="calendar-view-switcher"/);
+});
+
+test('weather is always requested and location appears beside temperature with a retry prompt', () => {
+  const roster = fs.readFileSync('js/roster.js', 'utf8');
+  assert.match(roster, /weatherEnabled: true/);
+  assert.doesNotMatch(roster, /id="weather-toggle"/);
+  assert.match(roster, /wx-inline-place/);
+  assert.match(roster, /data-wx-retry/);
+  assert.match(roster, /browser or device settings/);
+});
+
+test('open sheets are protected from background renders and backdrop dismissal guards drags', () => {
+  const app = fs.readFileSync('js/app.js', 'utf8');
+  const expenses = fs.readFileSync('js/expenses.js', 'utf8');
+  assert.match(app, /window\.UI\?\.isOpen\?\.\('shift'\)/);
+  assert.match(app, /window\.UI\?\.isOpen\?\.\('expense'\)/);
+  assert.match(expenses, /Do not replace a form while the user is entering or editing an expense/);
+  assert.match(app, /Math\.hypot\(event\.clientX-start\.x,event\.clientY-start\.y\)>10/);
+  assert.match(app, /getSelection/);
+});
+
+test('More menu exports selected categories in one bundle and keeps calendar import single-format', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const app = fs.readFileSync('js/app.js', 'utf8');
+  for (const category of ['shifts','expenses','recurring_expenses','loans','shopping','reminders','calendar_ics']) assert.ok(html.includes('data-export-category="'+category+'"'));
+  assert.match(app, /data-export-bundle/);
+  assert.match(app, /format:'the-roster-export'/);
+  assert.match(app, /data-more-ics-file/);
+  assert.match(app, /window\.ICS\.parse/);
+  assert.match(app, /window\.DB\.importShifts/);
+});
+
+test('Home and Roster motion respects reduced-motion preferences', () => {
+  const css = fs.readFileSync('theme.css', 'utf8');
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)/);
+  assert.match(css, /translate3d/);
+  assert.match(css, /backdrop-filter:saturate\(160%\) blur\(12px\)/);
+});
+
+test('all modified browser scripts parse and relevant CSS blocks balance', () => {
+  for (const file of ['js/app.js','js/roster.js','js/expenses.js','js/home.js','js/weather.js']) {
+    assert.doesNotThrow(() => new vm.Script(fs.readFileSync(file,'utf8')),file);
+  }
+  for (const file of ['theme.css','roster-refresh.css','pay.css','home.css','ui-refresh.css']) {
+    const css=fs.readFileSync(file,'utf8');
+    assert.equal((css.match(/\\{/g)||[]).length,(css.match(/\\}/g)||[]).length,file+' braces balanced');
+  }
+});
