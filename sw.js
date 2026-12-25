@@ -9,7 +9,7 @@ const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
   './manifest.json', './icon.svg',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './js/vendor/supabase-js-2.95.0.js',
   './js/config.js', './js/ui.js', './js/icons.js', './js/region.js', './js/offline-queue.js',
   './js/db.js', './js/suspension-guard.js',
@@ -41,16 +41,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // leave all cross-origin traffic alone
 
+  const networkResponse = fetch(request);
+  // Register the cache update while the fetch event is still dispatching. Cache failures are
+  // best-effort and must never become unhandled promise rejections or replace a valid response.
+  const cacheUpdate = networkResponse
+    .then((response) => response && response.ok
+      ? caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()))
+      : undefined)
+    .catch(() => {});
+  event.waitUntil(cacheUpdate);
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(async () => {
+    networkResponse.catch(async () => {
         const cached = await caches.match(request, { ignoreSearch: true });
         if (cached) return cached;
         if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();

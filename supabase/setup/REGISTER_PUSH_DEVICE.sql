@@ -8,11 +8,11 @@ CREATE OR REPLACE FUNCTION public.register_my_push_subscription(
 )
 RETURNS uuid
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = ''
 AS $$
 DECLARE
-  v_user_id uuid := auth.uid();
+  v_user_id uuid := (select auth.uid());
   v_household_id uuid;
   v_subscription_id uuid;
 BEGIN

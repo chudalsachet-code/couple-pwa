@@ -60,6 +60,24 @@ test('two flushes at once send each write once, and other accounts are left alon
   assert.strictEqual((await queue.list('someone-else')).length, 1);
 });
 
+test('parallel flushes for different owners do not block each other', async () => {
+  const queue = queueFor();
+  await queue.add(add('a'));
+  await queue.add({ ...add('b'), owner: 'someone-else' });
+  const sent = [];
+  const send = async e => {
+    if (e.id === 'a') await new Promise(resolve => setTimeout(resolve, 25));
+    sent.push(e.id);
+  };
+  await Promise.all([
+    queue.flush('me', send),
+    queue.flush('someone-else', send)
+  ]);
+  assert.deepStrictEqual(sent.sort(), ['a', 'b']);
+  assert.strictEqual((await queue.list('me')).length, 0);
+  assert.strictEqual((await queue.list('someone-else')).length, 0);
+});
+
 test('queued writes show in the list before they are sent', async () => {
   const queue = queueFor();
   await queue.add(add('new'));

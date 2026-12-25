@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
 
     const planner = body.planner && typeof body.planner === "object" && !Array.isArray(body.planner)
       ? body.planner as Record<string, unknown> : null;
-    const allowedTypes = ["weekend", "evening", "morning"];
+    const allowedTypes = ["dayoff", "weekend", "evening", "morning"];
     if (!planner || !allowedTypes.includes(String(planner.windowType)) ||
       !Array.isArray(planner.dates) || planner.dates.length < 1 || planner.dates.length > 7 ||
       !Number.isInteger(planner.memberCount) || Number(planner.memberCount) < 1 || Number(planner.memberCount) > 20 ||
