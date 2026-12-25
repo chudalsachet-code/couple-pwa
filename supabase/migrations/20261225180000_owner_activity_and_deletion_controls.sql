@@ -68,7 +68,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not public.is_account_approver() then raise exception 'App owner access required.' using errcode='42501'; end if;
+  if coalesce(public.is_account_approver(), false) is not true then raise exception 'App owner access required.' using errcode='42501'; end if;
   return query
     select l.id,l.actor_user_id,l.target_user_id,l.household_id,l.entity,l.action,l.record_id,l.created_at
     from public.app_activity_log l
