@@ -13,14 +13,26 @@
   const smile = (x, y, color) => `<path d="M${x - 7} ${y}q7 6 14 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
   const SHAPES = {
     // Upright robot: square head, separate body, waving arm.
-    classic: `<g class="bot-float">
-        <rect x="31" y="70" width="38" height="30" rx="10" fill="#8fa6c4"/><circle cx="50" cy="84" r="6" fill="#0a6cdc"/>
-        <ellipse cx="24" cy="82" rx="6" ry="11" fill="#c5d3e6"/>
-        <g class="bot-arm"><path d="M70 78q13-2 15-20" fill="none" stroke="#8fa6c4" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="55" r="8" fill="#c5d3e6"/></g>
-        <g class="bot-head"><path d="M50 20V9" stroke="#8fa6c4" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="6" fill="#0a6cdc"/>
-          <rect x="18" y="19" width="64" height="48" rx="16" fill="#e8eef7" stroke="#8fa6c4" stroke-width="3"/>
-          <rect x="27" y="29" width="46" height="28" rx="11" fill="#14213d"/>
-          <g class="bot-eyes" fill="#8fe3ff">${eye(40, 40)}${eye(60, 40)}</g>${smile(50, 48, '#8fe3ff')}</g></g>`,
+    classic: `<g class="bot-float bot-robot-3d">
+        <defs>
+          <linearGradient id="bot-shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#edf3fa"/><stop offset=".76" stop-color="#b9c7d8"/><stop offset="1" stop-color="#f9fcff"/></linearGradient>
+          <linearGradient id="bot-side" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fcff"/><stop offset=".55" stop-color="#9eafc3"/><stop offset="1" stop-color="#e8f0fa"/></linearGradient>
+          <linearGradient id="bot-glass" x1="0" y1="0" x2=".15" y2="1"><stop stop-color="#263b58"/><stop offset=".5" stop-color="#07172c"/><stop offset="1" stop-color="#102c49"/></linearGradient>
+          <linearGradient id="bot-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75eaff"/><stop offset=".45" stop-color="#219dff"/><stop offset="1" stop-color="#2459df"/></linearGradient>
+          <radialGradient id="bot-glow"><stop stop-color="#36dfff" stop-opacity=".62"/><stop offset="1" stop-color="#36dfff" stop-opacity="0"/></radialGradient>
+          <filter id="bot-eye-glow"><feGaussianBlur stdDeviation="1.6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <ellipse class="bot-shadow" cx="50" cy="105" rx="25" ry="5" fill="#28cfff" opacity=".32"/>
+        <ellipse class="bot-hover-ring" cx="50" cy="104" rx="29" ry="6" fill="url(#bot-glow)"/>
+        <g class="bot-chat-bubbles"><g class="bot-bubble bot-bubble-one"><rect x="76" y="18" width="21" height="14" rx="5" fill="#bceaff" fill-opacity=".78" stroke="#fff" stroke-opacity=".9"/><path d="M81 24h11M81 28h7" stroke="#318edb" stroke-width="1.4" stroke-linecap="round"/></g><g class="bot-bubble-two"><rect x="3" y="43" width="22" height="15" rx="5" fill="#c9edff" fill-opacity=".8" stroke="#fff" stroke-opacity=".9"/><path d="M8 49h12M8 53h7" stroke="#318edb" stroke-width="1.4" stroke-linecap="round"/></g></g>
+        <g class="bot-body"><path d="M35 68h30l5 25q-20 12-40 0z" fill="url(#bot-shell)" stroke="#aabbd0" stroke-width="1.2"/><path d="M38 72q12 5 24 0" fill="none" stroke="#fff" stroke-width="2.2"/>
+          <g class="bot-arm-left"><ellipse cx="29" cy="81" rx="7" ry="12" fill="url(#bot-side)" stroke="#a9b9cc"/></g><g class="bot-arm-right"><ellipse cx="71" cy="81" rx="7" ry="12" fill="url(#bot-side)" stroke="#a9b9cc"/></g>
+          <rect x="40" y="80" width="20" height="13" rx="5" fill="url(#bot-blue)" stroke="#d8f8ff"/><text x="50" y="89.2" text-anchor="middle" font-size="7" font-weight="800" fill="#fff" font-family="Arial,sans-serif">AI</text><path d="M40 98q10 4 20 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>
+        <g class="bot-head"><ellipse cx="50" cy="42" rx="35" ry="29" fill="url(#bot-shell)" stroke="#aabbd0" stroke-width="1.5"/><path d="M23 27q8-12 25-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="15.5" cy="43" rx="5.5" ry="9" fill="url(#bot-side)" stroke="#9eafc3"/><ellipse cx="84.5" cy="43" rx="5.5" ry="9" fill="url(#bot-side)" stroke="#9eafc3"/>
+          <rect class="bot-glass" x="22" y="29" width="56" height="27" rx="12" fill="url(#bot-glass)" stroke="#58718e" stroke-width="1.2"/><path d="M28 33q15-6 35-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".22"/>
+          <g class="bot-eyes" fill="none" stroke="#69eaff" stroke-width="3" stroke-linecap="round" filter="url(#bot-eye-glow)"><path d="M34 44q5-8 10 0"/><path d="M56 44q5-8 10 0"/></g><path d="M44 49q6 4 12 0" fill="none" stroke="#b8f8ff" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="7" ry="2" fill="#b4c4d8" opacity=".7"/></g>
+      </g>`,
     // Floating sphere with a tilted ring: no arms, no legs, one wide visor.
     violet: `<g class="bot-float">
         <path d="M8 66C0 82 34 82 62 72S104 46 90 40" fill="none" stroke="#8b7ad8" stroke-width="6" stroke-linecap="round"/>
@@ -146,10 +158,29 @@
   });
   window.addEventListener('resize', place);
 
+  let visibilityObserver = null;
+  function updateAnimationVisibility() {
+    const el = launcher(); if (!el) return;
+    el.classList.toggle('is-paused', document.hidden || el.dataset.inViewport === 'false');
+  }
+
   function init() {
     const el = launcher(); if (!el) return;
     if (!el.dataset.bound) { el.dataset.bound = '1'; bindHold(el); }
     draw();
+    if (!visibilityObserver && 'IntersectionObserver' in window) {
+      visibilityObserver = new IntersectionObserver(entries => {
+        const entry = entries[0];
+        if (entry) el.dataset.inViewport = String(entry.isIntersecting && entry.intersectionRatio > 0);
+        updateAnimationVisibility();
+      }, { threshold: 0.01 });
+      visibilityObserver.observe(el);
+    }
+    if (!document.documentElement.dataset.botVisibilityBound) {
+      document.documentElement.dataset.botVisibilityBound = '1';
+      document.addEventListener('visibilitychange', updateAnimationVisibility, { passive: true });
+    }
+    updateAnimationVisibility();
     window.AIWidget?.sync?.();
   }
 
