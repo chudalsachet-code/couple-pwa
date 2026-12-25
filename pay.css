@@ -350,3 +350,19 @@
 .pay-overlap-warning {display:grid;gap:5px;padding:13px 15px;border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);border-radius:var(--r-m);background:color-mix(in srgb, var(--warn) 10%, var(--surface));color:var(--warn)}
 .pay-overlap-warning strong {font-size:13px}.pay-overlap-warning span {font-size:11px;line-height:1.5}
 @media(max-width:520px){.pay-export-actions {align-items:stretch;flex-direction:column}.pay-export-actions>div {display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button {width:100%}}
+
+
+/* Recurring bills — compact extension of the existing expense rows and form. */
+.recurring-card { padding:19px; }
+.recurring-form { margin:0 0 14px; padding:14px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill); }
+.recurring-form[hidden] { display:none; }
+.recurring-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+.recurring-row-main { display:grid; gap:4px; min-width:0; flex:1; }
+.recurring-row-main > strong { color:var(--text); font-size:13px; overflow-wrap:anywhere; }
+.recurring-row-main > small { color:var(--text-2); font-size:10px; line-height:1.4; }
+.recurring-cover { display:flex; align-items:center; gap:8px; color:var(--text-2); font-size:11px; font-weight:650; }
+.recurring-cover input { width:94px; min-height:36px !important; padding:6px 9px !important; }
+.recurring-row-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px; }
+.recurring-row-actions button { min-height:38px; padding:0 10px; font-size:11px; }
+@media(max-width:520px) { .recurring-card { padding:16px; } .recurring-row { align-items:flex-start; flex-direction:column; } .recurring-row-actions { width:100%; justify-content:flex-start; } }
+
