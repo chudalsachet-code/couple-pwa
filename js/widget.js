@@ -237,10 +237,7 @@
     el.addEventListener('lostpointercapture', end);
     el.addEventListener('click', e => {
       if (moved && e.detail !== 0) { moved = false; return; }
-      if (reducedMotion.matches) { window.AIWidget?.open?.(); return; }
-      el.classList.remove('is-tap-jump'); void el.offsetWidth; el.classList.add('is-tap-jump');
-      clearTimeout(tapTimeout);
-      tapTimeout = window.setTimeout(() => { el.classList.remove('is-tap-jump'); window.AIWidget?.open?.(); }, 500);
+      window.AIWidget?.open?.();
     });
   }
 
@@ -261,88 +258,27 @@
   window.addEventListener('resize', place);
 
 
-  // Widget #1 activity clock. It counts only visible, mounted time and never runs for the other styles.
-  const JUMP_FIRST_MS = 50000;
-  const JUMP_EVERY_MS = 55000;
-  let activityInterval = null;
-  let elapsedVisibleMs = 0;
-  let lastActivityTick = 0;
-  let jumpTimeout = null;
-  let tapTimeout = null;
-  let launcherObserver = null;
-  let panelObserver = null;
-
-  function isWidgetOneAvailable() {
-    const el = launcher();
-    const panel = document.getElementById('ai-widget-panel');
-    return Boolean(el && el.isConnected && !el.hidden && !isHidden() && style() === 'classic' && (!panel || panel.hidden));
-  }
-
   function updateDockSide(el = launcher()) {
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const side = rect.left + rect.width / 2 >= window.innerWidth / 2 ? 'right' : 'left';
-    const changed = el.dataset.dockSide !== side;
-    el.dataset.dockSide = side;
-
+    el.dataset.dockSide = rect.left + rect.width / 2 >= window.innerWidth / 2 ? 'right' : 'left';
   }
 
-  function triggerJump() {
-    const el = launcher();
-    if (!el || !isWidgetOneAvailable() || reducedMotion.matches) return;
-    el.classList.remove('is-joy-jump'); void el.offsetWidth; el.classList.add('is-joy-jump');
-    clearTimeout(jumpTimeout); jumpTimeout = window.setTimeout(() => el.classList.remove('is-joy-jump'), 1500);
-  }
-
-  function stopActivity(reset = false) {
-    clearInterval(activityInterval);
-    activityInterval = null;
-    const el = launcher();
-    el?.classList.remove('is-joy-jump', 'is-tap-jump');
-    if (reset) {
-      elapsedVisibleMs = 0; lastActivityTick = 0;
-      if (el) { delete el.dataset.firstWaveDone; delete el.dataset.waveCount; delete el.dataset.greetingCount; delete el.dataset.jumpCount; }
-    }
-  }
+  function stopActivity() {}
 
   function updateActivity() {
     const el = launcher();
-    if (!el?.isConnected) { stopActivity(true); return; }
-    if (!isWidgetOneAvailable()) { stopActivity(true); return; }
-    updateDockSide(el, false);
-    if (document.hidden || el.dataset.inViewport === 'false') { stopActivity(false); return; }
-    if (!activityInterval) {
-      lastActivityTick = Date.now();
-      if (!el.dataset.firstWaveDone) {
-        el.dataset.firstWaveDone = '1';
-      }
-      activityInterval = window.setInterval(() => {
-        if (!isWidgetOneAvailable()) { stopActivity(true); return; }
-        const now = Date.now();
-        elapsedVisibleMs += Math.max(0, Math.min(1500, now - lastActivityTick));
-        lastActivityTick = now;
-        const jumpCount = elapsedVisibleMs < JUMP_FIRST_MS ? 0 : 1 + Math.floor((elapsedVisibleMs - JUMP_FIRST_MS) / JUMP_EVERY_MS);
-        if (jumpCount > Number(el.dataset.jumpCount || 0)) {
-          el.dataset.jumpCount = String(jumpCount);
-          triggerJump();
-        }
-      }, 1000);
-    }
+    if (el?.isConnected) updateDockSide(el);
   }
 
   function resetActivityForWidgetChange() {
-    stopActivity(true);
-    const el = launcher();
-    if (el) {
-    }
     updateActivity();
   }
 
   let visibilityObserver = null;
   function updateAnimationVisibility() {
     const el = launcher(); if (!el) return;
-    el.classList.toggle('is-paused', document.hidden || el.dataset.inViewport === 'false');
-    if (document.hidden) stopActivity(false); else updateActivity();
+    updateActivity();
   }
 
   function init() {
