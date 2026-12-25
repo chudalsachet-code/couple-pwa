@@ -37,8 +37,6 @@ test('category symbols are stable and map common categories to distinct symbols'
 
 test('expense category memory is household-scoped and protected by RLS', () => {
   const migration = fs.readFileSync('supabase/migrations/20261225160000_expense_categories_and_daily_cadence.sql', 'utf8');
-  const homeSource = fs.readFileSync('js/home.js', 'utf8');
-  assert.ok(homeSource.includes('const shiftIsFuture = s =>') && homeSource.includes('timing.from > now'));
   assert.match(migration, /unique \(household_id, category_key\)/i);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /is_household_member\(household_id\)/);
@@ -204,7 +202,8 @@ test('Home week dates roll forward from today for exactly seven local calendar d
   assert.deepEqual(Array.from(window.HomeView.weekDates('2026-12-25')), [
     '2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31'
   ]);
-  assert.match(fs.readFileSync('js/home.js', 'utf8'), /date > today \|\| \(span\(s\)\?\.from && span\(s\)\.from > now\)/);
+  const homeSource = fs.readFileSync('js/home.js', 'utf8');
+  assert.ok(homeSource.includes('const shiftIsFuture = s =>') && homeSource.includes('timing.from > now'));
 });
 
 test('Home Mark Paid asks for explicit confirmation before recording payment', () => {
