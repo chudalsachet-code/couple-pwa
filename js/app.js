@@ -165,7 +165,9 @@
     const active = currentTab || 'roster';
     try {
       await window.DB.pullSettings();
-      if (active === 'roster' && window.RosterView?.refresh) {
+      if (active === 'roster' && window.UI?.isOpen?.('shift')) { /* preserve the open shift editor */ }
+      else if (active === 'expenses' && window.UI?.isOpen?.('expense')) { /* preserve the open expense form */ }
+      else if (active === 'roster' && window.RosterView?.refresh) {
         await window.RosterView.refresh();
         await renderAdminApprovals();
       } else {
@@ -264,10 +266,10 @@
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
-    if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
+    if (safeTab === 'roster' && window.RosterView && (!window.UI?.isOpen?.('shift') || !$('view-roster')?.querySelector('#add-sheet.is-open'))) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-    if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
+    if (safeTab === 'expenses' && window.ExpensesView && (!window.UI?.isOpen?.('expense') || !$('view-expenses')?.querySelector('#expense-form-card.is-open'))) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
@@ -466,7 +468,71 @@
     window.AIWidget?.close?.();
   }, true);
 
+  document.addEventListener('change', async (event) => {
+    if (!event.target.matches('[data-more-ics-file]') || !event.target.files?.[0]) return;
+    const file = event.target.files[0];
+    try {
+      const parsed = window.ICS.parse(await file.text());
+      const result = await window.DB.importShifts(parsed.entries);
+      window.UI.notify(`Calendar import complete: ${result.added} added, ${result.duplicates} duplicates, ${result.skipped.length} skipped.`);
+    } catch (error) { window.UI.notify(error.message || 'Could not import this calendar.'); }
+    finally { event.target.value = ''; }
+  });
+  // Backdrop dismissal is a tap, not a drag or a text-selection gesture.
+  let backdropStart = null;
+  document.addEventListener('pointerdown', event => {
+    const target=event.target;
+    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,.roster-toast-backdrop,#account-panel')) { backdropStart=null; return; }
+    backdropStart={target,x:event.clientX,y:event.clientY,id:event.pointerId};
+  }, true);
+  document.addEventListener('click', event => {
+    const target=event.target;
+    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,#account-panel')) return;
+    if (!backdropStart) return; // retain keyboard-generated clicks
+    const start=backdropStart; backdropStart=null;
+    const moved=Math.hypot(event.clientX-start.x,event.clientY-start.y)>10;
+    const selected=String(window.getSelection?.()||'').length>0;
+    if (start.target!==target || moved || selected) {
+      event.stopImmediatePropagation(); event.preventDefault();
+    }
+  }, true);
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && !event.target.closest('.header-more-menu')) {
+      document.querySelectorAll('.header-more-menu[open]').forEach(menu => { menu.open=false; });
+    }
+  }, true);
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-export-bundle]')) {
+      e.preventDefault();
+      const menu=e.target.closest('.header-more-menu');
+      const selected=[...document.querySelectorAll('[data-export-category]:checked')].map(input=>input.dataset.exportCategory);
+      if (!selected.length) { window.UI.notify('Select at least one category to export.'); return; }
+      const button=e.target.closest('[data-export-bundle]'); button.disabled=true;
+      try {
+        const full=await window.DB.exportHousehold();
+        const bundle={format:'the-roster-export',version:1,exported_at:full.exported_at};
+        for (const key of selected) {
+          if (key==='calendar_ics') bundle.calendar_ics=window.ICS.build(full.shifts||[],{timeZone:window.Region.timeZone()});
+          else if (key==='expenses') bundle.expenses=(full.expenses||[]).filter(row=>!row.is_settlement);
+          else if (key==='settlements') bundle.settlements=(full.expenses||[]).filter(row=>Boolean(row.is_settlement));
+          else if (key==='loans') { bundle.loans=full.loans; bundle.loan_repayments=full.loan_repayments; }
+          else bundle[key]=full[key];
+        }
+        const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob), link=document.createElement('a');
+        link.href=url; link.download='the-roster-export-'+new Date().toISOString().slice(0,10)+'.json';
+        document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+        if(menu)menu.open=false;
+        window.UI.notify('Selected data exported into one JSON bundle.');
+      } catch(error) { window.UI.notify(error.message||'Export failed.'); }
+      finally { button.disabled=false; }
+      return;
+    }
+    if (e.target.closest('[data-import-calendar]')) {
+      e.preventDefault(); const menu=e.target.closest('.header-more-menu');
+      if(menu)menu.open=false;
+      document.querySelector('[data-more-ics-file]')?.click(); return;
+    }
     if (e.target.closest('[data-open-ai]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');

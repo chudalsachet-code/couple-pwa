@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/weather.js'), 'utf8');
 
-function load({ deny = false, timeout = false, offline = false, address = { suburb: 'Fitzroy', city: 'Melbourne', state: 'Victoria', country: 'Australia' } } = {}) {
+function load({ deny = false, timeout = false, unsupported = false, offline = false, address = { suburb: 'Fitzroy', city: 'Melbourne', state: 'Victoria', country: 'Australia' } } = {}) {
   const local = new Map();
   const calls = { position: 0, fetch: 0, geocode: 0 };
   const sandbox = {
@@ -16,7 +16,7 @@ function load({ deny = false, timeout = false, offline = false, address = { subu
     URLSearchParams,
     localStorage: { getItem: k => local.get(k) ?? null, setItem: (k, v) => local.set(k, v), removeItem: k => local.delete(k) },
     navigator: {
-      geolocation: { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : timeout ? fail({ code: 3 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
+      geolocation: unsupported ? null : { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : timeout ? fail({ code: 3 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
       permissions: { query: async () => ({ state: 'granted' }) }
     },
     fetch: async url => {
@@ -80,4 +80,16 @@ test('an offline forecast refresh keeps the previous cached forecast', async () 
   const result = await offline.Weather.load({ manual: true, now: 1000 + first.Weather.TTL + 1 });
   assert.equal(result.place, 'Fitzroy, Melbourne, Victoria, Australia');
   assert.equal(JSON.stringify(result.days), JSON.stringify(JSON.parse(first.local.get('couple_pwa_weather')).days));
+});
+
+
+test('unsupported geolocation is surfaced as a location-permission fallback, not a silent off state', async () => {
+  const { Weather } = load({ unsupported: true });
+  await assert.rejects(Weather.load(), error => error.denied === true && /does not support location/i.test(error.message));
+});
+
+test('suburb reverse-geocoding falls back to locality and then town/city', async () => {
+  const { Weather } = load({ address: { locality: 'Carlton', city: 'Melbourne', state: 'Victoria', country: 'Australia' } });
+  const result = await Weather.load({ now: 7000 });
+  assert.equal(result.place, 'Carlton, Melbourne, Victoria, Australia');
 });

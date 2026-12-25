@@ -63,25 +63,32 @@
     </section>`;
   }
 
-  function weekHtml(mine, today) {
-    const monday = plusDays(today, -((new Date(today + 'T12:00:00').getDay() + 6) % 7));
-    const week = Array.from({ length: 7 }, (_, i) => plusDays(monday, i));
+  const nextSevenDays = today => Array.from({ length: 7 }, (_, i) => plusDays(today, i));
+
+  function weekHtml(mine, today, now) {
+    const week = nextSevenDays(today);
     const shifts = mine.filter(s => isShift(s) && s.shift_date >= week[0] && s.shift_date <= week[6]);
     const total = shifts.reduce((n, s) => n + hours(s), 0);
     const pay = shifts.reduce((n, s) => n + hours(s) * (window.DB.getRateForCompany(s.company, window.PayUtils.getDayType(s.shift_date)) || 0), 0);
     const toBuy = state.shopping.filter(i => !i.checked).length;
     const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
-    return `<section class="hm-stats" aria-label="This week">
-        ${stat('roster', 'My hours this week', total.toFixed(1) + 'h')}
+    return `<section class="hm-stats" aria-label="Next 7 days">
+        ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
         ${stat('pay', 'Est. gross pay', pay > 0 ? '$' + pay.toFixed(0) : 'Set rates')}
         ${stat('shopping', 'To buy', toBuy)}
       </section>
       <section class="hm-card">
-        <div class="hm-card-head"><h2>My week</h2><span>${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span></div>
+        <div class="hm-card-head"><h2>Next 7 days</h2><span>${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span></div>
         <div class="hm-week">${week.map(date => {
           const day = shifts.filter(s => s.shift_date === date).sort(byStart);
+          const shiftIsFuture = s => {
+            if (date > today) return true;
+            const timing = span(s);
+            return Boolean(timing && timing.from > now);
+          };
+          const future = day.some(shiftIsFuture);
           const d = new Date(date + 'T12:00:00');
-          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ''}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
+          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${future ? ' is-working' : ''}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
             <small>${d.toLocaleDateString('en-AU', { weekday: 'narrow' })}</small><b>${d.getDate()}</b>
             <i>${day.length ? esc(clock(day[0].start_time)) : 'off'}</i></button>`;
         }).join('')}</div>
@@ -234,7 +241,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today, now)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;
@@ -254,6 +261,7 @@
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;
+      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${item.next_due}?`,'Mark paid'))return;
       button.disabled=true;
       try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
       catch(err) { window.UI.notify(err.message); button.disabled=false; }
@@ -298,5 +306,5 @@
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';
     }
   }
-  window.HomeView = { render: refresh, refresh };
+  window.HomeView = { render: refresh, refresh, weekDates: nextSevenDays };
 })();

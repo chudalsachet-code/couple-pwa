@@ -40,7 +40,7 @@
   }
 
   function position() {
-    if (!navigator.geolocation) return Promise.reject(new Error('Weather needs location access, which this browser does not support.'));
+    if (!navigator.geolocation) return Promise.reject(Object.assign(new Error('This browser does not support location. Enable location in device settings or use a supported browser.'), { denied: true }));
     return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 12000, maximumAge: 3600000 }));
   }
 
