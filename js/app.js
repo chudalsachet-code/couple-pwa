@@ -482,7 +482,7 @@
   let backdropStart = null;
   document.addEventListener('pointerdown', event => {
     const target=event.target;
-    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,#account-panel')) { backdropStart=null; return; }
+    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,.roster-toast-backdrop,#account-panel')) { backdropStart=null; return; }
     backdropStart={target,x:event.clientX,y:event.clientY,id:event.pointerId};
   }, true);
   document.addEventListener('click', event => {
@@ -494,6 +494,11 @@
     const selected=String(window.getSelection?.()||'').length>0;
     if (start.target!==target || moved || selected) {
       event.stopImmediatePropagation(); event.preventDefault();
+    }
+  }, true);
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && !event.target.closest('.header-more-menu')) {
+      document.querySelectorAll('.header-more-menu[open]').forEach(menu => { menu.open=false; });
     }
   }, true);
   document.addEventListener('click', async (e) => {
