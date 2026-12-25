@@ -50,7 +50,10 @@ test('the unified expense form uses a text category autocomplete and has no cate
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
   assert.match(ui, /id="expense-category" list="expense-category-suggestions"/);
   assert.match(ui, /datalist id="expense-category-suggestions"/);
-  assert.match(ui, /id="expense-repeat"/);
+  assert.match(ui, /One-time \/ Variable/);
+  assert.match(ui, /Recurring \/ Fixed Bill/);
+  assert.match(ui, /id="expense-recurring-options"/);
+  assert.doesNotMatch(ui, /id="expense-repeat"/);
   assert.match(ui, /id="expense-cadence"/);
   assert.match(ui, /anchor_date:entry\.spent_on/);
   assert.doesNotMatch(ui.slice(ui.indexOf('<form id="expense-form"'), ui.indexOf('</form>')), /🛒|🏠|⚡|📱|🌐|categorySymbol/);
@@ -59,8 +62,12 @@ test('the unified expense form uses a text category autocomplete and has no cate
 
 test('one-time expenses and recurring bills use separate save paths', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  assert.match(ui, /if \(!editingId && \(expenseType==='fixed' \|\| \$\('#expense-repeat',root\)\?\.checked\)\)\s*\{\s*result=await window\.DB\.addRecurring/);
+  assert.match(ui, /if \(!editingId && expenseType==='fixed'\)\s*\{\s*result=await window\.DB\.addRecurring/);
   assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
+  assert.match(ui, /value="\$\{localDate\(\)\}" required/);
+  assert.match(ui, /id="loans-given-content" class="loans-content" hidden/);
+  assert.match(ui, /Show Loans Given/);
+  assert.match(ui, /aria-expanded="false" aria-controls="loans-given-content"/);
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(db, /async rememberExpenseCategory/);
   assert.match(db, /async listExpenseCategories/);
@@ -100,4 +107,15 @@ test('recurring offline payment remains unique per bill and due date', () => {
   assert.match(migration, /household_expenses_recurring_once[\s\S]*?\(recurring_id, spent_on\)/i);
   assert.match(db, /\.eq\('next_due', old_due\)/);
   assert.match(db, /insertError\.code !== '23505'/);
+});
+
+
+test('expense and weather scripts parse cleanly and CSS blocks are balanced', () => {
+  for (const file of ['js/expenses.js', 'js/weather.js']) {
+    assert.doesNotThrow(() => new vm.Script(fs.readFileSync(file, 'utf8')), file);
+  }
+  for (const file of ['pay.css', 'home.css', 'ui-refresh.css']) {
+    const css = fs.readFileSync(file, 'utf8');
+    assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, file + ' has balanced rule blocks');
+  }
 });
