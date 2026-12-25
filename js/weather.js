@@ -66,14 +66,19 @@
   // Returns { days, at }. Throws with .denied set when location is blocked.
   async function load({ manual = false, now = Date.now() } = {}) {
     if (manual) write(DENIED_KEY, null);
-    else if (read(DENIED_KEY)) throw Object.assign(new Error('Location is blocked.'), { denied: true });
-
     const saved = cached();
+    if (!manual && read(DENIED_KEY)) {
+      if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
+      throw Object.assign(new Error('Location is blocked.'), { denied: true });
+    }
     if (saved && !manual && now - saved.at < TTL) {
       let place = saved.place || '';
       if ((!place || saved.placePrecision !== 'suburb-v1') && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
-        place = await reverseGeocode(saved.lat, saved.lon) || place;
-        if (place) write(CACHE_KEY, JSON.stringify({ ...saved, place, placePrecision: 'suburb-v1' }));
+        const detailedPlace = await reverseGeocode(saved.lat, saved.lon);
+        if (detailedPlace) {
+          place = detailedPlace;
+          write(CACHE_KEY, JSON.stringify({ ...saved, place, placePrecision: 'suburb-v1' }));
+        }
       }
       return { days: saved.days, at: saved.at, place };
     }
