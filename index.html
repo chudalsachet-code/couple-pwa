@@ -107,6 +107,24 @@
             <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
             <button type="button" class="header-menu-item" data-open-owner hidden><span data-icon="shield"></span><span>Admin dashboard</span></button>
+            <details class="header-data-tools">
+              <summary class="header-menu-item">Import / Export</summary>
+              <div class="header-data-tools-body">
+                <strong>Export a selected bundle</strong>
+                <label><input type="checkbox" data-export-category="shifts" checked> Shifts and events</label>
+                <label><input type="checkbox" data-export-category="expenses" checked> Expenses</label>
+                <label><input type="checkbox" data-export-category="recurring_expenses" checked> Recurring bills</label>
+                <label><input type="checkbox" data-export-category="loans" checked> Loans and repayments</label>
+                <label><input type="checkbox" data-export-category="shopping" checked> Shopping</label>
+                <label><input type="checkbox" data-export-category="reminders" checked> Reminders</label>
+                <label><input type="checkbox" data-export-category="calendar_ics"> Calendar (.ics) in bundle</label>
+                <button type="button" class="header-menu-item" data-export-bundle>Export selected as one JSON file</button>
+                <strong>Import calendar</strong>
+                <button type="button" class="header-menu-item" data-import-calendar>Import .ics file</button>
+                <input type="file" accept=".ics,text/calendar" data-more-ics-file hidden>
+                <small>Import is limited to .ics calendar files; it skips duplicates and conflicting entries.</small>
+              </div>
+            </details>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
                 data-icon="logout"></span><span>Log out</span></button>
           </div>
