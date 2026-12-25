@@ -1,5 +1,5 @@
-import * as WebPush from "npm:@portable/web-push@latest";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import * as WebPush from "web-push";
+import { createClient } from "supabase";
 import { briefingText, buildBriefing, localNow } from "./briefing.mjs";
 import holidays from "./holidays.mjs";
 
