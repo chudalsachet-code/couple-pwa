@@ -128,7 +128,7 @@
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
         renderer.setPixelRatio(1);
         renderer.setSize(192, 192, false);
-        renderer.setClearColor(0xf2f6fb, 1);
+        renderer.setClearColor(0x000000, 0);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         const scene = new THREE.Scene();
         scene.add(new THREE.AmbientLight(0xffffff, 1.7));
@@ -155,7 +155,7 @@
           model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
           scene.add(model);
           renderer.render(scene, camera);
-          thumbnailJpegs[id] = renderer.domElement.toDataURL('image/jpeg', 0.92);
+          thumbnailJpegs[id] = renderer.domElement.toDataURL('image/png');
           picker.querySelectorAll('.bot-preview-slot').forEach(img => {
             if (img.closest('[data-bot-style]')?.dataset.botStyle === id) img.src = thumbnailJpegs[id];
           });
@@ -297,7 +297,7 @@
     const el = launcher();
     if (el) {
       disposeThreeRobot();
-      el.innerHTML = '<span class="ai-widget-launcher-icon" aria-hidden="true"><span class="bot-3d-scene"><span class="bot-3d-shadow"></span><span class="bot-3d-canvas" aria-hidden="true"></span><span class="bot-giggle-cue" aria-hidden="true">✦</span></span></span>';
+      el.innerHTML = '<span class="ai-widget-launcher-icon" aria-hidden="true"><span class="bot-3d-scene"><span class="bot-3d-shadow"></span><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>';
       updateDockSide(el, false);
       if (!isHidden()) mountThreeRobot();
     }
