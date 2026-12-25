@@ -80,3 +80,23 @@
   border-color:var(--accent); background:color-mix(in srgb,var(--accent) 11%,var(--surface)); color:var(--accent);
 }
 #view-expenses .expense-category-choice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+
+/* The expense form is itself the bottom-sheet scroll container.
+   Keep its scrolling enabled despite the card's normal overflow clipping. */
+#view-expenses .expense-form-card.form-sheet.is-open {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  min-height: 0;
+  max-height: min(86dvh, 760px);
+}
+#view-expenses .expense-form-card.form-sheet.is-open .expense-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--surface);
+}
