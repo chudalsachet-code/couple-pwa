@@ -44,11 +44,13 @@ test('recurring payment queue overlay advances the due date and clears covered a
   const window = {};
   load('js/offline-queue.js', { window });
   const queue = window.OfflineQueue.create(store);
-  await queue.add({ owner:'user|house', kind:'recurring', op:'pay', id:'bill-1', data:{ next_due:'2027-01-25' } });
+  await queue.add({ owner:'user|house', kind:'recurring', op:'pay', id:'bill-1:2026-12-25', data:{ recurring_id:'bill-1', next_due:'2027-01-25' } });
+  await queue.add({ owner:'user|house', kind:'recurring', op:'pay', id:'bill-1:2027-01-25', data:{ recurring_id:'bill-1', next_due:'2027-02-25' } });
   const rows = await queue.overlay('user|house','recurring',[{ id:'bill-1', next_due:'2026-12-25', covered_amount:20 }]);
-  assert.equal(rows[0].next_due, '2027-01-25');
+  assert.equal(rows[0].next_due, '2027-02-25');
   assert.equal(rows[0].covered_amount, 0);
   assert.equal(rows[0].pending, true);
+  assert.equal((await queue.list('user|house')).length, 2);
 });
 
 test('recurring payment path keeps the existing recurring-date unique charge guard', () => {
