@@ -496,13 +496,14 @@
           if (error) throw new Error(error.message);
         } else if (op === 'pay') {
           const { old_due, next_due, ...expense } = data;
+          const billId = data.recurring_id || id;
           const { error: insertError } = await window.supabaseClient.from('household_expenses').insert(expense);
           if (insertError && insertError.code !== '23505') throw new Error(insertError.message);
           const { data: updated, error } = await rows.update({ next_due, covered_amount: 0, last_paid_on: old_due })
-            .eq('id', id).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id');
+            .eq('id', billId).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id');
           if (error) throw new Error(error.message);
           if (!updated?.length) {
-            const { data: current, error: checkError } = await rows.select('next_due').eq('id', id).eq('household_id', this.currentHouseholdId).single();
+            const { data: current, error: checkError } = await rows.select('next_due').eq('id', billId).eq('household_id', this.currentHouseholdId).single();
             if (checkError || current?.next_due !== next_due) throw new Error(checkError?.message || 'The due date changed. Refresh before marking paid.');
           }
         }
@@ -1061,7 +1062,8 @@
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
         notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
       };
-      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
+      const queued = data.recurring_id = item.id;
+      await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
       await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
       return { queued, next_due };
     },
