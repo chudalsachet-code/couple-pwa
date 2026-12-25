@@ -241,7 +241,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today, now)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;
