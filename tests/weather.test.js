@@ -10,7 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, '../js/weather.js'), 'utf8')
 
 function load({ deny = false } = {}) {
   const local = new Map();
-  const calls = { position: 0, fetch: 0 };
+  const calls = { position: 0, fetch: 0, geocode: 0 };
   const sandbox = {
     window: {},
     localStorage: { getItem: k => local.get(k) ?? null, setItem: (k, v) => local.set(k, v), removeItem: k => local.delete(k) },
@@ -18,7 +18,14 @@ function load({ deny = false } = {}) {
       geolocation: { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
       permissions: { query: async () => ({ state: 'granted' }) }
     },
-    fetch: async () => { calls.fetch++; return { ok: true, json: async () => ({ daily: { time: ['2026-12-25'], weather_code: [0] } }) }; }
+    fetch: async url => {
+      if (String(url).includes('nominatim.openstreetmap.org')) {
+        calls.geocode++;
+        return { ok: true, json: async () => ({ address: { suburb: 'Fitzroy', city: 'Melbourne', state: 'Victoria', country: 'Australia' } }) };
+      }
+      calls.fetch++;
+      return { ok: true, json: async () => ({ daily: { time: ['2026-12-25'], weather_code: [0] } }) };
+    }
   };
   vm.runInNewContext(source, sandbox);
   return { Weather: sandbox.window.Weather, calls, local };
@@ -28,10 +35,11 @@ test('a forecast is reused for 30 minutes without asking for location again', as
   const { Weather, calls, local } = load();
   await Weather.load({ now: 1000 });
   await Weather.load({ now: 1000 + Weather.TTL - 1 });
-  assert.deepEqual(calls, { position: 1, fetch: 1 });
+  assert.deepEqual(calls, { position: 1, fetch: 1, geocode: 1 });
   await Weather.load({ now: 1000 + Weather.TTL });
-  assert.deepEqual(calls, { position: 1, fetch: 2 });
+  assert.deepEqual(calls, { position: 1, fetch: 2, geocode: 1 });
   assert.equal(JSON.parse(local.get('couple_pwa_weather')).key, '-38.43,145.82');
+  assert.equal(JSON.parse(local.get('couple_pwa_weather')).place, 'Fitzroy, Melbourne, Victoria, Australia');
 });
 
 test('a blocked permission is remembered until the person retries', async () => {
@@ -41,4 +49,5 @@ test('a blocked permission is remembered until the person retries', async () => 
   assert.equal(calls.position, 1);
   await assert.rejects(Weather.load({ manual: true }));
   assert.equal(calls.position, 2);
+  assert.equal(calls.geocode, 0);
 });
