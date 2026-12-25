@@ -363,17 +363,6 @@
     clearTimeout(jumpTimeout); jumpTimeout = window.setTimeout(() => el.classList.remove('is-joy-jump'), 1500);
   }
 
-  function showGreeting() {
-    const el = launcher();
-    if (!el || !isWidgetOneAvailable()) return;
-    const pill = ensureGreeting(el);
-    pill.classList.remove('is-visible');
-    void pill.offsetWidth;
-    pill.classList.add('is-visible');
-    clearTimeout(greetingTimeout);
-    greetingTimeout = window.setTimeout(() => pill.classList.remove('is-visible'), GREETING_VISIBLE_MS);
-  }
-
   function stopActivity(reset = false) {
     clearInterval(activityInterval);
     activityInterval = null;
