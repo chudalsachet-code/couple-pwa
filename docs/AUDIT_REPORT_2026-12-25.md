@@ -6,6 +6,7 @@
 - Audited base: `main` at `e41e9c4db8991c416f05814a814ea8dd17bfb2ae`
 - Static inventory: 185 tracked paths, including 31 Supabase migrations, 29 rollback scripts, 21 Node test files, 3 GitHub Actions workflows, all listed application modules, and all eight requested primary stylesheets.
 - Review method: source inspection, Git tree/path comparison, CSS brace-balance checks, script/manifest asset-reference checks, and inspection of existing test/workflow coverage. This is not a substitute for authenticated runtime or device testing.
+- File inventory inspected: `index.html`, `manifest.json`, `sw.js`; all nine requested core JS modules; all 14 requested feature JS modules; all eight requested auth/ownership/AI/push modules; all four Edge Function directories; all 31 migration files and 29 rollback files; all nine `supabase/setup` scripts plus their README; and all eight requested primary stylesheets.
 
 ## Blocker / Security
 
@@ -68,9 +69,9 @@
 
 ## Test and runtime status
 
-- Existing suite: 21 Node test files, run by the repository workflows with Node.js 22 using `node --test tests/*.test.js`.
+- Existing suite: 22 Node test files, run by the repository workflows with Node.js 22 using `node --test tests/*.test.js`.
 - JavaScript syntax workflow: `node --check` over `js/**/*.js` plus `sw.js`.
 - Deno workflow: Deno v2 type-checks the Gemini proxy, reminder push, delete-account, and weekly-briefing Edge Functions.
-- New regression coverage added for the weekday full-day-off classification, concurrent flushes for different owners, manifest icon paths, and service-worker cache-write failure.
+- New regression coverage added for the weekday full-day-off classification, concurrent flushes for different owners, manifest icon paths, service-worker cache-write failure, and hardened historical push setup scripts.
 - Local test execution was unavailable because this environment could not clone the GitHub repository; CI results on the resulting pull request are the authoritative executable check.
 - Not executed here: browser smoke tests, authenticated household end-to-end tests, Android install/update, iOS Home Screen PWA tests, VoiceOver/touch-target testing, live Supabase checks, or a GitHub Pages deployment smoke test.

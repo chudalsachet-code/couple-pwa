@@ -3,11 +3,11 @@
 CREATE OR REPLACE FUNCTION public.unregister_my_push_subscription(p_endpoint text)
 RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = ''
 AS $$
 DECLARE
-  v_user_id uuid := auth.uid();
+  v_user_id uuid := (select auth.uid());
   v_deleted integer := 0;
 BEGIN
   IF v_user_id IS NULL THEN
