@@ -166,7 +166,9 @@ Deno.serve(async (req: Request) => {
     const weather = planner.weather as Record<string, unknown>;
     const weatherSummary = String(weather.summary || "").slice(0, 500);
     const suburb = String(weather.location || "").split(",")[0].trim().slice(0, 80);
-    const preferences = (planner.preferences as unknown[]).map((value) => String(value).slice(0, 90));
+    const preferences = (planner.preferences as unknown[]).map((value) => String(value).slice(0, 90))
+      .filter((value) => !/\\b\\d{1,3}\\.\\d{3,}\\s*,\\s*-?\\d{1,3}\\.\\d{3,}\\b/.test(value) &&
+        !/\\b\\d{1,5}\\s+[^,]{2,40}\\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\\b/i.test(value));
     const rainy = /rain|storm|wet/i.test(weatherSummary) ||
       Object.values((weather.byDate && typeof weather.byDate === "object" ? weather.byDate : {}) as Record<string, unknown>)
         .some((value) => value && typeof value === "object" && Number((value as Record<string, unknown>).rain || 0) >= 60);
@@ -217,11 +219,11 @@ Deno.serve(async (req: Request) => {
     let parsed: Record<string, unknown>;
     try {
       parsed = JSON.parse(rawText);
-      if (!parsed || !Array.isArray(parsed.cards)) throw new Error("Missing cards");
+      if (!parsed || !Array.isArray(parsed.cards) || !parsed.cards.length) throw new Error("Missing cards");
     } catch {
       return jsonError("The planner returned an invalid response. Please retry.", 502, headers);
     }
-    const cards = (parsed.cards as unknown[]).slice(0, 3).map((entry, index) => {
+    const cards = (parsed.cards as unknown[]).slice(0, Math.min(3, dateRows.length)).map((entry, index) => {
       const card = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
       const words = String(card.title || "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
       return {
