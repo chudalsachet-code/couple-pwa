@@ -234,17 +234,17 @@
     if (toggle) toggle.checked = !isHidden();
   }
 
-  let giggleTimer = 0, giggleObserver = null;
+  let giggleTimer = 0, giggleObserver = null, giggleLifecycleBound = false;
   function stopGiggle() { clearTimeout(giggleTimer); giggleTimer = 0; launcher()?.classList.remove('is-giggling'); }
   function scheduleGiggle() {
-    stopGiggle();
+    clearTimeout(giggleTimer); giggleTimer = 0;
     const el=launcher(), panel=document.getElementById('ai-widget-panel');
     if (!el || isHidden() || document.hidden || reducedMotion.matches || (panel && !panel.hidden)) return;
     giggleTimer=window.setTimeout(() => {
       if (document.hidden || reducedMotion.matches || (panel && !panel.hidden) || !el.isConnected) return scheduleGiggle();
       el.classList.remove('is-giggling'); void el.offsetWidth; el.classList.add('is-giggling');
       window.setTimeout(()=>el.classList.remove('is-giggling'),1100);
-      scheduleGiggle();
+      giggleTimer=window.setTimeout(()=>{ giggleTimer=0; scheduleGiggle(); },15000);
     },15000);
   }
   function bindGiggleLifecycle() {
@@ -253,8 +253,11 @@
       giggleObserver=new MutationObserver(scheduleGiggle);
       giggleObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
     }
-    document.addEventListener('visibilitychange',scheduleGiggle);
-    reducedMotion.addEventListener?.('change',scheduleGiggle);
+    if (!giggleLifecycleBound) {
+      document.addEventListener('visibilitychange',scheduleGiggle);
+      reducedMotion.addEventListener?.('change',scheduleGiggle);
+      giggleLifecycleBound=true;
+    }
     scheduleGiggle();
   }
 
