@@ -42,8 +42,36 @@
     return new Date(Date.UTC(year, month, Math.min(dayOfMonth, last))).toISOString().slice(0, 10);
   }
 
+  // Advance a recurring bill by its selected cycle using calendar-safe UTC arithmetic.
+  function nextRecurring(date, cycle = 'monthly', dayOfMonth) {
+    const [year, month, day] = String(date).split('-').map(Number);
+    const base = new Date(Date.UTC(year, month - 1, day));
+    if (cycle === 'weekly') base.setUTCDate(base.getUTCDate() + 7);
+    else if (cycle === 'fortnightly') base.setUTCDate(base.getUTCDate() + 14);
+    else {
+      const months = cycle === 'quarterly' ? 3 : cycle === 'yearly' ? 12 : 1;
+      const wantedDay = Number(dayOfMonth) || day;
+      const targetMonth = base.getUTCMonth() + months;
+      const last = new Date(Date.UTC(base.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
+      base.setUTCDate(1);
+      base.setUTCMonth(targetMonth);
+      base.setUTCDate(Math.min(wantedDay, last));
+    }
+    return base.toISOString().slice(0, 10);
+  }
+
+  function dueSummary(items, today, horizonDays = 30) {
+    const end = new Date(today + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + horizonDays);
+    const endDate = end.toISOString().slice(0, 10);
+    const upcoming = (items || []).filter(x => x.is_active !== false && x.next_due >= today && x.next_due <= endDate)
+      .sort((a,b) => a.next_due.localeCompare(b.next_due));
+    const total = upcoming.reduce((n,x) => n + Math.round(Number(x.amount || 0) * 100), 0);
+    const covered = upcoming.reduce((n,x) => n + Math.min(Math.round(Number(x.amount || 0) * 100), Math.round(Number(x.covered_amount || 0) * 100)), 0);
+    return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 100, endDate };
+  }
+
   // Money actually spent: not a payment between members, and not a saved payslip check.
   const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
 
-  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly });
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, dueSummary });
 })();
