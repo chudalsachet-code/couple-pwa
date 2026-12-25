@@ -324,9 +324,9 @@
   function scheduleGiggle() {
     clearTimeout(giggleTimer); giggleTimer = 0;
     const el=launcher(), panel=document.getElementById('ai-widget-panel');
-    if (!el || isHidden() || document.hidden || reducedMotion.matches || (panel && !panel.hidden)) return;
+    if (!el || isHidden() || document.hidden || reducedMotion.matches || el.classList.contains('is-tap-jump') || (panel && !panel.hidden)) return;
     giggleTimer=window.setTimeout(() => {
-      if (document.hidden || reducedMotion.matches || (panel && !panel.hidden) || !el.isConnected) return scheduleGiggle();
+      if (document.hidden || reducedMotion.matches || el.classList.contains('is-tap-jump') || (panel && !panel.hidden) || !el.isConnected) return scheduleGiggle();
       el.classList.remove('is-giggling'); void el.offsetWidth; el.classList.add('is-giggling');
       window.setTimeout(()=>el.classList.remove('is-giggling'),1100);
       giggleTimer=window.setTimeout(()=>{ giggleTimer=0; scheduleGiggle(); },15000);
@@ -417,6 +417,7 @@
     el.addEventListener('lostpointercapture',end);
     el.addEventListener('click',e => {
       if (suppressClick || orbiting || movingLauncher) { e.preventDefault(); e.stopPropagation(); suppressClick=false; return; }
+      stopGiggle();
       el.classList.remove('is-tap-jump');
       void el.offsetWidth;
       const jumpingBot = threeRobot;
