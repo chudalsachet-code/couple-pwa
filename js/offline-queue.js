@@ -46,7 +46,7 @@
         const same = entries.filter(e => e.kind === entry.kind && e.id === entry.id);
         for (const e of same) await store.remove(e.key);
         // Something added and deleted while offline never needs to reach the server.
-        if (same.some(e => e.op === 'add') && !flushing) return;
+        if (same.some(e => e.op === 'add') && !flushing.has(entry.owner)) return;
       }
       const key = entry.idempotencyKey
         ? `${entry.owner}|${entry.kind}:idem:${entry.idempotencyKey}`
