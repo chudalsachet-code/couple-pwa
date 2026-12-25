@@ -97,3 +97,18 @@ test('fixed bill date validation accepts ISO dates and private loan actions stay
   assert.match(ui, /form\.dataset\.idempotencyKey \|\|=/);
   assert.match(ui, /form\.dataset\.idempotencyKey\);delete form\.dataset\.idempotencyKey/);
 });
+
+
+test('finance tables remove default TRUNCATE and broad grants before granting least-privilege access', () => {
+  const sql = fs.readFileSync('supabase/migrations/20261225210000_harden_finance_table_grants.sql', 'utf8');
+  assert.match(sql, /REVOKE ALL ON TABLE[\s\S]*FROM PUBLIC, anon, authenticated/i);
+  assert.match(sql, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\.recurring_expenses TO authenticated/i);
+  assert.match(sql, /GRANT SELECT, INSERT, UPDATE ON TABLE public\.household_expense_categories TO authenticated/i);
+  assert.match(sql, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\.household_loans TO authenticated/i);
+  assert.match(sql, /GRANT SELECT, INSERT, DELETE ON TABLE public\.household_loan_repayments TO authenticated/i);
+  assert.doesNotMatch(sql, /GRANT .* TO anon|GRANT .* TO PUBLIC/i);
+  assert.doesNotMatch(sql, /GRANT .* TO service_role/i);
+  const down = fs.readFileSync('supabase/rollback/20261225210000_harden_finance_table_grants.down.sql', 'utf8');
+  assert.match(down, /REVOKE ALL ON TABLE[\s\S]*FROM PUBLIC, anon, authenticated/i);
+  assert.doesNotMatch(down, /DROP TABLE|DELETE FROM|TRUNCATE/i);
+});
