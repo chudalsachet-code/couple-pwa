@@ -87,9 +87,11 @@
       try {
         const entry={id:editingId,description:$('#expense-description',root).value,amount:$('#expense-amount',root).value,spent_on:$('#expense-date',root).value,category:$('#expense-category',root).value,paid_by:$('#expense-payer',root).value,notes:$('#expense-notes',root).value};
         if (shared) entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
+        let result;
         if (!editingId && $('#expense-repeat',root)?.checked) {
-          await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
-        } else await window.DB.saveExpense(entry);
+          result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
+        } else result=await window.DB.saveExpense(entry);
+        if(result?.pending) window.UI.notify('Expense saved to the offline queue.');
         editingId=null; openRecurringForm=false; window.UI.setOpen('expense',false); await render();
       } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense'; }
     });
@@ -149,5 +151,5 @@
       btn.disabled=true; try { await window.DB.deleteRecurring(btn.dataset.stop); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
   }
-  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }, openRecurring:()=>{ openRecurringForm=true; window.UI.setOpen('expense'); }};
+  window.ExpensesView={render, openAdd:()=>{ editingId=null; window.UI.setOpen('expense'); }, openRecurring:()=>{ openRecurringForm=true; }};
 })();
