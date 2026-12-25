@@ -34,7 +34,6 @@
   ],
   "description": "Shared household roster, shifts, pay, shopping and reminders.",
   "id": "./",
-  "orientation": "portrait-primary",
   "shortcuts": [
     {
       "name": "Add shift",

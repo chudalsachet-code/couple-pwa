@@ -110,6 +110,7 @@
   // Picker previews are transparent PNG snapshots rendered from the exact GLB models above.
   const thumbnailImages = Object.create(null);
   let thumbnailRenderPromise = null;
+  let pickerPreviewObserver = null;
 
   async function renderPickerThumbnails() {
     const picker = document.querySelector('[data-bot-picker]');
@@ -321,11 +322,29 @@
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
       `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" alt="${s.name} 3D model preview" loading="lazy" decoding="async" draggable="false"><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
-    if (!thumbnailRenderPromise && Object.keys(thumbnailImages).length !== Object.keys(MODEL_URLS).length) {
-      if (!threeLoadPromise) threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
-        .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
-        .catch(error => { threeLoadPromise = null; throw error; });
-      renderPickerThumbnails();
+    // Picker previews are intentionally deferred until the More menu is opened and
+    // the picker is actually visible. Never download every large GLB during app startup.
+    if (picker && !picker.dataset.previewObserverBound) {
+      picker.dataset.previewObserverBound = 'true';
+      const startPickerPreviews = () => {
+        if (pickerPreviewObserver) {
+          pickerPreviewObserver.disconnect();
+          pickerPreviewObserver = null;
+        }
+        if (!threeLoadPromise) threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
+          .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
+          .catch(error => { threeLoadPromise = null; throw error; });
+        renderPickerThumbnails();
+      };
+      if ('IntersectionObserver' in window) {
+        pickerPreviewObserver = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) startPickerPreviews();
+        }, { rootMargin: '80px' });
+        pickerPreviewObserver.observe(picker);
+      } else {
+        picker.addEventListener('focusin', startPickerPreviews, { once: true });
+        picker.addEventListener('pointerdown', startPickerPreviews, { once: true });
+      }
     }
     picker?.querySelectorAll('.bot-preview-slot').forEach(img => {
       const id = img.closest('[data-bot-style]')?.dataset.botStyle;
