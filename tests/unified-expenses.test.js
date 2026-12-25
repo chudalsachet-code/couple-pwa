@@ -191,7 +191,7 @@ test('recurring rollback is supported by queued send and optimistic overlay', ()
   const db = fs.readFileSync('js/db.js', 'utf8');
   const queue = fs.readFileSync('js/offline-queue.js', 'utf8');
   assert.match(db, /else if \(op === 'delete'\)[\s\S]*?rows\.delete\(\)/);
-  assert.match(db, /correlationId\) await this\.rollbackExpenseConversion/);
+  assert.match(db, /correlationId && !window\.OfflineQueue\?\.isNetworkError\?\.\(failure\)\)\s*\{\s*await this\.rollbackExpenseConversion/);
   assert.match(queue, /kind === 'recurring' && e\.op === 'delete'[\s\S]*?result = result\.filter/);
 });
 
