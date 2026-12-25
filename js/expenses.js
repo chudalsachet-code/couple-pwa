@@ -82,7 +82,6 @@
     const people=[...new Set([window.DB.currentPersonName,...memberNames,...rosterPeople,...allRows.map(r=>String(r.paid_by||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
     const payerTotals=Object.fromEntries(people.map(person=>[person,spending.filter(r=>r.paid_by===person).reduce((sum,r)=>sum+Number(r.amount),0)]));
     const recentRows=rows.filter(r=>recentFilter==='all' || (recentFilter==='fixed' && isFixedExpense(r)) || (recentFilter==='variable' && !isFixedExpense(r)) || (recentFilter==='pending' && r.pending));
-    const categoryTotals=Object.values(spending.reduce((map,row)=>{const key=row.category||'General';map[key]=(map[key]||0)+Number(row.amount||0);return map;},{}));
     const categorySummary=Object.entries(spending.reduce((map,row)=>{const key=row.category||'General';map[key]=(map[key]||0)+Number(row.amount||0);return map;},{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
     root.innerHTML = `
       <section class="expense-hero">
@@ -151,7 +150,7 @@
           result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Expense saved to the offline queue.');
-        editingId=null; openRecurringForm=false; window.UI.setOpen('expense',false); await render();
+        editingId=null; openRecurringForm=false; expenseType='variable'; expenseTypeTouched=false; window.UI.setOpen('expense',false); await render();
       } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingId?'Update expense':'Save expense'; }
     });
     const updateNextPreview=()=>{
@@ -164,7 +163,7 @@
       $('#expense-date-label',root).textContent=fixed?'Anchor date':'Date';
       $('#expense-repeat-wrap',root)?.toggleAttribute('hidden',fixed);
       $('#expense-fixed-note',root)?.toggleAttribute('hidden',!fixed);
-      $('#expense-cadence-wrap',root).hidden=!(fixed || $('#expense-repeat',root)?.checked);
+      const cadenceWrap=$('#expense-cadence-wrap',root); if(cadenceWrap) cadenceWrap.hidden=!(fixed || $('#expense-repeat',root)?.checked);
       updateNextPreview();
     };
     root.querySelectorAll('[name="expense-type"]').forEach(radio=>radio.addEventListener('change',()=>{
@@ -214,6 +213,7 @@
       const repeat=$('#expense-repeat',root); if(repeat){repeat.checked=false;repeat.disabled=true;}
       $('#expense-type-fixed',root).checked=expenseType==='fixed'; $('#expense-type-variable',root).checked=expenseType!=='fixed';
       root.querySelectorAll('[name="expense-type"]').forEach(radio=>radio.disabled=true); syncExpenseType();
+      $('#expense-repeat-wrap',root)?.closest('.expense-recurring-options')?.setAttribute('hidden','');
       $('#expense-save',root).textContent='Update expense'; $('#expense-cancel',root).hidden=false;
       $('#expense-form-card .sheet-bar strong',root).textContent='Edit expense'; sheet.open();
     }));
