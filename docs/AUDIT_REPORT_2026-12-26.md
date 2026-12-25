@@ -95,3 +95,47 @@ This addendum supersedes time-sensitive observations above where noted. The orig
 - **Device validation remains outstanding:** iPhone Safari/PWA, iPad, desktop browsers, VoiceOver, push delivery, and signed-in multi-device household isolation still require real device/browser and test-account coverage.
 
 No production database, migration, RLS policy, grant, account, secret, or deployed Edge Function was changed during these follow-up checks. Household pay visibility remains shared as previously requested.
+
+
+## Live Supabase read-only verification — 26 December 2026
+
+A connected, read-only inspection was completed against the Supabase project named `couple-roster` in region `ap-southeast-2`. No database, Auth, Edge Function, or secret settings were changed.
+
+### Live advisor findings
+
+- **Leaked Password Protection is disabled** in Supabase Auth. This is a dashboard/Auth configuration item, not a SQL migration. It remains outstanding; enable it in Auth password/security settings after checking the intended user experience.
+- The advisor currently reports five public `SECURITY DEFINER` RPCs executable by authenticated users: `account_access_allowed()`, `household_remove_member(...)`, `household_transfer_admin(...)`, `owner_activity_log(...)`, and `owner_delete_household(...)`.
+- The four owner/household management RPCs were inspected. They contain explicit owner/admin authorization checks; `household_remove_member` also re-checks admin status after acquiring its household lock. The live `household_transfer_admin` did not do that re-check, creating a narrow concurrent-transfer stale-authorization race. PR #93 adds the missing post-lock check and changes the public `account_access_allowed()` wrapper to SECURITY INVOKER while retaining the private privileged helper. PR #93 is merged, but its migration has **not** been applied to production. Until it is applied, the live race and current five-function advisor result remain.
+- The two private AI rate-limit tables have RLS enabled and no policies, but neither `anon` nor `authenticated` has direct table CRUD grants. They are accessed through the private SECURITY DEFINER quota functions; this is an intentional private-schema pattern, not a public-table exposure.
+- `account_approvers`, `household_chat_push_deliveries`, `reminder_push_deliveries`, and `household_invites` have RLS enabled and no direct CRUD grants to anon/authenticated. Their only observed policies are restrictive suspension guards, so direct client access remains closed.
+- The performance advisor identified missing indexes on `household_expense_categories.created_by` and `recurring_expenses.owner_id`. PR #94 adds both indexes with a non-destructive rollback and regression test; it is merged into GitHub, but the migration has **not** been applied to production.
+- The advisor also lists 13 currently unused indexes. They were not removed: low row counts and short/unknown observation windows make removal unsafe without query-plan and workload evidence.
+
+### Live migration history and schema drift
+
+- The live `auth.users` signup trigger calls `private.create_account_signup_request()`, and `public.household_invites` exists with RLS enabled. However, the live `supabase_migrations.schema_migrations` list does **not** contain `secure_household_invites` / version `20261223090000`. This confirms the invite schema/trigger exists in production without a matching recorded migration entry.
+- Several later live migration versions differ from the repository filenames (for example, live `20261225091602` / `expense_settle_up_recurring` versus repository filename `20261225060000_expense_settle_up_recurring.sql`). The current live migration history ends at `20261225115814` / `guard_new_tables_for_suspended_accounts`.
+- Do not bulk replay, reset, or run `supabase db push` against production to resolve this. A reviewed, forward-only reconciliation plan is still needed. The two new migrations in PRs #93 and #94 are source-controlled and tested but intentionally not applied to the live database.
+
+### Edge Function deployment parity
+
+The deployed function list and deployed source were compared with the current repository:
+
+| Deployed function | Live version | JWT verification | Repository source parity |
+|---|---:|---|---|
+| `dynamic-processor` (the deployed Gemini proxy) | 11 | On | Exact match to `gemini-proxy/index.ts` |
+| `owner-delete-user` | 1 | On | Exact match |
+| `delete-account` | 1 | On | Exact match |
+| `send-reminder-push` | 6 | On | **Out of date**; deployed code still imports floating package versions and does not match the pinned repository source |
+| `weekly-briefing` | 1 | Off | **Out of date**; deployed code still imports floating package versions and does not match the modular repository implementation |
+
+The cron configuration was also checked without retrieving secret values: the reminder job runs every minute and supplies both Authorization and the custom push-cron header; weekly briefing runs on the weekend schedule and supplies the custom header while JWT verification is off. Those settings match the current deployed functions' authentication modes.
+
+PR #91 pins both push-function dependencies in source, but the two functions have not been deployed. Deploying them would replace live production function code, so it remains a separate production release step; no deployment or secret change was performed during this audit.
+
+### Current code state and validation
+
+- Current repository `main` after PR #93 and PR #94: `ec3fd29295a25bccd8069daf4fd276d50932e4da`.
+- PR #93 security regression tests passed.
+- PR #94 finance-index regression tests passed.
+- Production status remains unchanged by this review. No household records, pay settings, account data, Auth settings, RLS policies, grants, migrations, Edge Function deployments, or secrets were modified.
