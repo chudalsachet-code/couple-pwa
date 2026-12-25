@@ -195,3 +195,19 @@ test('recurring rollback is supported by queued send and optimistic overlay', ()
   assert.match(db, /correlationId\) await this\.rollbackExpenseConversion/);
   assert.match(queue, /kind === 'recurring' && e\.op === 'delete'[\s\S]*?result = result\.filter/);
 });
+
+
+test('Home week dates roll forward from today for exactly seven local calendar days', () => {
+  const window = {};
+  load('js/home.js', { window, localStorage: { getItem: () => null } });
+  assert.deepEqual(Array.from(window.HomeView.weekDates('2026-12-25')), [
+    '2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31'
+  ]);
+  assert.match(fs.readFileSync('js/home.js', 'utf8'), /date > today \|\| \(span\(s\)\?\.from && span\(s\)\.from > now\)/);
+});
+
+test('Home Mark Paid asks for explicit confirmation before recording payment', () => {
+  const home = fs.readFileSync('js/home.js', 'utf8');
+  assert.match(home, /window\.UI\.confirm\(\`Mark \$\{item\.description\}[\s\S]*?\,'Mark paid'\)/);
+  assert.ok(home.indexOf('window.UI.confirm') < home.indexOf('window.DB.markRecurringPaid(item)'));
+});
