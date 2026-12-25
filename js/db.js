@@ -1038,13 +1038,17 @@
       if (error) throw new Error(`Could not update recurring bill: ${error.message}`);
     },
 
-    async setRecurringCovered(id, amount) {
+    async setRecurringCovered(id, amount, billAmount) {
       const household_id = await this.requireHousehold();
       const value = Math.max(0, Math.round(Number(amount) * 100) / 100);
-      const { data: row, error: readError } = await window.supabaseClient.from('recurring_expenses')
-        .select('amount').eq('id', id).eq('household_id', household_id).single();
-      if (readError) throw new Error(readError.message);
-      if (value > Number(row.amount)) throw new Error('The amount set aside cannot exceed the bill amount.');
+      let maximum = Number(billAmount);
+      if (!Number.isFinite(maximum)) {
+        const { data: row, error: readError } = await window.supabaseClient.from('recurring_expenses')
+          .select('amount').eq('id', id).eq('household_id', household_id).single();
+        if (readError) throw new Error(readError.message);
+        maximum = Number(row.amount);
+      }
+      if (value > maximum) throw new Error('The amount set aside cannot exceed the bill amount.');
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'cover', id, data: { covered_amount: value } }, async () => {
         const { error } = await window.supabaseClient.from('recurring_expenses').update({ covered_amount: value }).eq('id', id).eq('household_id', household_id);
         if (error) throw new Error(error.message);
