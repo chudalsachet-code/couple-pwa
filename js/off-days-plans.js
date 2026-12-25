@@ -9,14 +9,22 @@ const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);r
 const dayName=s=>new Date(s+'T12:00:00').toLocaleDateString('en-AU',{weekday:'long'});
 const isShift=r=>(r.entry_type||'Shift').toLowerCase()==='shift';
 function minutes(v){if(!v)return null;if(window.PayUtils?.parseTimeMinutes)return window.PayUtils.parseTimeMinutes(v);const m=String(v).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);if(!m)return null;let h=+m[1],n=+(m[2]||0);if(n>59||h>23)return null;if(m[3]){if(h<1||h>12)return null;h=h%12+(m[3].toLowerCase()==='pm'?12:0)}return h*60+n}
+// A shift as minutes from midnight of `startDate`; an end at or before the start runs into the next day.
+function span(row,startDate){
+ const day=Math.round((new Date(row.shift_date+'T12:00:00')-new Date(startDate+'T12:00:00'))/86400000)*1440,from=minutes(row.start_time),to=minutes(row.end_time);
+ if(from===null||to===null)return{from:day,to:day+1440};
+ return{from:day+from,to:day+to+(to<=from?1440:0)}
+}
 function classifyWindows(rows,members,startDate,days=7){
- const names=(members||[]).map(m=>String(m.display_name||m.name||'').trim()).filter(Boolean);if(!names.length)return[];
- const entries=(rows||[]).filter(r=>isShift(r)&&r.shift_date>=startDate&&r.shift_date<addDays(startDate,days));const out=[];
- for(let i=0;i<days;i++){const date=addDays(startDate,i),day=entries.filter(r=>r.shift_date===date),per=names.map(name=>day.filter(r=>String(r.person||'').trim().toLowerCase()===name.toLowerCase())),unassigned=day.some(r=>!names.some(name=>String(r.person||'').trim().toLowerCase()===name.toLowerCase()));
-  if(!day.length){const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';out.push({date,windowType:'dayoff',windowLabel:dayName(date)+' · '+suffix,start_time:'',end_time:''});continue}
-  const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';
-  if(!unassigned&&per.every(shifts=>shifts.every(s=>{const end=minutes(s.end_time);return end!==null&&end<1020})))out.push({date,windowType:'evening',windowLabel:dayName(date)+' evening · '+suffix,start_time:'17:00',end_time:'23:59'});
-  if(!unassigned&&per.every(shifts=>shifts.every(s=>{const start=minutes(s.start_time);return start!==null&&start>720})))out.push({date,windowType:'morning',windowLabel:dayName(date)+' morning · '+suffix,start_time:'00:00',end_time:'12:00'});
+ const names=(members||[]).map(m=>String(m.display_name||m.name||'').trim().toLowerCase()).filter(Boolean);if(!names.length)return[];
+ // Includes the day before, so last night's shift still counts this morning.
+ const entries=(rows||[]).filter(r=>isShift(r)&&r.shift_date>=addDays(startDate,-1)&&r.shift_date<addDays(startDate,days)).map(r=>({...span(r,startDate),known:names.includes(String(r.person||'').trim().toLowerCase())}));
+ const out=[],suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';
+ for(let i=0;i<days;i++){const date=addDays(startDate,i),base=i*1440,day=entries.filter(e=>e.from<base+1440&&e.to>base);
+  if(!day.length){out.push({date,windowType:'dayoff',windowLabel:dayName(date)+' · '+suffix,start_time:'',end_time:''});continue}
+  if(day.some(e=>!e.known))continue;
+  if(day.every(e=>e.to<base+1020))out.push({date,windowType:'evening',windowLabel:dayName(date)+' evening · '+suffix,start_time:'17:00',end_time:'23:59'});
+  if(day.every(e=>e.from>base+720))out.push({date,windowType:'morning',windowLabel:dayName(date)+' morning · '+suffix,start_time:'00:00',end_time:'12:00'});
  }
  const p={dayoff:0,evening:1,morning:2};return out.sort((a,b)=>a.date.localeCompare(b.date)||p[a.windowType]-p[b.windowType]).slice(0,3)
 }
@@ -47,25 +55,32 @@ function render(root,opts={}){
  root.innerHTML='<div class="hm-card-head"><h2>Off Days &amp; Plans</h2><span class="odp-count">'+days.length+' shared off day'+(days.length===1?'':'s')+'</span></div>'+
  (opts.loading?'<article class="odp-card odp-skeleton" aria-label="Loading plan ideas"><span></span><span></span><span></span></article>':
  !windows.length?(opts.error?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="hm-add" data-odp-retry>Retry</button>':'<p class="hm-empty">No shared off days in the next 7 days.</p>'):
- opts.error&&!cards.length?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="hm-add" data-odp-retry>Retry suggestions</button>':
+ !cards.length?windows.map(w=>'<div class="odp-free"><span class="odp-window">'+esc(w.windowLabel)+'</span>'+weatherChip(w.date)+'</div>').join('')+(nearby.length?'<small class="odp-nearby">Nearby: '+nearby.slice(0,4).map(x=>esc(x.title)).join(' · ')+'</small>':'')+(opts.error?'<p class="odp-note">'+esc(opts.error)+'</p>':'')+'<div class="odp-actions"><button type="button" class="odp-ask" data-odp-ideas>Get plan ideas</button></div>':
  cards.map((card,i)=>{const info=windows[i]||windows.find(x=>x.windowLabel===card.windowLabel)||windows[0],near=card.nearbyUsed&&nearby.length?'<small class="odp-nearby">Nearby: '+nearby.slice(0,2).map(x=>esc(x.title)).join(' · ')+'</small>':'';const alreadyAdded=state.rows.some(row=>row.shift_date===info.date&&(row.entry_type||'Shift')!=='Shift'&&String(row.company||row.label||'').trim()===card.title);return '<article class="odp-card"><div class="odp-card-top"><span class="odp-window">'+esc(card.windowLabel||info.windowLabel)+'</span>'+weatherChip(info.date)+'</div><h3>'+esc(card.title)+'</h3><p>'+esc(card.description)+'</p><div class="odp-meta">'+near+'</div><div class="odp-actions"><button type="button" class="hm-add" data-odp-add="'+i+'" '+(alreadyAdded?'disabled':'')+'>'+(alreadyAdded?'Added to Roster':'Add to Roster')+'</button><button type="button" class="odp-ask" data-odp-ask="'+i+'">Ask AI</button></div></article>'}).join('')+
- (opts.error&&cards.length?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="odp-retry" data-odp-retry>Retry</button>':'')+
+ (opts.error&&cards.length?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="odp-retry" data-odp-ideas>Retry</button>':'<div class="odp-actions"><button type="button" data-odp-ideas>New ideas</button></div>')+
  (windows.length&&!nearby.length?'<p class="odp-footnote">No verified nearby places are available; these ideas focus on general activities.</p>':nearby.length?'<p class="odp-footnote">Nearby place names from OpenStreetMap contributors.</p>':''));
  root.querySelectorAll('[data-odp-add]').forEach(b=>b.addEventListener('click',async()=>{const i=+b.dataset.odpAdd,card=cards[i],info=windows[i]||windows[0];if(!card||!info||b.disabled)return;b.disabled=true;try{const saved=await window.DB.addShift({shift_date:info.date,person:window.DB.currentPersonName,company:card.title,label:card.title,start_time:'',end_time:'',entry_type:'Event',color:'#7c3aed'});window.UI?.notify?.(saved?.queued?'Plan queued and will sync when you are online.':'Plan added to your roster.');await window.HomeView?.refresh?.()}catch(e){window.UI?.notify?.(e?.message||'Could not add this plan.');b.disabled=false}}));
  root.querySelectorAll('[data-odp-ask]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.odpAsk,c=cards[i],w=windows[i]||windows[0];if(!c||!w)return;const prompt='Help us plan '+w.windowType+' time on '+w.date+'. Suggested idea: '+c.title+'. '+c.description+' Tailor this to our household and ask before adding anything to the roster.';window.AIWidget?.openPage?.();setTimeout(()=>window.AIView?.prefill?.(prompt),80)}));
  root.querySelector('[data-odp-retry]')?.addEventListener('click',()=>refresh(state.rows,{force:true}));
+ root.querySelector('[data-odp-ideas]')?.addEventListener('click',askForIdeas);
 }
 async function runRefresh(force=false){
  const root=document.getElementById('off-days-plans');if(!root)return;
  if(!state.members.length){state.members=Array.isArray(window.DB?.members)?window.DB.members.filter(member=>String(member.display_name||'').trim()):[];if(!state.members.length){try{state.members=await window.DB.listHouseholdMembers()}catch(_){state.members=[]}}const expected=Number(window.DB?.currentHouseholdMemberCount||1);if(state.members.length<expected){if(expected>1){state.ready=true;state.error='Could not verify all household members. Try again when the roster is synced.';render(root,{windows:[],error:state.error});return}state.members=[{display_name:window.DB?.currentPersonName||'You'}]}}
  const windows=classifyWindows(state.rows,state.members,iso(new Date()),7);state.windows=windows;
  if(!windows.length){state.cards=[];state.error='';state.ready=true;state.signature='no-shared-off-days';render(root,{windows});return}
- const weather=weatherSummary(windows),key=cacheKey(windows,weather),cached=safeRead(key);
- if(!force&&cached?.at&&Date.now()-cached.at<AI_TTL&&Array.isArray(cached.cards)){state.cards=cached.cards;state.nearby=cached.nearby||[];state.error='';state.ready=true;state.signature=key;render(root,{cards:state.cards,windows,nearby:state.nearby});return}
- render(root,{loading:true,windows});
- try{const nearby=await nearbyFor(windows.map(x=>x.date)),cards=await requestPlans(windows,state.members,nearby,weather);safeWrite(key,{at:Date.now(),cards,nearby});state.cards=cards;state.nearby=nearby;state.error='';render(root,{cards,windows,nearby})}
- catch(e){state.error=e?.message||'Plan suggestions are temporarily unavailable.';const last=safeRead(key);if(last?.cards?.length){state.cards=last.cards;state.nearby=last.nearby||[];render(root,{cards:state.cards,windows,nearby:state.nearby,error:'Showing your last saved suggestions.'})}else render(root,{windows,error:state.error})}
- state.signature=key;state.ready=true;
+ const weather=weatherSummary(windows),key=cacheKey(windows,weather),cached=safeRead(key),fresh=cached?.at&&Date.now()-cached.at<AI_TTL&&Array.isArray(cached.cards);
+ state.cards=fresh?cached.cards:[];state.nearby=fresh?cached.nearby||[]:await nearbyFor(windows.map(x=>x.date));state.error='';state.ready=true;state.signature=key;
+ render(document.getElementById('off-days-plans'),{cards:state.cards,windows,nearby:state.nearby})
+}
+// The only path that calls the AI planner, so the hourly limit is spent only when someone taps.
+async function askForIdeas(){
+ const windows=state.windows;if(state.loading||!windows.length)return;state.loading=true;
+ const root=()=>document.getElementById('off-days-plans'),weather=weatherSummary(windows),key=cacheKey(windows,weather);
+ render(root(),{loading:true,windows});
+ try{const nearby=await nearbyFor(windows.map(x=>x.date)),cards=await requestPlans(windows,state.members,nearby,weather);safeWrite(key,{at:Date.now(),cards,nearby});state.cards=cards;state.nearby=nearby;state.error=''}
+ catch(e){state.error=e?.message||'Plan suggestions are temporarily unavailable.';const last=safeRead(key);if(last?.cards?.length){state.cards=last.cards;state.nearby=last.nearby||[];state.error='Showing your last saved suggestions. '+state.error}}
+ state.loading=false;render(root(),{cards:state.cards,windows,nearby:state.nearby,error:state.error})
 }
 function refresh(rows,options={}){
  const root=document.getElementById('off-days-plans');if(!root)return;

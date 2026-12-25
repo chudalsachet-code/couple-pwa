@@ -155,9 +155,6 @@ button:active { transform:scale(.97); }
   padding:5px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill);
 }
 
-.time-picker .ampm-toggle { display:grid; grid-template-columns:1fr 1fr; gap:2px; padding:3px; border-radius:var(--r-s); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); }
-.time-picker .ampm-btn { min-height:35px; padding:5px 6px; border:0; border-radius:var(--r-s); background:transparent; color:var(--text-2); font-size:11px; font-weight:700; }
-.time-picker .ampm-btn.is-active { background:var(--surface); color:var(--accent); box-shadow:0 1px 4px rgba(30,45,75,.13); }
 .day-top { justify-content:flex-start; gap:5px; }
 .note-indicator { display:inline-block; flex:0 0 6px; width:6px; height:6px; border-radius:50%; background:var(--fill-2); box-shadow:0 0 0 1px rgba(255,255,255,.9); }
 
@@ -176,7 +173,7 @@ button:active { transform:scale(.97); }
   .push-toggle-copy small { font-size:10px; }
   .time-picker { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(72px,.9fr); gap:3px; padding:4px; }
   
-  .time-picker .ampm-btn { min-height:35px; padding:5px 3px; font-size:10px; }
+  
 }
 @media(max-width:370px) {
   .push-toggle-copy { display:none; }
@@ -201,7 +198,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .calendar-filter-tools { display:flex; flex-wrap:wrap; gap:7px; align-items:center; min-width:0; }
 
 .calendar-filter-tools select { flex:1 1 130px; width:auto; min-width:0; min-height:36px; padding:6px 9px; font-size:11px; border-radius:var(--r-s); }
-.weather-enable { min-height:36px; border:1px solid var(--line); border-radius:var(--r-s); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent); font-size:11px; font-weight:700; padding:7px 10px; white-space:nowrap; }
 
 .time-open-button { display:grid; grid-template-columns:1fr auto; align-items:center; width:100%; min-height:58px; padding:9px 13px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); text-align:left; }
 .time-open-value { grid-column:1; color:var(--text); font-size:20px; font-weight:700; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
@@ -259,8 +255,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* December quality pass: compact, consistent calendar and iPhone-friendly controls */
 
-.weather-enable.is-on { background:color-mix(in srgb, var(--success) 10%, var(--surface)); border-color:color-mix(in srgb, var(--success) 30%, transparent); color:var(--success); }
-
 .cal-grid { grid-auto-rows:minmax(66px,auto); gap:4px; align-items:stretch; }
 .cal-empty { min-height:0; height:100%; }
 .cal-day { min-height:66px; height:100%; padding:5px 4px; border-radius:var(--r-s); gap:4px; justify-content:flex-start; }
@@ -310,7 +304,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Latest usability pass: independent forecast controls, compact calendar and clear markers */
 
 .calendar-filter-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:nowrap; margin-left:auto; }
-.calendar-filter-tools .weather-enable { margin-left:4px; }
+
 .cal-day { position:relative; overflow:visible; }
 .note-indicator { position:absolute; top:-5px; right:-5px; z-index:5; display:grid; place-items:center; width:18px; height:18px; border:1.5px solid var(--text); border-radius:50%; background:var(--surface); color:var(--text); font-size:11px; box-shadow:0 1px 4px rgba(0,0,0,.22); }
 .calendar-mark { position:absolute; top:-6px; left:-5px; z-index:5; display:grid; place-items:center; width:19px; height:19px; border:1px solid var(--warn); border-radius:50%; background:color-mix(in srgb, var(--warn) 10%, var(--surface)); font-size:11px; box-shadow:0 1px 4px rgba(0,0,0,.16); }
@@ -329,7 +323,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .ai-input-bar button[type="submit"] { min-height:42px; }
 @media(max-width:560px) {
   .calendar-filter-tools { width:100%; display:grid; grid-template-columns:1fr 1fr auto; gap:5px; }
-  .calendar-filter-tools .weather-enable { margin-left:0; padding:7px 8px; }
+  
   .calendar-filter-tools .btn-ghost { padding:8px 8px; }
 
   .bottom-nav { grid-template-columns:repeat(6,minmax(0,1fr)); padding:6px 4px; gap:2px; }
@@ -340,7 +334,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 @media(max-width:390px) {
   .calendar-filter-tools { grid-template-columns:1fr 1fr; }
-  .calendar-filter-tools .weather-enable { grid-column:1/-1; justify-self:end; }
+  
   .bottom-nav .nav-item { font-size:10px; }
 }
 
@@ -422,9 +416,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* ---- Calendar header: smaller Prev/Next, icon-only weather toggle ---- */
 .filter-bar .calendar-filter-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; width: auto; margin-left: auto; }
 .filter-bar .calendar-filter-tools .cal-nav-btn { min-height: 30px; padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: var(--r-s); line-height: 1; }
-.filter-bar .calendar-filter-tools .weather-icon-toggle { display: grid; place-items: center; width: 32px; min-width: 32px; min-height: 32px; padding: 0; margin: 0; border-radius: var(--r-s); font-size: 16px; line-height: 1; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--line); }
-.filter-bar .calendar-filter-tools .weather-icon-toggle.is-on { background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
-.filter-bar .calendar-filter-tools .weather-icon-toggle:active { transform: scale(.92); }
+
 @media (max-width: 560px) {
   .filter-bar { flex-wrap: nowrap; }
   .filter-bar .calendar-filter-tools { display: flex; grid-template-columns: none; width: auto; gap: 5px; }
@@ -607,9 +599,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 
 /* Calendar weather forecast — compact, glanceable and responsive */
 
-.weather-enable { width:42px; height:42px; border-radius:var(--r-m); border:1px solid color-mix(in srgb, var(--accent) 30%, transparent); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent); box-shadow:0 3px 10px rgba(50,105,165,.08); font-size:19px; }
-.weather-enable.is-on { background:var(--surface); border-color:color-mix(in srgb, var(--warn) 30%, transparent); box-shadow:0 4px 13px rgba(212,163,64,.12); }
-
 /* Calendar refinement: selected-day forecast, clearer month controls and event hierarchy */
 
 .cal-today-btn { min-height:38px; padding:0 13px; border:1px solid var(--line); border-radius:var(--r-m); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); color:var(--accent); font-size:12px; font-weight:700; }
@@ -617,7 +606,7 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 .cal-nav-btn { min-width:38px; min-height:38px; padding:0 10px; border-radius:var(--r-m); font-size:18px; font-weight:700; }
 .cal-day { transition:background .16s ease,border-color .16s ease,transform .12s ease,box-shadow .16s ease; }
 .cal-day:active { transform:scale(.96); }
-.cal-day:focus-visible,.cal-nav-btn:focus-visible,.cal-today-btn:focus-visible,.weather-enable:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset:2px; }
+.cal-day:focus-visible,.cal-nav-btn:focus-visible,.cal-today-btn:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset:2px; }
 
 #shift-list { gap:9px!important; }
 .shift-row { border-radius:var(--r-l); padding:14px 15px; }
@@ -677,7 +666,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 
 #view-shopping .shop-row.done { border-color:color-mix(in srgb,#176b45 24%,var(--line)); background:color-mix(in srgb,#176b45 7%,var(--surface)); }
 #view-shopping .shop-row.done .shop-item-text { color:var(--text-2); opacity:.9; }
-
 
 /* Desktop workspace: use the available screen width without changing the iPhone layout. */
 @media (min-width: 900px) {

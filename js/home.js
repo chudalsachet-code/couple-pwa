@@ -237,11 +237,44 @@
     else bridge.remove();
   }
 
+  // Always-on local weather. The forecast and position are cached by weather.js.
+  let weather = { status: 'idle' };
+  function weatherHtml(today) {
+    const wx = weather.days?.[today];
+    if (weather.status === 'ready' && wx) {
+      const n = v => Number.isFinite(Number(v)) && v !== null ? Math.round(v) + '°C' : '–';
+      const place = String(weather.place || '').split(',')[0].trim();
+      return `<div class="hm-wx-now"><i aria-hidden="true">${esc(wx.icon)}</i><div><p><strong>${n(wx.temp)}</strong><span>${esc(place || 'Your area')}</span></p>
+        <small>${esc(wx.description)} · low ${n(wx.min)}${Number.isFinite(Number(wx.rain)) ? ' · ' + Math.round(wx.rain) + '% rain' : ''}</small></div></div>
+        ${place ? '<small class="hm-wx-credit">Place name © OpenStreetMap contributors</small>' : ''}`;
+    }
+    if (weather.status === 'denied') return '<p class="hm-empty">Location is off. Turn it on to see your local weather.</p><button type="button" class="hm-add" data-wx-on>Turn on location</button>';
+    if (weather.status === 'error') return '<p class="hm-empty">Weather is not available right now.</p><button type="button" class="hm-add" data-wx-on>Try again</button>';
+    return '<p class="hm-empty">Getting your local weather…</p>';
+  }
+  function paintWeather() {
+    const slot = $('home-weather'); if (!slot) return;
+    slot.innerHTML = weatherHtml(iso(new Date()));
+    slot.querySelector('[data-wx-on]')?.addEventListener('click', () => loadWeather({ manual: true }));
+  }
+  async function loadWeather({ manual = false } = {}) {
+    if (!window.Weather || weather.status === 'loading') return;
+    if (!manual && weather.status === 'ready' && Date.now() - weather.at < window.Weather.TTL) return;
+    const first = weather.status !== 'ready';
+    if (manual || first) { weather = { status: 'loading' }; paintWeather(); }
+    try { weather = { status: 'ready', ...await window.Weather.load({ manual }) }; }
+    catch (error) { weather = { status: error?.denied ? 'denied' : 'error' }; }
+    paintWeather();
+    // Nearby places and weather chips depend on the forecast that has just arrived.
+    if (first && weather.status === 'ready') window.OffDaysPlans?.refresh?.(state.rows, { force: true });
+  }
+
   function render() {
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today, now)}<section id="off-days-plans" class="hm-card off-days-plans" aria-live="polite"></section>${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}<section id="home-weather" class="hm-card hm-weather" aria-label="Local weather" aria-live="polite"></section>${weekHtml(mine, today, now)}<section id="off-days-plans" class="hm-card off-days-plans" aria-live="polite"></section>${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
+    paintWeather();
     window.OffDaysPlans?.refresh?.(state.rows);
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
@@ -304,6 +337,7 @@
       ]);
       Object.assign(state, { rows, reminders, shopping, recurring, expenses, loans });
       render();
+      loadWeather();
     } catch (err) {
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';
     }

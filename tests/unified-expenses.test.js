@@ -220,7 +220,7 @@ test('calendar headers provide daily, weekly, monthly and yearly drill-down with
   assert.match(roster, /calendarView: 'monthly'/);
   assert.match(roster, /data-calendar-month/);
   assert.match(roster, /data-calendar-year/);
-  assert.match(roster, /state\.calendarView==='daily'\?'weekly':state\.calendarView==='weekly'\?'monthly':'daily'/);
+  assert.match(roster, /state\.calendarView==='monthly'\?'weekly':state\.calendarView==='weekly'\?'daily':'monthly'/);
   assert.match(roster, /data-year-month/);
   assert.match(roster, /cal-week-view/);
   assert.match(roster, /cal-day-view/);

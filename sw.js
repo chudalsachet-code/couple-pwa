@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v82';
+const CACHE_NAME = 'couple-pwa-v83';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
@@ -14,7 +14,7 @@ const APP_SHELL = [
   './js/config.js', './js/ui.js', './js/icons.js', './js/region.js', './js/offline-queue.js',
   './js/db.js', './js/suspension-guard.js',
   './js/household-admin.js',
-  './js/ics.js', './js/weather.js', './js/roster.js', './js/home.js',
+  './js/ics.js', './js/data-import.js', './js/weather.js', './js/roster.js', './js/home.js',
   './js/pay-utils.js', './js/pay.js', './js/ai-guard.js', './js/ai-actions.js', './js/ai.js', './js/off-days-plans.js', './js/shopping.js',
   './js/settle.js', './js/expenses.js', './js/expense-enhance.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/app.js'
 ];
@@ -60,13 +60,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // leave all cross-origin traffic alone
 
-  const networkResponse = fetch(request);
+  // Revalidate code and pages with the server so a deploy is never masked by the HTTP cache
+  // (GitHub Pages allows 10 minutes). Unchanged files cost only a 304. Models keep normal caching.
+  const isAppCode = request.mode === 'navigate' || ['document', 'script', 'style', 'manifest'].includes(request.destination);
+  const networkResponse = isAppCode ? fetch(request, { cache: 'no-cache' }) : fetch(request);
   // Register the cache update while the fetch event is still dispatching. Cache failures are
   // best-effort and must never become unhandled promise rejections or replace a valid response.
   const cacheUpdate = networkResponse
-    .then((response) => response && response.ok
-      ? caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()))
-      : undefined)
+    .then((response) => {
+      if (!response || !response.ok) return undefined;
+      const copy = response.clone(); // must happen now: the page consumes the body straight away
+      return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    })
     .catch(() => {});
   event.waitUntil(cacheUpdate);
   event.respondWith(

@@ -111,7 +111,7 @@
             <details class="header-data-tools">
               <summary class="header-menu-item">Import / Export</summary>
               <div class="header-data-tools-body">
-                <strong>Export a selected bundle</strong>
+                <strong>Choose what to export or import</strong>
                 <label><input type="checkbox" data-export-category="shifts" checked> Shifts and events</label>
                 <label><input type="checkbox" data-export-category="expenses" checked> Expenses</label>
                 <label><input type="checkbox" data-export-category="settlements"> Settlements</label>
@@ -121,10 +121,12 @@
                 <label><input type="checkbox" data-export-category="reminders" checked> Reminders</label>
                 <label><input type="checkbox" data-export-category="calendar_ics"> Calendar (.ics) in bundle</label>
                 <button type="button" class="header-menu-item" data-export-bundle>Export selected as one JSON file</button>
+                <button type="button" class="header-menu-item" data-import-bundle>Import ticked items from JSON</button>
+                <input type="file" accept=".json,application/json" data-more-bundle-file hidden>
                 <strong>Import calendar</strong>
                 <button type="button" class="header-menu-item" data-import-calendar>Import .ics file</button>
                 <input type="file" accept=".ics,text/calendar" data-more-ics-file hidden>
-                <small>Import is limited to .ics calendar files; it skips duplicates and conflicting entries.</small>
+                <small>Imports add missing records only. Only your own shifts are imported from JSON.</small>
               </div>
             </details>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
@@ -184,6 +186,7 @@
   <script src="./js/db.js" defer></script>
   <script src="./js/suspension-guard.js" defer></script>
   <script src="./js/ics.js" defer></script>
+  <script src="./js/data-import.js" defer></script>
   <script src="./js/weather.js" defer></script>
   <script src="./js/roster.js" defer></script>
   <script src="./js/home.js" defer></script>
