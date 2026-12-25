@@ -336,3 +336,12 @@
 .ai-widget-launcher.is-arming-move { transform:scale(.97); }
 .ai-widget-launcher.is-dragging { transform:scale(1.02); }
 @media(prefers-reduced-motion:reduce) { .ai-widget-launcher { transition:none!important; } }
+
+
+/* Widget #1 GLB: transparent WebGL surface and touch-safe orbit gestures. */
+.ai-widget-launcher { background:transparent!important; overflow:visible; touch-action:none; cursor:grab; }
+.ai-widget-launcher.is-orbiting,.ai-widget-launcher.is-dragging { cursor:grabbing; }
+.bot-3d-scene,.bot-3d-canvas,.bot-3d-canvas canvas { background:transparent!important; }
+.bot-3d-canvas { overflow:visible; border-radius:0; }
+.bot-3d-canvas canvas { pointer-events:none; }
+.ai-widget-launcher-icon { background:transparent!important; }

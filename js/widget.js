@@ -109,18 +109,37 @@
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
   let threeLoadPromise = null;
   let threeRobot = null;
+  let spinEnabled = false;
+  let spinFrame = 0;
+  let lastFrameTime = 0;
 
   function disposeThreeRobot() {
     if (!threeRobot) return;
+    cancelAnimationFrame(spinFrame);
     threeRobot.scene.traverse(node => {
-      if (node.geometry) node.geometry.dispose();
+      node.geometry?.dispose?.();
       const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
-      materials.forEach(material => material.dispose());
+      materials.forEach(material => material.dispose?.());
     });
-    threeRobot.texture?.dispose?.();
     threeRobot.renderer.dispose();
     threeRobot.renderer.forceContextLoss?.();
     threeRobot = null;
+  }
+
+  function animateRobot(now = 0) {
+    if (!threeRobot) return;
+    const delta = Math.min(0.05, lastFrameTime ? (now - lastFrameTime) / 1000 : 0);
+    lastFrameTime = now;
+    const bot = threeRobot;
+    if (!document.hidden && !reducedMotion.matches && !bot.dragging) {
+      if (spinEnabled) bot.velocity += delta * 0.75;
+      bot.pivot.rotation.y += bot.velocity * delta;
+      bot.velocity *= Math.pow(0.94, delta * 60);
+      if (Math.abs(bot.velocity) < 0.0008 && !spinEnabled) bot.velocity = 0;
+      bot.pivot.rotation.x += (bot.targetTilt - bot.pivot.rotation.x) * Math.min(1, delta * 8);
+      bot.renderer.render(bot.scene, bot.camera);
+    }
+    spinFrame = requestAnimationFrame(animateRobot);
   }
 
   async function mountThreeRobot() {
@@ -137,17 +156,17 @@
     try {
       const { THREE, GLTFLoader } = await threeLoadPromise;
       if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) return;
-      renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(134, 150, false);
-      renderer.setClearColor(0xf1f6fb, 1);
+      renderer.setClearColor(0x000000, 0);
       renderer.domElement.setAttribute('aria-hidden', 'true');
       host.appendChild(renderer.domElement);
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(43, 134 / 150, .1, 50);
       camera.position.set(0, 0, 2.65);
-      const group = new THREE.Group();
-      scene.add(group);
+      const pivot = new THREE.Group();
+      scene.add(pivot);
       new GLTFLoader().load(MODEL_URLS[style()] || MODEL_URLS.classic, gltf => {
         if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) {
           gltf.scene.traverse(node => { node.geometry?.dispose?.(); const mats = Array.isArray(node.material) ? node.material : [node.material].filter(Boolean); mats.forEach(mat => mat.dispose?.()); });
@@ -155,15 +174,15 @@
           return;
         }
         const model = gltf.scene;
-        let texture = null;
         model.traverse(node => {
           if (!node.isMesh) return;
           const oldMaterials = Array.isArray(node.material) ? node.material : [node.material];
-          const newMaterials = oldMaterials.map(source => {
-            if (source.map) texture = source.map;
-            return new THREE.MeshBasicMaterial({ map: source.map || null, color: source.color || 0xffffff, side: source.side, transparent: source.transparent, opacity: source.opacity });
-          });
-          oldMaterials.forEach(source => source.dispose());
+          const newMaterials = oldMaterials.map(source => new THREE.MeshBasicMaterial({
+            map: source.map || null, color: source.color || 0xffffff, side: THREE.DoubleSide,
+            transparent: Boolean(source.transparent), opacity: source.opacity ?? 1,
+            alphaTest: source.alphaTest || 0
+          }));
+          oldMaterials.forEach(source => source.dispose?.());
           node.material = Array.isArray(node.material) ? newMaterials : newMaterials[0];
         });
         const bounds = new THREE.Box3().setFromObject(model);
@@ -173,10 +192,16 @@
         const scale = 1.32 / maxDimension;
         model.scale.setScalar(scale);
         model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-        group.add(model);
-        threeRobot = { host, renderer, scene, camera, group, texture };
+        pivot.add(model);
+        threeRobot = { host, renderer, scene, camera, pivot, velocity: 0, dragging: false, targetTilt: 0 };
         renderer.render(scene, camera);
-      }, undefined, error => { console.error('[AI widget] Robot model failed to load:', error); host.classList.add('is-model-error'); renderer?.dispose(); });
+        lastFrameTime = 0;
+        spinFrame = requestAnimationFrame(animateRobot);
+      }, undefined, error => {
+        console.error('[AI widget] Robot model failed to load:', error);
+        host.classList.add('is-model-error');
+        renderer?.dispose();
+      });
     } catch (error) {
       console.error('[AI widget] 3D renderer could not start:', error);
       host.classList.add('is-model-error');
@@ -201,51 +226,85 @@
   }
 
   function bindHold(el) {
-    let timer = null, dragging = false, moved = false, start = null, scrim = null;
+    let holdTimer = null, movingLauncher = false, orbiting = false, suppressClick = false;
+    let start = null, scrim = null, lastX = 0, lastY = 0, lastMoveAt = 0;
     const showScrim = () => {
       scrim = document.createElement('div');
       scrim.className = 'bot-scrim';
       document.body.appendChild(scrim);
       document.body.classList.add('is-moving-bot');
     };
-    const stop = () => {
-      clearTimeout(timer);
-      el.classList.remove('is-arming-move', 'is-dragging');
+    const clearHold = () => { clearTimeout(holdTimer); el.classList.remove('is-arming-move'); };
+    const finish = () => {
+      clearHold();
+      if (movingLauncher) {
+        const box = el.getBoundingClientRect();
+        write('pos_v1', JSON.stringify({ left: box.left, top: box.top }));
+      }
+      if (threeRobot) threeRobot.dragging = false;
       scrim?.remove(); scrim = null;
       document.body.classList.remove('is-moving-bot');
+      movingLauncher = false; orbiting = false; start = null;
+      el.classList.remove('is-dragging');
+      if (suppressClick) window.setTimeout(() => { suppressClick = false; }, 0);
     };
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      const box = el.getBoundingClientRect();
-      start = { x: e.clientX, y: e.clientY, dx: e.clientX - box.left, dy: e.clientY - box.top };
-      dragging = moved = false;
-      el.setPointerCapture?.(e.pointerId);
+      start = { x:e.clientX, y:e.clientY, left:el.getBoundingClientRect().left, top:el.getBoundingClientRect().top };
+      lastX=e.clientX; lastY=e.clientY; lastMoveAt=performance.now();
+      movingLauncher=false; orbiting=false; suppressClick=false;
       el.classList.add('is-arming-move');
-      timer = setTimeout(() => {
-        dragging = moved = true;
-        el.classList.replace('is-arming-move', 'is-dragging');
+      holdTimer = window.setTimeout(() => {
+        if (!start || orbiting) return;
+        movingLauncher=true; suppressClick=true;
+        el.classList.replace('is-arming-move','is-dragging');
         showScrim();
-        // Android vibrates; iPhone browsers do not support this, so the robot pops instead.
-        try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
+        try { navigator.vibrate?.(25); } catch (_) {}
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
       }, HOLD_MS);
     });
     el.addEventListener('pointermove', e => {
       if (!start) return;
-      if (dragging) { move(el, e.clientX - start.dx, e.clientY - start.dy); updateDockSide(el, false); return; }
-      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) { moved = true; stop(); }
+      const dx=e.clientX-start.x, dy=e.clientY-start.y;
+      if (!movingLauncher && Math.hypot(dx,dy)>7) {
+        clearHold();
+        orbiting=true; suppressClick=true;
+        if (threeRobot) threeRobot.dragging=true;
+        el.classList.add('is-orbiting');
+      }
+      if (movingLauncher) {
+        move(el,e.clientX-(start.x-start.left),e.clientY-(start.y-start.top));
+        updateDockSide(el);
+      } else if (orbiting && threeRobot) {
+        const now=performance.now(), dt=Math.max(8,now-lastMoveAt);
+        const deltaX=e.clientX-lastX, deltaY=e.clientY-lastY;
+        threeRobot.pivot.rotation.y += deltaX*0.012;
+        threeRobot.targetTilt=Math.max(-0.38,Math.min(0.38,threeRobot.targetTilt+deltaY*0.004));
+        threeRobot.velocity=(deltaX*0.012)/(dt/16.67);
+        threeRobot.renderer.render(threeRobot.scene,threeRobot.camera);
+        lastX=e.clientX; lastY=e.clientY; lastMoveAt=now;
+      }
     });
     const end = () => {
-      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); updateDockSide(el, false); }
-      dragging = false; start = null; stop();
+      if (!start) return;
+      if (movingLauncher || orbiting) finish();
+      else { clearHold(); start=null; }
     };
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener('lostpointercapture', end);
-    el.addEventListener('click', e => {
-      if (moved && e.detail !== 0) { moved = false; return; }
+    el.addEventListener('pointerup',end);
+    el.addEventListener('pointercancel',end);
+    el.addEventListener('lostpointercapture',end);
+    el.addEventListener('click',e => {
+      if (suppressClick || orbiting || movingLauncher) { e.preventDefault(); e.stopPropagation(); suppressClick=false; return; }
       window.AIWidget?.open?.();
     });
+    el.addEventListener('keydown',e => {
+      if (e.key.toLowerCase()==='s' && !e.repeat) {
+        spinEnabled=!spinEnabled;
+        el.setAttribute('aria-label',spinEnabled?'Open AI assistant (auto-spin on)':'Open AI assistant (auto-spin off)');
+      }
+    });
+    el.title='Drag to rotate · Hold 2 seconds to move · Press S to toggle spin';
   }
 
   document.addEventListener('click', e => {
@@ -303,7 +362,7 @@
     }
     if (!document.documentElement.dataset.botVisibilityBound) {
       document.documentElement.dataset.botVisibilityBound = '1';
-      document.addEventListener('visibilitychange', updateAnimationVisibility, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && threeRobot) { threeRobot.velocity=0; } updateAnimationVisibility(); }, { passive: true });
       launcherObserver = new MutationObserver(() => updateActivity());
       const launcherNode = launcher();
       if (launcherNode) launcherObserver.observe(launcherNode, { attributes: true, attributeFilter: ['hidden'] });
