@@ -234,7 +234,10 @@
     const el = launcher();
     el?.classList.remove('is-wave-left', 'is-wave-right');
     el?.querySelector('.ai-widget-greeting')?.classList.remove('is-visible');
-    if (reset) { elapsedVisibleMs = 0; lastActivityTick = 0; }
+    if (reset) {
+      elapsedVisibleMs = 0; lastActivityTick = 0;
+      if (el) { delete el.dataset.firstWaveDone; delete el.dataset.waveCount; delete el.dataset.greetingCount; }
+    }
   }
 
   function updateActivity() {
