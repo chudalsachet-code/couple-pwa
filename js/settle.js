@@ -67,7 +67,7 @@
       .sort((a,b) => a.next_due.localeCompare(b.next_due));
     const total = upcoming.reduce((n,x) => n + Math.round(Number(x.amount || 0) * 100), 0);
     const covered = upcoming.reduce((n,x) => n + Math.min(Math.round(Number(x.amount || 0) * 100), Math.round(Number(x.covered_amount || 0) * 100)), 0);
-    return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 100, endDate };
+    return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 0, endDate };
   }
 
   // Money actually spent: not a payment between members, and not a saved payslip check.
