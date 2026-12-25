@@ -1129,10 +1129,11 @@
         household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
         amount: item.amount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
-        notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
+        notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due,
+        expense_type: 'fixed', idempotency_key: `recurring:${item.id}:${item.next_due}`
       };
       data.recurring_id = item.id;
-      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, idempotencyKey: data.idempotency_key, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
       await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
       return { queued, next_due };
     },
