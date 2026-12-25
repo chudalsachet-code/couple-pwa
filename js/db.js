@@ -1066,8 +1066,8 @@
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
         notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
       };
-      const queued = data.recurring_id = item.id;
-      await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
+      data.recurring_id = item.id;
+      const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
       await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
       return { queued, next_due };
     },
