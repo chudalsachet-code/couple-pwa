@@ -132,7 +132,9 @@
     const delta = Math.min(0.05, lastFrameTime ? (now - lastFrameTime) / 1000 : 0);
     lastFrameTime = now;
     const bot = threeRobot;
-    if (!document.hidden && !reducedMotion.matches && !bot.dragging) {
+    const chatPanel = document.getElementById('ai-widget-panel');
+    const chatOpen = Boolean(chatPanel && !chatPanel.hidden);
+    if (!document.hidden && !reducedMotion.matches && !bot.dragging && !chatOpen) {
       idlePhase += delta * 0.72;
       const idleYaw = Math.sin(idlePhase) * 0.34;
       if (spinEnabled) bot.velocity += delta * 0.75;
@@ -243,6 +245,9 @@
       const loader = new GLTFLoader();
       await Promise.all(Object.entries(MODEL_URLS).map(([id,url]) => new Promise(resolve => loader.load(url, gltf => {
         const scene = new THREE.Scene();
+        scene.add(new THREE.AmbientLight(0xffffff, 2.0));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.2); keyLight.position.set(2,3,4); scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0x8edcff, 1.0); fillLight.position.set(-3,1,2); scene.add(fillLight);
         const pivot = new THREE.Group(); scene.add(pivot);
         const model = gltf.scene;
         const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
