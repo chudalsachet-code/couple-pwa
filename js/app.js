@@ -165,7 +165,9 @@
     const active = currentTab || 'roster';
     try {
       await window.DB.pullSettings();
-      if (active === 'roster' && window.RosterView?.refresh) {
+      if (active === 'roster' && window.UI?.isOpen?.('shift')) { /* preserve the open shift editor */ }
+      else if (active === 'expenses' && window.UI?.isOpen?.('expense')) { /* preserve the open expense form */ }
+      else if (active === 'roster' && window.RosterView?.refresh) {
         await window.RosterView.refresh();
         await renderAdminApprovals();
       } else {
@@ -264,10 +266,10 @@
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
-    if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
+    if (safeTab === 'roster' && window.RosterView && !window.UI?.isOpen?.('shift')) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-    if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
+    if (safeTab === 'expenses' && window.ExpensesView && !window.UI?.isOpen?.('expense')) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
