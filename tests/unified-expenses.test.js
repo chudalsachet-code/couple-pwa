@@ -14,6 +14,7 @@ test('recurring next dates support daily, weekly, fortnightly and monthly cadenc
   load('js/settle.js', { window });
   const next = window.Settle.nextRecurring;
   assert.equal(next('2026-12-25', 'daily'), '2026-12-26');
+  assert.equal(next('2026-10-04', 'daily'), '2026-10-05'); // date-only arithmetic across Melbourne DST
   assert.equal(next('2026-12-25', 'weekly'), '2027-01-01');
   assert.equal(next('2026-12-25', 'fortnightly'), '2027-01-08');
   assert.equal(next('2027-01-31', 'monthly', 31), '2027-02-28');
