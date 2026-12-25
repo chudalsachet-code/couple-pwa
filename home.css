@@ -100,3 +100,25 @@
 .hm-recent-copy small { color:var(--soft); font-size:11px; }
 .hm-recent-amount { white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
 
+
+
+/* Finance dashboard cards: ordered bills, period selector and category filters. */
+.hm-horizon-tabs,.hm-recent-filters { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.hm-horizon-tabs button,.hm-recent-filters button { min-height:32px; padding:0 11px; border:1px solid var(--line); border-radius:var(--r-pill); background:var(--surface); color:var(--text-2); font-size:10px; font-weight:750; }
+.hm-horizon-tabs button.active,.hm-recent-filters button.active { border-color:color-mix(in srgb,var(--accent) 35%,var(--line)); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); color:var(--accent); }
+.hm-dues-card .hm-due-row { grid-template-columns:34px minmax(68px,.55fr) minmax(0,1.6fr) auto auto; }
+.hm-dues-card .hm-due-date { font-size:10px; font-weight:750; color:var(--accent); }
+.hm-dues-card .hm-due-paid { min-width:78px; font-size:10px; font-weight:750; }
+.hm-category-totals { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 8px; }
+.hm-category-totals span { display:grid; gap:3px; min-width:86px; padding:8px 10px; border-radius:var(--r-m); background:var(--fill); }
+.hm-category-totals small { color:var(--text-2); font-size:9px; }
+.hm-category-totals strong { color:var(--text); font-size:11px; }
+.hm-loans-card .hm-loans-total { display:grid; gap:3px; margin:0 0 10px; padding:12px; border-radius:var(--r-m); background:var(--fill); }
+.hm-loans-total small { color:var(--text-2); font-size:10px; }
+.hm-loans-total strong { color:var(--text); font-size:22px; letter-spacing:-.03em; }
+.hm-loan-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 0; border-top:1px solid var(--line); }
+.hm-loan-row>span { display:grid; gap:3px; min-width:0; }
+.hm-loan-row>span strong { color:var(--text); font-size:12px; }
+.hm-loan-row small { color:var(--text-2); font-size:10px; }
+.hm-loan-row>strong { color:var(--text); font-size:12px; white-space:nowrap; }
+@media(max-width:520px) { .hm-dues-card .hm-due-row { grid-template-columns:30px minmax(58px,.5fr) minmax(0,1.4fr) auto; } .hm-dues-card .hm-due-amount { display:none; } }
