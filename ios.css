@@ -439,3 +439,6 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; display:grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border-radius:var(--r-s); background:var(--surface); color:var(--accent); font-weight:700; }
 #view-roster .cal-day.is-selected.is-holiday:not(.is-today) .day-top > span:first-child { color:var(--text); }
 #view-roster .cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:25px; height:25px; border-radius:var(--r-s); background:var(--brand); color:#fff; font-weight:700; }
+
+/* Offline notice in Roster */
+.offline-banner { margin:0 0 10px; padding:10px 12px; border-radius:var(--r-m); background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--text); font-size:13px; }

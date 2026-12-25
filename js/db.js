@@ -392,6 +392,7 @@
     },
 
     async signOut() {
+      try { await this.offlineQueue()?.clear(); } catch (_) {}
       const client = window.supabaseClient;
       if (client) {
         try { await client.auth.signOut(); } catch (_) {}
@@ -416,26 +417,30 @@
       this._rtChannel = null;
     },
 
-    subscribeRealtime(onChange, onStatus) {
+    // One 'household:changed' window event for every change in this household.
+    // Deletes cannot be filtered by Supabase, so they are watched separately; reloading is still RLS-scoped.
+    subscribeRealtime(onStatus) {
       const client = window.supabaseClient;
-      if (!client) return false;
+      const household = this.currentHouseholdId;
+      if (!client || !household) return false;
       this.unsubscribeRealtime(); // never stack duplicate channels after a log out / log in
+      const changed = (table) => window.dispatchEvent(new CustomEvent('household:changed', { detail: { table } }));
       try {
-        this._rtChannel = client
-          .channel('couple-pwa-sync')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => onChange('shifts'))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => onChange('shopping'))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'household_expenses' }, () => onChange('expenses'))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_history' }, () => onChange('history'))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => onChange('settings'))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, () => onChange('reminders'))
-          .subscribe((status, error) => {
-            if (status === 'SUBSCRIBED') onStatus?.('connected');
-            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-              console.warn('Supabase Realtime subscription failed:', status, error);
-              onStatus?.('error', error || new Error(status));
-            }
-          });
+        const channel = client.channel('couple-pwa-sync');
+        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', shift_history: 'history', app_settings: 'settings', reminders: 'reminders' };
+        for (const [table, name] of Object.entries(tables)) {
+          for (const event of ['INSERT', 'UPDATE', 'DELETE']) {
+            const filter = event === 'DELETE' ? {} : { filter: `household_id=eq.${household}` };
+            channel.on('postgres_changes', { event, schema: 'public', table, ...filter }, () => changed(name));
+          }
+        }
+        this._rtChannel = channel.subscribe((status, error) => {
+          if (status === 'SUBSCRIBED') onStatus?.('connected');
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            console.warn('Supabase Realtime subscription failed:', status, error);
+            onStatus?.('error', error || new Error(status));
+          }
+        });
         return true;
       } catch (error) {
         console.warn('Could not start Supabase Realtime subscription:', error);
@@ -443,6 +448,70 @@
         onStatus?.('error', error);
         return false;
       }
+    },
+
+    // ---------- Offline queue (shopping and reminders) ----------
+    offlineQueue() {
+      if (!this._queue && window.OfflineQueue && typeof indexedDB !== 'undefined') this._queue = window.OfflineQueue.create(window.OfflineQueue.indexedStore());
+      return this._queue || null;
+    },
+
+    queueOwner() { return `${this.currentUser?.id}|${this.currentHouseholdId}`; },
+
+    async pendingCount() {
+      try { return (await this.offlineQueue()?.list(this.queueOwner()))?.length || 0; } catch (_) { return 0; }
+    },
+
+    async announcePending() {
+      window.dispatchEvent(new CustomEvent('sync:pending', { detail: { count: await this.pendingCount() } }));
+    },
+
+    // Runs a write now, or queues it when there is no connection. Returns true if it was queued.
+    async sendOrQueue(entry, send) {
+      const queue = this.offlineQueue();
+      // Anything already waiting goes first, so writes keep their order.
+      const waiting = queue ? await this.pendingCount() : 0;
+      if (!queue || (navigator.onLine !== false && !waiting)) {
+        try { await send(); return false; }
+        catch (error) { if (!queue || !window.OfflineQueue.isNetworkError(error)) throw error; }
+      }
+      await queue.add({ ...entry, owner: this.queueOwner() });
+      await this.announcePending();
+      if (navigator.onLine !== false) this.flushQueue();
+      return true;
+    },
+
+    async sendQueued({ kind, op, id, data }) {
+      const table = kind === 'shopping' ? 'shopping_items' : 'reminders';
+      const rows = window.supabaseClient.from(table);
+      let error;
+      if (op === 'add') ({ error } = await rows.insert(data));
+      else if (op === 'toggle') ({ error } = await rows.update({ checked: data.checked }).eq('id', id).eq('household_id', this.currentHouseholdId));
+      else ({ error } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId));
+      // 23505: this item already arrived on an earlier attempt.
+      if (error && !(op === 'add' && error.code === '23505')) throw new Error(error.message);
+    },
+
+    async flushQueue() {
+      const queue = this.offlineQueue();
+      if (!queue || !this.currentHouseholdId || navigator.onLine === false) return { sent: 0, failed: [] };
+      const result = await queue.flush(this.queueOwner(), (entry) => this.sendQueued(entry));
+      await this.announcePending();
+      if (result.sent) window.dispatchEvent(new CustomEvent('household:changed', { detail: { table: 'shopping' } }));
+      if (result.sent) window.dispatchEvent(new CustomEvent('household:changed', { detail: { table: 'reminders' } }));
+      return result;
+    },
+
+    // The server list (or the last copy of it when offline) with queued writes applied.
+    async withQueued(kind, cacheName, load) {
+      let rows;
+      try { rows = await load(); writeLocal(cacheName, rows); }
+      catch (error) {
+        if (!window.OfflineQueue?.isNetworkError(error)) throw error;
+        rows = readLocal(cacheName, []);
+      }
+      const queue = this.offlineQueue();
+      try { return queue ? await queue.overlay(this.queueOwner(), kind, rows) : rows; } catch (_) { return rows; }
     },
 
     async listHouseholdChatMessages() {
@@ -474,7 +543,8 @@
       const clean = String(value || '').trim();
       if (allowBoth && ['both', 'all', 'everyone'].includes(clean.toLowerCase())) return 'both';
       if (!clean || clean.length > 40) throw new Error('Choose a valid household member name (1–40 characters).');
-      const members = await this.listHouseholdMembers();
+      // The members loaded at sign-in also work without a connection.
+      const members = this.members.length ? this.members : await this.listHouseholdMembers();
       const allowed = new Map(
         members
           .map(member => String(member.display_name || '').trim())
@@ -545,6 +615,7 @@
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
       const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+      const rows = await this.withQueued('reminders', 'reminders', async () => {
       const { error: cleanupError } = await client.from('reminders')
         .delete().eq('household_id', household_id).lt('remind_at', cutoff);
       if (cleanupError) console.warn('Reminder cleanup deferred:', cleanupError.message);
@@ -552,7 +623,9 @@
         .select('*').eq('household_id', household_id)
         .order('remind_at', { ascending: true });
       if (error) throw new Error(error.message || 'Could not load reminders.');
-      return (data || []).map(row => ({
+      return data || [];
+      });
+      return rows.map(row => ({
         ...row,
         person: row.for_person || 'both',
         notified: Boolean(row.notified_at)
@@ -566,6 +639,7 @@
       const requestedPerson = String(reminder.person || this.currentPersonName || '').trim();
       const for_person = ['both', 'all', 'everyone'].includes(requestedPerson.toLowerCase()) ? 'both' : requestedPerson;
       const record = {
+        id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
         household_id,
         created_by: this.currentUser.id,
         title: String(reminder.title || '').trim(),
@@ -577,19 +651,26 @@
       if (!record.title) throw new Error('Please enter a reminder title.');
       if (!record.for_person || record.for_person.length > 40) throw new Error('Choose a household member name (up to 40 characters) or Everyone.');
       record.for_person = await this.validateHouseholdPersonName(record.for_person, { allowBoth: true });
-      const { data, error } = await client.from('reminders').insert(record).select('*').single();
-      if (error) throw new Error(error.message || 'Could not save the reminder.');
-      return { ...data, person: data.for_person || 'both', notified: Boolean(data.notified_at) };
+      let saved = record;
+      await this.sendOrQueue({ kind: 'reminders', op: 'add', id: record.id, data: record }, async () => {
+        const { data, error } = await client.from('reminders').insert(record).select('*').single();
+        if (error) throw new Error(error.message || 'Could not save the reminder.');
+        saved = data;
+      });
+      return { ...saved, person: saved.for_person || 'both', notified: Boolean(saved.notified_at) };
     },
 
     async deleteReminder(id) {
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
-      const { data, error } = await client.from('reminders').delete()
-        .eq('id', id).eq('household_id', household_id).select('id');
-      if (error) throw new Error(error.message || 'Could not delete the reminder.');
-      if (!data?.length) throw new Error('Reminder was not deleted.');
+      await this.sendOrQueue({ kind: 'reminders', op: 'delete', id }, async () => {
+        const { data, error } = await client.from('reminders').delete()
+          .eq('id', id).eq('household_id', household_id).select('id');
+        if (error) throw new Error(error.message || 'Could not delete the reminder.');
+        if (!data?.length) throw new Error('Reminder was not deleted.');
+      });
+      writeLocal('reminders', readLocal('reminders', []).filter(item => item.id !== id));
       return true;
     },
 
@@ -741,13 +822,13 @@
       const client = window.supabaseClient;
       if (!client) return readLocal('shopping', []);
       const household_id = await this.requireHousehold();
-      const { data, error } = await client.from('shopping_items')
-        .select('*').eq('household_id', household_id)
-        .order('created_at', { ascending: true });
-      if (error) throw new Error(`Could not load shopping items: ${error.message}`);
-      const items = data || [];
-      writeLocal('shopping', items);
-      return items;
+      return this.withQueued('shopping', 'shopping', async () => {
+        const { data, error } = await client.from('shopping_items')
+          .select('*').eq('household_id', household_id)
+          .order('created_at', { ascending: true });
+        if (error) throw new Error(`Could not load shopping items: ${error.message}`);
+        return data || [];
+      });
     },
 
     async addShopping(name) {
@@ -763,11 +844,14 @@
         created_at: new Date().toISOString()
       };
       if (!item.name) throw new Error('Enter a shopping item first.');
-      const { data, error } = await client.from('shopping_items').insert(item).select().single();
-      if (error) throw new Error(`Could not add shopping item: ${error.message}`);
-      const saved = data || item;
+      let saved = item;
+      const queued = await this.sendOrQueue({ kind: 'shopping', op: 'add', id: item.id, data: item }, async () => {
+        const { data, error } = await client.from('shopping_items').insert(item).select().single();
+        if (error) throw new Error(`Could not add shopping item: ${error.message}`);
+        saved = data || item;
+      });
       writeLocal('shopping', [...local.filter(x => x.id !== saved.id), saved]);
-      await this.addHistorySafe(`${this.currentPersonName} added shopping item: ${saved.name}`);
+      if (!queued) await this.addHistorySafe(`${this.currentPersonName} added shopping item: ${saved.name}`);
       return saved;
     },
 
@@ -775,10 +859,12 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Please sign in to update shopping items.');
       const household_id = await this.requireHousehold();
-      const { data, error } = await client.from('shopping_items').update({ checked: Boolean(checked) })
-        .eq('id', id).eq('household_id', household_id).select('id');
-      if (error) throw new Error(`Could not update shopping item: ${error.message}`);
-      if (!data?.length) throw new Error('Shopping item was not updated. Refresh and try again.');
+      await this.sendOrQueue({ kind: 'shopping', op: 'toggle', id, data: { checked: Boolean(checked) } }, async () => {
+        const { data, error } = await client.from('shopping_items').update({ checked: Boolean(checked) })
+          .eq('id', id).eq('household_id', household_id).select('id');
+        if (error) throw new Error(`Could not update shopping item: ${error.message}`);
+        if (!data?.length) throw new Error('Shopping item was not updated. Refresh and try again.');
+      });
       const local = readLocal('shopping', []).map(item => item.id === id ? { ...item, checked: Boolean(checked) } : item);
       writeLocal('shopping', local);
       return true;
@@ -788,12 +874,14 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Please sign in to delete shopping items.');
       const household_id = await this.requireHousehold();
-      const { data, error } = await client.from('shopping_items')
-        .delete().eq('id', id).eq('household_id', household_id).select('id');
-      if (error) throw new Error(`Could not delete shopping item: ${error.message}`);
-      if (!data?.length) throw new Error('Item was not deleted. Please refresh and try again.');
+      const queued = await this.sendOrQueue({ kind: 'shopping', op: 'delete', id }, async () => {
+        const { data, error } = await client.from('shopping_items')
+          .delete().eq('id', id).eq('household_id', household_id).select('id');
+        if (error) throw new Error(`Could not delete shopping item: ${error.message}`);
+        if (!data?.length) throw new Error('Item was not deleted. Please refresh and try again.');
+      });
       writeLocal('shopping', readLocal('shopping', []).filter(item => item.id !== id));
-      await this.addHistorySafe(`${this.currentPersonName} deleted a shopping item`);
+      if (!queued) await this.addHistorySafe(`${this.currentPersonName} deleted a shopping item`);
       return true;
     },
 

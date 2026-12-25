@@ -341,6 +341,7 @@
   function ensureShell(container) {
     if (slotOf(container, 'calendar')) return;
     container.innerHTML = `
+      <p class="offline-banner" data-offline role="status" hidden>You are offline. The roster can be read, but changes need a connection.</p>
       <div class="summary-strip" data-slot="summary"></div>
       <div class="r-slot" data-slot="weather"></div>
       <div class="roster-calendar-layout">
@@ -828,6 +829,7 @@
       state.selectedColor = window.DB.memberColor(myName);
       state.colorInitialized = true;
     }
+    showConnection();
     const model = buildModel();
     renderSummary(container, model);
     renderWeather(container, model);
@@ -1108,11 +1110,17 @@
   }
 
   // ---------- Events: bound once on #view-roster, so redraws never re-attach them ----------
+  function showConnection() {
+    const banner = document.querySelector('#view-roster [data-offline]');
+    if (banner) banner.hidden = navigator.onLine !== false;
+  }
+
   function bindEvents(container) {
     if (container.__rosterBound) return;
     container.__rosterBound = true;
     const on = (type, handler, options) => container.addEventListener(type, handler, options);
     const hit = (e, selector) => e.target.closest?.(selector);
+
 
     // Tap selects a date. Press and hold shows what is on it.
     let holdTimer = null, held = false, origin = null, pressed = null;
@@ -1284,5 +1292,5 @@
 
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
 
-  window.RosterView = { render, refresh, openLabelEditor, goTo, openAdd, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();
