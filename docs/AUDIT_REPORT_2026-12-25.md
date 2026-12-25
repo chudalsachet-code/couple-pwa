@@ -4,7 +4,7 @@
 
 - Repository: `chudalsachet-code/couple-pwa`
 - Audited base: `main` at `e41e9c4db8991c416f05814a814ea8dd17bfb2ae`
-- Static inventory: 185 tracked paths, including 31 Supabase migrations, 29 rollback scripts, 21 Node test files, 3 GitHub Actions workflows, all listed application modules, and all eight requested primary stylesheets.
+- Static inventory: 185 tracked paths, including 31 Supabase migrations, 29 rollback scripts, 23 Node test files, 3 GitHub Actions workflows, all listed application modules, and all eight requested primary stylesheets.
 - Review method: source inspection, Git tree/path comparison, CSS brace-balance checks, script/manifest asset-reference checks, and inspection of existing test/workflow coverage. This is not a substitute for authenticated runtime or device testing.
 - File inventory inspected: `index.html`, `manifest.json`, `sw.js`; all six requested core JS modules; all 13 requested feature JS modules; all seven requested auth/ownership/AI/push modules; all five Edge Function directories; all 31 migration files and 29 rollback files; all nine `supabase/setup` scripts plus their README; and all eight requested primary stylesheets.
 
