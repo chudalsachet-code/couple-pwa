@@ -60,7 +60,7 @@ test('loan RLS is authenticated, household-scoped, creator-private and guarded a
   assert.match(sql, /public\.is_household_member\(household_id\)/i);
   assert.match(sql, /household_loans_scope_creator_idx/i);
   assert.match(sql, /household_loan_repayments_loan_date_idx/i);
-  assert.match(sql, /as restrictive for all to authenticated using \(private\.account_is_active\(\)\)/i);
+  assert.match(sql, /as restrictive\\s+for all to authenticated using \(private\.account_is_active\(\)\)/i);
   assert.match(sql, /private\.reject_suspended_account_write\(\)/i);
   assert.match(sql, /revoke all on public\.household_loans from anon, public/i);
   assert.match(sql, /grant select, insert, update, delete on public\.household_loans to authenticated/i);
