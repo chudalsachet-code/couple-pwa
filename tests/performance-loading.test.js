@@ -66,3 +66,18 @@ test('suspension guard allows a different account to be checked after local sign
   assert.match(source, /if \(event === 'SIGNED_OUT'\)\s*\{\s*stopped = false;/);
   assert.match(source, /if \(event === 'SIGNED_IN'\) stopped = false;/);
 });
+
+test('the 3D robot render loop pauses while hidden, offscreen, reduced-motion or chat-open', () => {
+  const source = read('js/widget.js');
+  assert.match(source, /function robotCanAnimate\(\)/);
+  assert.match(source, /document\.hidden \|\| reducedMotion\.matches \|\| bot\.dragging \|\| isHidden\(\)/);
+  assert.match(source, /el\.dataset\.inViewport !== 'false'/);
+  assert.match(source, /function stopRobotAnimation\(\)/);
+  assert.match(source, /function syncRobotAnimation\(\)/);
+  const animation = source.slice(source.indexOf('  function animateRobot'), source.indexOf('  async function mountThreeRobot'));
+  assert.match(animation, /if \(!threeRobot \|\| !robotCanAnimate\(\)\) return/);
+  assert.match(animation, /syncRobotAnimation\(\);/);
+  assert.doesNotMatch(animation, /requestAnimationFrame\(animateRobot\);/,
+    'animation frames should be scheduled only by the visibility-aware scheduler');
+  assert.match(source, /new MutationObserver\(\(\) => \{ scheduleGiggle\(\); syncRobotAnimation\(\); \}\)/);
+});
