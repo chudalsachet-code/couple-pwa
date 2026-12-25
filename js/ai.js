@@ -1570,7 +1570,7 @@ Rules:
 
     container.innerHTML = `
       <div class="ai-toolbar">
-        <span>Messages delete after 2 days</span>
+        <span>Messages delete after 2 days</span><span class="ai-quota-note">Off-day plan suggestions: up to 6 per hour.</span>
         <button type="button" id="ai-clear-chat">Clear chat</button>
       </div>
 
@@ -1693,5 +1693,13 @@ Rules:
     const target = document.getElementById('ai-widget-body');
     if (target) return render(target);
   }
-  window.AIView = { render, renderWidget, handleSend, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage };
+
+  function prefill(text) {
+    activeMode = 'ai';
+    updateModeSwitcher();
+    renderWidget();
+    const input = document.getElementById('ai-prompt-input');
+    if (input) { input.value = String(text || ''); input.focus(); }
+  }
+  window.AIView = { render, renderWidget, handleSend, prefill, startReminderChecks, clearChat, setWidgetState, setMode, openHouseholdMessage };
 })();

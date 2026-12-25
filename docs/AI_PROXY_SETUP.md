@@ -25,3 +25,10 @@ The browser calls the Supabase Edge Function so the Gemini API key never reaches
 - The allowed browser origin is currently hard-coded as `https://chudalsachet-code.github.io`; update it deliberately if the app's hosting origin changes.
 - The tracked source filename is `gemini-proxy/index.ts` for historical reasons; the production function slug is `dynamic-processor`. Deploy the source under that existing slug to update the live function.
 - Gemini model availability and Google-side quota/billing are controlled by Google. The function's allow-list must include any model selected by the client.
+
+
+## Off Days & Plans
+
+The Home page planner calls `dynamic-processor` with `mode: "off-day-planner"`. It uses the separate per-user `public.consume_ai_proxy_intent_rate_limit` RPC (6 calls per rolling hour), so normal AI chat retains the existing 15-per-minute quota. Apply `supabase/migrations/20261225190000_off_day_planner_rate_limit.sql` before deploying `supabase/functions/gemini-proxy` under the `dynamic-processor` slug. The new RPC is private-table-backed, caller-bound through `auth.uid()`, RLS-enabled and does not require a service-role key or new secret.
+
+Nearby place discovery is optional and uses the public no-key OpenStreetMap Overpass endpoint configured in `js/config.js`; it returns named points of interest, not event listings or opening-hour data. The browser only calls it when geolocation permission is already granted and a cached weather position exists. Nearby results are cached for 45 minutes; AI suggestions are cached per household/date/weather bucket for two hours. The model receives a suburb/locality label only, never coordinates or a street address. Disable the upstream lookup with `OFF_DAYS_NEARBY_ENABLED: false` or disable the entire section with `OFF_DAYS_PLANS_ENABLED: false`.
