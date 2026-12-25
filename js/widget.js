@@ -218,8 +218,16 @@
   let pickerPreviewState = null;
   async function mountPickerPreviews(picker) {
     if (pickerPreviewState?.picker === picker) return;
-    pickerPreviewState?.renderer?.dispose();
-    pickerPreviewState?.renderer?.forceContextLoss?.();
+    if (pickerPreviewState) {
+      cancelAnimationFrame(pickerPreviewState.frame);
+      pickerPreviewState.scenes.forEach(entry => entry.scene.traverse(node => {
+        node.geometry?.dispose?.();
+        const mats=Array.isArray(node.material)?node.material:[node.material].filter(Boolean);
+        mats.forEach(mat=>mat.dispose?.());
+      }));
+      pickerPreviewState.renderer?.dispose();
+      pickerPreviewState.renderer?.forceContextLoss?.();
+    }
     pickerPreviewState = { picker, renderer: null, scenes: new Map(), frame: 0 };
     const state = pickerPreviewState;
     try {
@@ -242,13 +250,13 @@
         model.scale.setScalar(scale); model.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
         pivot.add(model);
         const camera = new THREE.PerspectiveCamera(42,1,.1,30); camera.position.set(0,0,2.4);
-        state.scenes.set(id,{ scene,pivot,camera,phase:Math.random()*6.28 }); resolve();
+        state.scenes.set(id,{ scene,pivot,camera,phase:Object.keys(MODEL_URLS).indexOf(id)*1.57 }); resolve();
       }, undefined, () => resolve()))));
       const render = now => {
         if (pickerPreviewState !== state || !picker.isConnected || document.hidden || reducedMotion.matches) { state.frame=requestAnimationFrame(render); return; }
         const rect=picker.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,1.5);
         const w=Math.max(1,Math.round(rect.width*dpr)), h=Math.max(1,Math.round(rect.height*dpr));
-        renderer.setSize(w,h,false); renderer.setScissorTest(true); renderer.setClearColor(0x000000,0); renderer.clear(true,true,true);
+        if (canvas.width!==w || canvas.height!==h) renderer.setSize(w,h,false); renderer.setScissorTest(true); renderer.setClearColor(0x000000,0); renderer.clear(true,true,true);
         for (const [id,entry] of state.scenes) {
           const slot=picker.querySelector('[data-preview="'+id+'"]'); if(!slot) continue;
           const r=slot.getBoundingClientRect(), x=Math.round((r.left-rect.left)*dpr), y=Math.round((rect.bottom-r.bottom)*dpr), sw=Math.max(1,Math.round(r.width*dpr)), sh=Math.max(1,Math.round(r.height*dpr));
