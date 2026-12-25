@@ -377,16 +377,11 @@
   position:absolute; inset:0; display:block; width:100%!important; height:100%!important;
   margin:0; pointer-events:none; filter:drop-shadow(0 0 5px rgba(63,190,226,.22)) drop-shadow(0 5px 9px rgba(65,105,140,.16));
 }
-#ai-widget-launcher .bot-3d-shadow,
-#ai-widget-launcher .bot-giggle-cue { pointer-events:none; }
+#ai-widget-launcher .bot-3d-shadow { pointer-events:none; }
 #ai-widget-launcher .bot-3d-shadow {
   position:absolute; left:24%; right:24%; bottom:4%; height:8%;
   border-radius:50%; background:radial-gradient(ellipse,rgba(61,173,204,.25),rgba(91,129,158,.09) 48%,transparent 75%);
   filter:blur(5px); transform:translateZ(0);
-}
-#ai-widget-launcher .bot-giggle-cue {
-  position:absolute; top:5%; right:12%; opacity:0; color:#40c9ed; font-size:18px;
-  text-shadow:0 0 8px rgba(61,204,239,.55);
 }
 html[data-theme="dark"] #ai-widget-launcher .bot-3d-canvas canvas,
 body.dark-mode #ai-widget-launcher .bot-3d-canvas canvas,
@@ -398,7 +393,6 @@ body:not(.dark-mode) #ai-widget-launcher .bot-3d-canvas canvas {
   filter:drop-shadow(0 0 4px rgba(65,181,207,.22)) drop-shadow(0 4px 8px rgba(75,105,130,.16));
 }
 #ai-widget-launcher.is-giggling { animation:bot-15s-giggle 1.05s cubic-bezier(.22,.75,.3,1); }
-#ai-widget-launcher.is-giggling .bot-giggle-cue { animation:bot-giggle-cue 1.05s ease-out; }
 @keyframes bot-15s-giggle {
   0%,100% { transform:translateY(0) rotate(0) scale(1,1) }
   18% { transform:translateY(-13px) rotate(-7deg) scale(.94,1.08) }
@@ -406,17 +400,12 @@ body:not(.dark-mode) #ai-widget-launcher .bot-3d-canvas canvas {
   58% { transform:translateY(-7px) rotate(-4deg) scale(.98,1.02) }
   78% { transform:translateY(-2px) rotate(2deg) scale(1.01,.99) }
 }
-@keyframes bot-giggle-cue {
-  0%,100% { opacity:0; transform:translate(0,5px) scale(.6) }
-  28%,65% { opacity:1; transform:translate(4px,-5px) scale(1.15) }
-}
 .bot-preview-slot {
   display:block; width:76px; height:76px; object-fit:contain; margin:0 auto 5px;
   border-radius:14px; background:radial-gradient(ellipse at 50% 78%,rgba(44,194,255,.12),transparent 68%);
 }
 @media(prefers-reduced-motion:reduce) {
   #ai-widget-launcher.is-giggling { animation:none!important; }
-  #ai-widget-launcher .bot-giggle-cue { animation:none!important; }
 }
 
 /* Compact, edge-dockable launcher: 60% visual scale with an exact-fit 80×90 stage. */
@@ -446,4 +435,23 @@ body:not(.dark-mode) #ai-widget-launcher .bot-3d-canvas canvas {
 .ai-widget-launcher,
 .ai-widget-panel {
   pointer-events:auto;
+}
+
+/* GLB-only mascot: the WebGL canvas and picker previews keep an alpha background. */
+#ai-widget-launcher .bot-3d-scene,
+#ai-widget-launcher .bot-3d-canvas,
+#ai-widget-launcher .bot-3d-canvas canvas {
+  background: transparent !important;
+}
+#ai-widget-launcher .bot-3d-canvas,
+#ai-widget-launcher .bot-3d-canvas canvas {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.bot-preview-slot {
+  background: transparent !important;
+  box-shadow: none !important;
 }
