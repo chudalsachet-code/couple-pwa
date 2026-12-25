@@ -87,6 +87,13 @@ test('offline overlays preserve expense creates, edits and memorized categories'
   assert.equal(categories[0].pending,true);
 });
 
+test('queued recurring payments appear in recent expenses as pending fixed bills', () => {
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  assert.match(db, /pendingPaymentKeys = new Set/);
+  assert.match(db, /pending: true, expense_type: 'fixed'/);
+  assert.match(db, /pendingPaymentKeys\.has\(row\.idempotency_key\)/);
+});
+
 test('recurring offline payment remains unique per bill and due date', () => {
   const migration = fs.readFileSync('supabase/migrations/20261225060000_expense_settle_up_recurring.sql', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
