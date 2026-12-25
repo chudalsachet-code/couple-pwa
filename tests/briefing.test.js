@@ -32,7 +32,10 @@ test('the briefing totals hours and pay, including overnight and holiday rates',
 test('the server holiday list matches the app', async () => {
   const { default: server } = await import('../supabase/functions/weekly-briefing/holidays.mjs');
   const window = { APP_CONFIG: {} };
-  vm.runInContext(fs.readFileSync('js/region.js', 'utf8'), vm.createContext({ window, localStorage: { getItem: () => null, setItem() {} }, Intl, Date }));
+  // A real store, so the chosen region holds whatever time zone the machine is in.
+  const store = new Map();
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  vm.runInContext(fs.readFileSync('js/region.js', 'utf8'), vm.createContext({ window, localStorage, Intl, Date }));
   window.Region.set('AU-VIC');
   const app = [];
   for (const d = new Date('2026-01-01T12:00:00Z'); d.getUTCFullYear() < 2029; d.setUTCDate(d.getUTCDate() + 1)) {
