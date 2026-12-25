@@ -107,7 +107,74 @@
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
-  const THUMBNAILS = { classic:'./assets/bot-thumbnails/robot-1.svg', violet:'./assets/bot-thumbnails/robot-2.jpg', mint:'./assets/bot-thumbnails/robot-3.jpg', sunny:'./assets/bot-thumbnails/robot-4.svg' };
+  // Picker previews are JPEG snapshots rendered from the exact GLB models above.
+  const thumbnailJpegs = Object.create(null);
+  let thumbnailRenderPromise = null;
+
+  async function renderPickerThumbnails() {
+    const picker = document.querySelector('[data-bot-picker]');
+    if (!picker || thumbnailRenderPromise) return thumbnailRenderPromise;
+    if (Object.keys(thumbnailJpegs).length === Object.keys(MODEL_URLS).length) {
+      picker.querySelectorAll('.bot-preview-slot').forEach(img => {
+        const id = img.closest('[data-bot-style]')?.dataset.botStyle;
+        if (thumbnailJpegs[id]) img.src = thumbnailJpegs[id];
+      });
+      return;
+    }
+    thumbnailRenderPromise = (async () => {
+      let renderer;
+      try {
+        const { THREE, GLTFLoader } = await threeLoadPromise;
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+        renderer.setPixelRatio(1);
+        renderer.setSize(192, 192, false);
+        renderer.setClearColor(0x000000, 0);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        const scene = new THREE.Scene();
+        scene.add(new THREE.AmbientLight(0xffffff, 1.7));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+        keyLight.position.set(2, 3, 4);
+        scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0x9cebd0, 0.75);
+        fillLight.position.set(-3, 1, -2);
+        scene.add(fillLight);
+        const camera = new THREE.PerspectiveCamera(43, 1, 0.1, 50);
+        camera.position.set(0, 0, 2.65);
+        const loader = new GLTFLoader();
+        const loadModel = url => new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+
+        for (const id of Object.keys(MODEL_URLS)) {
+          const gltf = await loadModel(MODEL_URLS[id]);
+          const model = gltf.scene;
+          const bounds = new THREE.Box3().setFromObject(model);
+          const size = bounds.getSize(new THREE.Vector3());
+          const center = bounds.getCenter(new THREE.Vector3());
+          const maxDimension = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 1.32 / maxDimension;
+          model.scale.setScalar(scale);
+          model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+          scene.add(model);
+          renderer.render(scene, camera);
+          thumbnailJpegs[id] = renderer.domElement.toDataURL('image/jpeg', 0.92);
+          picker.querySelectorAll('.bot-preview-slot').forEach(img => {
+            if (img.closest('[data-bot-style]')?.dataset.botStyle === id) img.src = thumbnailJpegs[id];
+          });
+          scene.remove(model);
+          model.traverse(node => {
+            node.geometry?.dispose?.();
+            const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
+            materials.forEach(material => material.dispose?.());
+          });
+        }
+      } catch (error) {
+        console.error('[AI widget] Could not render GLB picker JPEG previews:', error);
+      } finally {
+        renderer?.dispose();
+        thumbnailRenderPromise = null;
+      }
+    })();
+    return thumbnailRenderPromise;
+  }
   let threeLoadPromise = null;
   let threeRobot = null;
   let spinEnabled = false;
@@ -236,9 +303,18 @@
     }
     const picker = document.querySelector('[data-bot-picker]');
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" src="${THUMBNAILS[id]}" alt="" loading="lazy" decoding="async"><span>${s.name}</span></button>`).join('');
+      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" alt="${s.name} 3D model preview" loading="lazy" decoding="async"><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
-    picker?.querySelectorAll('.bot-preview-slot').forEach(img => { img.src = THUMBNAILS[img.closest('[data-bot-style]')?.dataset.botStyle] || THUMBNAILS.classic; });
+    if (!thumbnailRenderPromise && Object.keys(thumbnailJpegs).length !== Object.keys(MODEL_URLS).length) {
+      if (!threeLoadPromise) threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
+        .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
+        .catch(error => { threeLoadPromise = null; throw error; });
+      renderPickerThumbnails();
+    }
+    picker?.querySelectorAll('.bot-preview-slot').forEach(img => {
+      const id = img.closest('[data-bot-style]')?.dataset.botStyle;
+      if (thumbnailJpegs[id]) img.src = thumbnailJpegs[id];
+    });
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
   }
