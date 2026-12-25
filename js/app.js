@@ -478,6 +478,24 @@
     } catch (error) { window.UI.notify(error.message || 'Could not import this calendar.'); }
     finally { event.target.value = ''; }
   });
+  // Backdrop dismissal is a tap, not a drag or a text-selection gesture.
+  let backdropStart = null;
+  document.addEventListener('pointerdown', event => {
+    const target=event.target;
+    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,#account-panel')) { backdropStart=null; return; }
+    backdropStart={target,x:event.clientX,y:event.clientY,id:event.pointerId};
+  }, true);
+  document.addEventListener('click', event => {
+    const target=event.target;
+    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,#account-panel')) return;
+    if (!backdropStart) return; // retain keyboard-generated clicks
+    const start=backdropStart; backdropStart=null;
+    const moved=Math.hypot(event.clientX-start.x,event.clientY-start.y)>10;
+    const selected=String(window.getSelection?.()||'').length>0;
+    if (start.target!==target || moved || selected) {
+      event.stopImmediatePropagation(); event.preventDefault();
+    }
+  }, true);
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-export-bundle]')) {
       e.preventDefault();
