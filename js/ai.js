@@ -32,8 +32,10 @@
     'How much will I earn this week?',
     'When is everyone free next?',
     'Add milk, eggs and bread to shopping',
-    'Help us plan next week'
+    'Help us plan next week',
+    'Suggest meals for tonight'
   ];
+  const PAYSLIP_PROMPT = 'Check this payslip against my estimated pay for the period it covers.';
 
   const state = {
     showKeyBox: false,
@@ -452,6 +454,26 @@
   }
 
   async function executeTool(name, args) {
+    if (name === 'suggest_actions') {
+      const suggestions = window.AIActions.normalise(args.actions);
+      return { success: true, suggestions, note: suggestions.length ? 'Buttons are shown to the person. Nothing has been saved.' : 'No complete suggestion, so no buttons were shown.' };
+    }
+    if (name === 'get_meal_context') {
+      const db = requireDB(), today = localDateString();
+      const shifts = (await db.listShifts()).filter(s => s.shift_date === today && (s.entry_type || 'Shift') === 'Shift');
+      return {
+        date: today,
+        household: db.members.map(m => ({ name: m.display_name, shifts_today: shifts.filter(s => s.person === m.display_name).map(s => ({ start: s.start_time, end: s.end_time, at: s.company })) })),
+        shopping_list: (await db.listShopping()).map(i => ({ name: i.name, already_bought: Boolean(i.checked) }))
+      };
+    }
+    if (name === 'compare_payslip') {
+      const estimate = await calculateEarnings({ period: 'custom', start_date: args.start_date, end_date: args.end_date, person: 'me' });
+      return {
+        success: true, payslip_check: { period: estimate.period, rows: window.AIActions.payslipRows(estimate, args), incomplete_shifts: estimate.incomplete_shift_count },
+        caveat: 'The estimate is from the roster and saved rates. It leaves out breaks, overtime, allowances, penalties, super and tax.'
+      };
+    }
     const db = requireDB();
     switch (name) {
       case 'get_roster':
@@ -799,11 +821,11 @@
       }
 
       case 'list_expenses':
-        return { expenses: await db.listExpenses() };
+        return { expenses: (await db.listExpenses()).filter(window.Settle.isSpending) };
 
       case 'get_expense_report': {
         const range = args.period === 'custom' ? getRange('custom', args.start_date, args.end_date) : getRange(args.period || 'this_month');
-        const allExpenses = await db.listExpenses();
+        const allExpenses = (await db.listExpenses()).filter(window.Settle.isSpending);
         const expenses = allExpenses.filter(x => x.spent_on >= range.start && x.spent_on <= range.end);
         const days = Math.max(1, Math.round((parseDateOnly(range.end)-parseDateOnly(range.start))/86400000)+1);
         const previousEnd = localDateString(addDays(parseDateOnly(range.start),-1));
@@ -817,7 +839,7 @@
 
       case 'get_household_briefing': {
         const range = args.period === 'this_month' ? getRange('this_month') : getRange('this_week');
-        const [earnings, shifts, shopping, reminders, expenses] = await Promise.all([calculateEarnings({period:'custom',start_date:range.start,end_date:range.end}),getRoster({start_date:range.start,end_date:range.end,person:'both'}),getShoppingList(),db.listReminders(),db.listExpenses()]);
+        const [earnings, shifts, shopping, reminders, expenses] = await Promise.all([calculateEarnings({period:'custom',start_date:range.start,end_date:range.end}),getRoster({start_date:range.start,end_date:range.end,person:'both'}),getShoppingList(),db.listReminders(),db.listExpenses().then(rows=>rows.filter(window.Settle.isSpending))]);
         const now=Date.now(), upcoming=reminders.filter(r=>r.status==='pending'&&new Date(r.remind_at).getTime()>=now).slice(0,8);
         const today=localDateString(), elapsed=Math.max(0,Math.min(6,Math.round((parseDateOnly(today)-parseDateOnly(range.start))/86400000))), previousStart=localDateString(addDays(parseDateOnly(range.start),-7)), previousEnd=localDateString(addDays(parseDateOnly(previousStart),elapsed));
         const spent=expenses.filter(x=>x.spent_on>=range.start&&x.spent_on<=today).reduce((n,x)=>n+Number(x.amount||0),0);
@@ -1039,6 +1061,9 @@
       parameters: { type: 'OBJECT', properties: { reminder_id: { type: 'STRING' }, title: { type: 'STRING', description: 'Exact reminder title if the ID is not known.' } } }
     },
     { name: 'list_expenses', description: 'List all saved household expenses with exact IDs and identifying details. Use this before deleting an expense if its ID is not already known.', parameters: { type: 'OBJECT', properties: {} } },
+    { name: 'suggest_actions', description: 'Show one-tap buttons for things the person might want saved but did not ask you to save, including missing meal ingredients. It saves nothing.', parameters: { type: 'OBJECT', properties: { actions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { type: { type: 'STRING', enum: ['add_shift', 'add_shopping', 'create_reminder', 'split_expense', 'add_expense'] }, title: { type: 'STRING', description: 'Company for a shift, or reminder or expense name.' }, names: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Shopping items.' }, date: { type: 'STRING', description: 'YYYY-MM-DD' }, start_time: { type: 'STRING', description: '24-hour HH:MM' }, end_time: { type: 'STRING', description: '24-hour HH:MM' }, remind_at: { type: 'STRING', description: 'Local date and time, YYYY-MM-DDTHH:MM' }, amount: { type: 'NUMBER' }, category: { type: 'STRING' } }, required: ['type'] } } }, required: ['actions'] } },
+    { name: 'get_meal_context', description: 'For meal ideas: who works today and when they finish, and the shopping list.', parameters: { type: 'OBJECT', properties: {} } },
+    { name: 'compare_payslip', description: 'Compare figures read from a payslip with the signed-in person\'s estimated pay for the same dates. The app shows the table.', parameters: { type: 'OBJECT', properties: { start_date: { type: 'STRING', description: 'YYYY-MM-DD' }, end_date: { type: 'STRING', description: 'YYYY-MM-DD' }, payslip_gross: { type: 'NUMBER' }, payslip_hours: { type: 'NUMBER' } }, required: ['start_date', 'end_date'] } },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
     { name: 'add_expense', description: 'Add a shared expense immediately after validating description, amount, date and household payer. Ask for missing required fields.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
@@ -1083,6 +1108,9 @@ Rules:
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
 - For a delete request described by a name/title rather than an ID, inspect the relevant list and match exactly. If there are multiple matches, do not delete any: show every candidate with date/time, status, amount or payer and ID, then ask which one. If a tool returns ambiguous_matches, present all candidates and wait for the user's selection; pass the selected exact ID on the next turn. When there is exactly one unambiguous match, delete it directly without a second confirmation.
 - Never call a destructive function without an exact, unambiguous record.
+- When your reply proposes something the person did not ask you to save (a shift, shopping items, a reminder or an expense), call suggest_actions so they get a button. Do not use it for changes you already made.
+- Meal ideas: call get_meal_context, give 3 meals that suit who is home and when shifts end, list the missing ingredients for each, then call suggest_actions with one add_shopping action holding the missing ingredients.
+- Payslip check: read the period, gross pay and hours from the photo, call compare_payslip, then explain any difference briefly. Ask if the period is unreadable. Never read out bank, tax file or ID numbers.
 - Earnings functions calculate gross estimates from saved shift times and saved weekday, weekend and public-holiday rates. Do not calculate tax, take-home pay, overtime, allowances or award penalties. Explain when a rate or time is missing.
 - Expense reports must distinguish recorded totals from estimates. A 50/50 settle-up is only a hypothetical split, never an established debt.
 - Income goal planning uses gross income, not net pay. Ask which workplace rate to use if not supplied.
@@ -1252,6 +1280,48 @@ Rules:
     window.speechSynthesis.speak(utterance);
   }
 
+  function suggestionHtml(m, index) {
+    return (m.suggestions || []).map((s, i) => `<button type="button" class="ai-suggest-btn" data-suggestion="${index}:${i}"${s.done || s.busy ? ' disabled' : ''}>${escapeHtml(s.done || window.AIActions.label(s, formatMoney))}</button>`
+      + (s.error ? `<p class="ai-undo-error" role="alert">${escapeHtml(s.error)}</p>` : '')).join('');
+  }
+
+  function payslipHtml(m, index) {
+    if (!m.payslip) return '';
+    const value = (row, n, signed) => n === null ? '–' : (signed && n > 0 ? '+' : '') + (row.name === 'Gross pay' ? formatMoney(n) : String(n));
+    const rows = m.payslip.rows.map(row => `<tr><th scope="row">${escapeHtml(row.name)}</th><td>${escapeHtml(value(row, row.estimate))}</td><td>${escapeHtml(value(row, row.payslip))}</td><td>${escapeHtml(value(row, row.difference, true))}</td></tr>`).join('');
+    const note = m.payslip.incomplete_shifts ? `<p>${Number(m.payslip.incomplete_shifts)} shift(s) had no rate or times, so the estimate is low.</p>` : '';
+    return `<table class="ai-payslip-table"><thead><tr><th></th><th>Estimate</th><th>Payslip</th><th>Difference</th></tr></thead><tbody>${rows}</tbody></table>${note}`
+      + `<button type="button" class="ai-suggest-btn" data-payslip-save="${index}"${m.saved ? ' disabled' : ''}>${m.saved ? 'Saved' : 'Save as expense note'}</button>`;
+  }
+
+  async function runSuggestion(message, suggestion, button) {
+    if (!suggestion || suggestion.done || suggestion.busy) return;
+    suggestion.busy = true; button.disabled = true;
+    try { suggestion.done = await window.AIActions.run(suggestion, requireDB()); suggestion.error = ''; refreshViews(); }
+    catch (error) { suggestion.error = error?.message || 'That did not work.'; }
+    suggestion.busy = false;
+    saveMessages();
+    render();
+  }
+
+  // Kept in Expenses for reference. It is not counted as spending.
+  async function savePayslipNote(message, button) {
+    const check = message?.payslip, gross = check?.rows.find(r => r.name === 'Gross pay');
+    if (!check || message.saved) return;
+    const amount = gross.payslip ?? gross.estimate;
+    if (!(amount > 0)) return window.UI.notify('There is no pay amount to save.');
+    if (!await window.UI.confirm('Save this to Expenses? Everyone in your household can see it. It is not counted as spending.', 'Save')) return;
+    button.disabled = true;
+    try {
+      const db = requireDB();
+      await db.saveExpense({
+        description: `Payslip ${check.period.start} to ${check.period.end}`, amount, category: window.AIActions.PAYSLIP, paid_by: db.currentPersonName, spent_on: check.period.end,
+        notes: check.rows.map(r => `${r.name}: estimate ${r.estimate}, payslip ${r.payslip ?? 'not shown'}`).join('; ')
+      });
+      message.saved = true; saveMessages(); refreshViews(); render();
+    } catch (error) { button.disabled = false; window.UI.notify(error?.message || 'Could not save the note.'); }
+  }
+
   async function handleSend(text, imagePart = null) {
     if (activeMode !== 'ai') return;
     ensureAccountStorage();
@@ -1263,10 +1333,13 @@ Rules:
     render();
     try {
       const { text: reply, actions } = await callGemini(prompt, imagePart, String(text || '').trim());
-      state.messages.push({ role: 'assistant', text: reply });
+      const suggestions = actions.flatMap(a => a.result?.suggestions || []);
+      state.messages.push({ role: 'assistant', text: reply, ...(suggestions.length ? { suggestions } : {}) });
       for (const action of actions) {
         const result = action.result || {};
-        if (result.success && result.message) {
+        if (result.payslip_check) {
+          state.messages.push({ role: 'action', text: `Payslip check, ${result.payslip_check.period.start} to ${result.payslip_check.period.end}`, payslip: result.payslip_check });
+        } else if (result.success && result.message) {
           state.messages.push({ role: 'action', text: result.message, undo: result.undo || null });
         } else if (result.success && result.added) {
           state.messages.push({ role: 'action', text: result.added.length ? `Added: ${result.added.join(', ')}` : 'Those items were already on the list.' });
@@ -1503,6 +1576,7 @@ Rules:
 
       <div class="ai-chips">
         ${QUICK_PROMPTS.map(q => `<button type="button" class="ai-chip" data-prompt="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}
+        <button type="button" class="ai-chip" id="ai-payslip">Check a payslip</button>
       </div>
 
       <div class="ai-chat-box" id="ai-chat-box" aria-live="polite">
@@ -1511,7 +1585,7 @@ Rules:
             ? '<button type="button" class="ai-undo-btn" data-undo-index="' + index + '" aria-label="Undo this AI change"' + (m.undoing ? ' disabled' : '') + '><span class="ai-undo-icon" aria-hidden="true">↶</span><span>' + (m.undoing ? 'Undoing…' : 'Undo change') + '</span></button>'
             : '';
           const undoError = m.undoError ? '<p class="ai-undo-error" role="alert">' + escapeHtml(m.undoError) + '</p>' : '';
-          return '<div class="ai-msg ' + escapeHtml(m.role) + '">' + escapeHtml(m.text) + undoButton + undoError + '</div>';
+          return '<div class="ai-msg ' + escapeHtml(m.role) + '">' + escapeHtml(m.text) + payslipHtml(m, index) + suggestionHtml(m, index) + undoButton + undoError + '</div>';
         }).join('')}
         ${state.busy ? '<div class="ai-msg assistant">Thinking…</div>' : ''}
       </div>
@@ -1529,6 +1603,19 @@ Rules:
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
     container.querySelector('#ai-clear-chat')?.addEventListener('click', clearChat);
+    container.querySelectorAll('[data-suggestion]').forEach(button => {
+      button.addEventListener('click', () => {
+        const [m, s] = button.dataset.suggestion.split(':').map(Number);
+        runSuggestion(state.messages[m], state.messages[m]?.suggestions?.[s], button);
+      });
+    });
+    container.querySelectorAll('[data-payslip-save]').forEach(button => {
+      button.addEventListener('click', () => savePayslipNote(state.messages[Number(button.dataset.payslipSave)], button));
+    });
+    container.querySelector('#ai-payslip')?.addEventListener('click', () => {
+      state.payslipNext = true;
+      container.querySelector('#ai-roster-photo')?.click();
+    });
     container.querySelectorAll('[data-undo-index]').forEach(button => {
       button.addEventListener('click', () => {
         const message = state.messages[Number(button.dataset.undoIndex)];
@@ -1544,12 +1631,13 @@ Rules:
         const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=reject;reader.readAsDataURL(file);});
         const base64=dataUrl.split(',')[1];
         state.pendingImage={inlineData:{mimeType:file.type,data:base64}};
+        if (state.payslipNext) { state.payslipNext=false; const image=state.pendingImage; state.pendingImage=null; return handleSend(PAYSLIP_PROMPT,image); }
         const input=container.querySelector('#ai-prompt-input'); if(input) input.placeholder=`${file.name} attached — ask me to read it`;
       } catch(err){ window.UI.notify('Could not read that image. Please try another photo.'); }
     });
     container.querySelector('#ai-mic-btn')?.addEventListener('click', () => startVoiceRecognition(container));
 
-    container.querySelectorAll('.ai-chip').forEach(chip => {
+    container.querySelectorAll('.ai-chip[data-prompt]').forEach(chip => {
       chip.addEventListener('click', () => handleSend(chip.dataset.prompt));
     });
 

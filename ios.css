@@ -439,3 +439,27 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; display:grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border-radius:var(--r-s); background:var(--surface); color:var(--accent); font-weight:700; }
 #view-roster .cal-day.is-selected.is-holiday:not(.is-today) .day-top > span:first-child { color:var(--text); }
 #view-roster .cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:25px; height:25px; border-radius:var(--r-s); background:var(--brand); color:#fff; font-weight:700; }
+
+/* Calendar file menu and offline notice in Roster */
+.cal-menu { position:relative; }
+.cal-menu > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.cal-menu > summary::-webkit-details-marker { display:none; }
+.cal-menu-list { position:absolute; right:0; top:calc(100% + 6px); z-index:20; display:grid; min-width:220px; padding:6px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); box-shadow:0 12px 30px rgba(0,0,0,.18); }
+#view-roster .calendar-filter-tools .cal-menu-list button { flex:0 0 auto; width:100%; height:auto; min-height:44px; padding:0 12px; border:0; border-radius:var(--r-s); background:none; color:var(--text); text-align:left; font:inherit; white-space:nowrap; }
+#view-roster .calendar-filter-tools .cal-menu-list button:hover { background:var(--fill); }
+.offline-banner { margin:0 0 10px; padding:10px 12px; border-radius:var(--r-m); background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--text); font-size:13px; }
+
+/* Settle-up, recurring and shared-with controls in Expenses */
+.settle-row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:6px 0; border-top:1px solid var(--line); }
+.expense-split-pick { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; border:0; }
+.expense-split-pick legend { margin-bottom:4px; color:var(--text-2); font-size:12px; font-weight:600; }
+.expense-split-pick label, .expense-repeat { display:flex; align-items:center; gap:8px; min-height:36px; font-size:14px; }
+.expense-repeat[hidden] { display:none; }
+.expense-split-pick input, .expense-repeat input { width:20px; height:20px; flex:none; }
+
+/* AI suggestion buttons and payslip table */
+.ai-suggest-btn { display:block; width:100%; min-height:44px; margin-top:8px; padding:8px 12px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); color:var(--accent); font:inherit; font-weight:600; text-align:left; }
+.ai-suggest-btn:disabled { color:var(--text-2); }
+.ai-payslip-table { width:100%; margin-top:8px; border-collapse:collapse; font-size:13px; }
+.ai-payslip-table th, .ai-payslip-table td { padding:6px 4px; border-bottom:1px solid var(--line); text-align:right; }
+.ai-payslip-table tbody th { text-align:left; }

@@ -341,6 +341,7 @@
   function ensureShell(container) {
     if (slotOf(container, 'calendar')) return;
     container.innerHTML = `
+      <p class="offline-banner" data-offline role="status" hidden>You are offline. The roster can be read, but changes need a connection.</p>
       <div class="summary-strip" data-slot="summary"></div>
       <div class="r-slot" data-slot="weather"></div>
       <div class="roster-calendar-layout">
@@ -351,6 +352,13 @@
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
 <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle"></button>
+            <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
+              <div class="cal-menu-list">
+                <button type="button" data-ics-export>Export calendar (.ics)</button>
+                <button type="button" data-ics-import>Import calendar (.ics)</button>
+                <input type="file" data-ics-file accept=".ics,text/calendar" hidden>
+              </div>
+            </details>
           </div>
         </div>
         <div class="r-slot" data-slot="calendar"></div>
@@ -828,6 +836,7 @@
       state.selectedColor = window.DB.memberColor(myName);
       state.colorInitialized = true;
     }
+    showConnection();
     const model = buildModel();
     renderSummary(container, model);
     renderWeather(container, model);
@@ -1108,11 +1117,51 @@
   }
 
   // ---------- Events: bound once on #view-roster, so redraws never re-attach them ----------
+  function showConnection() {
+    const banner = document.querySelector('#view-roster [data-offline]');
+    if (banner) banner.hidden = navigator.onLine !== false;
+  }
+
+  // Exports every date for the people shown by the current filter.
+  async function exportCalendar() {
+    const rows = (await window.DB.listShifts()).filter(s => window.PayUtils.matchesPerson(s, state.filterPerson));
+    if (!rows.length) return window.UI.notify('There are no entries to export.');
+    window.PayUtils.exportICS(rows);
+  }
+
+  async function importCalendar(input) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 1024 * 1024) throw new Error('Choose a calendar file smaller than 1 MB.');
+      const { entries, repeating } = window.ICS.parse(await file.text(), { timeZone: window.Region.timeZone() });
+      if (!entries.length) throw new Error('No calendar entries were found in that file.');
+      if (!await window.UI.confirm(`Add ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} to your own roster?`, 'Import')) return;
+      const { added, duplicates, skipped } = await window.DB.importShifts(entries);
+      const notes = [`${added} added.`];
+      if (duplicates) notes.push(`${duplicates} already there.`);
+      if (skipped.length) notes.push(`${skipped.length} not added, first: ${skipped[0].date} ${skipped[0].title} - ${skipped[0].reason}`);
+      if (repeating) notes.push('Repeating events were added once only.');
+      await render();
+      window.UI.notify(notes.join(' '));
+    } catch (error) { window.UI.notify(error?.message || 'Could not import that file.'); }
+  }
+
   function bindEvents(container) {
     if (container.__rosterBound) return;
     container.__rosterBound = true;
     const on = (type, handler, options) => container.addEventListener(type, handler, options);
     const hit = (e, selector) => e.target.closest?.(selector);
+
+    on('click', e => {
+      const button = hit(e, '[data-ics-export], [data-ics-import]');
+      if (!button) return;
+      button.closest('details').open = false;
+      if (button.hasAttribute('data-ics-export')) exportCalendar().catch(error => window.UI.notify(error?.message || 'Could not export.'));
+      else container.querySelector('[data-ics-file]').click();
+    });
+    on('change', e => { if (e.target.matches('[data-ics-file]')) importCalendar(e.target); });
 
     // Tap selects a date. Press and hold shows what is on it.
     let holdTimer = null, held = false, origin = null, pressed = null;
@@ -1284,5 +1333,5 @@
 
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
 
-  window.RosterView = { render, refresh, openLabelEditor, goTo, openAdd, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

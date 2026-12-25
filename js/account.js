@@ -72,6 +72,15 @@
         <p class="label-hint">Saved on this device. It changes holiday dates and holiday pay rates.</p>
       </div>
 
+      <div data-briefing hidden>
+        <h4>Weekly briefing</h4>
+        <div class="account-card">
+          <label class="expense-repeat"><input type="checkbox" data-briefing-toggle /> Send me a Sunday evening summary of the week ahead</label>
+          <p class="label-hint">Arrives as a notification, so Alerts must be on for this device. It shows everyone's hours and estimated pay.</p>
+          <p class="account-error" role="alert" data-briefing-error></p>
+        </div>
+      </div>
+
       <h4>Password</h4>
       <form class="account-card" data-password novalidate>
         ${field('current', 'Current password', '', 'type="password" autocomplete="current-password"')}
@@ -122,6 +131,19 @@
         button.textContent = label; button.disabled = false;
       });
     };
+
+    const briefing = body.querySelector('[data-briefing-toggle]');
+    window.DB.getBriefingEnabled().then((enabled) => {
+      if (enabled === null) return;
+      briefing.checked = enabled;
+      body.querySelector('[data-briefing]').hidden = false;
+    }).catch((error) => console.warn('Briefing setting:', error));
+    briefing.addEventListener('change', async () => {
+      const message = body.querySelector('[data-briefing-error]');
+      message.textContent = '';
+      try { await window.DB.setBriefingEnabled(briefing.checked); }
+      catch (error) { briefing.checked = !briefing.checked; message.textContent = error.message; }
+    });
 
     body.querySelector('[data-region]').addEventListener('change', (e) => {
       window.Region.set(e.target.value);

@@ -1,0 +1,98 @@
+// Writes made while offline (shopping and reminders only), kept in IndexedDB until the connection returns.
+// Every entry has a key that makes repeating it harmless, and entries are sent in the order they were made.
+(() => {
+  'use strict';
+
+  function indexedStore() {
+    const open = () => new Promise((resolve, reject) => {
+      const request = indexedDB.open('roster-offline', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('writes', { keyPath: 'key' });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const run = async (mode, action) => {
+      const db = await open();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction('writes', mode);
+          const request = action(tx.objectStore('writes'));
+          tx.oncomplete = () => resolve(request.result);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    };
+    return {
+      all: () => run('readonly', s => s.getAll()),
+      put: entry => run('readwrite', s => s.put(entry)),
+      remove: key => run('readwrite', s => s.delete(key))
+    };
+  }
+
+  const isNetworkError = error => (typeof navigator !== 'undefined' && navigator.onLine === false)
+    || /failed to fetch|networkerror|load failed|fetch failed|network request failed/i.test(String(error?.message || error || ''));
+
+  // entry = { kind: 'shopping'|'reminders', op: 'add'|'toggle'|'delete', id, owner, data }
+  function create(store) {
+    let flushing = null;
+    let lastSeq = 0;
+
+    async function list(owner) {
+      return (await store.all()).filter(e => e.owner === owner).sort((a, b) => a.seq - b.seq);
+    }
+
+    async function add(entry) {
+      const entries = await list(entry.owner);
+      if (entry.op === 'delete') {
+        const same = entries.filter(e => e.kind === entry.kind && e.id === entry.id);
+        for (const e of same) await store.remove(e.key);
+        // Something added and deleted while offline never needs to reach the server.
+        if (same.some(e => e.op === 'add') && !flushing) return;
+      }
+      const key = `${entry.owner}|${entry.kind}:${entry.op}:${entry.id}`;
+      const earlier = entries.find(e => e.key === key);
+      lastSeq = Math.max(lastSeq + 1, Date.now());
+      await store.put({ ...entry, key, seq: earlier && entry.op === 'add' ? earlier.seq : lastSeq });
+    }
+
+    // Sends in order. A lost connection stops and keeps the rest; a refusal drops that one entry.
+    function flush(owner, send) {
+      flushing ||= (async () => {
+        const failed = [];
+        let sent = 0;
+        // Read again after each send, so writes made while sending are not missed.
+        for (let [entry] = await list(owner); entry; [entry] = await list(owner)) {
+          try { await send(entry); sent += 1; }
+          catch (error) {
+            if (isNetworkError(error)) break;
+            failed.push({ entry, error });
+          }
+          // Keep it if it was replaced (ticked again) while it was being sent.
+          const current = (await list(owner)).find(e => e.key === entry.key);
+          if (current?.seq === entry.seq) await store.remove(entry.key);
+        }
+        return { sent, failed };
+      })().finally(() => { flushing = null; });
+      return flushing;
+    }
+
+    // What the list should look like once the queued writes have been sent.
+    async function overlay(owner, kind, rows) {
+      let result = [...rows];
+      for (const e of await list(owner)) {
+        if (e.kind !== kind) continue;
+        if (e.op === 'add') result = [...result.filter(r => r.id !== e.id), { ...e.data, pending: true }];
+        if (e.op === 'toggle') result = result.map(r => r.id === e.id ? { ...r, checked: e.data.checked, pending: true } : r);
+        if (e.op === 'delete') result = result.filter(r => r.id !== e.id);
+      }
+      return result;
+    }
+
+    async function clear() {
+      for (const e of await store.all()) await store.remove(e.key);
+    }
+
+    return { add, list, flush, overlay, clear };
+  }
+
+  window.OfflineQueue = Object.freeze({ create, indexedStore, isNetworkError });
+})();

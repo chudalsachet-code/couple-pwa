@@ -140,6 +140,19 @@
     if (cls) pill.classList.add(cls);
   }
 
+  // #sync-status reads Synced, Syncing or Offline (N pending).
+  let liveDown = false;
+  let pendingWrites = 0;
+  function showSyncState() {
+    if (!window.DB?.isConfigured) return setSyncPill('Local mode');
+    const waiting = pendingWrites ? ` (${pendingWrites} pending)` : '';
+    if (navigator.onLine === false || liveDown) return setSyncPill(`Offline${waiting}`, 'is-error');
+    setSyncPill(pendingWrites ? `Syncing…${waiting}` : 'Synced', pendingWrites ? 'is-busy' : '');
+  }
+  let onHouseholdChange = null;
+  window.addEventListener('household:changed', (e) => onHouseholdChange?.(e.detail.table));
+  window.addEventListener('sync:pending', (e) => { pendingWrites = e.detail.count; showSyncState(); });
+
   async function refreshCurrent({ silent = false } = {}) {
     if (refreshing) return;
     refreshing = true;
@@ -158,7 +171,7 @@
       } else {
         await renderTab(active);
       }
-      setSyncPill(window.DB?.isConfigured ? 'Synced' : 'Local mode');
+      showSyncState();
     } catch (err) {
       console.error('Refresh failed:', err);
       setSyncPill('Offline', 'is-error');
@@ -331,9 +344,7 @@
     window.AIView?.renderWidget?.();
     window.AIBot?.init?.();
     window.AIView?.startReminderChecks?.();
-    if ($('sync-status')) {
-      $('sync-status').textContent = window.DB?.isConfigured ? 'Synced' : 'Local mode';
-    }
+    showSyncState();
     setHeaderDate();
     const TAB_TABLES = {
       home: ['shifts', 'settings', 'reminders', 'shopping'],
@@ -364,18 +375,23 @@
         console.warn('Live update failed:', err);
       }
     };
-    // Phones drop the live connection whenever the app is in the background, and it reconnects by itself.
-    // So there is no pop-up: the header only says "Sync paused" if it stays down while the app is open.
-    let pausedTimer = null;
-    let missedUpdates = false;
-    window.DB.subscribeRealtime((table) => {
+    // One listener for the life of the page, so signing in again does not stack handlers.
+    onHouseholdChange = (table) => {
       pendingTables.add(table);
       if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
-    }, (status, error) => {
+    };
+    // Phones drop the live connection whenever the app is in the background, and it reconnects by itself.
+    // So there is no pop-up: the header only says "Offline" if it stays down while the app is open.
+    let pausedTimer = null;
+    let missedUpdates = false;
+    liveDown = false;
+    window.DB.subscribeRealtime((status, error) => {
       if (status === 'connected') {
         clearTimeout(pausedTimer);
         pausedTimer = null;
-        setSyncPill('Synced');
+        liveDown = false;
+        showSyncState();
+        flushOfflineWrites();
         // Catch up on anything that changed while disconnected.
         if (missedUpdates && safeToAutoRefresh()) refreshCurrent({ silent: true });
         missedUpdates = false;
@@ -384,10 +400,13 @@
         console.warn('Live updates disconnected; reconnecting:', error);
         if (!pausedTimer) pausedTimer = setTimeout(() => {
           pausedTimer = null;
-          if (!document.hidden && missedUpdates) setSyncPill('Sync paused', 'is-error');
+          if (!document.hidden && missedUpdates) { liveDown = true; showSyncState(); }
         }, 15000);
       }
     });
+    pendingWrites = await window.DB.pendingCount();
+    showSyncState();
+    flushOfflineWrites();
 
     let startTab = 'home';
     let openAIFromRoute = false;
@@ -480,6 +499,8 @@
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
       if (menu) menu.open = false;
+      const waiting = await window.DB.pendingCount();
+      if (waiting && !await window.UI.confirm(`${waiting} change${waiting === 1 ? ' has' : 's have'} not been sent yet and will be lost. Log out anyway?`, 'Log out')) return;
       await window.DB.signOut();
       setLoggedIn(false);
       return;
@@ -529,8 +550,20 @@
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (hiddenAt && Date.now() - hiddenAt > 30000 && safeToAutoRefresh()) refreshCurrent({ silent: true });
   });
-  window.addEventListener('online', () => { if (safeToAutoRefresh()) refreshCurrent({ silent: true }); });
-  window.addEventListener('offline', () => setSyncPill('Offline', 'is-error'));
+  window.addEventListener('online', async () => {
+    showSyncState();
+    await flushOfflineWrites();
+    if (safeToAutoRefresh()) refreshCurrent({ silent: true });
+  });
+  window.addEventListener('offline', () => { showSyncState(); window.RosterView?.showConnection?.(); });
+  window.addEventListener('online', () => window.RosterView?.showConnection?.());
+
+  async function flushOfflineWrites() {
+    try {
+      const { failed } = await window.DB.flushQueue();
+      if (failed.length) showToast(`${failed.length} change${failed.length === 1 ? '' : 's'} made offline could not be saved: ${failed[0].error.message}`, true);
+    } catch (err) { console.warn('Could not send offline changes:', err); }
+  }
 
   document.addEventListener('submit', async (e) => {
     const form = e.target.closest('#login-form');
