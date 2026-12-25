@@ -677,3 +677,43 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 
 #view-shopping .shop-row.done { border-color:color-mix(in srgb,#176b45 24%,var(--line)); background:color-mix(in srgb,#176b45 7%,var(--surface)); }
 #view-shopping .shop-row.done .shop-item-text { color:var(--text-2); opacity:.9; }
+
+
+/* Desktop workspace: use the available screen width without changing the iPhone layout. */
+@media (min-width: 900px) {
+  .app-shell {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+    padding-inline: clamp(20px, 2.8vw, 44px);
+    padding-bottom: 104px;
+  }
+  .app-header {
+    padding-inline: clamp(20px, 2.8vw, 44px);
+  }
+  .tab-view {
+    width: 100%;
+    max-width: 1480px;
+    margin-inline: auto;
+    padding-inline: clamp(20px, 2.4vw, 36px);
+  }
+  #view-home .home-page {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+  }
+  #view-admin {
+    max-width: 1100px;
+    margin-inline: auto;
+  }
+  .bottom-nav {
+    width: min(680px, calc(100vw - 64px));
+  }
+  .ai-widget-root {
+    right: max(24px, calc((100vw - 1600px) / 2 + 24px));
+  }
+}
+@media (min-width: 1500px) {
+  .app-shell { max-width: 1760px; }
+  .tab-view { max-width: 1640px; }
+}
