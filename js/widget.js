@@ -107,17 +107,17 @@
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
-  // Picker previews are JPEG snapshots rendered from the exact GLB models above.
-  const thumbnailJpegs = Object.create(null);
+  // Picker previews are transparent PNG snapshots rendered from the exact GLB models above.
+  const thumbnailImages = Object.create(null);
   let thumbnailRenderPromise = null;
 
   async function renderPickerThumbnails() {
     const picker = document.querySelector('[data-bot-picker]');
     if (!picker || thumbnailRenderPromise) return thumbnailRenderPromise;
-    if (Object.keys(thumbnailJpegs).length === Object.keys(MODEL_URLS).length) {
+    if (Object.keys(thumbnailImages).length === Object.keys(MODEL_URLS).length) {
       picker.querySelectorAll('.bot-preview-slot').forEach(img => {
         const id = img.closest('[data-bot-style]')?.dataset.botStyle;
-        if (thumbnailJpegs[id]) img.src = thumbnailJpegs[id];
+        if (thumbnailImages[id]) img.src = thumbnailImages[id];
       });
       return;
     }
@@ -153,11 +153,18 @@
           const scale = 1.32 / maxDimension;
           model.scale.setScalar(scale);
           model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+          const fittedRadius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius * scale, 0.01);
+          const fitDistance = (fittedRadius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.18;
+          camera.position.set(0, 0, fitDistance);
+          camera.lookAt(0, 0, 0);
+          camera.near = Math.max(0.01, fitDistance - fittedRadius * 2);
+          camera.far = fitDistance + fittedRadius * 3;
+          camera.updateProjectionMatrix();
           scene.add(model);
           renderer.render(scene, camera);
-          thumbnailJpegs[id] = renderer.domElement.toDataURL('image/png');
+          thumbnailImages[id] = renderer.domElement.toDataURL('image/png');
           picker.querySelectorAll('.bot-preview-slot').forEach(img => {
-            if (img.closest('[data-bot-style]')?.dataset.botStyle === id) img.src = thumbnailJpegs[id];
+            if (img.closest('[data-bot-style]')?.dataset.botStyle === id) img.src = thumbnailImages[id];
           });
           scene.remove(model);
           model.traverse(node => {
@@ -167,7 +174,7 @@
           });
         }
       } catch (error) {
-        console.error('[AI widget] Could not render GLB picker JPEG previews:', error);
+        console.error('[AI widget] Could not render GLB picker previews:', error);
       } finally {
         renderer?.dispose();
         thumbnailRenderPromise = null;
@@ -302,10 +309,10 @@
       if (!isHidden()) mountThreeRobot();
     }
     const picker = document.querySelector('[data-bot-picker]');
-    if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" alt="${s.name} 3D model preview" loading="lazy" decoding="async"><span>${s.name}</span></button>`).join('');
+    if (picker && !picker.dataset.previewProtectionBound) {\n      picker.dataset.previewProtectionBound = 'true';\n      picker.addEventListener('contextmenu', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });\n      picker.addEventListener('dragstart', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });\n    }\n    if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
+      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" alt="${s.name} 3D model preview" loading="lazy" decoding="async" draggable="false"><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
-    if (!thumbnailRenderPromise && Object.keys(thumbnailJpegs).length !== Object.keys(MODEL_URLS).length) {
+    if (!thumbnailRenderPromise && Object.keys(thumbnailImages).length !== Object.keys(MODEL_URLS).length) {
       if (!threeLoadPromise) threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
         .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
         .catch(error => { threeLoadPromise = null; throw error; });
@@ -313,7 +320,7 @@
     }
     picker?.querySelectorAll('.bot-preview-slot').forEach(img => {
       const id = img.closest('[data-bot-style]')?.dataset.botStyle;
-      if (thumbnailJpegs[id]) img.src = thumbnailJpegs[id];
+      if (thumbnailImages[id]) img.src = thumbnailImages[id];
     });
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
