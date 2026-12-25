@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const AI_TTL=7200000, NEARBY_TTL=2700000, state={signature:'',rosterSignature:'',day:'',rows:[],members:[],timer:null,loading:false,error:'',cards:[],windows:[],nearby:[]};
+const AI_TTL=7200000, NEARBY_TTL=2700000, state={signature:'',rosterSignature:'',day:'',ready:false,rows:[],members:[],timer:null,loading:false,error:'',cards:[],windows:[],nearby:[]};
 const safeRead=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}};
 const safeWrite=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,13 +13,13 @@ function classifyWindows(rows,members,startDate,days=7){
  const names=(members||[]).map(m=>String(m.display_name||m.name||'').trim()).filter(Boolean);if(!names.length)return[];
  const entries=(rows||[]).filter(r=>isShift(r)&&r.shift_date>=startDate&&r.shift_date<addDays(startDate,days));const out=[];
  for(let i=0;i<days;i++){const date=addDays(startDate,i),day=entries.filter(r=>r.shift_date===date),per=names.map(name=>day.filter(r=>String(r.person||'').trim().toLowerCase()===name.toLowerCase()));
-  if(!day.length){out.push({date,windowType:'weekend',windowLabel:dayName(date)+' · Everyone off',start_time:'',end_time:''});continue}
+  if(!day.length){const suffix=names.length===1?'You off':names.length===2?'Both off':'Everyone off';out.push({date,windowType:'weekend',windowLabel:dayName(date)+' · '+suffix,start_time:'',end_time:''});continue}
   if(per.every(shifts=>shifts.every(s=>{const end=minutes(s.end_time);return end!==null&&end<1020})))out.push({date,windowType:'evening',windowLabel:dayName(date)+' evening · Everyone off',start_time:'17:00',end_time:'23:59'});
   if(per.every(shifts=>shifts.every(s=>{const start=minutes(s.start_time);return start!==null&&start>720})))out.push({date,windowType:'morning',windowLabel:dayName(date)+' morning · Everyone off',start_time:'00:00',end_time:'12:00'});
  }
  const p={weekend:0,evening:1,morning:2};return out.sort((a,b)=>a.date.localeCompare(b.date)||p[a.windowType]-p[b.windowType]).slice(0,3)
 }
-function weatherFor(date){const c=safeRead('couple_pwa_weather'),d=c?.days?.[date];if(!d)return null;const t=Number(d.temp);return{icon:String(d.icon||'🌤️'),temp:Number.isFinite(t)?Math.round(t):null,description:String(d.description||''),rain:Number(d.rain||0),location:String(c.place||'')}}
+function weatherFor(date){const c=safeRead('couple_pwa_weather'),d=c?.days?.[date];if(!d)return null;const t=Number(d.temp);return{icon:String(d.icon||'🌤️'),temp:Number.isFinite(t)?Math.round(t):null,description:String(d.description||''),rain:Number(d.rain||0),location:String(c.place||'').split(',')[0].trim()}}
 async function locationGranted(){try{return(await navigator.permissions?.query?.({name:'geolocation'}))?.state==='granted'}catch(_){return false}}
 async function nearbyFor(dates){
  const cfg=window.APP_CONFIG||{};if(!cfg.OFF_DAYS_NEARBY_ENABLED||!cfg.OFF_DAYS_NEARBY_URL||!await locationGranted())return[];
@@ -37,7 +37,7 @@ async function requestPlans(windows,members,nearby,weather){
  const planner={windowType:windows[0]?.windowType||'weekend',dates:windows.map(x=>({date:x.date,windowType:x.windowType,windowLabel:x.windowLabel})),memberCount:members.length,weather,nearby:nearby.slice(0,8).map(x=>({title:x.title,category:x.category})),preferences:preferences()};
  const res=await fetch(window.APP_CONFIG.SUPABASE_URL+'/functions/v1/dynamic-processor',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,apikey:window.APP_CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({mode:'off-day-planner',model:'gemini-3.5-flash-lite',planner})});
  const data=await res.json().catch(()=>({}));if(!res.ok){const e=new Error(data?.error||'Plan suggestions unavailable ('+res.status+').');e.status=res.status;e.retryAfter=res.headers.get('Retry-After');throw e}
- if(!Array.isArray(data.cards))throw new Error('The planner returned an invalid response.');
+ if(!Array.isArray(data.cards)||!data.cards.length)throw new Error('The planner returned an invalid response.');
  return data.cards.slice(0,3).map((c,i)=>({windowLabel:String(c.windowLabel||windows[i]?.windowLabel||''),title:String(c.title||'Make time for something enjoyable').slice(0,100),description:String(c.description||'Choose something simple to enjoy together.').slice(0,360),nearbyUsed:Boolean(c.nearbyUsed&&nearby.length)}))
 }
 function weatherChip(date){const w=weatherFor(date);return w?'<span class="odp-weather">'+esc(w.icon)+' '+(w.temp===null?'':esc(w.temp+'°C'))+'</span>':''}
@@ -49,30 +49,31 @@ function render(root,opts={}){
  opts.error&&!cards.length?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="hm-add" data-odp-retry>Retry suggestions</button>':
  cards.map((card,i)=>{const info=windows[i]||windows.find(x=>x.windowLabel===card.windowLabel)||windows[0],near=card.nearbyUsed&&nearby.length?'<small class="odp-nearby">Nearby: '+nearby.slice(0,2).map(x=>esc(x.title)).join(' · ')+'</small>':'';return '<article class="odp-card"><div class="odp-card-top"><span class="odp-window">'+esc(card.windowLabel||info.windowLabel)+'</span>'+weatherChip(info.date)+'</div><h3>'+esc(card.title)+'</h3><p>'+esc(card.description)+'</p><div class="odp-meta">'+near+'</div><div class="odp-actions"><button type="button" class="hm-add" data-odp-add="'+i+'">Add to Roster</button><button type="button" class="odp-ask" data-odp-ask="'+i+'">Ask AI</button></div></article>'}).join('')+
  (opts.error&&cards.length?'<p class="odp-note">'+esc(opts.error)+'</p><button type="button" class="odp-retry" data-odp-retry>Retry</button>':'')+
- (windows.length&&!nearby.length?'<p class="odp-footnote">No verified nearby places are available; these ideas focus on general activities.</p>':'');
+ (windows.length&&!nearby.length?'<p class="odp-footnote">No verified nearby places are available; these ideas focus on general activities.</p>':nearby.length?'<p class="odp-footnote">Nearby place names from OpenStreetMap contributors.</p>':'');
  root.querySelectorAll('[data-odp-add]').forEach(b=>b.addEventListener('click',async()=>{const i=+b.dataset.odpAdd,card=cards[i],info=windows[i]||windows[0];if(!card||!info||b.disabled)return;b.disabled=true;try{const saved=await window.DB.addShift({shift_date:info.date,person:window.DB.currentPersonName,company:card.title,label:card.title,start_time:'',end_time:'',entry_type:'Event',color:'#7c3aed'});window.UI?.notify?.(saved?.queued?'Plan queued and will sync when you are online.':'Plan added to your roster.');await window.HomeView?.refresh?.()}catch(e){window.UI?.notify?.(e?.message||'Could not add this plan.');b.disabled=false}}));
  root.querySelectorAll('[data-odp-ask]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.odpAsk,c=cards[i],w=windows[i]||windows[0];if(!c||!w)return;const prompt='Help us plan '+w.windowType+' time on '+w.date+'. Suggested idea: '+c.title+'. '+c.description+' Tailor this to our household and ask before adding anything to the roster.';window.AIView?.setMode?.('ai');window.AIWidget?.openPage?.();setTimeout(()=>window.AIView?.handleSend?.(prompt),80)}));
  root.querySelector('[data-odp-retry]')?.addEventListener('click',()=>refresh(state.rows,{force:true}));
 }
 async function runRefresh(force=false){
  const root=document.getElementById('off-days-plans');if(!root)return;
- if(!state.members.length){try{state.members=await window.DB.listHouseholdMembers()}catch(_){const names=[...new Set(state.rows.map(x=>String(x.person||'').trim()).filter(Boolean))];if(window.DB?.currentPersonName&&!names.includes(window.DB.currentPersonName))names.push(window.DB.currentPersonName);state.members=names.map(display_name=>({display_name}))}}
+ if(!state.members.length){try{state.members=await window.DB.listHouseholdMembers()}catch(_){state.members=[]}if(!state.members.length){const names=[...new Set(state.rows.map(x=>String(x.person||'').trim()).filter(Boolean))];if(window.DB?.currentPersonName&&!names.includes(window.DB.currentPersonName))names.push(window.DB.currentPersonName);state.members=names.map(display_name=>({display_name}))}}
  const windows=classifyWindows(state.rows,state.members,iso(new Date()),7);state.windows=windows;
- if(!windows.length){state.cards=[];state.error='';render(root,{windows});return}
+ if(!windows.length){state.cards=[];state.error='';state.ready=true;state.signature='no-shared-off-days';render(root,{windows});return}
  const weather=weatherSummary(windows),key=cacheKey(windows,weather),cached=safeRead(key);
  if(!force&&cached?.at&&Date.now()-cached.at<AI_TTL&&Array.isArray(cached.cards)){state.cards=cached.cards;state.nearby=cached.nearby||[];state.error='';render(root,{cards:state.cards,windows,nearby:state.nearby});return}
  render(root,{loading:true,windows});
  try{const nearby=await nearbyFor(windows.map(x=>x.date)),cards=await requestPlans(windows,state.members,nearby,weather);safeWrite(key,{at:Date.now(),cards,nearby});state.cards=cards;state.nearby=nearby;state.error='';render(root,{cards,windows,nearby})}
  catch(e){state.error=e?.message||'Plan suggestions are temporarily unavailable.';const last=safeRead(key);if(last?.cards?.length){state.cards=last.cards;state.nearby=last.nearby||[];render(root,{cards:state.cards,windows,nearby:state.nearby,error:'Showing your last saved suggestions.'})}else render(root,{windows,error:state.error})}
- state.signature=key;
+ state.signature=key;state.ready=true;
 }
 function refresh(rows,options={}){
  const root=document.getElementById('off-days-plans');if(!root)return;
  if(!window.APP_CONFIG?.OFF_DAYS_PLANS_ENABLED){root.hidden=true;return}root.hidden=false;
  const signature=JSON.stringify((rows||[]).filter(isShift).map(x=>[x.id,x.shift_date,x.person,x.start_time,x.end_time]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))),day=iso(new Date());
- if(!options.force&&state.rosterSignature===signature&&state.day===day&&state.windows.length){render(root,{cards:state.cards,windows:state.windows,nearby:state.nearby,error:state.error});return}
+ if(!options.force&&state.ready&&state.rosterSignature===signature&&state.day===day){render(root,{cards:state.cards,windows:state.windows,nearby:state.nearby,error:state.error});return}
+ if(state.rosterSignature!==signature||state.day!==day){state.members=[];state.ready=false}
  state.rows=rows||[];state.rosterSignature=signature;state.day=day;clearTimeout(state.timer);render(root,{loading:true,windows:state.windows});state.timer=setTimeout(()=>runRefresh(Boolean(options.force)),350)
 }
-window.OffDaysPlansLogic=Object.freeze({classifyWindows,weatherFor});
+window.OffDaysPlansLogic=Object.freeze({classifyWindows,weatherFor,cacheKey,AI_TTL,NEARBY_TTL,isFresh:(entry,now=Date.now(),ttl=AI_TTL)=>Boolean(entry?.at&&now-entry.at<ttl)});
 window.OffDaysPlans=Object.freeze({refresh});
 })();
