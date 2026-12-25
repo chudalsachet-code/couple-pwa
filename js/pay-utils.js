@@ -142,25 +142,7 @@
   }
 
   function exportICS(rows, filename = 'our-roster.ics') {
-    const dateTime = (date, time) => {
-      const minutes = parseTimeMinutes(time);
-      if (minutes === null) return null;
-      return String(date).replace(/-/g, '') + 'T' + String(Math.floor(minutes / 60)).padStart(2, '0') + String(minutes % 60).padStart(2, '0') + '00';
-    };
-    const escapeText = value => String(value ?? '').replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
-    const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Our Roster//Pay Export//EN'];
-    (rows || []).forEach(s => {
-      const start = dateTime(s.shift_date, s.start_time), end = dateTime(s.shift_date, s.end_time);
-      if (!start || !end) return;
-      const endMinutes = parseTimeMinutes(s.end_time), startMinutes = parseTimeMinutes(s.start_time);
-      const nextDate = new Date(s.shift_date + 'T12:00:00'); nextDate.setDate(nextDate.getDate() + 1);
-      const nextDateString = nextDate.getFullYear()+'-'+String(nextDate.getMonth()+1).padStart(2,'0')+'-'+String(nextDate.getDate()).padStart(2,'0');
-      const endValue = endMinutes <= startMinutes ? dateTime(nextDateString, s.end_time) : end;
-      const uid = String(s.id || (String(s.shift_date)+'-'+String(s.person)+'-'+String(s.company)));
-      lines.push('BEGIN:VEVENT','UID:' + escapeText(uid) + '@our-roster','DTSTAMP:' + new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'') ,'DTSTART:' + start,'DTEND:' + endValue,'SUMMARY:' + escapeText(s.company || 'Shift'),'DESCRIPTION:' + escapeText(s.person || 'Unassigned'),'END:VEVENT');
-    });
-    lines.push('END:VCALENDAR');
-    downloadFile(filename, 'text/calendar;charset=utf-8', lines.join('\r\n'));
+    downloadFile(filename, 'text/calendar;charset=utf-8', window.ICS.build(rows || [], { timeZone: window.Region.timeZone() }));
   }
 
   window.PayUtils = Object.freeze({ parseTimeMinutes, parseLocalDateTime, durationHours, getDayType, calculateGross, matchesPerson, findOverlaps, exportCSV, exportICS });

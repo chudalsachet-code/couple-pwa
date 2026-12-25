@@ -739,13 +739,13 @@
       return true;
     },
 
-    async addShift(shift) {
+    async addShift(shift, { id = '', history = true } = {}) {
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please check your connection and sign in again.');
       const household_id = await this.requireHousehold();
       if ((shift.entry_type || 'Shift') === 'Shift') await this.assertNoShiftOverlap(shift);
       const record = {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
         household_id,
         shift_date: shift.shift_date,
         person: this.currentPersonName,
@@ -766,8 +766,28 @@
       writeLocal('shifts', [...local.filter(x => x.id !== saved.id), saved]);
       if (saved.company && (saved.entry_type || 'Shift') === 'Shift') this.setCompanyColor(saved.company, saved.color);
       const timeStr = saved.start_time && saved.end_time ? ` (${saved.start_time}–${saved.end_time})` : '';
-      await this.addHistorySafe(`${saved.person} added ${saved.entry_type}: ${saved.company || saved.label}${timeStr} on ${saved.shift_date}`);
+      if (history) await this.addHistorySafe(`${saved.person} added ${saved.entry_type}: ${saved.company || saved.label}${timeStr} on ${saved.shift_date}`);
       return saved;
+    },
+
+    // Adds calendar-file entries to the signed-in person's roster. Entries already there are skipped,
+    // and shifts that clash are left out, exactly as when adding by hand.
+    async importShifts(entries) {
+      if (entries.length > 300) throw new Error('That calendar has more than 300 entries. Export a shorter period and try again.');
+      const household_id = await this.requireHousehold();
+      const existing = new Set((await this.listShifts()).map(s => String(s.id)));
+      const result = { added: 0, duplicates: 0, skipped: [] };
+      for (const entry of entries) {
+        const id = await window.ICS.rowId(entry.uid, household_id);
+        if (existing.has(id)) { result.duplicates += 1; continue; }
+        try { await this.addShift(entry, { id, history: false }); existing.add(id); result.added += 1; }
+        catch (error) {
+          if (/duplicate key/i.test(error.message)) result.duplicates += 1;
+          else result.skipped.push({ date: entry.shift_date, title: entry.company, reason: error.message });
+        }
+      }
+      if (result.added) await this.addHistorySafe(`${this.currentPersonName} imported ${result.added} calendar ${result.added === 1 ? 'entry' : 'entries'}`);
+      return result;
     },
 
     async updateShift(id, patch) {

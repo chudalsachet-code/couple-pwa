@@ -24,7 +24,7 @@ test('AI add, edit, delete and remove tools call the authenticated DB methods di
 
 test('AI prompt and proxy preserve strict shift conflict handling', () => {
   assert.match(ai, /If it reports a conflict, do not retry, overwrite, or ignore it/);
-  assert.match(db, /async addShift\(shift\)[\s\S]*?assertNoShiftOverlap\(shift\)/);
+  assert.match(db, /async addShift\(shift,[^)]*\{[^}]*\}[^)]*\)[\s\S]*?assertNoShiftOverlap\(shift\)/);
   assert.match(db, /async updateShift\(id, patch\)[\s\S]*?assertNoShiftOverlap\(proposed, id\)/);
   assert.match(db, /Shift conflict: this overlaps[\s\S]*?No changes were saved\./);
 });

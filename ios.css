@@ -440,5 +440,11 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .cal-day.is-selected.is-holiday:not(.is-today) .day-top > span:first-child { color:var(--text); }
 #view-roster .cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:25px; height:25px; border-radius:var(--r-s); background:var(--brand); color:#fff; font-weight:700; }
 
-/* Offline notice in Roster */
+/* Calendar file menu and offline notice in Roster */
+.cal-menu { position:relative; }
+.cal-menu > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.cal-menu > summary::-webkit-details-marker { display:none; }
+.cal-menu-list { position:absolute; right:0; top:calc(100% + 6px); z-index:20; display:grid; min-width:220px; padding:6px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); box-shadow:0 12px 30px rgba(0,0,0,.18); }
+#view-roster .calendar-filter-tools .cal-menu-list button { flex:0 0 auto; width:100%; height:auto; min-height:44px; padding:0 12px; border:0; border-radius:var(--r-s); background:none; color:var(--text); text-align:left; font:inherit; white-space:nowrap; }
+#view-roster .calendar-filter-tools .cal-menu-list button:hover { background:var(--fill); }
 .offline-banner { margin:0 0 10px; padding:10px 12px; border-radius:var(--r-m); background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--text); font-size:13px; }
