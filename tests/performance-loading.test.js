@@ -37,3 +37,32 @@ test('large robot picker previews are only requested after the picker becomes vi
   assert.equal((source.match(/renderPickerThumbnails\(\)/g) || []).length, 2,
     'the preview renderer should only be declared and called by the deferred callback');
 });
+
+
+test('first usable tab is not blocked by service-worker setup, settings sync or push readiness', () => {
+  const app = read('js/app.js');
+  const start = app.indexOf('async function bootApp()');
+  const firstTab = app.indexOf('await switchTab(startTab)', start);
+  assert.ok(start >= 0 && firstTab > start, 'bootApp should render the selected tab');
+  const startup = app.slice(start, firstTab);
+  assert.match(startup, /void \(async \(\) => \{/);
+  assert.match(startup, /const settingsSync = Promise\.resolve\(\)/);
+  assert.doesNotMatch(startup, /await navigator\.serviceWorker\.register/);
+  assert.doesNotMatch(startup, /await navigator\.serviceWorker\.ready/);
+  assert.doesNotMatch(startup, /await window\.DB\?\.pullSettings/);
+  assert.doesNotMatch(startup, /await window\.PushNotifications\?\.init/);
+});
+
+test('desktop layout overrides the later iOS mobile shell width', () => {
+  const css = read('ios.css');
+  const desktop = css.slice(css.lastIndexOf('/* Desktop override:'));
+  assert.match(desktop, /@media \(min-width: 900px\)/);
+  assert.match(desktop, /\.app-shell\s*\{[^}]*max-width:\s*1600px/s);
+  assert.match(desktop, /\.tab-view,[\s\S]*?max-width:\s*1480px/);
+});
+
+test('suspension guard allows a different account to be checked after local sign-out', () => {
+  const source = read('js/suspension-guard.js');
+  assert.match(source, /if \(event === 'SIGNED_OUT'\)\s*\{\s*stopped = false;/);
+  assert.match(source, /if \(event === 'SIGNED_IN'\) stopped = false;/);
+});
