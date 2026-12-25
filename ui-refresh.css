@@ -559,7 +559,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 .expense-section-title { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:17px; }
 .expense-section-title .expense-kicker { color:var(--text-2); }
 .expense-section-title h3 { margin:4px 0 0; font-size:18px; letter-spacing:-.035em; color:var(--text); }
-.expense-plus { display:grid; place-items:center; width:36px; height:36px; border-radius:var(--r-m); color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); font-size:21px; }
 .expense-form { display:grid; gap:13px; }
 .expense-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .expense-field { display:grid; gap:7px; min-width:0; }

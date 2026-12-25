@@ -6,13 +6,11 @@
   const dateLabel = value => new Date(value+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
   let editingId = null;
   let editingOriginalType = null;
-  let openRecurringForm = false;
   let memorizedCategories = [];
   let recentFilter = 'all';
   let expenseType = 'variable';
-  let expenseTypeTouched = false;
+  let loansOpen = false;
 
-  const isFixedCategory = value => /rent|water|electric|power|wi.?fi|internet|broadband|sim|mobile|phone|gas bill/i.test(String(value || ''));
   const isFixedExpense = row => row.expense_type === 'fixed' || Boolean(row.recurring_id);
 
   function loansHtml(loans) {
@@ -23,10 +21,10 @@
         <div><span class="expense-kicker">MONEY LENT</span><h3>Loans Given</h3></div>
         <strong class="loan-outstanding-total">${money(outstanding)} outstanding</strong>
       </div>
-      <button type="button" class="loans-toggle" id="loans-given-toggle" aria-expanded="false" aria-controls="loans-given-content">
-        <span>Show Loans Given</span><span class="loan-count-badge" aria-label="${openCount} open loans">${openCount}</span>
+      <button type="button" class="loans-toggle" id="loans-given-toggle" aria-expanded="${loansOpen}" aria-controls="loans-given-content">
+        <span>${loansOpen?'Hide':'Show'} Loans Given</span><span class="loan-count-badge" aria-label="${openCount} open loans">${openCount}</span>
       </button>
-      <div id="loans-given-content" class="loans-content" hidden>
+      <div id="loans-given-content" class="loans-content" ${loansOpen?'':'hidden'}>
         <form id="loan-form" class="loan-form">
           <label class="expense-field"><span>Borrower name</span><input name="borrower_name" maxlength="80" placeholder="Friend or family member" required /></label>
           <div class="expense-form-grid">
@@ -106,7 +104,7 @@
         ${allRows.filter(r=>r.is_settlement).slice(0,3).map(r=>`<div class="settle-row"><small>${esc(r.description)} · ${money(r.amount)} · ${dateLabel(r.spent_on)}</small><button type="button" class="expense-delete" data-delete="${esc(r.id)}" aria-label="Undo this payment">×</button></div>`).join('')}
       </section>` : ''}
       <section class="card expense-form-card" id="expense-form-card">
-        <div class="expense-section-title"><div><span class="expense-kicker">NEW ENTRY</span><h3 id="expense-form-title">Add an expense</h3></div><span class="expense-plus">＋</span></div>
+        <div class="expense-section-title"><div><span class="expense-kicker">NEW ENTRY</span><h3 id="expense-form-title">Add an expense</h3></div></div>
         <form id="expense-form" class="expense-form">
           <label class="expense-field expense-wide"><span>Description</span><input id="expense-description" maxlength="180" placeholder="e.g. Weekly groceries or electricity bill" required /></label>
           <div class="expense-form-grid">
@@ -156,6 +154,9 @@
         const entry={id:editingId,description:$('#expense-description',root).value,amount:$('#expense-amount',root).value,spent_on:$('#expense-date',root).value,category:$('#expense-category',root).value,paid_by:$('#expense-payer',root).value,notes:$('#expense-notes',root).value,expense_type:expenseType};
         if (shared) entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
         let result;
+        // Kept until the save succeeds, so pressing Save again cannot create a second copy.
+        const clientId = editingId ? undefined : $('#expense-form',root).dataset.entryId || window.crypto?.randomUUID?.();
+        if (clientId) { entry.client_id=clientId; $('#expense-form',root).dataset.entryId=clientId; }
         if (editingId && editingOriginalType==='variable' && expenseType==='fixed') {
           // Reuse the same conversion ID if the user retries after a transient failure.
           // DB coordinates the recurring insert, expense update and compensating delete.
@@ -164,10 +165,10 @@
           result=await window.DB.convertExpenseToRecurring(entry,$('#expense-cadence',root)?.value || 'monthly',form.dataset.conversionId);
           delete form.dataset.conversionId;
         } else if (!editingId && expenseType==='fixed') {
-          result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
+          result=await window.DB.addRecurring({...entry,id:clientId,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly'});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Expense saved to the offline queue.');
-        editingId=null; editingOriginalType=null; openRecurringForm=false; expenseType='variable'; expenseTypeTouched=false; window.UI.setOpen('expense',false); await render();
+        editingId=null; editingOriginalType=null; expenseType='variable'; window.UI.setOpen('expense',false); await render();
       } catch(err) {
         if (err.rollbackQueued) delete $('#expense-form',root).dataset.conversionId;
         $('#expense-feedback',root).textContent=err.message;
@@ -186,25 +187,14 @@
       updateNextPreview();
     };
     root.querySelectorAll('[name="expense-type"]').forEach(radio=>radio.addEventListener('change',()=>{
-      expenseType=radio.value; expenseTypeTouched=true; openRecurringForm=false;
-      const repeat=$('#expense-repeat',root); if(repeat) repeat.checked=false;
+      expenseType=radio.value;
       syncExpenseType();
     }));
-    const autoDetectType=()=>{
-      if(expenseTypeTouched)return;
-      const value=[$('#expense-category',root)?.value,$('#expense-description',root)?.value].join(' ');
-      expenseType=isFixedCategory(value)?'fixed':'variable';
-      $('#expense-type-fixed',root).checked=expenseType==='fixed';
-      $('#expense-type-variable',root).checked=expenseType!=='fixed';
-      syncExpenseType();
-    };
-    $('#expense-category',root)?.addEventListener('input',autoDetectType);
-    $('#expense-description',root)?.addEventListener('input',autoDetectType);
     $('#expense-date',root)?.addEventListener('change',updateNextPreview);
     $('#expense-cadence',root)?.addEventListener('change',updateNextPreview);
     syncExpenseType();
     $('#recurring-add-toggle',root)?.addEventListener('click',()=>{
-      openRecurringForm=true; expenseType='fixed'; expenseTypeTouched=true;
+      sheet.open(); expenseType='fixed';
       const fixed=$('#expense-type-fixed',root); if(fixed){fixed.checked=true;fixed.dispatchEvent(new Event('change',{bubbles:true}));}
       $('#expense-form-card',root).scrollIntoView({behavior:'smooth',block:'start'});
       $('#expense-description',root)?.focus();
@@ -213,6 +203,7 @@
       const button=event.currentTarget, content=$('#loans-given-content',root), expanded=button.getAttribute('aria-expanded')==='true';
       button.setAttribute('aria-expanded',String(!expanded));
       content.hidden=expanded;
+      loansOpen=!expanded;
       button.querySelector('span').textContent=expanded?'Show Loans Given':'Hide Loans Given';
     });
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
@@ -225,21 +216,23 @@
     }));
     root.querySelectorAll('[data-pay-recurring]').forEach(btn=>btn.addEventListener('click',async()=>{
       const item=recurring.find(x=>x.id===btn.dataset.payRecurring); if(!item || btn.disabled)return;
-      if(!await window.UI.confirm(`Mark ${item.description} (${money(item.amount)}) as paid for ${dateLabel(item.next_due)}?`,'Mark paid'))return;
-      btn.disabled=true; try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
+      btn.disabled=true;
+      if(!await window.UI.confirm(`Mark ${item.description} (${money(item.amount)}) as paid for ${dateLabel(item.next_due)}?`,'Mark paid')){btn.disabled=false;return;}
+      try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
-    const sheet=window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editingId?'Edit expense':'Add expense',button:'+ Add expense',onClose:()=>{ if(editingId){editingId=null;editingOriginalType=null;render();} }});
-    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingOriginalType=null;window.UI.setOpen('expense',false);render();});
+    const sheet=window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editingId?'Edit expense':'Add expense',button:'+ Add expense',onClose:()=>{
+      if(editingId){editingId=null;editingOriginalType=null;expenseType='variable';render();return;}
+      expenseType='variable'; const variable=$('#expense-type-variable',root); if(variable){variable.checked=true;syncExpenseType();}
+    }});
+    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingOriginalType=null;expenseType='variable';window.UI.setOpen('expense',false);render();});
     root.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{
-      const r=rows.find(x=>x.id===btn.dataset.edit); if(!r)return; editingId=r.id; editingOriginalType=isFixedExpense(r)?'fixed':'variable'; expenseType=editingOriginalType; expenseTypeTouched=true;
+      const r=rows.find(x=>x.id===btn.dataset.edit); if(!r)return; editingId=r.id; editingOriginalType=isFixedExpense(r)?'fixed':'variable'; expenseType=editingOriginalType;
       $('#expense-form-title',root).textContent='Edit expense'; $('#expense-description',root).value=r.description; $('#expense-amount',root).value=r.amount; $('#expense-date',root).value=r.spent_on; $('#expense-category',root).value=r.category; $('#expense-payer',root).value=r.paid_by; $('#expense-notes',root).value=r.notes||'';
       root.querySelectorAll('[name="split"]').forEach(box=>{ box.checked=(r.split_between||[]).includes(box.value); });
-      const repeat=$('#expense-repeat',root); if(repeat){repeat.checked=false;repeat.disabled=true;}
       $('#expense-type-fixed',root).checked=expenseType==='fixed'; $('#expense-type-variable',root).checked=expenseType!=='fixed';
       // Allow a normal variable expense to be promoted to a recurring fixed bill.
       // Existing recurring payment rows keep their type to avoid orphaning schedules.
       root.querySelectorAll('[name="expense-type"]').forEach(radio=>radio.disabled=Boolean(r.recurring_id)); syncExpenseType();
-      $('#expense-repeat-wrap',root)?.closest('.expense-recurring-options')?.setAttribute('hidden','');
       $('#expense-save',root).textContent='Update expense'; $('#expense-cancel',root).hidden=false;
       $('#expense-form-card .sheet-bar strong',root).textContent='Edit expense'; sheet.open();
     }));
@@ -280,5 +273,5 @@
       btn.disabled=true; try { await window.DB.deleteRecurring(btn.dataset.stop); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
   }
-  window.ExpensesView={render, openAdd:()=>{ editingId=null; editingOriginalType=null; expenseType='variable'; expenseTypeTouched=false; openRecurringForm=false; window.UI.setOpen('expense'); }, openRecurring:()=>{ openRecurringForm=true; expenseType='fixed'; expenseTypeTouched=true; }};
+  window.ExpensesView={render, openAdd:()=>{ editingId=null; editingOriginalType=null; expenseType='variable'; window.UI.setOpen('expense'); }, openRecurring:()=>{ editingId=null; editingOriginalType=null; expenseType='fixed'; window.UI.setOpen('expense'); }};
 })();

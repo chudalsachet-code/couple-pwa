@@ -64,9 +64,10 @@ test('one-time expenses and recurring bills use separate save paths', () => {
   assert.match(ui, /if \(!editingId && expenseType==='fixed'\)\s*\{\s*result=await window\.DB\.addRecurring/);
   assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
   assert.match(ui, /value="\$\{localDate\(\)\}" required/);
-  assert.match(ui, /id="loans-given-content" class="loans-content" hidden/);
-  assert.match(ui, /Show Loans Given/);
-  assert.match(ui, /aria-expanded="false" aria-controls="loans-given-content"/);
+  // Collapsed unless the person opened it; the choice survives redraws.
+  assert.match(ui, /let loansOpen = false/);
+  assert.match(ui, /class="loans-content" \$\{loansOpen\?'':'hidden'\}/);
+  assert.match(ui, /aria-expanded="\$\{loansOpen\}" aria-controls="loans-given-content"/);
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(db, /async rememberExpenseCategory/);
   assert.match(db, /async listExpenseCategories/);
@@ -132,6 +133,7 @@ test('editing a variable expense allows conversion to a fixed recurring bill', (
 test('rent conversion compensates a failed expense update and can be retried with the same correlation ID', async () => {
   const window = {};
   load('js/db.js', { window });
+  window.Settle = { nextRecurring: () => '2027-01-25' };
   const db = window.DB;
   const recurring = new Map();
   let failUpdate = true;
@@ -191,7 +193,7 @@ test('recurring rollback is supported by queued send and optimistic overlay', ()
   const db = fs.readFileSync('js/db.js', 'utf8');
   const queue = fs.readFileSync('js/offline-queue.js', 'utf8');
   assert.match(db, /else if \(op === 'delete'\)[\s\S]*?rows\.delete\(\)/);
-  assert.match(db, /correlationId && !window\.OfflineQueue\?\.isNetworkError\?\.\(failure\)\)\s*\{\s*await this\.rollbackExpenseConversion/);
+  assert.match(db, /correlationId && !window\.OfflineQueue\?\.isNetworkError\?\.\(failure\)[^{]*\{\s*await this\.rollbackExpenseConversion/);
   assert.match(queue, /kind === 'recurring' && e\.op === 'delete'[\s\S]*?result = result\.filter/);
 });
 
@@ -282,7 +284,7 @@ test('queued rent conversion compensates permanent server rejection but preserve
   let rollbackCalls = 0;
   db.rollbackExpenseConversion = async () => { rollbackCalls++; };
   const sendError = message => {
-    const builder = { eq: () => builder, then: resolve => Promise.resolve({ error: { message } }).then(resolve) };
+    const builder = { eq: () => builder, select: () => builder, then: resolve => Promise.resolve({ error: { message } }).then(resolve) };
     window.supabaseClient = { from: () => ({ update: () => builder }) };
   };
   sendError('Failed to fetch');
@@ -291,4 +293,27 @@ test('queued rent conversion compensates permanent server rejection but preserve
   sendError('new row violates check constraint');
   await assert.rejects(db.sendQueued({ kind:'expenses', op:'update', id:'e1', data:{id:'e1'}, correlationId:'c1' }), /check constraint/);
   assert.equal(rollbackCalls, 1, 'permanent rejection must trigger compensation');
+});
+
+test('converting an expense links it as the first payment so it is not charged twice', async () => {
+  const window = {};
+  load('js/db.js', { window });
+  window.Settle = { nextRecurring: start => (start === '2026-12-25' ? '2027-01-25' : 'wrong') };
+  const db = window.DB;
+  db.requireHousehold = async () => 'house-1';
+  db.addHistorySafe = async () => {};
+  let bill, expense;
+  db.addRecurring = async item => { bill = item; return item; };
+  db.saveExpense = async item => { expense = item; return item; };
+  await db.convertExpenseToRecurring({ id: 'e1', description: 'Rent', spent_on: '2026-12-25' }, 'monthly', 'c1');
+  assert.equal(bill.next_due, '2027-01-25');
+  assert.equal(bill.anchor_date, '2026-12-25');
+  assert.equal(expense.recurring_id, 'c1');
+});
+
+test('the expense form has no emoji and never switches to recurring by itself', () => {
+  const view = fs.readFileSync('js/expenses.js', 'utf8');
+  const form = view.slice(view.indexOf('id="expense-form-card"'), view.indexOf('</form>', view.indexOf('id="expense-form-card"')));
+  assert.doesNotMatch(form + fs.readFileSync('js/expense-enhance.js', 'utf8'), /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFF0B]/u);
+  assert.doesNotMatch(view, /isFixedCategory|autoDetectType/);
 });
