@@ -944,7 +944,7 @@
       if (!client) throw new Error('Sign in to save an expense.');
       const household_id = await this.requireHousehold();
       const record = {
-        id: crypto.randomUUID(), household_id, created_by: this.currentUser.id,
+        household_id, created_by: this.currentUser.id,
         description: String(expense.description || '').trim(),
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
@@ -1005,7 +1005,7 @@
       const household_id = await this.requireHousehold();
       const frequency = ['weekly','fortnightly','monthly','quarterly','yearly'].includes(item.billing_cycle) ? item.billing_cycle : 'monthly';
       const record = {
-        household_id, created_by: this.currentUser.id,
+        id: globalThis.crypto?.randomUUID?.() || String(Date.now()), household_id, created_by: this.currentUser.id,
         description: String(item.description || '').trim(),
         category: String(item.category || 'Rent & bills').trim(),
         amount: Math.round(Number(item.amount) * 100) / 100,
