@@ -226,10 +226,10 @@
     const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
     return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
       
-      <div class="wx-now"><div><small>${escapeHtml(label)}</small><div class="wx-temp-line"><strong>${n(wx.temp, '°')}</strong><span class="wx-inline-place">📍 ${escapeHtml(state.weatherPlace || 'Location name unavailable')}</span></div><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
+      <div class="wx-now"><div><small>${escapeHtml(label)}</small><div class="wx-temp-line"><strong>${n(wx.temp, '°C')}</strong><span class="wx-inline-place">📍 ${escapeHtml(state.weatherPlace || 'Location name unavailable')}</span></div><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°C')} · feels ${n(wx.feels, '°C')}</span></div><i>${wx.icon}</i></div>
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
-      <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
+      <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°C')}</b><em>${n(w.min, '°C')}</em></button>`; }).join('')}</div>
     </section>`;
   }
 
@@ -1238,7 +1238,6 @@
         else if(state.calendarView==='weekly'||state.calendarView==='daily'){const d=new Date(state.selectedDate+'T12:00:00');d.setDate(d.getDate()+(state.calendarView==='weekly'?7:1));state.selectedDate=fmtDate(d.getFullYear(),d.getMonth(),d.getDate());showMonth(d);}
         else showMonth(new Date(state.year,state.month+1,1));
       }
-      else if (hit(e, '#cal-next')) showMonth(new Date(state.year, state.month + 1, 1));
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
       else if ((el = hit(e, '[data-wx-date]'))) {
         const d = el.dataset.wxDate;
