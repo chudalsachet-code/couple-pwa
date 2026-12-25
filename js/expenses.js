@@ -2,7 +2,7 @@
   const $ = (id, root = document) => root.querySelector(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = value => window.Region.money(value);
-  const localDate = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
+  const localDate = () => { const parts=new Intl.DateTimeFormat('en-CA',{timeZone:window.Region?.timeZone?.()||undefined,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()); const get=type=>parts.find(part=>part.type===type)?.value||''; return `${get('year')}-${get('month')}-${get('day')}`; };
   const dateLabel = value => new Date(value+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
   let editingId = null;
   let openRecurringForm = false;
