@@ -8,7 +8,7 @@ begin
     'households','household_members','shifts','household_expenses','recurring_expenses',
     'shopping_items','reminders','calendar_events','events','household_chat_messages',
     'household_chat_threads','household_expense_categories','household_notes',
-    'household_invites','account_signup_requests','shift_history','app_error_reports','user_feedback','app_announcements','account_approvers','push_subscriptions','household_chat_push_deliveries','reminder_push_deliveries'
+    'household_invites','account_signup_requests','shift_history','app_errors','app_feedback','app_announcements','account_approvers','member_profiles','push_subscriptions','household_chat_push_deliveries','reminder_push_deliveries'
   ] loop
     if to_regclass(format('public.%I', t)) is not null then
       execute format('drop trigger if exists app_activity_capture on public.%I', t);
