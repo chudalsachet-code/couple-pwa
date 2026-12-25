@@ -498,8 +498,14 @@
           const { error } = await rows.update({ ...data, updated_at: new Date().toISOString() })
             .eq('id', id).eq('household_id', this.currentHouseholdId);
           if (error) {
-            if (correlationId) await this.rollbackExpenseConversion(correlationId);
-            throw new Error(error.message);
+            const failure = new Error(error.message);
+            // A transient transport failure must remain retryable. Compensate only
+            // permanent server rejection; otherwise a later successful retry could
+            // be followed by a stale queued delete of the recurring row.
+            if (correlationId && !window.OfflineQueue?.isNetworkError?.(failure)) {
+              await this.rollbackExpenseConversion(correlationId);
+            }
+            throw failure;
           }
         }
         return;
