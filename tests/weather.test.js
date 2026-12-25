@@ -13,6 +13,7 @@ function load({ deny = false } = {}) {
   const calls = { position: 0, fetch: 0, geocode: 0 };
   const sandbox = {
     window: {},
+    URLSearchParams,
     localStorage: { getItem: k => local.get(k) ?? null, setItem: (k, v) => local.set(k, v), removeItem: k => local.delete(k) },
     navigator: {
       geolocation: { getCurrentPosition: (ok, fail) => { calls.position++; deny ? fail({ code: 1 }) : ok({ coords: { latitude: -38.4321, longitude: 145.8234 } }); } },
