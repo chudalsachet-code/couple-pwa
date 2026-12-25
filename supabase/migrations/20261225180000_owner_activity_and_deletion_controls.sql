@@ -52,7 +52,7 @@ begin
     'households','household_members','shifts','household_expenses','recurring_expenses',
     'shopping_items','reminders','calendar_events','events','household_chat_messages',
     'household_chat_threads','household_expense_categories','household_notes',
-    'household_invites','account_signup_requests'
+    'household_invites','account_signup_requests','shift_history','app_error_reports','user_feedback','app_announcements','account_approvers','push_subscriptions','household_chat_push_deliveries','reminder_push_deliveries'
   ] loop
     if to_regclass(format('public.%I', t)) is not null then
       execute format('drop trigger if exists app_activity_capture on public.%I', t);
@@ -88,7 +88,7 @@ set search_path = ''
 as $$
 declare v_name text;
 begin
-  if not public.is_account_approver() then raise exception 'App owner access required.' using errcode='42501'; end if;
+  if coalesce(public.is_account_approver(), false) is not true then raise exception 'App owner access required.' using errcode='42501'; end if;
   if p_household is null then raise exception 'Choose a household.'; end if;
   select h.name into v_name from public.households h where h.id=p_household for update;
   if not found then raise exception 'Household not found.'; end if;
