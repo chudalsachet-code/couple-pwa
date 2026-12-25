@@ -29,16 +29,18 @@ as $$
 declare
   v_row jsonb;
   v_household uuid;
+  v_target uuid;
   v_id text;
   v_action text;
 begin
   if tg_op = 'DELETE' then v_row := to_jsonb(old); else v_row := to_jsonb(new); end if;
   begin v_household := nullif(v_row->>'household_id','')::uuid; exception when others then v_household := null; end;
   if v_household is null and tg_table_name = 'households' then begin v_household := nullif(v_row->>'id','')::uuid; exception when others then v_household := null; end; end if;
+  begin v_target := nullif(coalesce(v_row->>'user_id', v_row->>'owner_id', v_row->>'created_by'),'')::uuid; exception when others then v_target := null; end;
   v_id := coalesce(v_row->>'id', v_row->>'user_id', v_row->>'uuid');
   v_action := case tg_op when 'INSERT' then 'created' when 'UPDATE' then 'updated' else 'deleted' end;
-  insert into public.app_activity_log(actor_user_id, household_id, entity, action, record_id)
-  values ((select auth.uid()), v_household, tg_table_name, v_action, v_id);
+  insert into public.app_activity_log(actor_user_id, target_user_id, household_id, entity, action, record_id)
+  values ((select auth.uid()), v_target, v_household, tg_table_name, v_action, v_id);
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $$;
