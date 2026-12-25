@@ -970,13 +970,16 @@
       // insert/next_due update has synced successfully.
       let queued = [];
       try { queued = await this.offlineQueue()?.list(this.queueOwner()) || []; } catch (_) {}
+      const pendingPaymentKeys = new Set(queued.filter(entry => entry.kind === 'recurring' && entry.op === 'pay')
+        .map(entry => entry.data?.idempotency_key).filter(Boolean));
+      const visibleRows = rows.map(row => pendingPaymentKeys.has(row.idempotency_key) ? { ...row, pending: true } : row);
       const pendingPayments = queued.filter(entry => entry.kind === 'recurring' && entry.op === 'pay')
         .filter(entry => !rows.some(row => row.idempotency_key && row.idempotency_key === entry.data?.idempotency_key))
         .map(entry => {
           const { old_due, next_due, ...expense } = entry.data || {};
           return { ...expense, id: 'pending-' + String(entry.id), pending: true, expense_type: 'fixed' };
         });
-      return [...pendingPayments, ...rows];
+      return [...pendingPayments, ...visibleRows].sort((a,b) => String(b.spent_on||'').localeCompare(String(a.spent_on||'')));
     },
 
     async listExpenseCategories() {
