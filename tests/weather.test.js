@@ -68,7 +68,7 @@ test('a geolocation timeout falls back to the last cached forecast without marki
   timedOut.local.set('couple_pwa_weather', first.local.get('couple_pwa_weather'));
   const result = await timedOut.Weather.load({ manual: true, now: 2000 });
   assert.equal(result.place, 'Fitzroy, Melbourne, Victoria, Australia');
-  assert.equal(JSON.stringify(result.days), JSON.stringify(JSON.parse(first.local.get('couple_pwa_weather')).days);
+  assert.equal(JSON.stringify(result.days), JSON.stringify(JSON.parse(first.local.get('couple_pwa_weather')).days));
   assert.equal(timedOut.local.get('roster_weather_denied'), undefined);
 });
 
@@ -79,5 +79,5 @@ test('an offline forecast refresh keeps the previous cached forecast', async () 
   offline.local.set('couple_pwa_weather', first.local.get('couple_pwa_weather'));
   const result = await offline.Weather.load({ manual: true, now: 1000 + first.Weather.TTL + 1 });
   assert.equal(result.place, 'Fitzroy, Melbourne, Victoria, Australia');
-  assert.deepEqual(result.days, JSON.parse(first.local.get('couple_pwa_weather')).days);
+  assert.equal(JSON.stringify(result.days), JSON.stringify(JSON.parse(first.local.get('couple_pwa_weather')).days));
 });
