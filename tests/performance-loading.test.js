@@ -29,8 +29,9 @@ test('large robot picker previews are only requested after the picker becomes vi
   const source = read('js/widget.js');
   assert.match(source, /pickerPreviewObserver\s*=\s*new IntersectionObserver/);
   assert.match(source, /picker\.addEventListener\('pointerdown', startPickerPreviews/);
-  const drawStart = source.indexOf('function draw()');
-  const drawEnd = source.indexOf('let giggleTimer', drawStart);
-  const draw = source.slice(drawStart, drawEnd);
-  assert.doesNotMatch(draw, /renderPickerThumbnails\(\);\s*\n\s*}/);
+  const previewCall = source.match(/const startPickerPreviews = \(\) => \{([\s\S]*?)\n      \};/);
+  assert.ok(previewCall, 'preview loading should be wrapped in a deferred callback');
+  assert.match(previewCall[1], /renderPickerThumbnails\(\)/);
+  assert.equal((source.match(/renderPickerThumbnails\(\)/g) || []).length, 2,
+    'the preview renderer should only be declared and called by the deferred callback');
 });
