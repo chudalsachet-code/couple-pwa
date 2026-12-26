@@ -84,3 +84,17 @@ No Edge Function deployment was performed during reconciliation.
 The active `supabase/migrations` directory has now been aligned to the exact production versions for the seven migrations whose SQL was proven equivalent, and the nine remaining remote-only migration sources have been restored as active migration files. Their SQL was copied from the live ledger, not reconstructed. This leaves one local-only migration, `20261223090000_secure_household_invites`, which has no production ledger row. Its table, indexes, policies, and signup trigger exist live, but it must remain a deliberate reconciliation item until the full live function/table/ACL comparison is reviewed and the owner approves a one-version migration-history repair. Do not run `supabase db push` while that local-only migration remains.
 
 The active migration set should now contain the 35 exact remote versions plus the single unrecorded invite migration. The 16 files under `supabase/recovered-migrations/` remain read-only provenance copies and are not part of the CLI migration scan.
+
+
+## Secure household invites — final live-object comparison
+
+The remaining local-only migration `20261223090000_secure_household_invites` has now been compared against live PostgreSQL:
+
+- All nine table columns, nullability, defaults, primary/unique/foreign-key/check constraints match the migration source.
+- Both migration-created indexes exist.
+- RLS is enabled. The live authenticated policy is the later restrictive suspended-account guard; no client CRUD grant is present. Table privileges are restricted to service_role and postgres.
+- `private.create_household_invite()` exists as SECURITY DEFINER with execute granted only to authenticated (plus owner); `public.create_household_invite()` is SECURITY INVOKER and has no anon grant.
+- `private.create_account_signup_request()` matches the migration body; the `auth.users` after-insert trigger `on_auth_user_created_signup_request` points to it.
+- Later activity-capture and suspended-account triggers on `household_invites` are additional live changes and are not part of the original migration.
+
+This is strong evidence that the invite migration's DDL is already present. The remaining difference is migration-ledger bookkeeping only. Do not execute the migration SQL again. The safe reconciliation is a one-version metadata-only repair to mark `20261223090000` applied after owner approval; its rollback is to remove only that migration-ledger row (not to execute the destructive SQL down path or drop invite objects). This repair has not been performed.
