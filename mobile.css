@@ -436,30 +436,49 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher .ai-bot-mint .nova-ant-ball { animation: none !important; }
 }
 
-/* ---------- Robot 4 "Atlas": white humanoid, right-edge peek ---------- */
-/* 84x128 at right:-14px so head/torso/grip palm crop behind the screen
-   edge; segmented fingers grip the edge. Long-press (2s) slides Atlas
-   top-to-bottom along the right edge only; position persists. */
+/* ---------- Robot 4 "Atlas": head-only humanoid, right-edge peek ---------- */
+/* 96x104 at right:-16px so helmet/grip palm crop behind the screen
+   edge; left fingers grip the edge, right hand waves. Long-press (2s)
+   slides Atlas top-to-bottom along the right edge only; persists. */
 .ai-widget-root.is-robot4-atlas .ai-widget-launcher {
   z-index: 31;
-  right: -14px;
+  right: -16px;
   bottom: calc(var(--bot-nav-top) - 2px);
-  width: 84px; height: 128px; min-width: 84px; min-height: 128px;
+  width: 96px; height: 104px; min-width: 96px; min-height: 104px;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 .ai-widget-root.is-robot4-atlas .bot-hands { display: none; }
 .ai-bot-sunny { display: block; width: 100%; height: 100%; overflow: visible;
   filter: drop-shadow(-4px 8px 14px rgba(15, 23, 42, .4)); }
-.bot-picker .ai-bot-sunny { width: 52px; height: auto; filter: none; }
+.bot-picker .ai-bot-sunny { width: 58px; height: auto; filter: none; }
 .ai-widget-launcher .ai-bot-sunny .atlas-head {
-  transform-box: view-box; transform-origin: 74px 112px;
+  transform-box: view-box; transform-origin: 94px 124px;
   animation: atlasTilt 5s ease-in-out infinite;
 }
 @keyframes atlasTilt {
-  0%, 100% { transform: rotate(-5deg); }
-  12% { transform: rotate(-2deg); }
-  26% { transform: rotate(-5deg); }
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  12% { transform: rotate(-3deg) translateY(1.5px); }
+  26% { transform: rotate(-6deg) translateY(0); }
+}
+.ai-widget-launcher .ai-bot-sunny .atlas-eye {
+  transform-box: fill-box; transform-origin: center;
+  animation: botBlink 5s ease-in-out infinite;
+}
+.ai-widget-launcher .ai-bot-sunny .atlas-mouth {
+  transform-box: fill-box; transform-origin: center;
+  animation: botSmile 5s ease-in-out infinite;
+}
+.ai-widget-launcher .ai-bot-sunny .atlas-wave {
+  transform-box: fill-box; transform-origin: 20% 90%;
+  animation: atlasWave 5s ease-in-out infinite;
+}
+@keyframes atlasWave {
+  0%, 100% { transform: rotate(0deg); }
+  6% { transform: rotate(-16deg); }
+  12% { transform: rotate(10deg); }
+  18% { transform: rotate(-14deg); }
+  26% { transform: rotate(0deg); }
 }
 .ai-widget-launcher .ai-bot-sunny .atlas-visor-glow {
   animation: atlasGlow 5s ease-in-out infinite;
@@ -470,9 +489,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   26% { opacity: .1; }
 }
 .ai-widget-root.bot-paused .atlas-head,
-.ai-widget-root.bot-paused .atlas-visor-glow { animation-play-state: paused; }
+.ai-widget-root.bot-paused .atlas-visor-glow,
+.ai-widget-root.bot-paused .atlas-eye,
+.ai-widget-root.bot-paused .atlas-mouth,
+.ai-widget-root.bot-paused .atlas-wave { animation-play-state: paused; }
 .bot-picker .ai-bot-sunny .atlas-head,
-.bot-picker .ai-bot-sunny .atlas-visor-glow { animation: none; }
+.bot-picker .ai-bot-sunny .atlas-visor-glow,
+.bot-picker .ai-bot-sunny .atlas-eye,
+.bot-picker .ai-bot-sunny .atlas-mouth,
+.bot-picker .ai-bot-sunny .atlas-wave { animation: none; }
 
 /* Long-press drag lift (Nova + Atlas only). */
 .ai-widget-root .ai-widget-launcher.is-dragging { z-index: 33; cursor: grabbing; }
@@ -483,6 +508,9 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-widget-launcher .ai-bot-sunny .atlas-head,
-  .ai-widget-launcher .ai-bot-sunny .atlas-visor-glow { animation: none !important; }
+  .ai-widget-launcher .ai-bot-sunny .atlas-visor-glow,
+  .ai-widget-launcher .ai-bot-sunny .atlas-eye,
+  .ai-widget-launcher .ai-bot-sunny .atlas-mouth,
+  .ai-widget-launcher .ai-bot-sunny .atlas-wave { animation: none !important; }
   .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon { transform: none; }
 }

@@ -244,34 +244,48 @@ ${eye(62)}${eye(98)}
 
 
 
-  // Robot 4 — Atlas: glossy white humanoid peeking from the right edge,
-  // mirrored from the user's reference: helmet head with huge black
-  // wraparound visor, black top patch + seams, ear disc with cyan ring,
-  // black ribbed neck, white chest armour with black centre stripe and
-  // cyan ring button, segmented white fingers gripping the screen edge.
-  // Original detailed SVG; the photo/watermark is not embedded. Visible
-  // region is cropped by the viewport (launcher right:-14px), so the
-  // head/torso/grip palm run off the right edge like behind a wall.
-  function atlasFinger(x, y, len, s) {
+  // Robot 4 — Atlas: HEAD-ONLY peek from the user's humanoid reference.
+  // Cropped below the neck: elongated glossy white helmet, two dark
+  // crown vents, chevron + rivets, huge black wraparound visor with
+  // big glossy cyan expecting eyes + soft smile, layered black/cyan
+  // ear module, sculpted jaw guards + chin vent, hint of black neck
+  // cables, left hand gripping the right screen edge, right hand
+  // waving. Original SVG; photo/watermark not embedded. Launcher
+  // right:-16px crops helmet/grip palm behind the edge.
+  function atlasFinger(x, y, len, s, h = 10) {
     return `<g class="atlas-finger">
-      <rect x="${x}" y="${y}" width="${len}" height="9" rx="4.5" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.2"/>
-      <path d="M${x + 13} ${y + .6} V${y + 9.9} M${x + 25} ${y + .6} V${y + 9.9}" stroke="#11161c" stroke-width="3.4"/>
+      <rect x="${x}" y="${y}" width="${len}" height="${h}" rx="${h / 2}" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.2"/>
+      <path d="M${x + len * .38} ${y + .6} V${y + h - .6} M${x + len * .68} ${y + .6} V${y + h - .6}" stroke="#11161c" stroke-width="3.2"/>
       <path d="M${x + 4} ${y + 3} H${x + len - 5}" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
-      <circle cx="${x + 19}" cy="${y + 5.2}" r="2.1" fill="#0b1220" stroke="#22d3ee" stroke-width="1.1"/>
+      <circle cx="${x + len * .53}" cy="${y + h / 2}" r="2.2" fill="#0b1220" stroke="#22d3ee" stroke-width="1.2"/>
     </g>`;
+  }
+  function atlasEye(cx, s) {
+    return `<g transform="translate(${cx},72)"><g class="atlas-eye">
+      <ellipse rx="14.5" ry="17" fill="#22d3ee" opacity=".35" filter="url(#atlasSoft${s})"/>
+      <ellipse rx="11.5" ry="14.5" fill="url(#atlasEye${s})"/>
+      <ellipse cy="3" rx="6.4" ry="8.6" fill="#062a3a"/>
+      <circle cx="-4" cy="-6" r="4.4" fill="#ffffff"/>
+      <circle cx="4.4" cy="4.6" r="2" fill="#cffafe"/>
+      <path d="M-7 10 Q0 15 7 10" fill="none" stroke="#a5f3fc" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    </g></g>`;
   }
   function robot4Svg(suffix = '') {
     const s = suffix;
-    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 140 214" aria-hidden="true" focusable="false">
+    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 160 174" aria-hidden="true" focusable="false">
 <defs>
-<radialGradient id="atlasShell${s}" cx="32%" cy="14%" r="105%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#f4f8fb"/>
-<stop offset="66%" stop-color="#dde7ee"/><stop offset="88%" stop-color="#b4c5d3"/><stop offset="100%" stop-color="#8ba1b4"/>
+<radialGradient id="atlasShell${s}" cx="30%" cy="12%" r="108%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#f2f7fa"/>
+<stop offset="64%" stop-color="#d9e4ec"/><stop offset="87%" stop-color="#aec2d2"/><stop offset="100%" stop-color="#8299ae"/>
 </radialGradient>
 <linearGradient id="atlasVisor${s}" x1="0%" y1="0%" x2="55%" y2="100%">
-<stop offset="0%" stop-color="#3a4a5c"/><stop offset="30%" stop-color="#0d141d"/>
-<stop offset="72%" stop-color="#02050a"/><stop offset="100%" stop-color="#1b2836"/>
+<stop offset="0%" stop-color="#42556a"/><stop offset="28%" stop-color="#0d1620"/>
+<stop offset="70%" stop-color="#02050a"/><stop offset="100%" stop-color="#1d2c3d"/>
 </linearGradient>
+<radialGradient id="atlasEye${s}" cx="38%" cy="30%" r="78%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#a5f3fc"/>
+<stop offset="68%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0369a1"/>
+</radialGradient>
 <linearGradient id="atlasDark${s}" x1="0%" y1="0%" x2="100%" y2="100%">
 <stop offset="0%" stop-color="#4b5a6a"/><stop offset="42%" stop-color="#121a24"/>
 <stop offset="78%" stop-color="#04070c"/><stop offset="100%" stop-color="#2c3a48"/>
@@ -286,81 +300,77 @@ ${eye(62)}${eye(98)}
 <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
 </radialGradient>
 <filter id="atlasSoft${s}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
-<clipPath id="atlasHeadClip${s}"><path d="M74 4 C104 4 124 28 124 60 C124 92 104 116 74 117 C44 116 26 92 26 60 C26 28 44 4 74 4Z"/></clipPath>
-<clipPath id="atlasTorsoClip${s}"><path d="M48 122 Q88 110 120 128 L134 214 L40 214 Q34 152 48 122Z"/></clipPath>
+<clipPath id="atlasHeadClip${s}"><path d="M92 4 C124 4 148 30 148 66 C148 100 128 128 94 130 C62 128 44 102 44 66 C44 30 62 4 92 4Z"/></clipPath>
+<clipPath id="atlasVisorClip${s}"><path d="M54 42 Q94 28 136 42 Q142 84 116 108 Q94 122 72 108 Q48 84 54 42Z"/></clipPath>
 </defs>
-<g class="atlas-body">
-<path d="M48 122 Q88 110 120 128 L134 214 L40 214 Q34 152 48 122Z" fill="url(#atlasShell${s})"/>
-<g clip-path="url(#atlasTorsoClip${s})">
-<ellipse cx="118" cy="196" rx="44" ry="42" fill="url(#atlasAO${s})"/>
-<ellipse cx="58" cy="134" rx="40" ry="24" fill="url(#atlasGlow${s})" opacity=".85"/>
-<path d="M80 118 L96 214 L80 214 L68 130Z" fill="url(#atlasDark${s})"/>
-<path d="M76 118 L98 214" stroke="#22d3ee" stroke-width="1.6" opacity=".55"/>
-<path d="M48 130 Q44 172 54 210" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity=".7"/>
-<path d="M112 140 Q122 176 120 210" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
-<path d="M52 126 Q86 116 116 130" fill="none" stroke="#8ba1b4" stroke-width="1.6" opacity=".8"/>
-</g>
-<path d="M48 122 Q88 110 120 128 L134 214 L40 214 Q34 152 48 122Z" fill="none" stroke="#8ba1b4" stroke-width="1.5"/>
-<circle cx="68" cy="152" r="8" fill="#0b1220" stroke="#22d3ee" stroke-width="2.6"/>
-<circle cx="68" cy="152" r="3" fill="#164e63"/>
-<g fill="#43576a"><circle cx="56" cy="138" r="1.8"/><circle cx="104" cy="140" r="1.8"/><circle cx="58" cy="196" r="1.8"/><circle cx="108" cy="198" r="1.8"/></g>
-<path d="M58 176 Q72 184 88 178" fill="none" stroke="#8ba1b4" stroke-width="1.6" opacity=".8"/>
-</g>
-<g class="atlas-arm">
-<circle cx="42" cy="144" r="14" fill="url(#atlasShell${s})" stroke="#8ba1b4" stroke-width="1.5"/>
-<path d="M33 135 A14 14 0 0 1 48 133" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
-<circle cx="42" cy="144" r="6" fill="url(#atlasDark${s})"/>
-<circle cx="42" cy="144" r="6" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity=".8"/>
-<path d="M26 156 Q20 188 30 214 L56 214 Q50 182 54 160 Q40 168 26 156Z" fill="url(#atlasShell${s})" stroke="#8ba1b4" stroke-width="1.5"/>
-<path d="M30 164 Q27 190 34 208" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
-<path d="M28 184 Q42 190 54 184" fill="none" stroke="#11161c" stroke-width="3.4" opacity=".85"/>
-</g>
 <g class="atlas-neck">
-<path d="M58 104 L94 104 L100 134 L52 134Z" fill="url(#atlasDark${s})"/>
-<g fill="none" stroke="#04070c" stroke-width="4.4"><path d="M56 114 Q76 121 97 114"/><path d="M54 124 Q76 131 99 124"/></g>
-<g fill="none" stroke="#b9cbd9" stroke-width="1.8" opacity=".9"><path d="M58 111 Q76 118 95 111"/><path d="M56 121 Q76 128 97 121"/></g>
-<path d="M66 106 Q62 120 64 132 M86 106 Q90 120 88 132" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity=".5"/>
+<path d="M76 116 L112 116 L118 150 L70 150Z" fill="url(#atlasDark${s})"/>
+<g fill="none" stroke="#04070c" stroke-width="5"><path d="M68 128 Q94 136 120 128"/><path d="M66 140 Q94 148 122 140"/></g>
+<g fill="none" stroke="#b9cbd9" stroke-width="1.8" opacity=".9"><path d="M70 124 Q94 132 118 124"/><path d="M68 136 Q94 144 120 136"/></g>
+<path d="M80 118 Q76 134 78 148 M108 118 Q112 134 110 148" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity=".55"/>
+<path d="M68 150 Q94 143 120 150 L122 158 Q94 151 66 158Z" fill="url(#atlasDark${s})" stroke="#43576a" stroke-width="1.2"/>
 </g>
 <g class="atlas-head">
-<ellipse cx="27" cy="60" rx="11" ry="19" fill="url(#atlasDark${s})" stroke="#04070c" stroke-width="1.5"/>
-<ellipse cx="27" cy="60" rx="7" ry="13.5" fill="#05090f"/>
-<ellipse cx="27" cy="60" rx="7" ry="13.5" fill="none" stroke="#22d3ee" stroke-width="2"/>
-<ellipse cx="27" cy="60" rx="3.4" ry="7.5" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity=".8"/>
-<circle cx="27" cy="60" r="2.2" fill="#22d3ee"/>
-<path d="M20 46 Q17 60 20 74" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-<path d="M74 4 C104 4 124 28 124 60 C124 92 104 116 74 117 C44 116 26 92 26 60 C26 28 44 4 74 4Z" fill="url(#atlasShell${s})"/>
+<ellipse cx="40" cy="68" rx="14" ry="22" fill="url(#atlasDark${s})" stroke="#04070c" stroke-width="1.5"/>
+<ellipse cx="40" cy="68" rx="10" ry="16" fill="#05090f"/>
+<ellipse cx="40" cy="68" rx="10" ry="16" fill="none" stroke="#22d3ee" stroke-width="2.2"/>
+<ellipse cx="40" cy="68" rx="5.5" ry="10" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".85"/>
+<circle cx="40" cy="68" r="2.6" fill="#22d3ee"/>
+<path d="M31 52 Q28 68 31 84" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+<path d="M92 4 C124 4 148 30 148 66 C148 100 128 128 94 130 C62 128 44 102 44 66 C44 30 62 4 92 4Z" fill="url(#atlasShell${s})"/>
 <g clip-path="url(#atlasHeadClip${s})">
-<ellipse cx="116" cy="102" rx="40" ry="36" fill="url(#atlasAO${s})"/>
-<ellipse cx="48" cy="22" rx="52" ry="28" fill="url(#atlasGlow${s})" opacity=".9"/>
-<path d="M60 5 Q88 1 106 15 Q88 23 64 18 Q54 12 60 5Z" fill="#11161c"/>
-<path d="M66 9 Q86 6 100 14" fill="none" stroke="#5b7186" stroke-width="2" stroke-linecap="round" opacity=".9"/>
-<path d="M34 34 Q58 18 92 20 M30 52 Q36 28 62 16" fill="none" stroke="#7e93a8" stroke-width="1.4" opacity=".85"/>
-<ellipse cx="30" cy="72" rx="11" ry="38" fill="url(#atlasAO${s})" opacity=".7"/>
-<ellipse cx="122" cy="72" rx="11" ry="38" fill="url(#atlasAO${s})" opacity=".9"/>
-<path d="M38 40 Q48 20 72 15 Q54 28 45 48 Q38 48 38 40Z" fill="#ffffff" opacity=".65" filter="url(#atlasSoft${s})"/>
-<path d="M120 36 Q128 68 116 100" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-<ellipse cx="74" cy="114" rx="42" ry="9" fill="url(#atlasAO${s})"/>
+<ellipse cx="140" cy="112" rx="42" ry="38" fill="url(#atlasAO${s})"/>
+<ellipse cx="66" cy="20" rx="56" ry="28" fill="url(#atlasGlow${s})" opacity=".92"/>
+<path d="M72 6 Q92 1 108 9 Q94 16 76 14 Q68 10 72 6Z" fill="#11161c"/>
+<path d="M110 11 Q130 16 140 30 Q126 31 114 21 Q108 15 110 11Z" fill="#11161c"/>
+<path d="M78 8 Q94 5 104 10" fill="none" stroke="#5b7186" stroke-width="2" stroke-linecap="round"/>
+<path d="M50 36 Q76 14 118 16 Q142 20 148 44" fill="none" stroke="#7e93a8" stroke-width="1.5" opacity=".85"/>
+<path d="M46 58 Q50 30 78 16" fill="none" stroke="#7e93a8" stroke-width="1.3" opacity=".7"/>
+<ellipse cx="46" cy="82" rx="11" ry="40" fill="url(#atlasAO${s})" opacity=".7"/>
+<ellipse cx="146" cy="82" rx="11" ry="40" fill="url(#atlasAO${s})" opacity=".9"/>
+<path d="M54 38 Q66 16 92 12 Q72 26 62 48 Q54 48 54 38Z" fill="#ffffff" opacity=".65" filter="url(#atlasSoft${s})"/>
+<path d="M144 40 Q152 76 138 110" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+<path d="M52 92 Q58 118 80 128 L66 128 Q50 112 52 92Z" fill="url(#atlasShell${s})" opacity=".95"/>
+<path d="M136 92 Q132 118 112 128 L126 128 Q140 112 136 92Z" fill="url(#atlasShell${s})" opacity=".9"/>
+<ellipse cx="94" cy="128" rx="44" ry="9" fill="url(#atlasAO${s})"/>
 </g>
-<path d="M74 4 C104 4 124 28 124 60 C124 92 104 116 74 117 C44 116 26 92 26 60 C26 28 44 4 74 4Z" fill="none" stroke="#8ba1b4" stroke-width="1.5"/>
-<g fill="#43576a"><circle cx="44" cy="30" r="1.6"/><circle cx="106" cy="30" r="1.6"/><circle cx="112" cy="88" r="1.6"/><circle cx="38" cy="92" r="1.6"/></g>
+<path d="M92 4 C124 4 148 30 148 66 C148 100 128 128 94 130 C62 128 44 102 44 66 C44 30 62 4 92 4Z" fill="none" stroke="#8ba1b4" stroke-width="1.5"/>
+<path d="M88 33 L94 27 L100 33" fill="none" stroke="#43576a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#43576a"><circle cx="62" cy="34" r="1.7"/><circle cx="68" cy="31" r="1.3"/><circle cx="124" cy="34" r="1.7"/><circle cx="118" cy="31" r="1.3"/><circle cx="54" cy="104" r="1.6"/></g>
 <g class="atlas-visor">
-<path d="M40 42 Q74 29 110 42 Q115 79 96 101 Q74 115 52 101 Q35 79 40 42Z" fill="url(#atlasVisor${s})"/>
-<path d="M40 42 Q74 29 110 42 Q115 79 96 101 Q74 115 52 101 Q35 79 40 42Z" fill="none" stroke="#2c3a48" stroke-width="1.8"/>
-<ellipse class="atlas-visor-glow" cx="74" cy="66" rx="30" ry="24" fill="#22d3ee" opacity=".14" filter="url(#atlasSoft${s})"/>
-<path d="M46 48 Q62 38 88 39 Q68 46 54 62 Q45 58 46 48Z" fill="#ffffff" opacity=".4" filter="url(#atlasSoft${s})"/>
-<path d="M50 94 Q74 106 98 94" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-<path d="M104 52 Q108 76 98 94" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+<path d="M54 42 Q94 28 136 42 Q142 84 116 108 Q94 122 72 108 Q48 84 54 42Z" fill="url(#atlasVisor${s})"/>
+<g clip-path="url(#atlasVisorClip${s})">
+<ellipse class="atlas-visor-glow" cx="94" cy="76" rx="40" ry="30" fill="#22d3ee" opacity=".14" filter="url(#atlasSoft${s})"/>
+${atlasEye(76, s)}${atlasEye(110, s)}
+<path class="atlas-mouth" d="M84 102 Q93 109 102 102" fill="none" stroke="#a5f3fc" stroke-width="3.4" stroke-linecap="round"/>
+<ellipse cx="64" cy="94" rx="7" ry="4" fill="#22d3ee" opacity=".28" filter="url(#atlasSoft${s})"/>
+<ellipse cx="122" cy="94" rx="7" ry="4" fill="#22d3ee" opacity=".28" filter="url(#atlasSoft${s})"/>
+<path d="M60 48 Q80 36 112 38 Q86 46 68 66 Q58 60 60 48Z" fill="#ffffff" opacity=".38" filter="url(#atlasSoft${s})"/>
+<path d="M128 54 Q134 84 120 104" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
+<path d="M62 104 Q94 120 126 104" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>
 </g>
-<rect x="63" y="107" width="22" height="5.5" rx="2.7" fill="#11161c" transform="rotate(-4 74 110)"/>
-<path d="M66 109.4 H82" stroke="#5b7186" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M54 42 Q94 28 136 42 Q142 84 116 108 Q94 122 72 108 Q48 84 54 42Z" fill="none" stroke="#2c3a48" stroke-width="1.9"/>
+</g>
+<g class="atlas-chin">
+<rect x="82" y="120" width="24" height="6.5" rx="3.2" fill="#11161c" transform="rotate(-3 94 123)"/>
+<path d="M86 123.2 H102" stroke="#5b7186" stroke-width="1.5" stroke-linecap="round"/>
+</g>
 </g>
 <g class="atlas-grip">
-<ellipse cx="138" cy="152" rx="13" ry="24" fill="url(#atlasDark${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<path d="M124 132 Q132 150 128 172" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
-${atlasFinger(100, 132, 38, s)}${atlasFinger(97, 144, 41, s)}${atlasFinger(99, 156, 39, s)}${atlasFinger(104, 168, 34, s)}
-<g transform="rotate(-16 122 108)">${atlasFinger(108, 101, 32, s)}</g>
-<g transform="rotate(-8 124 120)">${atlasFinger(109, 114, 32, s)}</g>
+<ellipse cx="156" cy="102" rx="14" ry="27" fill="url(#atlasDark${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<path d="M144 82 Q152 102 148 124" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+${atlasFinger(119, 84, 41, s)}${atlasFinger(116, 97, 44, s)}${atlasFinger(118, 110, 42, s)}${atlasFinger(122, 123, 38, s)}
 </g>
+<g transform="translate(26,128)"><g class="atlas-wave">
+<ellipse cx="4" cy="22" rx="11" ry="12" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<ellipse cx="4" cy="22" rx="6" ry="7" fill="url(#atlasDark${s})"/>
+<circle cx="4" cy="22" r="2.4" fill="#0b1220" stroke="#22d3ee" stroke-width="1.2"/>
+<path d="M-4 14 Q-7 22 -3 30" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+<g transform="rotate(-72 -4 12)">${atlasFinger(-4, 7, 26, s, 10)}</g>
+<g transform="rotate(-46 4 9)">${atlasFinger(2, 4, 29, s, 10)}</g>
+<g transform="rotate(-20 12 11)">${atlasFinger(10, 6, 28, s, 10)}</g>
+<g transform="rotate(8 17 17)">${atlasFinger(15, 12, 23, s, 10)}</g>
+</g></g>
 </svg>`;
   }
 

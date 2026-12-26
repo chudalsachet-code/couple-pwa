@@ -75,7 +75,7 @@ test('tap opens chat, show-hide works; only Nova/Atlas draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v80/);
+  assert.match(read('sw.js'), /couple-pwa-v81/);
 });
 
 test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () => {
@@ -173,7 +173,7 @@ test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', ()
   assert.match(css, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.pearl-eye/);
 });
 
-test('nova 30% smaller + atlas humanoid + 2s long-press edge drag', () => {
+test('nova 30% smaller + atlas head-only + 2s long-press edge drag', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   // Nova 72x92 -> 50x64, touch-action none for drag
@@ -181,16 +181,22 @@ test('nova 30% smaller + atlas humanoid + 2s long-press edge drag', () => {
   // Atlas artwork + placement
   assert.match(js, /sunny: \{ name: 'Atlas', hands: '#e8eef4' \}/);
   assert.match(js, /function robot4Svg\(suffix = ''\)/);
-  assert.match(js, /viewBox="0 0 140 214"/);
-  for (const id of ['atlasShell', 'atlasVisor', 'atlasDark', 'atlasAO', 'atlasGlow', 'atlasSoft', 'atlasHeadClip', 'atlasTorsoClip'])
+  assert.match(js, /viewBox="0 0 160 174"/);
+  for (const id of ['atlasShell', 'atlasVisor', 'atlasDark', 'atlasAO', 'atlasGlow', 'atlasSoft', 'atlasHeadClip', 'atlasVisorClip', 'atlasEye'])
     assert.ok(js.includes(`id="${id}\${s}"`), `atlas def ${id}`);
   assert.match(js, /robot4Svg\('Picker'\)/); assert.match(js, /robot4Svg\(''\)/);
   assert.match(js, /class="atlas-head"/); assert.match(js, /class="atlas-visor-glow"/);
-  assert.match(js, /class="atlas-grip"/); assert.match(js, /atlasFinger\(97, 144, 41, s\)/);
+  assert.match(js, /class="atlas-grip"/); assert.match(js, /atlasFinger\(116, 97, 44, s\)/);
+  assert.match(js, /class="atlas-wave"/); assert.match(js, /class="atlas-eye"/); assert.match(js, /class="atlas-mouth"/);
+  assert.match(js, /class="atlas-chin"/); assert.match(js, /class="atlas-neck"/);
+  assert.doesNotMatch(js, /atlas-body|atlas-arm|atlasTorsoClip/); // head-only, no torso
   assert.doesNotMatch(js, /class="atlas-head"[^>]*transform=/);
   assert.doesNotMatch(js, /class="atlas-visor-glow"[^>]*transform=/);
-  assert.match(css, /\.is-robot4-atlas \.ai-widget-launcher \{[\s\S]*?right: -14px;[\s\S]*?width: 84px; height: 128px[\s\S]*?touch-action: none/);
-  assert.match(css, /@keyframes atlasTilt/); assert.match(css, /@keyframes atlasGlow/);
+  assert.doesNotMatch(js, /class="atlas-eye"[^>]*transform=/);
+  assert.doesNotMatch(js, /class="atlas-wave"[^>]*transform=/);
+  assert.doesNotMatch(js, /class="atlas-mouth"[^>]*transform=/);
+  assert.match(css, /\.is-robot4-atlas \.ai-widget-launcher \{[\s\S]*?right: -16px;[\s\S]*?width: 96px; height: 104px[\s\S]*?touch-action: none/);
+  assert.match(css, /@keyframes atlasTilt/); assert.match(css, /@keyframes atlasGlow/); assert.match(css, /@keyframes atlasWave/);
   assert.match(css, /\.is-dragging \.ai-widget-launcher-icon/);
   // Drag behaviour wiring
   assert.match(js, /const HOLD_MS = 2000;/);
