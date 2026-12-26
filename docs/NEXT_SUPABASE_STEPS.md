@@ -9,6 +9,7 @@ bulk `supabase db push`, replay, or reset — migration drift is documented in
 - Push-retry backoff migration `20261226044407` applied and verified.
 - `send-reminder-push` v8 deployed, JWT verification **on**.
 - Household-invite migration ledger repaired (metadata only).
+- AI rate-limit migration `20261226055000_harden_ai_rate_limits.sql` applied and verified (2026-12-26).
 
 ## 1. Confirm send-reminder-push v8 is serving (2 min)
 Dashboard → Edge Functions → `send-reminder-push` → Logs. Look for a cron
@@ -27,14 +28,12 @@ supabase migration list --linked
 Send Muse `couple-pwa-baseline.sql` plus the migration-list output. Do not
 apply the dump anywhere yourself.
 
-## 3. Apply the AI rate-limit fix (ready, ~5 minutes)
-Migration `20261226055000_harden_ai_rate_limits.sql` is written and pushed.
-It hard-codes the AI limits (15/minute, 6 plans/hour) in the database so a
-signed-in user can't reset their own quota. Same function signatures, so
-the deployed AI function keeps working; no Edge Function deploy needed.
-Follow the beginner guide: **`docs/APPLY_AI_RATE_LIMIT_FIX.md`** — paste the
-file into the SQL Editor, run it, run the small check query (should say
-`true`), test the AI in the app, then tell Muse.
+## 3. AI rate-limit fix — done ✅
+Migration `20261226055000_harden_ai_rate_limits.sql` was applied and verified
+on 2026-12-26. It hard-codes the AI limits (15/minute, 6 plans/hour) in the
+database so a signed-in user can't reset their own quota. No further action
+needed; `docs/APPLY_AI_RATE_LIMIT_FIX.md` is kept only as a record of how it
+was applied. Do not re-run it.
 
 ## 4. Edge Functions not changed in the last release
 `weekly-briefing`, `owner-delete-user`, and `dynamic-processor` (the deployed

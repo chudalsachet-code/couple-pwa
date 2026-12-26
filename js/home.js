@@ -246,6 +246,7 @@
     root.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('input', () => { state[el.dataset.filter] = el.value; redrawList(); }));
     root.querySelector('[data-reset]')?.addEventListener('click', () => { Object.assign(state, { from: '', to: '', person: 'all', type: 'all', search: '' }); render(); });
     root.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
+      b.closest('.hm-export')?.removeAttribute('open'); // panel is an overlay; close it once chosen
       const rows = filtered().map(s => ({ ...s, company: title(s) }));
       if (b.dataset.export === 'ics') return window.PayUtils.exportICS(rows);
       const quote = v => '"' + String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"'; // neutralise spreadsheet formulas

@@ -46,26 +46,152 @@ test('expense category memory is household-scoped and protected by RLS', () => {
   assert.match(migration, /grant select, insert, update .* to authenticated/i);
 });
 
-test('the unified expense form uses a text category autocomplete and has no category icons', () => {
+test('the add form first asks regular bill vs everyday spending, in friendly words', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
   assert.match(ui, /id="expense-category" list="expense-category-suggestions"/);
   assert.match(ui, /datalist id="expense-category-suggestions"/);
-  assert.match(ui, /id="expense-repeat"/);
-  assert.match(ui, /id="expense-cadence"/);
+  assert.match(ui, /class="type-picker/);
+  assert.match(ui, /Regular bill — repeats/);
+  assert.match(ui, /Everyday spending — one-off/);
+  assert.match(ui, /Fixed amount/);
+  assert.match(ui, /Varies each time/);
+  assert.match(ui, /<span>How often<\/span><select id="expense-cadence">/);
+  for (const cycle of ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly']) assert.match(ui, new RegExp(`\\['${cycle}'`));
+  assert.match(ui, /Next due date/);
+  for (const category of ['Rent', 'Electricity', 'SIM / mobile', 'Internet', 'Water', 'Afterpay', 'Groceries', 'Eating out', 'Transport']) {
+    assert.ok(ui.includes(`'${category}'`), category);
+  }
+  assert.doesNotMatch(ui, />Cadence<|Recurring expense|>Settle<|Settle up/i);
+  assert.match(ui, /Who owes whom/);
+  assert.match(ui, /Record payment/);
+  assert.match(ui, /Shared between/);
   assert.match(ui, /anchor_date:entry\.spent_on/);
   assert.doesNotMatch(ui.slice(ui.indexOf('<form id="expense-form"'), ui.indexOf('</form>')), /🛒|🏠|⚡|📱|🌐|categorySymbol/);
-  assert.match(ui, /window\.Settle\.categorySymbol\(r\.category\)/);
+  assert.match(ui, /window\.Settle\.categorySymbol\(bill\.category\)/);
 });
 
-test('one-time expenses and recurring bills use separate save paths', () => {
+test('dashboard shows this month, bills due/paid/still to pay, everyday and upcoming', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  assert.match(ui, /if \(!editingId && \$\('#expense-repeat',root\)\?\.checked\)\s*\{\s*result=await window\.DB\.addRecurring/);
+  for (const label of ['This month so far', 'Regular bills due this month', 'still to pay', 'Everyday spending this month', 'UPCOMING BILLS', 'money-hero', 'money-stats', 'money-stat', 'bill-group', 'bill-card', 'bill-badge', 'is-fixed', 'is-variable', 'is-due', 'is-paid', 'is-overdue', 'type-option']) {
+    assert.ok(ui.includes(label), label);
+  }
+  assert.match(ui, /\.slice\(0, 3\)/); // next 3 upcoming bills
+  assert.match(ui, /data-actual-amount/); // variable bills enter the real amount when paying
+  assert.match(ui, /markRecurringPaid\(item, actual\)/);
+  assert.match(ui, /data-edit-bill/);
+  assert.match(ui, /updateRecurring\(editingBillId/);
+});
+
+test('one-time expenses and regular bills use separate save paths', () => {
+  const ui = fs.readFileSync('js/expenses.js', 'utf8');
+  assert.match(ui, /else if \(!editingId && currentKind\(\) === 'regular'\) \{\s*result=await window\.DB\.addRecurring/);
   assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
+  assert.match(ui, /amount_type:currentAmountType\(\)/);
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(db, /async rememberExpenseCategory/);
   assert.match(db, /async listExpenseCategories/);
   assert.match(db, /kind: 'expenses', op: update \? 'update' : 'add'/);
   assert.match(db, /kind: 'categories', op: 'remember'/);
+});
+
+test('money lent section toggles both ways and offers privacy choices', () => {
+  const ui = fs.readFileSync('js/expenses.js', 'utf8');
+  for (const label of ['Money lent', 'loan-section', 'loan-toggle', 'loan-card', 'loan-progress', 'Just me', 'Household', 'Record repayment', 'Mark recovered', 'Recovered', 'still to come back']) {
+    assert.ok(ui.includes(label), label);
+  }
+  assert.match(ui, /aria-expanded="\$\{loansOpen\}"/);
+  assert.match(ui, /loansOpen \? 'Hide' : 'Show'/);
+  assert.match(ui, /let loansOpen = false/);
+  const db = fs.readFileSync('js/db.js', 'utf8');
+  for (const method of ['listLoans', 'addLoan', 'addLoanRepayment', 'markLoanRecovered', 'updateRecurring']) {
+    assert.match(db, new RegExp(`async ${method}\\(`), method);
+  }
+  assert.match(db, /household_loans/);
+  assert.match(db, /household_loan_repayments/);
+  assert.match(db, /idempotency_key: uuid\(\)/);
+});
+
+// Minimal chainable Supabase stub: every builder method returns the chain and
+// awaiting it resolves through the handler with (table, op, payload).
+function mockDb(handler) {
+  const calls = [];
+  const window = {
+    APP_CONFIG: {},
+    Settle: { nextRecurring: () => '2027-02-01' },
+    Region: { money: value => '$' + value }
+  };
+  load('js/db.js', { window, navigator: { onLine: true }, console, crypto: require('node:crypto').webcrypto });
+  window.supabaseClient = {
+    from(table) {
+      const state = { table, op: 'select', payload: null };
+      const chain = {};
+      for (const method of ['select', 'eq', 'order', 'limit', 'not', 'is', 'single', 'maybeSingle']) chain[method] = () => chain;
+      for (const method of ['insert', 'update', 'upsert', 'delete']) {
+        chain[method] = payload => { state.op = method; state.payload = payload; return chain; };
+      }
+      chain.then = resolve => { calls.push({ ...state }); resolve(handler(state, calls)); };
+      return chain;
+    }
+  };
+  window.DB.currentUser = { id: 'u1' };
+  window.DB.currentHouseholdId = 'h1';
+  window.DB.currentPersonName = 'Asha';
+  window.DB.members = [{ user_id: 'u1', display_name: 'Asha' }];
+  return { DB: window.DB, calls };
+}
+
+test('addRecurring sends amount_type and retries without it on an older database', async () => {
+  let billInserts = 0;
+  const { DB, calls } = mockDb(state => {
+    if (state.table === 'recurring_expenses' && state.op === 'insert') {
+      billInserts += 1;
+      if (billInserts === 1) return { data: null, error: { code: 'PGRST204', message: "Could not find the 'amount_type' column" } };
+    }
+    return { data: [{ id: 'x' }], error: null };
+  });
+  const saved = await DB.addRecurring({ description: 'Electricity', category: 'Electricity', amount: 120, paid_by: 'Asha', next_due: '2020-01-01', anchor_date: '2020-01-01', billing_cycle: 'monthly', amount_type: 'variable' });
+  assert.equal(saved.amount_type, 'variable');
+  const inserts = calls.filter(c => c.table === 'recurring_expenses' && c.op === 'insert');
+  assert.equal(inserts.length, 2);
+  assert.equal(inserts[0].payload.amount_type, 'variable');
+  assert.equal('amount_type' in inserts[1].payload, false);
+});
+
+test('markRecurringPaid records the actual amount for a variable bill', async () => {
+  const { DB, calls } = mockDb(() => ({ data: [{ id: 'bill1' }], error: null }));
+  const item = { id: 'bill1', description: 'Electricity', category: 'Electricity', amount: 120, amount_type: 'variable', paid_by: 'Asha', next_due: '2027-01-01', billing_cycle: 'monthly', day_of_month: 1, is_active: true };
+  await DB.markRecurringPaid(item, '87.50');
+  const expense = calls.find(c => c.table === 'household_expenses' && c.op === 'insert');
+  assert.equal(expense.payload.amount, 87.5);
+  assert.equal(expense.payload.recurring_id, 'bill1');
+  assert.equal(expense.payload.spent_on, '2027-01-01');
+  const advance = calls.find(c => c.table === 'recurring_expenses' && c.op === 'update');
+  assert.equal(advance.payload.next_due, '2027-02-01');
+  await assert.rejects(() => DB.markRecurringPaid(item, 0), /actually paid/);
+});
+
+test('loans degrade to null when the tables are missing and total repayments otherwise', async () => {
+  const missing = mockDb(() => ({ data: null, error: { code: 'PGRST205', message: 'table not found' } }));
+  assert.equal(await missing.DB.listLoans(), null);
+
+  const { DB } = mockDb(state => {
+    if (state.table === 'household_loans') return { data: [{ id: 'l1', borrower_name: 'Sam', relationship: 'friend', amount: 200, lent_on: '2026-12-01', due_on: null, privacy_scope: 'private', recovered_at: null }], error: null };
+    if (state.table === 'household_loan_repayments') return { data: [{ id: 'r1', loan_id: 'l1', amount: 75, paid_on: '2026-12-10' }], error: null };
+    return { data: [], error: null };
+  });
+  const loans = await DB.listLoans();
+  assert.equal(loans[0].repaid_amount, 75);
+  assert.equal(loans[0].remaining_amount, 125);
+});
+
+test('markLoanRecovered records the remaining amount as a repayment', async () => {
+  const { DB, calls } = mockDb(() => ({ data: [{ id: 'x' }], error: null }));
+  await DB.markLoanRecovered({ id: 'l1', amount: 200, remaining_amount: 125 });
+  const repayment = calls.find(c => c.table === 'household_loan_repayments' && c.op === 'insert');
+  assert.equal(repayment.payload.amount, 125);
+  assert.equal(repayment.payload.loan_id, 'l1');
+  assert.ok(repayment.payload.idempotency_key);
+  await assert.rejects(() => DB.addLoan({ borrower_name: 'Sam', amount: 50, lent_on: '2026-12-10', due_on: '2026-12-01' }), /due back/);
 });
 
 test('offline overlays preserve expense creates, edits and memorized categories', async () => {

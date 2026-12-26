@@ -115,7 +115,7 @@
     roster: 'Roster',
     pay: 'Pay',
     shopping: 'Shopping',
-    expenses: 'Expenses',
+    expenses: 'Bills & spending',
     history: 'History',
     reminders: 'Reminders',
   };

@@ -511,7 +511,12 @@
       if (kind === 'recurring') {
         const rows = window.supabaseClient.from('recurring_expenses');
         if (op === 'add') {
-          const { error } = await rows.insert(data);
+          let { error } = await rows.insert(data);
+          // Older databases may not have amount_type yet; the bill still saves without it.
+          if (error && data.amount_type && ['PGRST204', '42703'].includes(error.code)) {
+            const { amount_type, ...withoutType } = data;
+            ({ error } = await rows.insert(withoutType));
+          }
           if (error && error.code !== '23505') throw new Error(error.message);
         } else if (op === 'cover') {
           const { error } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
@@ -1066,7 +1071,7 @@
             .eq('household_id', household_id).order('next_due', { ascending: true });
           if (error) {
             if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw Object.assign(new Error(error.message), { code: error.code });
-            throw new Error(`Could not load recurring expenses: ${error.message}`);
+            throw new Error(`Could not load regular bills: ${error.message}`);
           }
           return data || [];
         });
@@ -1088,20 +1093,26 @@
         split_between: item.split_between?.length ? item.split_between : null,
         day_of_month: Number(String(item.anchor_date || item.next_due).slice(8, 10)),
         anchor_date: item.anchor_date || item.next_due, next_due: item.next_due, billing_cycle: frequency, is_active: true,
+        amount_type: item.amount_type === 'variable' ? 'variable' : 'fixed',
         owner_id: item.owner_id || null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
-        const { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
-        if (error) throw new Error(`Could not save the recurring expense: ${error.message}`);
+        let { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
+        // Older databases may not have amount_type yet; retry once without it.
+        if (error && ['PGRST204', '42703'].includes(error.code)) {
+          const { amount_type, ...withoutType } = record;
+          ({ error } = await window.supabaseClient.from('recurring_expenses').insert(withoutType));
+        }
+        if (error) throw new Error(`Could not save the regular bill: ${error.message}`);
       });
       await this.rememberExpenseCategory(record.category);
       if (!queued && record.next_due > localToday()) await this.remindDue(record, record.next_due);
-      await this.addHistorySafe(`${this.currentPersonName} added a recurring bill: ${record.description}`);
+      await this.addHistorySafe(`${this.currentPersonName} added a regular bill: ${record.description}`);
       return { ...record, pending: queued };
     },
 
@@ -1109,7 +1120,7 @@
       const household_id = await this.requireHousehold();
       const { error } = await window.supabaseClient.from('recurring_expenses').update({ is_active: Boolean(active) })
         .eq('id', id).eq('household_id', household_id);
-      if (error) throw new Error(`Could not update recurring bill: ${error.message}`);
+      if (error) throw new Error(`Could not update the regular bill: ${error.message}`);
     },
 
     async setRecurringCovered(id, amount, billAmount) {
@@ -1130,15 +1141,21 @@
       return { queued, covered_amount: value };
     },
 
-    async markRecurringPaid(item) {
+    // actualAmount lets a bill that varies each time record what was really paid;
+    // omitted, the bill's usual amount is used. The queued payload shape is unchanged.
+    async markRecurringPaid(item, actualAmount) {
       const household_id = await this.requireHousehold();
-      if (!item?.id || !item.next_due || item.is_active === false) throw new Error('This recurring bill is not active.');
+      if (!item?.id || !item.next_due || item.is_active === false) throw new Error('This regular bill is not active.');
+      const paidAmount = actualAmount === undefined || actualAmount === null || actualAmount === ''
+        ? Math.round(Number(item.amount) * 100) / 100
+        : Math.round(Number(actualAmount) * 100) / 100;
+      if (!Number.isFinite(paidAmount) || paidAmount <= 0) throw new Error('Enter the amount you actually paid (greater than zero).');
       const next_due = window.Settle.nextRecurring(item.next_due, item.billing_cycle || 'monthly', item.day_of_month);
       const data = {
         household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
-        amount: item.amount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
+        amount: paidAmount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
-        notes: 'Recurring bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
+        notes: 'Regular bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
       };
       data.recurring_id = item.id;
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
@@ -1149,7 +1166,151 @@
     async deleteRecurring(id) {
       const household_id = await this.requireHousehold();
       const { error } = await window.supabaseClient.from('recurring_expenses').delete().eq('id', id).eq('household_id', household_id);
-      if (error) throw new Error(`Could not stop the recurring expense: ${error.message}`);
+      if (error) throw new Error(`Could not remove the regular bill: ${error.message}`);
+    },
+
+    // Edit a regular bill (amount, fixed/varies, how often, next due...).
+    // Retries without amount_type on databases that do not have that column yet.
+    async updateRecurring(id, item = {}) {
+      const household_id = await this.requireHousehold();
+      if (!id) throw new Error('That regular bill could not be found. Refresh and try again.');
+      const patch = {};
+      if (item.description !== undefined) patch.description = String(item.description || '').trim();
+      if (item.category !== undefined) patch.category = String(item.category || '').trim();
+      if (item.amount !== undefined) patch.amount = Math.round(Number(item.amount) * 100) / 100;
+      if (item.amount_type !== undefined) patch.amount_type = item.amount_type === 'variable' ? 'variable' : 'fixed';
+      if (item.billing_cycle !== undefined) {
+        patch.billing_cycle = ['daily','weekly','fortnightly','monthly','quarterly','yearly'].includes(item.billing_cycle) ? item.billing_cycle : 'monthly';
+      }
+      if (item.next_due !== undefined) {
+        patch.next_due = item.next_due;
+        patch.anchor_date = item.anchor_date || item.next_due;
+        patch.day_of_month = Number(String(patch.anchor_date).slice(8, 10));
+      }
+      if (item.paid_by !== undefined) patch.paid_by = await this.validateHouseholdPersonName(item.paid_by);
+      if (item.split_between !== undefined) patch.split_between = item.split_between?.length ? item.split_between : null;
+      if (patch.description !== undefined && (!patch.description || patch.description.length > 180)) throw new Error('Enter a description (up to 180 characters).');
+      if (patch.category !== undefined && (!patch.category || patch.category.length > 40)) throw new Error('Enter a category (up to 40 characters).');
+      if (patch.amount !== undefined && (!Number.isFinite(patch.amount) || patch.amount <= 0)) throw new Error('Enter an amount greater than zero.');
+      if (patch.next_due !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(patch.next_due || '')) throw new Error('Choose the next due date.');
+      if (!Object.keys(patch).length) return { id };
+      const apply = async (values) => window.supabaseClient.from('recurring_expenses')
+        .update(values).eq('id', id).eq('household_id', household_id).select('id');
+      let { data, error } = await apply(patch);
+      if (error && patch.amount_type && ['PGRST204', '42703'].includes(error.code)) {
+        const { amount_type, ...withoutType } = patch;
+        ({ data, error } = await apply(withoutType));
+      }
+      if (error) {
+        if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw new Error('Regular bills are not set up in the database yet.');
+        throw new Error(`Could not update the regular bill: ${error.message}`);
+      }
+      if (!data?.length) throw new Error('That regular bill was not updated. Refresh and try again.');
+      if (patch.category) await this.rememberExpenseCategory(patch.category);
+      return { id, ...patch };
+    },
+
+    // Money lent to friends/family. Returns null when the loans tables have not
+    // been applied yet, so the section can hide instead of erroring.
+    async listLoans() {
+      const household_id = await this.requireHousehold();
+      const missing = code => ['42P01', 'PGRST205', '42501', 'PGRST204', '42703'].includes(code);
+      const { data, error } = await window.supabaseClient.from('household_loans').select('*')
+        .eq('household_id', household_id).order('lent_on', { ascending: false }).order('created_at', { ascending: false });
+      if (error) {
+        if (missing(error.code)) return null;
+        throw new Error(`Could not load money lent: ${error.message}`);
+      }
+      const loans = data || [];
+      let repayments = [];
+      if (loans.length) {
+        const { data: paid, error: paidError } = await window.supabaseClient.from('household_loan_repayments').select('*')
+          .eq('household_id', household_id).order('paid_on', { ascending: true }).order('created_at', { ascending: true });
+        if (paidError && !missing(paidError.code)) throw new Error(`Could not load repayments: ${paidError.message}`);
+        repayments = paid || [];
+      }
+      const cents = value => Math.round((Number(value) || 0) * 100);
+      return loans.map(loan => {
+        const mine = repayments.filter(r => r.loan_id === loan.id);
+        const repaidCents = mine.reduce((sum, r) => sum + cents(r.amount), 0);
+        return {
+          ...loan,
+          repayments: mine,
+          repaid_amount: repaidCents / 100,
+          remaining_amount: Math.max(0, cents(loan.amount) - repaidCents) / 100
+        };
+      });
+    },
+
+    async addLoan(item = {}) {
+      const household_id = await this.requireHousehold();
+      const record = {
+        id: uuid(), household_id, created_by: this.currentUser.id,
+        borrower_name: String(item.borrower_name || '').trim(),
+        relationship: item.relationship === 'family' ? 'family' : 'friend',
+        amount: Math.round(Number(item.amount) * 100) / 100,
+        lent_on: item.lent_on || localToday(),
+        due_on: item.due_on || null,
+        privacy_scope: item.privacy_scope === 'private' ? 'private' : 'household'
+      };
+      if (!record.borrower_name || record.borrower_name.length > 80) throw new Error('Enter who borrowed it (up to 80 characters).');
+      if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.lent_on)) throw new Error('Choose the date you lent it.');
+      if (record.due_on && (!/^\d{4}-\d{2}-\d{2}$/.test(record.due_on) || record.due_on < record.lent_on)) {
+        throw new Error('The date it is due back cannot be before the date you lent it.');
+      }
+      const { error } = await window.supabaseClient.from('household_loans').insert(record);
+      if (error) {
+        if (['42P01', 'PGRST205', '42501', 'PGRST204', '42703'].includes(error.code)) throw new Error('Money lent is not set up in the database yet.');
+        throw new Error(`Could not save that loan: ${error.message}`);
+      }
+      await this.addHistorySafe(`${this.currentPersonName} lent money to ${record.borrower_name}`);
+      return { ...record, repayments: [], repaid_amount: 0, remaining_amount: record.amount };
+    },
+
+    async addLoanRepayment(loan, amount, paidOn) {
+      const household_id = await this.requireHousehold();
+      const loanId = typeof loan === 'string' ? loan : loan?.id;
+      if (!loanId) throw new Error('That loan could not be found. Refresh and try again.');
+      const value = Math.round(Number(amount) * 100) / 100;
+      if (!Number.isFinite(value) || value <= 0) throw new Error('Enter a repayment amount greater than zero.');
+      const record = {
+        id: uuid(), household_id, loan_id: loanId, created_by: this.currentUser.id,
+        amount: value, paid_on: paidOn || localToday(), idempotency_key: uuid()
+      };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.paid_on)) throw new Error('Choose the repayment date.');
+      const { error } = await window.supabaseClient.from('household_loan_repayments').insert(record);
+      if (error) {
+        if (['42P01', 'PGRST205', '42501', 'PGRST204', '42703'].includes(error.code)) throw new Error('Money lent is not set up in the database yet.');
+        throw new Error(`Could not record that repayment: ${error.message}`);
+      }
+      return record;
+    },
+
+    // Mark a loan fully back: record whatever is still owing as a repayment
+    // (the database then stamps recovered_at), or stamp it directly when the
+    // repayments already cover the full amount.
+    async markLoanRecovered(loan) {
+      const household_id = await this.requireHousehold();
+      if (!loan?.id) throw new Error('That loan could not be found. Refresh and try again.');
+      let remaining = Number(loan.remaining_amount);
+      if (!Number.isFinite(remaining)) {
+        const { data, error } = await window.supabaseClient.from('household_loan_repayments')
+          .select('amount').eq('household_id', household_id).eq('loan_id', loan.id);
+        if (error && !['42P01', 'PGRST205', '42501'].includes(error.code)) throw new Error(`Could not check repayments: ${error.message}`);
+        const repaid = (data || []).reduce((sum, r) => sum + Math.round((Number(r.amount) || 0) * 100), 0);
+        remaining = Math.max(0, Math.round((Number(loan.amount) || 0) * 100) - repaid) / 100;
+      }
+      if (remaining > 0) return this.addLoanRepayment(loan, remaining);
+      const { data, error } = await window.supabaseClient.from('household_loans')
+        .update({ recovered_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('id', loan.id).eq('household_id', household_id).select('id');
+      if (error) {
+        if (['42P01', 'PGRST205', '42501', 'PGRST204', '42703'].includes(error.code)) throw new Error('Money lent is not set up in the database yet.');
+        throw new Error(`Could not mark that as recovered: ${error.message}`);
+      }
+      if (!data?.length) throw new Error('Only the person who recorded this loan can mark it recovered. Record a repayment instead.');
+      return { id: loan.id, recovered: true };
     },
 
     async remindDue(item, date) {

@@ -58,17 +58,38 @@
   const isHidden = () => read('hidden_v1') === '1';
   const style = () => (STYLES[read('style')] ? read('style') : 'classic');
 
+  // The on-screen keyboard shrinks the viewport and fires resize. Re-clamping
+  // against that shrunken height used to drag a custom-placed robot up to
+  // centre-right, and syncAIWidget re-placed it while the panel was open, so
+  // it never returned to its spot. Clamp against the last keyboard-free
+  // viewport height and never re-place while open/hidden/keyboard-up.
+  let maxViewportHeight = window.innerHeight || 0;
+  const panelOpen = () => {
+    const panel = document.getElementById('ai-widget-panel');
+    return Boolean(panel && !panel.hidden) ||
+      document.getElementById('ai-widget-root')?.classList.contains('is-open');
+  };
+  const keyboardLikelyOpen = () => {
+    const vv = window.visualViewport;
+    return Boolean(vv && window.innerHeight && vv.height < window.innerHeight * 0.8);
+  };
   function place() {
-    const el = launcher(); if (!el || el.hidden) return;
+    const el = launcher(); if (!el || el.hidden || panelOpen() || keyboardLikelyOpen()) return;
     let pos = null;
     try { pos = JSON.parse(read('pos_v1') || 'null'); } catch (_) {}
-    if (!pos || typeof pos.left !== 'number') return;
-    move(el, pos.left, pos.top);
+    if (!pos || typeof pos.left !== 'number' || typeof pos.top !== 'number') return;
+    // pos_v1 stays {left, top} for compatibility; fractions, when present,
+    // keep the same relative spot across rotation / window resizes.
+    const left = typeof pos.x === 'number' ? pos.x * window.innerWidth : pos.left;
+    const top = typeof pos.y === 'number' ? pos.y * window.innerHeight : pos.top; // keyboard is closed here (guarded above)
+    move(el, left, top);
   }
   function move(el, left, top) {
+    if (!keyboardLikelyOpen()) maxViewportHeight = window.innerHeight || maxViewportHeight;
+    const height = keyboardLikelyOpen() ? Math.max(maxViewportHeight, window.innerHeight || 0) : (window.innerHeight || 0);
     el.style.position = 'fixed';
-    el.style.left = `${Math.min(Math.max(4, left), window.innerWidth - el.offsetWidth - 4)}px`;
-    el.style.top = `${Math.min(Math.max(4, top), window.innerHeight - el.offsetHeight - 4)}px`;
+    el.style.left = `${Math.min(Math.max(4, left), Math.max(4, window.innerWidth - el.offsetWidth - 4))}px`;
+    el.style.top = `${Math.min(Math.max(4, top), Math.max(4, height - el.offsetHeight - 4))}px`;
     el.style.right = el.style.bottom = 'auto';
   }
 
@@ -120,7 +141,15 @@
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) { moved = true; stop(); }
     });
     const end = () => {
-      if (dragging) { const box = el.getBoundingClientRect(); write('pos_v1', JSON.stringify({ left: box.left, top: box.top })); }
+      if (dragging) {
+        const box = el.getBoundingClientRect();
+        const height = Math.max(window.innerHeight || 0, 1);
+        write('pos_v1', JSON.stringify({
+          left: box.left, top: box.top,
+          x: window.innerWidth ? box.left / window.innerWidth : 0,
+          y: box.top / height
+        }));
+      }
       dragging = false; start = null; stop();
     };
     el.addEventListener('pointerup', end);
@@ -144,7 +173,11 @@
     draw();
     window.AIWidget?.sync?.();
   });
-  window.addEventListener('resize', place);
+  window.addEventListener('resize', () => {
+    if (!keyboardLikelyOpen()) maxViewportHeight = window.innerHeight || maxViewportHeight;
+    place(); // no-ops while the panel is open or the keyboard is up
+  });
+  window.visualViewport?.addEventListener('resize', place, { passive: true });
 
   function init() {
     const el = launcher(); if (!el) return;

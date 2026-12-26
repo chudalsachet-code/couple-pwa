@@ -1,0 +1,401 @@
+/* Luxe layer — loaded last. Deep emerald / ink with gold hairlines.
+   Only re-skins via the shared tokens plus targeted surfaces, so layout
+   from the earlier sheets is preserved. */
+
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: light;
+  --luxe-ink: #122019;
+  --luxe-emerald: #0b5c46;
+  --luxe-emerald-deep: #073f30;
+  --luxe-gold: #b08a3c;
+  --luxe-gold-soft: #d9bc7a;
+  --luxe-gold-line: rgba(176, 138, 60, .38);
+  --luxe-ivory: #f7f3ea;
+  --bg: #f4efe4;
+  --surface: #fffdf7;
+  --fill: #efe8d8;
+  --fill-2: #e3dac6;
+  --text: #16241d;
+  --text-2: #5f6d63;
+  --line: rgba(18, 32, 25, .11);
+  --line-2: rgba(18, 32, 25, .24);
+  --scrim: rgba(10, 26, 20, .42);
+  --accent: #0b5c46;
+  --accent-fill: linear-gradient(135deg, #0e6b52, #073f30 72%);
+  --danger: #b3261e;
+  --danger-fill: #b3261e;
+  --success: #146c43;
+  --success-fill: #146c43;
+  --warn: #8a5a00;
+  --warn-fill: #96650a;
+  --shadow: 0 1px 2px rgba(18, 32, 25, .05), 0 10px 28px rgba(18, 32, 25, .08);
+  --luxe-shadow: 0 2px 6px rgba(18, 32, 25, .06), 0 18px 44px rgba(18, 32, 25, .13);
+  --luxe-hero: radial-gradient(120% 160% at 88% -20%, rgba(217, 188, 122, .5), transparent 55%),
+    linear-gradient(145deg, #0e6b52, #073f30 58%, #052e23);
+  --luxe-gold-grad: linear-gradient(135deg, #c9a45c, #a37c2e);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  --luxe-serif: "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --luxe-ink: #e9e2d0;
+  --luxe-emerald: #3fae8a;
+  --luxe-emerald-deep: #0a2e24;
+  --luxe-gold: #d9bc7a;
+  --luxe-gold-soft: #e8d5a3;
+  --luxe-gold-line: rgba(217, 188, 122, .34);
+  --luxe-ivory: #101a15;
+  --bg: #0a120e;
+  --surface: #14201a;
+  --fill: #1b2a22;
+  --fill-2: #26382e;
+  --text: #f0ead9;
+  --text-2: #a9b4a6;
+  --line: rgba(233, 226, 208, .13);
+  --line-2: rgba(233, 226, 208, .28);
+  --scrim: rgba(0, 0, 0, .66);
+  --accent: #57c39c;
+  --accent-fill: linear-gradient(135deg, #12805f, #0a4a38 72%);
+  --danger: #ff8a80;
+  --danger-fill: #c93a32;
+  --success: #5fd598;
+  --success-fill: #1d7f4f;
+  --warn: #ffcf7d;
+  --warn-fill: #a87408;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 12px 32px rgba(0, 0, 0, .4);
+  --luxe-shadow: 0 2px 8px rgba(0, 0, 0, .4), 0 22px 52px rgba(0, 0, 0, .55);
+  --luxe-hero: radial-gradient(120% 160% at 88% -20%, rgba(217, 188, 122, .38), transparent 55%),
+    linear-gradient(145deg, #0d5c46, #073326 58%, #041f18);
+}
+/* Keep the aliases other sheets read pointed at the luxe tokens. */
+:root, :root[data-theme="dark"] {
+  --ink: var(--text); --soft: var(--text-2); --paper: var(--fill); --card: var(--surface);
+  --brand: var(--accent); --brand-2: var(--luxe-gold); --brand-grad: var(--luxe-hero);
+  --lift: var(--shadow); --muted: var(--text-2); --border: var(--line);
+  --primary: var(--accent); --primary-dark: var(--luxe-emerald-deep);
+}
+
+html, body { background: var(--bg); }
+body {
+  color: var(--text); font-family: var(--font); letter-spacing: -.01em;
+  background:
+    radial-gradient(90% 42% at 85% -6%, color-mix(in srgb, var(--luxe-gold) 13%, transparent), transparent 60%),
+    radial-gradient(80% 38% at -10% 0%, color-mix(in srgb, var(--luxe-emerald) 10%, transparent), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+h1, h2, h3 { letter-spacing: -.025em; }
+::selection { background: color-mix(in srgb, var(--luxe-gold) 38%, transparent); }
+
+/* ---------- Cards & surfaces ---------- */
+.card, .stat-card, .hm-card, .expense-history-card, .recurring-card, .settle-card, .loan-card, .bill-card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, var(--luxe-gold) 4%), var(--surface));
+  border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow);
+}
+.card, .hm-card { padding: 18px; }
+.card > h2, .card > h3, .hm-card h2, .expense-section-title h3 {
+  font-family: var(--luxe-serif); font-weight: 650; letter-spacing: -.01em;
+}
+.expense-section-title, .hm-card-head { border-bottom: 1px solid var(--luxe-gold-line); padding-bottom: 10px; }
+
+/* ---------- Header & nav ---------- */
+.app-header {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--luxe-gold-line);
+  -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px);
+}
+.app-header h2 { font-family: var(--luxe-serif); font-weight: 650; letter-spacing: -.015em; }
+.header-date { color: var(--luxe-gold); letter-spacing: .09em; }
+.sync-pill { border: 1px solid var(--luxe-gold-line); background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--text-2); }
+.header-actions > .btn-ghost, .header-more-menu > summary {
+  background: var(--surface); border: 1px solid var(--luxe-gold-line); color: var(--luxe-emerald); box-shadow: var(--shadow);
+}
+.bottom-nav, .bottom-nav.bottom-nav-6 {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-top: 1px solid var(--luxe-gold-line);
+  -webkit-backdrop-filter: saturate(160%) blur(22px); backdrop-filter: saturate(160%) blur(22px);
+}
+@media (min-width: 760px) {
+  .bottom-nav, .bottom-nav.bottom-nav-6 { border: 1px solid var(--luxe-gold-line); box-shadow: var(--luxe-shadow); }
+}
+.bottom-nav .nav-item { color: var(--text-2); border-radius: var(--r-l); }
+.bottom-nav .nav-item > span:last-child { font-weight: 650; letter-spacing: .01em; }
+.bottom-nav .nav-item.active { color: var(--luxe-emerald); }
+.bottom-nav .nav-item.active > .nav-ico {
+  background: var(--luxe-hero); color: #f5ecd7; border-radius: var(--r-m);
+  box-shadow: 0 6px 16px rgba(7, 63, 48, .35), inset 0 0 0 1px rgba(217, 188, 122, .45);
+}
+
+/* ---------- Buttons & inputs ---------- */
+.btn-primary {
+  min-height: 50px; border: 1px solid rgba(217, 188, 122, .5); border-radius: var(--r-pill);
+  background: var(--luxe-hero); color: #f7efdb; font-weight: 650; letter-spacing: .01em;
+  box-shadow: 0 10px 24px rgba(7, 63, 48, .3), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.btn-primary:active:not(:disabled) { transform: scale(.98); }
+.btn-ghost {
+  min-height: 44px; border: 1px solid var(--luxe-gold-line); border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface) 88%, var(--fill)); color: var(--luxe-emerald); font-weight: 650;
+}
+button:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--luxe-gold) 55%, transparent); outline-offset: 2px;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea {
+  background: color-mix(in srgb, var(--surface) 70%, var(--fill));
+  border: 1px solid var(--line); border-radius: var(--r-m); color: var(--text);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--luxe-gold); outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--luxe-gold) 26%, transparent);
+}
+.field label, .expense-field label { color: var(--text-2); font-weight: 650; letter-spacing: .01em; }
+
+/* ---------- Heroes ---------- */
+.hm-hero, .expense-hero, .pay-hero-card, .money-hero {
+  position: relative; overflow: hidden; color: #f7efdb; border: 1px solid rgba(217, 188, 122, .45);
+  border-radius: var(--r-xl); background: var(--luxe-hero);
+  box-shadow: 0 20px 44px rgba(7, 63, 48, .34), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.hm-hero::before, .expense-hero::before, .money-hero::before {
+  content: ""; position: absolute; inset: auto -30% -70% auto; width: 260px; height: 260px; border-radius: 50%;
+  border: 1px solid rgba(217, 188, 122, .4); box-shadow: 0 0 0 26px rgba(217, 188, 122, .07), 0 0 0 54px rgba(217, 188, 122, .05);
+  pointer-events: none;
+}
+.hm-hero h1, .expense-hero h2, .money-hero h2 { font-family: var(--luxe-serif); font-weight: 650; color: #fbf5e4; }
+.hm-hero .hm-next { background: rgba(255, 251, 238, .12); border: 1px solid rgba(217, 188, 122, .4); backdrop-filter: blur(6px); }
+.hm-hero .hm-next em { background: var(--luxe-gold-grad); color: #241a05; }
+.expense-total, .money-hero .money-total { font-family: var(--luxe-serif); font-variant-numeric: tabular-nums; }
+.expense-kicker, .hm-next-label { color: var(--luxe-gold-soft); letter-spacing: .12em; }
+
+/* ---------- Home ---------- */
+.home-page .hm-stat {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, var(--luxe-gold) 6%), var(--surface));
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.hm-stat strong { font-family: var(--luxe-serif); font-variant-numeric: tabular-nums; }
+.hm-stat span { color: var(--luxe-gold); text-transform: uppercase; letter-spacing: .07em; }
+.home-page .hm-actions button { border: 1px solid var(--line); box-shadow: var(--shadow); }
+.hm-actions span { background: color-mix(in srgb, var(--luxe-emerald) 12%, var(--surface)); color: var(--luxe-emerald); box-shadow: inset 0 0 0 1px var(--luxe-gold-line); }
+.hm-day.is-today { border-color: var(--luxe-gold); box-shadow: inset 0 0 0 1px var(--luxe-gold-line); }
+.hm-add, .home-page .hm-add { background: color-mix(in srgb, var(--luxe-emerald) 11%, var(--surface)); color: var(--luxe-emerald); border: 1px solid var(--luxe-gold-line); }
+.hm-row, .hm-due-row, .hm-recent-row { border-top-color: var(--line); }
+.hm-dues-progress { background: var(--fill); }
+.hm-dues-progress span { background: linear-gradient(90deg, var(--luxe-emerald), var(--luxe-gold)); }
+
+/* Export / more menus: floating panels, never grow their section. */
+.hm-card { overflow: visible; }
+.hm-tools { position: relative; align-items: center; }
+.hm-export { position: relative; }
+.hm-export > summary {
+  min-height: 40px; border: 1px solid var(--luxe-gold-line); border-radius: var(--r-pill);
+  background: var(--surface); color: var(--luxe-emerald); box-shadow: var(--shadow);
+}
+.hm-export > div {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
+  width: max-content; min-width: 180px; max-width: min(260px, calc(100vw - 32px));
+  max-height: min(320px, calc(100dvh - 160px)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 7px; border: 1px solid var(--luxe-gold-line); border-radius: var(--r-l);
+  background: var(--surface); box-shadow: var(--luxe-shadow);
+}
+.home-page .hm-export > div button { border-radius: var(--r-m); background: var(--fill); color: var(--text); }
+.header-more-menu { position: relative; }
+.header-more-popover {
+  width: min(300px, calc(100vw - 20px)); max-width: calc(100vw - 20px);
+  max-height: min(560px, calc(100dvh - 110px - env(safe-area-inset-bottom, 0px)));
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--luxe-gold-line); border-radius: var(--r-xl);
+  background: var(--surface); box-shadow: var(--luxe-shadow); z-index: 70;
+}
+.header-menu-item { min-height: 46px; border-radius: var(--r-m); color: var(--text); }
+.header-menu-item:active { background: var(--fill); }
+.bot-settings { border: 1px solid var(--line); border-radius: var(--r-l); background: var(--fill); padding: 10px; }
+.bot-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.bot-picker button { min-height: 58px; padding: 4px 1px; border-radius: var(--r-m); font-size: 10px; }
+.bot-picker .ai-bot { width: 34px; height: 39px; }
+.bot-picker button[aria-checked="true"] { border-color: var(--luxe-gold); background: color-mix(in srgb, var(--luxe-gold) 12%, var(--surface)); color: var(--luxe-emerald); }
+
+/* ---------- Auth ---------- */
+.auth-wrapper {
+  background:
+    radial-gradient(80% 55% at 85% 0%, color-mix(in srgb, var(--luxe-gold) 22%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in srgb, var(--luxe-emerald) 22%, transparent), transparent 62%),
+    var(--bg);
+}
+.auth-card {
+  border: 1px solid var(--luxe-gold-line); border-radius: var(--r-xl); box-shadow: var(--luxe-shadow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, var(--luxe-gold) 5%), var(--surface));
+}
+.auth-brand h1 { font-family: var(--luxe-serif); font-weight: 650; }
+.brand-badge { background: var(--luxe-hero); border: 1px solid rgba(217, 188, 122, .55); box-shadow: 0 12px 28px rgba(7, 63, 48, .35); }
+.auth-signup-divider { color: var(--luxe-gold); }
+
+/* ---------- Sheets (scroll + dismiss fix) ---------- */
+/* ios.css locks the page with body.has-sheet{touch-action:none}, which iOS
+   also applies to the sheet's own scroll gesture. Keep the page frozen but
+   hand vertical panning back to the sheet itself. */
+body.has-sheet .form-sheet.is-open, body.has-sheet .edit-shift-form,
+body.has-sheet .ui-confirm, body.has-sheet .time-modal, body.has-sheet .roster-date-popover {
+  touch-action: pan-y !important;
+}
+.form-sheet.is-open, .edit-shift-form {
+  max-height: min(calc(92dvh - env(safe-area-inset-top, 0px)), 780px);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 10px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--luxe-gold-line); border-bottom: 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, var(--luxe-gold) 4%), var(--surface));
+  box-shadow: 0 -18px 52px rgba(10, 26, 20, .3);
+  scrollbar-gutter: stable;
+}
+@media (min-width: 760px) {
+  .form-sheet.is-open, .edit-shift-form { border-bottom: 1px solid var(--luxe-gold-line); border-radius: var(--r-xl); }
+}
+.sheet-scrim { background: var(--scrim); -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
+.sheet-bar {
+  position: sticky; top: -10px; z-index: 5; min-height: 52px; margin: 0 -18px 8px; padding: 8px 18px 6px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--luxe-gold-line);
+}
+.sheet-bar::before {
+  content: ""; position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+  width: 40px; height: 5px; border-radius: var(--r-pill); background: var(--fill-2);
+}
+.sheet-bar strong { font-family: var(--luxe-serif); font-size: 18px; font-weight: 650; padding-top: 6px; }
+.sheet-close {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--luxe-gold-line); border-radius: 50%;
+  background: var(--fill); color: var(--text-2); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.sheet-open { min-height: 52px; margin: 4px 0 14px; }
+/* Keep the save/cancel row reachable at the foot of a long sheet. */
+.form-sheet.is-open .expense-form-actions, .form-sheet.is-open .form-actions,
+.edit-shift-form .form-actions {
+  position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); z-index: 4;
+  display: flex; gap: 10px; margin: 14px -18px calc(-16px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--luxe-gold-line);
+}
+.form-sheet.is-open .expense-form-actions .btn-primary,
+.form-sheet.is-open .form-actions .btn-primary { flex: 1 1 auto; }
+.ui-confirm { border: 1px solid var(--luxe-gold-line); box-shadow: var(--luxe-shadow); }
+
+/* ---------- AI assistant ---------- */
+.ai-widget-panel {
+  border: 1px solid var(--luxe-gold-line); border-radius: var(--r-xl);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, var(--luxe-gold) 4%), var(--surface));
+  box-shadow: var(--luxe-shadow);
+}
+.ai-widget-header { background: var(--luxe-hero); border-bottom: 1px solid rgba(217, 188, 122, .45); }
+.ai-msg { border-radius: var(--r-l); line-height: 1.5; }
+.ai-msg.assistant { background: var(--fill); border: 1px solid var(--line); color: var(--text); }
+.ai-msg.user { background: var(--luxe-hero); color: #f7efdb; border: 1px solid rgba(217, 188, 122, .4); }
+.ai-msg.action { border: 1px solid var(--luxe-gold-line); background: color-mix(in srgb, var(--luxe-gold) 9%, var(--surface)); }
+/* Compact undo pill (overrides the 44px rule in ios.css; still a 40px target). */
+.ai-msg .ai-undo-btn, .ai-undo-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; margin-top: 9px; padding: 6px 12px;
+  border: 1px solid var(--luxe-gold-line); border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--luxe-gold) 12%, var(--surface));
+  color: var(--luxe-emerald); font-size: 12px; font-weight: 700; line-height: 1.2;
+  box-shadow: 0 3px 10px rgba(18, 32, 25, .1);
+}
+.ai-undo-btn .ai-undo-icon {
+  display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: color-mix(in srgb, var(--luxe-gold) 22%, var(--surface)); font-size: 13px; line-height: 1;
+}
+.ai-undo-btn:disabled { opacity: .65; box-shadow: none; }
+
+/* ---------- Money: existing expense / recurring / settle ---------- */
+.expense-row, .recurring-row, .settle-row { border-top: 1px solid var(--line); }
+.expense-row-icon, .recurring-row-icon {
+  background: color-mix(in srgb, var(--luxe-emerald) 11%, var(--surface)); color: var(--luxe-emerald);
+  box-shadow: inset 0 0 0 1px var(--luxe-gold-line); border-radius: var(--r-m);
+}
+.expense-row-end strong, .recurring-row-main strong, .settle-row strong { font-variant-numeric: tabular-nums; }
+.expense-month, .expense-count { color: var(--text-2); }
+.expense-empty, .expense-loading { color: var(--text-2); text-align: center; padding: 22px 12px; }
+.expense-feedback { border: 1px solid var(--luxe-gold-line); border-radius: var(--r-m); background: color-mix(in srgb, var(--success) 9%, var(--surface)); color: var(--success); }
+.expense-error { border-radius: var(--r-m); }
+.expense-split-pick button, .expense-repeat button { border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text-2); font-weight: 650; }
+.expense-split-pick button[aria-pressed="true"], .expense-repeat button[aria-pressed="true"] {
+  border-color: var(--luxe-gold); background: color-mix(in srgb, var(--luxe-gold) 13%, var(--surface)); color: var(--luxe-emerald);
+}
+.recurring-cover { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- Money: bills & loans (new markup) ---------- */
+.money-hero { padding: 20px; margin-bottom: 14px; }
+.money-hero > * { position: relative; z-index: 1; }
+.money-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
+.money-stat {
+  display: grid; gap: 4px; min-width: 0; padding: 13px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, var(--luxe-gold) 6%), var(--surface));
+  border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); text-align: left;
+}
+.money-stat span, .money-stat small { font-size: 11px; font-weight: 700; color: var(--luxe-gold); text-transform: uppercase; letter-spacing: .07em; }
+.money-stat strong { font-family: var(--luxe-serif); font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bill-group { margin-bottom: 16px; }
+.bill-group > h3, .bill-group-title {
+  margin: 0 2px 9px; font-size: 12px; font-weight: 750; color: var(--luxe-gold);
+  text-transform: uppercase; letter-spacing: .1em;
+}
+.bill-card {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 14px 16px; margin-bottom: 9px;
+}
+.bill-card strong { font-variant-numeric: tabular-nums; }
+.bill-card.is-overdue { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+.bill-card.is-paid { opacity: .72; }
+.bill-badge {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 3px 9px;
+  border: 1px solid var(--line); border-radius: var(--r-pill);
+  background: var(--fill); color: var(--text-2); font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.bill-badge.is-fixed { border-color: var(--luxe-gold-line); background: color-mix(in srgb, var(--luxe-gold) 13%, var(--surface)); color: var(--warn); }
+.bill-badge.is-variable { background: color-mix(in srgb, var(--luxe-emerald) 11%, var(--surface)); color: var(--luxe-emerald); }
+.bill-badge.is-due { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); }
+.bill-badge.is-paid { background: color-mix(in srgb, var(--success) 13%, var(--surface)); color: var(--success); }
+.bill-badge.is-overdue { border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--danger); }
+.type-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.type-option {
+  display: grid; justify-items: center; gap: 5px; min-height: 64px; padding: 12px 8px;
+  border: 1.5px solid var(--line); border-radius: var(--r-l); background: var(--surface);
+  color: var(--text-2); font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.type-option[aria-checked="true"], .type-option[aria-pressed="true"], .type-option.is-on, .type-option.is-selected {
+  border-color: var(--luxe-gold); background: color-mix(in srgb, var(--luxe-gold) 12%, var(--surface));
+  color: var(--luxe-emerald); box-shadow: 0 6px 18px rgba(18, 32, 25, .1), inset 0 0 0 1px var(--luxe-gold-line);
+}
+.loan-section { margin-top: 18px; }
+.loan-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  min-height: 52px; padding: 12px 16px; border: 1px solid var(--luxe-gold-line); border-radius: var(--r-l);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, var(--luxe-gold) 6%), var(--surface));
+  color: var(--text); font-weight: 700; box-shadow: var(--shadow); cursor: pointer;
+}
+.loan-card { padding: 16px; margin-bottom: 10px; }
+.loan-card strong { font-variant-numeric: tabular-nums; }
+.loan-progress {
+  height: 9px; overflow: hidden; border-radius: var(--r-pill); background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.loan-progress > span, .loan-progress > i, .loan-progress-bar {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--luxe-emerald), var(--luxe-gold));
+  transition: width .3s ease;
+}
+
+@media (max-width: 380px) {
+  .money-stats { gap: 7px; }
+  .money-stat { padding: 11px 9px; }
+  .money-stat strong { font-size: 17px; }
+  .bill-card { padding: 12px; gap: 9px; }
+  .card, .hm-card { padding: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loan-progress > span, .loan-progress > i, .loan-progress-bar,
+  .hm-dues-progress span, .btn-primary, .ai-undo-btn { transition: none; animation: none; }
+  html { scroll-behavior: auto; }
+}

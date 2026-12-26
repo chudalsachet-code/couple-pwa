@@ -8,7 +8,7 @@
   function applyTheme() {
     const theme = stored() || (system.matches ? 'dark' : 'light');
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#f2f2f7');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0a120e' : '#f4efe4');
     const toggle = document.querySelector('[data-theme-toggle]');
     if (toggle) toggle.checked = theme === 'dark';
   }
@@ -67,6 +67,7 @@
 
   // Turns an add/edit card into a bottom sheet. `ids` remembers which sheets are open across redraws.
   const openSheets = new Set();
+  const sheetStack = []; // open sheet closers, topmost last, for Escape
   const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet';
   let lockedScrollY = 0;
   let scrollIsLocked = false;
@@ -83,33 +84,63 @@
     }
     document.body.classList.toggle('has-sheet', shouldLock);
   };
+  // Escape closes only the topmost sheet (confirm/notify handle their own, earlier in capture).
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !sheetStack.length) return;
+    if (document.querySelector('.ui-sheet-backdrop')) return;
+    e.preventDefault();
+    sheetStack[sheetStack.length - 1]();
+  });
   function sheet(card, { id, title, button, onClose }) {
     if (!card) return null;
     card.classList.add('form-sheet');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    if (title) card.setAttribute('aria-label', title);
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'btn-primary sheet-open';
     trigger.dataset.sheetOpen = id;
+    trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.textContent = button;
     const scrim = document.createElement('div');
     scrim.className = 'sheet-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
     const bar = document.createElement('div');
     bar.className = 'sheet-bar';
-    bar.innerHTML = '<strong></strong><button type="button" class="sheet-close" aria-label="Close">×</button>';
+    bar.innerHTML = '<strong></strong><button type="button" class="sheet-close" aria-label="Close">\u00d7</button>';
     bar.querySelector('strong').textContent = title;
     card.prepend(bar);
     card.before(trigger, scrim);
-    const show = (on) => {
+    let returnFocusTo = null;
+    const show = (on, { focus = true } = {}) => {
+      const wasOpen = card.classList.contains('is-open');
       if (on) openSheets.add(id); else openSheets.delete(id);
       card.classList.toggle('is-open', on);
       scrim.hidden = !on;
+      trigger.setAttribute('aria-expanded', String(on));
+      const at = sheetStack.indexOf(close);
+      if (on && at === -1) sheetStack.push(close);
+      if (!on && at !== -1) sheetStack.splice(at, 1);
       syncLock();
+      if (!focus || on === wasOpen) return;
+      if (on) {
+        returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : trigger;
+        // Fine pointers only: focusing a field on touch pops the keyboard and jumps the sheet.
+        if (window.matchMedia?.('(pointer: fine)').matches) {
+          card.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
+            ?.focus({ preventScroll: true });
+        }
+      } else if (returnFocusTo?.isConnected) {
+        returnFocusTo.focus({ preventScroll: true });
+        returnFocusTo = null;
+      }
     };
     const close = () => { show(false); onClose?.(); };
     trigger.addEventListener('click', () => show(true));
     scrim.addEventListener('click', close);
     bar.querySelector('.sheet-close').addEventListener('click', close);
-    show(openSheets.has(id));
+    show(openSheets.has(id), { focus: false }); // restored across a redraw: don't steal focus
     return { open: () => show(true), close };
   }
   const setOpen = (id, on = true) => { if (on) openSheets.add(id); else openSheets.delete(id); };

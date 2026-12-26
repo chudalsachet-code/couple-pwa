@@ -24,3 +24,6 @@ Thumbs.db
 # SQL backups/dumps (tracked SQL lives only under supabase/)
 *.sql
 !supabase/**/*.sql
+
+# Supabase CLI local state
+supabase/.temp/
