@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 test('owner activity log is metadata-only, owner-readable and backed by row triggers', () => {
-  const sql = fs.readFileSync('supabase/migrations/20261225180000_owner_activity_and_deletion_controls.sql', 'utf8');
+  const sql = fs.readFileSync('supabase/migrations/20261225115004_owner_activity_and_deletion_controls.sql', 'utf8');
   assert.match(sql, /create table if not exists public\.app_activity_log/i);
   assert.match(sql, /enable row level security/i);
   assert.match(sql, /using \(public\.is_account_approver\(\)\)/i);
@@ -14,7 +14,7 @@ test('owner activity log is metadata-only, owner-readable and backed by row trig
 });
 
 test('owner deletion controls require exact confirmation and protect the last household/app owner', () => {
-  const sql = fs.readFileSync('supabase/migrations/20261225180000_owner_activity_and_deletion_controls.sql', 'utf8');
+  const sql = fs.readFileSync('supabase/migrations/20261225115004_owner_activity_and_deletion_controls.sql', 'utf8');
   const edge = fs.readFileSync('supabase/functions/owner-delete-user/index.ts', 'utf8');
   assert.match(sql, /owner_delete_household\(p_household uuid, p_confirm_name text\)/i);
   assert.match(sql, /btrim\(coalesce\(p_confirm_name/i);

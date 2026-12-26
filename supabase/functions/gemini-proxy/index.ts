@@ -116,6 +116,127 @@ Deno.serve(async (req: Request) => {
   if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model) || !permittedModels.includes(model)) {
     return jsonError("This Gemini model is not enabled for the app.", 400, headers);
   }
+  if (body.mode === "off-day-planner") {
+    const { data: intentData, error: intentError } = await supabase.rpc(
+      "consume_ai_proxy_intent_rate_limit",
+      { p_intent: "off-day-planner", p_limit: 6, p_window_seconds: 3600 },
+    );
+    const intentQuota = Array.isArray(intentData) ? intentData[0] : intentData;
+    if (intentError || !intentQuota || typeof intentQuota.allowed !== "boolean") {
+      console.error("Off-day planner quota check failed:", intentError?.message || "Missing quota response");
+      return jsonError("Plan suggestions are temporarily unavailable. Please try again shortly.", 503, headers);
+    }
+    if (!intentQuota.allowed) {
+      const resetAt = Date.parse(String(intentQuota.reset_at || ""));
+      const retryAfter = Number.isFinite(resetAt) ? Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)) : 3600;
+      return jsonError("The off-day planner limit is six requests per hour. Please try again later.", 429, {
+        ...headers, "Retry-After": String(retryAfter),
+      });
+    }
+
+    const planner = body.planner && typeof body.planner === "object" && !Array.isArray(body.planner)
+      ? body.planner as Record<string, unknown> : null;
+    const allowedTypes = ["dayoff", "weekend", "evening", "morning"];
+    if (!planner || !allowedTypes.includes(String(planner.windowType)) ||
+      !Array.isArray(planner.dates) || planner.dates.length < 1 || planner.dates.length > 7 ||
+      !Number.isInteger(planner.memberCount) || Number(planner.memberCount) < 1 || Number(planner.memberCount) > 20 ||
+      !Array.isArray(planner.nearby) || planner.nearby.length > 8 ||
+      !Array.isArray(planner.preferences) || planner.preferences.length > 8 ||
+      !planner.weather || typeof planner.weather !== "object" || Array.isArray(planner.weather)) {
+      return jsonError("Invalid off-day planner request.", 400, headers);
+    }
+    const dateRows = (planner.dates as unknown[]).filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry))
+      .map((entry) => {
+        const row = entry as Record<string, unknown>;
+        return {
+          date: String(row.date || ""),
+          windowType: String(row.windowType || planner.windowType),
+          windowLabel: String(row.windowLabel || ""),
+        };
+      });
+    if (dateRows.length !== planner.dates.length || dateRows.some((row) =>
+      !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !allowedTypes.includes(row.windowType) ||
+      !row.windowLabel || row.windowLabel.length > 120
+    )) return jsonError("Invalid off-day dates.", 400, headers);
+
+    const nearby = (planner.nearby as unknown[]).map((entry) => {
+      const item = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+      return { title: String(item.title || "").slice(0, 120), category: String(item.category || "place").slice(0, 50) };
+    }).filter((item) => item.title);
+    const weather = planner.weather as Record<string, unknown>;
+    const weatherSummary = String(weather.summary || "").slice(0, 500);
+    const suburbCandidate = String(weather.location || "").split(",")[0].trim().slice(0, 80);
+    const suburb = /\d|\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\b/i.test(suburbCandidate) ? "" : suburbCandidate;
+    const preferences = (planner.preferences as unknown[]).map((value) => String(value).slice(0, 90))
+      .filter((value) => !/\d/.test(value) &&
+        !/\b(street|st|road|rd|avenue|ave|drive|dr|court|ct|crescent|cres)\b/i.test(value));
+    const rainy = /rain|storm|wet/i.test(weatherSummary) ||
+      Object.values((weather.byDate && typeof weather.byDate === "object" ? weather.byDate : {}) as Record<string, unknown>)
+        .some((value) => value && typeof value === "object" && Number((value as Record<string, unknown>).rain || 0) >= 60);
+    const promptData = {
+      windowType: String(planner.windowType),
+      dates: dateRows,
+      memberCount: Number(planner.memberCount),
+      weather: { summary: weatherSummary, location: suburb },
+      nearby,
+      preferences,
+    };
+    const plannerPrompt = [
+      "Create up to three concise household plans for the shared off-time windows in this JSON.",
+      "Return ONLY strict JSON in this exact shape: {\"cards\":[{\"windowLabel\":\"...\",\"title\":\"five to eight words\",\"description\":\"one or two sentences\",\"nearbyUsed\":false}]}",
+      "Use the supplied window labels exactly. Titles must contain 5–8 words. Descriptions must be 1–2 useful, tailored sentences.",
+      nearby.length
+        ? "Nearby places are verified OpenStreetMap place names. You may mention only titles in the nearby array; never invent venues, events, availability, or opening hours."
+        : "The nearby array is empty: do not invent or imply nearby venues, events, places, or opening hours. Suggest generic at-home or broadly local activities instead, and set nearbyUsed to false.",
+      rainy ? "The forecast indicates rainy or wet conditions. Prefer indoor plans." : "Use the supplied forecast when choosing suitable activities.",
+      "Use household preferences when relevant. Do not make bookings or roster changes.",
+      "Input JSON: " + JSON.stringify(promptData),
+    ].join("\n");
+    let plannerResponse: Response;
+    try {
+      plannerResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: plannerPrompt }] }],
+            generationConfig: { temperature: 0.65, maxOutputTokens: 1400, responseMimeType: "application/json" },
+          }),
+          signal: AbortSignal.timeout(30_000),
+        },
+      );
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+      return jsonError(timedOut ? "Plan generation timed out. Please retry." : "Plan generation is temporarily unavailable.", 502, headers);
+    }
+    const upstreamData = await plannerResponse.json().catch(() => ({}));
+    if (!plannerResponse.ok) return Response.json(upstreamData, {
+      status: plannerResponse.status, headers: { ...headers, "Cache-Control": "no-store" },
+    });
+    const rawText = (upstreamData?.candidates?.[0]?.content?.parts || [])
+      .filter((part: Record<string, unknown>) => typeof part.text === "string")
+      .map((part: Record<string, unknown>) => String(part.text)).join("").trim();
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawText);
+      if (!parsed || !Array.isArray(parsed.cards) || !parsed.cards.length) throw new Error("Missing cards");
+    } catch {
+      return jsonError("The planner returned an invalid response. Please retry.", 502, headers);
+    }
+    const cards = (parsed.cards as unknown[]).slice(0, Math.min(3, dateRows.length)).map((entry, index) => {
+      const card = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+      const words = String(card.title || "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
+      return {
+        windowLabel: dateRows[index]?.windowLabel || String(card.windowLabel || ""),
+        title: words.length >= 5 ? words.join(" ") : "Make time for something fun together",
+        description: String(card.description || "Choose a simple activity to enjoy together.").slice(0, 360),
+        nearbyUsed: Boolean(card.nearbyUsed && nearby.length),
+      };
+    });
+    return Response.json({ cards }, { headers: { ...headers, "Cache-Control": "no-store" } });
+  }
+
   if (!Array.isArray(body.contents) || body.contents.length < 1 || body.contents.length > MAX_CONTENTS) {
     return jsonError("Invalid conversation contents.", 400, headers);
   }

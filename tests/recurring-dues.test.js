@@ -54,7 +54,7 @@ test('recurring payment queue overlay advances the due date and clears covered a
 });
 
 test('recurring payment path keeps the existing recurring-date unique charge guard', () => {
-  const migration = fs.readFileSync('supabase/migrations/20261225060000_expense_settle_up_recurring.sql', 'utf8');
+  const migration = fs.readFileSync('supabase/migrations/20261225091602_expense_settle_up_recurring.sql', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(migration, /unique index if not exists household_expenses_recurring_once[\s\S]*?\(recurring_id, spent_on\)/i);
   assert.match(db, /insertError\.code !== '23505'/);
@@ -64,8 +64,8 @@ test('recurring payment path keeps the existing recurring-date unique charge gua
 });
 
 test('dues migration extends the existing table without changing its RLS policies', () => {
-  const up = fs.readFileSync('supabase/migrations/20261225140000_recurring_dues_target.sql', 'utf8');
-  const down = fs.readFileSync('supabase/rollback/20261225140000_recurring_dues_target.down.sql', 'utf8');
+  const up = fs.readFileSync('supabase/migrations/20261225091606_recurring_dues_target.sql', 'utf8');
+  const down = fs.readFileSync('supabase/rollback/20261225091606_recurring_dues_target.down.sql', 'utf8');
   assert.match(up, /add column if not exists billing_cycle/);
   assert.match(up, /add column if not exists is_active/);
   assert.match(up, /add column if not exists covered_amount/);
