@@ -472,7 +472,7 @@
   document.addEventListener('pointerdown', (event) => {
     if (!aiWidgetState.open) return;
     const target = event.target;
-    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher'))) return;
+    if (target instanceof Element && (target.closest('#ai-widget-panel') || target.closest('#ai-widget-launcher') || target.closest('#robot-peek-2'))) return;
     window.AIWidget?.close?.();
   }, true);
 
@@ -521,7 +521,7 @@
       return;
     }
     // The launcher handles its own clicks (see widget.js).
-    if (e.target.closest('#ai-widget-launcher')) return;
+    if (e.target.closest('#ai-widget-launcher') || e.target.closest('#robot-peek-2')) return;
     if (e.target.closest('#ai-widget-minimize')) {
       e.preventDefault();
       window.AIWidget?.minimize?.();

@@ -10,7 +10,7 @@ test('mobile theme is loaded last and precached with a bumped cache', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('mobile.css') > html.indexOf('luxe.css'), 'mobile.css must load after luxe.css');
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v71/);
+  assert.match(sw, /couple-pwa-v72/);
   assert.match(sw, /\.\/mobile\.css/);
   assert.ok(fs.existsSync(path.join(root, 'mobile.css')));
 });

@@ -35,48 +35,6 @@
         ${eyes()}${blush}${smile()}
         <path d="M30 92q20 7 40 0l-2 8H32z" fill="#8fd8bd"/>
       </g>`,
-    // Robot 2 — Buddy: HEAD ONLY. Cream wide rounded head, yellow cap trim,
-    // ear discs, huge glossy blue "wet" eyes, small smile, rosy blush.
-    // Peeks in from the right screen edge: its left hand (viewer's right)
-    // grips the edge, its right hand (viewer's left, toward screen centre)
-    // waves every 5s. Original SVG inspired by user's reference image.
-    violet: `<g class="bot-face bot2-face">
-        <circle cx="9" cy="54" r="9" fill="#f7c948"/>
-        <circle cx="9" cy="54" r="4.5" fill="#ffe3a3"/>
-        <circle cx="91" cy="54" r="9" fill="#f7c948"/>
-        <circle cx="91" cy="54" r="4.5" fill="#ffe3a3"/>
-        <rect x="12" y="16" width="76" height="70" rx="34" fill="#fffaf0" stroke="#f0d9a8" stroke-width="3"/>
-        <path d="M14 42a34 30 0 0 1 72 0q-36-14-72 0z" fill="#ffd93d"/>
-        <path d="M14 42q36-14 72 0" fill="none" stroke="#f7c948" stroke-width="3"/>
-        <circle cx="50" cy="24" r="4" fill="#fff3cf"/>
-        <g class="bot-eyes bot2-eyes">
-          <ellipse cx="36" cy="56" rx="10.5" ry="13" fill="#ffffff"/>
-          <ellipse cx="64" cy="56" rx="10.5" ry="13" fill="#ffffff"/>
-          <circle cx="36" cy="57" r="8" fill="#3aa0e8"/>
-          <circle cx="64" cy="57" r="8" fill="#3aa0e8"/>
-          <circle cx="36" cy="57" r="4.2" fill="#173a5e"/>
-          <circle cx="64" cy="57" r="4.2" fill="#173a5e"/>
-          <circle cx="33" cy="52" r="2.8" fill="#ffffff"/>
-          <circle cx="61" cy="52" r="2.8" fill="#ffffff"/>
-          <circle cx="39.5" cy="61" r="1.6" fill="#ffffff" opacity=".9"/>
-          <circle cx="67.5" cy="61" r="1.6" fill="#ffffff" opacity=".9"/>
-        </g>
-        <path d="M25 42q5-4 10-2M65 40q5-2 10 2" fill="none" stroke="#8a6d3b" stroke-width="2.6" stroke-linecap="round"/>
-        <ellipse class="bot-blush" cx="24" cy="70" rx="7" ry="4.5" fill="#ff9eb0" opacity=".55"/>
-        <ellipse class="bot-blush" cx="76" cy="70" rx="7" ry="4.5" fill="#ff9eb0" opacity=".55"/>
-        <g class="bot2-smile">
-          <path d="M43 72q7 6 14 0" fill="none" stroke="#5b4636" stroke-width="3.2" stroke-linecap="round"/>
-        </g>
-        <g class="bot2-wave-hand">
-          <path d="M17 74q-9-9-9-22" fill="none" stroke="#f7c948" stroke-width="7" stroke-linecap="round"/>
-          <ellipse cx="8" cy="46" rx="7.5" ry="9" fill="#ffd93d"/>
-          <path d="M4 40v-6M8 39v-7M12 40v-6" stroke="#f7c948" stroke-width="3.4" stroke-linecap="round" fill="none"/>
-        </g>
-        <g class="bot2-hold-hand">
-          <ellipse cx="90" cy="74" rx="8" ry="10" fill="#ffd93d"/>
-          <path d="M85 67v9M90 66v10M95 67v9" stroke="#e0a81e" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-        </g>
-      </g>`,
     // Robot 3 — Sky: rounded-square lavender head, star antenna, side knobs.
     mint: `<g class="bot-face">
         <path d="M50 16V8" stroke="#8aa8e8" stroke-width="4" stroke-linecap="round"/>
@@ -104,7 +62,68 @@
       </g>`
   };
 
+
+  // Robot 2 — Buddy: user-supplied peeking robot (aside.robot-peek-2).
+  // White shell gradient, dark visor face, big wet eyes, left hand gripping
+  // the screen edge, right hand waving. Gradient ids get a suffix per
+  // instance so the picker preview never collides with the live robot.
+  function robot2Svg(suffix = '') {
+    const s = suffix;
+    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="132" height="114" role="img" aria-hidden="true">
+      <defs>
+        <linearGradient id="botShell${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="65%" stop-color="#eef2f7" />
+          <stop offset="100%" stop-color="#d5dde8" />
+        </linearGradient>
+        <radialGradient id="eyeWet${s}" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#3b4968" />
+          <stop offset="55%" stop-color="#161d2e" />
+          <stop offset="100%" stop-color="#090d16" />
+        </radialGradient>
+        <linearGradient id="visorGlass${s}" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#1c2538" />
+          <stop offset="100%" stop-color="#0f1522" />
+        </linearGradient>
+      </defs>
+      <g class="bot-hand-left" transform="translate(116, 76)">
+        <rect x="0" y="0" width="28" height="24" rx="11" fill="url(#botShell${s})" stroke="#b8c4d4" stroke-width="2" />
+        <path d="M4 7 H18 M4 13 H19 M5 19 H17" stroke="#9aa8bc" stroke-width="2" stroke-linecap="round" />
+      </g>
+      <g class="bot-head">
+        <line x1="72" y1="22" x2="72" y2="8" stroke="#9aa8bc" stroke-width="4" stroke-linecap="round" />
+        <circle cx="72" cy="7" r="6" fill="#63a4ff" />
+        <rect x="14" y="48" width="14" height="32" rx="7" fill="#cbd5e1" />
+        <rect x="116" y="48" width="18" height="32" rx="7" fill="#cbd5e1" />
+        <rect x="24" y="20" width="106" height="92" rx="42" fill="url(#botShell${s})" stroke="#c7d2e0" stroke-width="2" />
+        <rect x="34" y="33" width="84" height="64" rx="30" fill="url(#visorGlass${s})" />
+        <ellipse cx="48" cy="77" rx="8" ry="4.5" fill="#ff8fab" opacity="0.55" />
+        <ellipse cx="102" cy="77" rx="8" ry="4.5" fill="#ff8fab" opacity="0.55" />
+        <g class="bot-eyes">
+          <g class="bot-eye bot-eye--left" transform="translate(56, 60)">
+            <ellipse cx="0" cy="0" rx="13" ry="15" fill="url(#eyeWet${s})" />
+            <path d="M-8 9 Q0 15 8 9" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+            <circle cx="-4.5" cy="-5.5" r="4.6" fill="#ffffff" />
+            <circle cx="4.5" cy="3.5" r="2.1" fill="#e0f2fe" />
+          </g>
+          <g class="bot-eye bot-eye--right" transform="translate(94, 60)">
+            <ellipse cx="0" cy="0" rx="13" ry="15" fill="url(#eyeWet${s})" />
+            <path d="M-8 9 Q0 15 8 9" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+            <circle cx="-4.5" cy="-5.5" r="4.6" fill="#ffffff" />
+            <circle cx="4.5" cy="3.5" r="2.1" fill="#e0f2fe" />
+          </g>
+        </g>
+        <path class="bot-mouth" d="M68 78 Q75 84 82 78" fill="none" stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round" />
+      </g>
+      <g class="bot-hand-right" transform="translate(24, 92)">
+        <rect x="-18" y="-12" width="26" height="22" rx="10" fill="url(#botShell${s})" stroke="#b8c4d4" stroke-width="2" />
+        <circle cx="-18" cy="-1" r="5" fill="#93c5fd" opacity="0.65" />
+      </g>
+    </svg>`;
+  }
+
   function svg(key) {
+    if (key === 'violet') return robot2Svg('Picker');
     const id = SHAPES[key] ? key : 'classic';
     return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${SHAPES[id]}</svg>`;
   }
@@ -138,6 +157,16 @@
     if (h) {
       h.innerHTML = handsSvg(style());
       h.hidden = isHidden() || style() === 'violet'; // Robot 2 has its own hands
+    }
+    const peek2 = document.getElementById('robot-peek-2');
+    if (peek2) {
+      if (!peek2.dataset.bound) {
+        peek2.dataset.bound = '1';
+        peek2.innerHTML = `<button type="button" class="robot-peek-2__hit" aria-label="Say hi to robot">${robot2Svg('')}</button>`;
+        peek2.querySelector('.robot-peek-2__hit')
+          .addEventListener('click', () => window.AIWidget?.open?.());
+      }
+      peek2.hidden = isHidden() || style() !== 'violet';
     }
     const root = document.getElementById('ai-widget-root');
     if (root) {
