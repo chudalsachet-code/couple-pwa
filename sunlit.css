@@ -198,7 +198,7 @@ h1, h2, h3, .app-header h2, .auth-brand h1, .sheet-bar strong,
 /* Hero / plan cards: warm gradient strip + legibility gradient (no invented photos) */
 .hm-hero, .expense-hero, .money-hero, .pay-hero-card, .wx {
   background: var(--luxe-hero);
-  color: #FFF6E8;
+  color: var(--on-accent);
   box-shadow: var(--sun-shadow-lift);
 }
 .hm-hero::after, .expense-hero::after, .money-hero::after {
@@ -214,7 +214,7 @@ h1, h2, h3, .app-header h2, .auth-brand h1, .sheet-bar strong,
 /* ---------- Buttons, chips, badges ---------- */
 .btn-primary {
   background: var(--accent-fill);
-  color: #FFF6E8;
+  color: var(--on-accent);
   min-height: 48px;
   box-shadow: 0 8px 18px rgba(156, 66, 34, .28);
   transition: transform .18s var(--sun-spring), box-shadow .18s ease, opacity .15s ease;
@@ -308,7 +308,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sun-terra); bo
 :root[data-theme="dark"] .bottom-nav .nav-item.active { color: var(--sun-terra-text); }
 .bottom-nav .nav-item.active > .nav-ico {
   background: var(--accent-fill);
-  color: #FFF6E8;
+  color: var(--on-accent);
   box-shadow: 0 6px 14px rgba(156, 66, 34, .35);
 }
 .header-more-popover {
@@ -380,7 +380,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sun-terra); bo
   display: none; align-items: center; justify-content: center;
   width: 17px; height: 17px; border-radius: 50%;
   background: var(--sun-terra-fill);
-  color: #fff; font-size: 10px; font-weight: 800; line-height: 1;
+  color: var(--on-accent); font-size: 10px; font-weight: 800; line-height: 1;
   box-shadow: 0 3px 8px rgba(90, 64, 48, .35);
 }
 .bot-picker .bot-card[aria-checked="true"] {
@@ -467,7 +467,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sun-terra); bo
   border-color: var(--sun-mustard);
   background: color-mix(in srgb, var(--sun-mustard) 16%, var(--sun-card));
 }
-.pd-date { background: var(--accent-fill); color: #FFF6E8; }
+.pd-date { background: var(--accent-fill); color: var(--on-accent); }
 .wx { background: linear-gradient(150deg, #4A5A78, var(--sun-night) 70%); }
 
 /* ---------- Live split preview ---------- */

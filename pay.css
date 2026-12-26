@@ -4,7 +4,7 @@
 
 .pay-hero-card {
   background: var(--accent-fill);
-  color: #ffffff;
+  color: var(--on-accent);
   border-radius: var(--r-xl);
   padding: 18px 18px 16px;
   box-shadow: 0 12px 28px rgba(30, 58, 138, 0.28);
@@ -43,7 +43,7 @@
   border-radius: var(--r-s);
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  color: var(--on-accent);
   font-size: 0.75rem;
   cursor: pointer;
 }
@@ -95,7 +95,7 @@
 .pay-person-card.is-active {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--sun-terra) 20%,transparent);
 }
 
 .pay-person-card .label {

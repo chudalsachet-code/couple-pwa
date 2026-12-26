@@ -38,7 +38,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .mini-owes { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
 .mini-owes-btn {
   margin-left: auto; min-height: 40px; padding: 6px 16px; border: 0; border-radius: 999px;
-  background: #f7efdb; color: #073f30; font-weight: 750; font-size: 14px; cursor: pointer;
+  background: var(--hero-ink); color: var(--sun-sage-text); font-weight: 750; font-size: 14px; cursor: pointer;
 }
 .mini-upcoming { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
 .mini-chip {
@@ -53,7 +53,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .mini-head > span { margin-left: auto; color: var(--text-2); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mini-add {
   flex: 0 0 auto; width: 44px; height: 44px; min-height: 44px; border: 0; border-radius: 50%;
-  background: var(--accent); color: #fff; font-size: 24px; line-height: 1; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); font-size: 24px; line-height: 1; cursor: pointer;
 }
 .mini-empty { margin: 6px 2px 10px; color: var(--text-2); font-size: 14px; }
 .bill-group { margin-bottom: 10px; }
@@ -307,7 +307,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
      drop-shadow offset: nothing shadows below her legs. */
   height: auto;
   overflow: visible;
-  filter: drop-shadow(-3px 0 8px rgba(131, 24, 67, 0.28));
+  filter: drop-shadow(-3px 0 8px color-mix(in srgb,var(--sun-ink) 28%,transparent));
 }
 .robot-peek-2 .bubbles-eye {
   transform-box: fill-box; transform-origin: center;
@@ -353,7 +353,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-root.is-robot3-nova .ai-widget-launcher { right: calc(50% - 262px); }
 }
 .ai-bot-mint { display: block; width: 100%; height: 100%; overflow: visible;
-  filter: drop-shadow(-3px 8px 12px rgba(8, 47, 73, .45)); }
+  filter: drop-shadow(-3px 8px 12px color-mix(in srgb,var(--sun-ink) 45%,transparent)); }
 .bot-picker .ai-bot-mint { width: 48px; height: auto; filter: none; }
 .ai-widget-root.is-robot3-nova .ai-widget-launcher-icon {
   animation: novaHover 3s ease-in-out infinite;
@@ -459,8 +459,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   border: 1px solid var(--luxe-gold-line, var(--line));
   border-radius: var(--r-xl, 20px);
   background:
-    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--luxe-gold, #b08a3c) 14%, transparent), transparent 55%),
-    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--luxe-emerald, #0b5c46) 12%, transparent), transparent 55%),
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--luxe-gold, var(--sun-mustard-text)) 14%, transparent), transparent 55%),
+    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--luxe-emerald, var(--sun-sage-text)) 12%, transparent), transparent 55%),
     var(--fill);
   padding: 6px 12px 12px;
   margin: 6px 0;
@@ -493,7 +493,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 .bot-picker .bot-card:active { transform: scale(.97); }
 .bot-picker .bot-card:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--luxe-gold, #b08a3c) 65%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--luxe-gold, var(--sun-mustard-text)) 65%, transparent);
   outline-offset: 2px;
 }
 .bot-card-art {
@@ -504,8 +504,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   height: 66px;
   border-radius: 14px;
   background:
-    radial-gradient(70% 90% at 50% 88%, color-mix(in srgb, var(--luxe-gold, #b08a3c) 20%, transparent), transparent 70%),
-    radial-gradient(90% 90% at 50% 10%, color-mix(in srgb, var(--luxe-emerald, #0b5c46) 14%, transparent), transparent 70%);
+    radial-gradient(70% 90% at 50% 88%, color-mix(in srgb, var(--luxe-gold, var(--sun-mustard-text)) 20%, transparent), transparent 70%),
+    radial-gradient(90% 90% at 50% 10%, color-mix(in srgb, var(--luxe-emerald, var(--sun-sage-text)) 14%, transparent), transparent 70%);
   overflow: hidden;
 }
 .bot-card-art .ai-bot { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .28)); }
@@ -522,8 +522,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   justify-content: center;
   width: 22px; height: 22px;
   border-radius: 50%;
-  background: var(--luxe-gold-grad, var(--luxe-gold, #b08a3c));
-  color: #fff;
+  background: var(--luxe-gold-grad, var(--luxe-gold, var(--sun-mustard-text)));
+  color: var(--on-accent);
   font-size: 13px;
   font-weight: 800;
   line-height: 1;
@@ -531,12 +531,12 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 .bot-picker .bot-card[aria-checked="true"] {
   opacity: 1;
-  border-color: var(--luxe-gold, #b08a3c);
+  border-color: var(--luxe-gold, var(--sun-mustard-text));
   border-width: 2px;
-  background: color-mix(in srgb, var(--luxe-gold, #b08a3c) 10%, var(--surface));
+  background: color-mix(in srgb, var(--luxe-gold, var(--sun-mustard-text)) 10%, var(--surface));
   color: var(--text);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--luxe-gold, #b08a3c) 45%, transparent),
-    0 10px 22px color-mix(in srgb, var(--luxe-emerald, #0b5c46) 22%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--luxe-gold, var(--sun-mustard-text)) 45%, transparent),
+    0 10px 22px color-mix(in srgb, var(--luxe-emerald, var(--sun-sage-text)) 22%, transparent);
 }
 .bot-picker .bot-card[aria-checked="true"] .bot-card-check { display: flex; }
 .bot-settings .bot-hint {

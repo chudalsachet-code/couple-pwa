@@ -16,7 +16,7 @@ input::placeholder, textarea::placeholder { color: var(--sun-ink-2); opacity: 1;
 button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opacity: .85; }
 :focus-visible { outline: 2px solid var(--sun-terra-text); outline-offset: 2px; }
 a { color: var(--sun-terra-text); }
-.cat-chip.is-selected, .type-option:has(input:checked) { color: #fff; background: var(--sun-terra-fill); }
+.cat-chip.is-selected, .type-option:has(input:checked) { color: var(--on-accent); background: var(--sun-terra-fill); }
 .bottom-nav a, .bottom-nav button { color: var(--sun-ink-2); }
 .bottom-nav .is-active, .bottom-nav [aria-current="page"],
 :root[data-theme="dark"] .bottom-nav .is-active,
@@ -31,19 +31,19 @@ a { color: var(--sun-terra-text); }
 .mini-add, .ampm-btn.is-active, .patro-picker-select, .bsad-toggle button.is-on,
 #view-roster .cal-day.is-today .day-top > span:first-child,
 #view-roster .cal-day.is-today .bs-day, #view-roster .yr-day.is-selected {
-  background: var(--sun-terra-fill); color: #fff;
+  background: var(--sun-terra-fill); color: var(--on-accent);
 }
-.email-confirmed-icon { background: var(--success-fill); color: #fff; }
+.email-confirmed-icon { background: var(--success-fill); color: var(--on-accent); }
 /* Hero small labels sit on the accent gradient, not on card. */
 .hm-hero .eyebrow, .hm-hero .hm-next-label, .expense-hero .expense-kicker,
-.money-hero .eyebrow, .pay-hero-card .pay-hero-label { color: #FFF6E8; }
+.money-hero .eyebrow, .pay-hero-card .pay-hero-label { color: var(--on-accent); }
 :root[data-palette="patro"] .hm-hero .eyebrow,
 :root[data-palette="patro"] .money-hero .eyebrow { color: var(--sun-ink-2); }
 /* Translucent white panels on the accent gradient washed white text out. */
 .wx-days button, .home-page .hm-next, .ai-widget-controls button {
-  background: rgba(0,0,0,.18); color: #fff;
+  background: rgba(0,0,0,.18); color: var(--on-accent);
 }
-.household-chat-message.is-mine .household-chat-meta { color: #FFF6E8; }
+.household-chat-message.is-mine .household-chat-meta { color: var(--on-accent); }
 
 /* ---------- Theme row + picker sheet ---------- */
 .theme-row { justify-content: space-between; }
@@ -76,7 +76,7 @@ a { color: var(--sun-terra-text); }
 .theme-card strong { display: block; font-size: 12.5px; line-height: 1.25; }
 .theme-card .theme-check {
   position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--sun-terra-fill); color: #fff; font-size: 12px; line-height: 20px;
+  background: var(--sun-terra-fill); color: var(--on-accent); font-size: 12px; line-height: 20px;
   text-align: center; display: none;
 }
 .theme-card[aria-checked="true"] { border-color: var(--sun-terra); box-shadow: 0 0 0 2px var(--sun-terra); }
@@ -773,16 +773,7 @@ body.has-sheet {
 .money-hero .eyebrow, .money-hero small, .pay-hero-card .pay-hero-label,
 .pay-hero-card .pay-hero-stats span { color: var(--hero-ink-2, #FFF6E8); }
 :root[data-palette="patro"] .hm-next strong { color: inherit; }
-.home-page .hm-next.has-company {
-  background: var(--company) !important; color: var(--on-company);
-  border: 1px solid color-mix(in srgb, var(--on-company) 28%, transparent);
-}
-.home-page .hm-next.has-company .hm-next-label,
-.home-page .hm-next.has-company strong,
-.home-page .hm-next.has-company span { color: var(--on-company); }
-.home-page .hm-next.has-company em {
-  background: var(--on-company); color: var(--company); font-weight: 800;
-}
+/* Next-shift company integration: final cohesion layer below. */
 .company-pill {
   background: var(--company) !important; color: var(--on-company) !important;
   border-radius: 999px; padding: 3px 10px; font-weight: 700;
@@ -917,7 +908,7 @@ button.company-chip.company-pill.is-active {
 /* Glossy pill buttons with shine sweep. */
 :root[data-palette="glass"] .btn-primary,:root[data-palette="glass"] .mini-add {
   position:relative; overflow:hidden; border-radius:999px; min-height:50px; font-weight:700;
-  background:linear-gradient(160deg,#12809C,#0B4F61 78%); color:#fff;
+  background:linear-gradient(160deg,#12809C,#0B4F61 78%); color:var(--on-accent);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 16px rgba(0,0,0,.18),0 12px 26px rgba(11,79,97,.32);
 }
 :root[data-palette="glass"] .btn-primary::after,:root[data-palette="glass"] .mini-add::after {
@@ -951,7 +942,7 @@ button.company-chip.company-pill.is-active {
   border:1px solid transparent; color:var(--sun-ink);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
 }
-:root[data-palette="glass"] .cat-chip.is-selected { background:var(--sun-terra-fill); color:#fff; }
+:root[data-palette="glass"] .cat-chip.is-selected { background:var(--sun-terra-fill); color:var(--on-accent); }
 /* Glass heroes: pale art, dark ink (light) / smoked, light ink (dark). */
 :root[data-palette="glass"] .hm-hero,:root[data-palette="glass"] .money-hero,
 :root[data-palette="glass"] .expense-hero,:root[data-palette="glass"] .pay-hero-card {
@@ -990,3 +981,208 @@ button.company-chip.company-pill.is-active {
 @media (max-width:360px){
   :root[data-palette="glass"] .card,:root[data-palette="glass"] .hm-card { padding:13px; border-radius:20px; }
 }
+
+/* ---------- Theme cohesion (final layer, all 11 palettes light+dark) ----------
+   One family per theme: its accent + neutrals + semantic success/warn/
+   danger only. Heroes derive from card->recess (Pearl Glass stays light
+   frosted, Patro blush/crimson family) so amount/kicker/sub text is
+   ink/ink-2 on surfaces already contrast-tested >=4.5:1. This layer
+   also beats the legacy ios.css accent-fill !important hero rule that
+   painted Bills dark teal in Pearl Glass. */
+:root {
+  --on-accent: #FFFFFF;
+  --hero-bg: linear-gradient(145deg, var(--sun-card), var(--sun-recess));
+  --hero-ink: var(--sun-ink);
+  --hero-ink-2: var(--sun-ink-2);
+  --hero-panel: color-mix(in srgb, var(--sun-card) 72%, transparent);
+  --icon-chip-bg: color-mix(in srgb, var(--sun-terra) 13%, var(--sun-card));
+  --icon-chip-ink: var(--sun-terra-text);
+  --badge-bg: color-mix(in srgb, var(--sun-terra) 13%, var(--sun-card));
+  --badge-ink: var(--sun-terra-text);
+  --nav-active-bg: color-mix(in srgb, var(--sun-terra) 16%, var(--sun-card));
+  --nav-active-ink: var(--sun-terra-text);
+  --progress-fill: var(--sun-terra);
+  --chart-accent: var(--sun-terra);
+}
+:root[data-palette="glass"] {
+  --hero-bg: linear-gradient(150deg, rgba(255,255,255,.82), rgba(205,226,233,.6));
+  --hero-panel: rgba(255,255,255,.55);
+  --icon-chip-bg: rgba(255,255,255,.55);
+  --badge-bg: rgba(255,255,255,.55);
+  --nav-active-bg: linear-gradient(160deg, rgba(255,255,255,.9), rgba(185,210,218,.6));
+}
+:root[data-palette="glass"][data-theme="dark"] {
+  --hero-bg: linear-gradient(150deg, rgba(70,95,112,.5), rgba(24,36,46,.55));
+  --hero-panel: rgba(255,255,255,.08);
+  --icon-chip-bg: rgba(255,255,255,.08);
+  --badge-bg: rgba(255,255,255,.08);
+  --nav-active-bg: linear-gradient(160deg, rgba(127,212,230,.32), rgba(127,212,230,.14));
+}
+:root[data-palette="patro"] {
+  --hero-bg: linear-gradient(145deg, var(--sun-card), var(--patro-soft));
+  --badge-bg: var(--patro-soft);
+  --nav-active-bg: var(--patro-soft);
+  --icon-chip-bg: var(--patro-soft);
+}
+/* Heroes: theme surface, never a stray accent block. */
+.hm-hero, .expense-hero, .money-hero, .pay-hero-card, .wx, .mini-hero {
+  background: var(--hero-bg) !important;
+  color: var(--hero-ink) !important;
+  border: 1px solid var(--sun-line);
+  box-shadow: var(--sun-shadow-lift);
+}
+.hm-hero *, .expense-hero *, .money-hero *, .pay-hero-card *, .wx * {
+  color: inherit;
+}
+.hm-hero h1, .expense-hero h2, .expense-hero h3, .money-hero h2,
+.expense-hero .expense-total, .money-hero .money-total,
+.pay-hero-card .pay-hero-amount, .wx-now, .wx-temp {
+  color: var(--hero-ink) !important;
+}
+.hm-hero .eyebrow, .expense-hero .expense-kicker, .expense-hero p,
+.money-hero .eyebrow, .money-hero .mini-hero-label, .money-hero small,
+.pay-hero-card .pay-hero-label, .pay-hero-card .pay-hero-stats span,
+.wx small, .wx em, .wx dt, .wx .wx-cond {
+  color: var(--hero-ink-2) !important; opacity: 1;
+}
+.mini-stats > div, .pay-hero-stats > div, .wx dl, .wx-days button {
+  background: var(--hero-panel) !important;
+  color: var(--hero-ink) !important;
+  border: 1px solid var(--sun-line);
+}
+.mini-stats span, .pay-hero-stats span { color: var(--hero-ink-2) !important; opacity: 1; }
+.mini-stats strong, .pay-hero-stats strong { color: var(--hero-ink) !important; }
+.wx-days button.is-on { background: var(--sun-terra-fill) !important; color: var(--on-accent) !important; }
+.wx-empty, .wx-empty button { color: var(--hero-ink) !important; }
+.wx-empty button { background: var(--hero-panel) !important; }
+/* Amounts/labels: accent-text on card, never mustard/gold strays. */
+.expense-total, .hm-stat strong, .mini-end > strong, .money-total {
+  color: var(--sun-terra-text);
+}
+.eyebrow, .expense-kicker, .mini-hero-label, .hm-next-label, .pay-hero-label,
+.hm-stat span, .hm-next7-heading > small, .field label, .expense-field > span {
+  color: var(--sun-ink-2);
+}
+.hm-next7-heading > small, .hm-stat span { color: var(--sun-ink-2); }
+/* Icon chips, badges, pills, nav: one accent family. */
+.mini-icon, .hm-category-symbol, .hm-date-badge, .expense-row-icon,
+.quick-icon, .more-icon, .weather-enable {
+  background: var(--icon-chip-bg) !important;
+  color: var(--icon-chip-ink) !important;
+  border: 1px solid var(--sun-line);
+}
+.bill-badge, .mini-chip, .tag-pill:not(.company-pill), .hm-next7-count,
+.sync-pill, .rel-day-pill {
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+  border: 1px solid var(--sun-line);
+}
+.bill-badge.is-paid, .sync-pill.is-ok { background: color-mix(in srgb, var(--sun-sage) 18%, var(--sun-card)); color: var(--sun-sage-text); }
+.bill-badge.is-overdue { background: color-mix(in srgb, var(--danger) 12%, var(--sun-card)); color: var(--danger); }
+.bottom-nav .is-active, .bottom-nav [aria-current="page"] {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-ink);
+}
+.bottom-nav .is-active .nav-ico, .bottom-nav [aria-current="page"] .nav-ico {
+  background: var(--sun-terra-fill); color: var(--on-accent);
+}
+/* Buttons, toggles, progress, chart, calendar, chat, forms. */
+.btn-primary, .mini-add, .cal-picker-select, .patro-picker-select,
+.ampm-btn.is-active, .bsad-toggle button.is-on, .hx-chips button[aria-pressed="true"] {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+.btn-ghost, .cat-chip, .type-option { color: var(--sun-ink); border-color: var(--sun-line-2); }
+.cat-chip.is-selected, .type-option:has(input:checked) { background: var(--sun-terra-fill); color: var(--on-accent); }
+.bot-switch input:checked, .theme-switch input:checked,
+.push-toggle.is-enabled .ios-switch, #view-shopping .shop-check:checked {
+  background: var(--success-fill) !important; border-color: var(--success-fill);
+}
+.loan-progress span, .admin-bar b, .pay-bar-fill, .roster-insights-track span {
+  background: var(--progress-fill);
+}
+#view-roster .cal-day.is-today .ad-num, #view-roster .yr-day.is-selected,
+#view-roster .roster-day-panel .rel-day-pill.is-today {
+  background: var(--sun-terra-fill); color: var(--on-accent);
+}
+#view-roster .cal-day.is-weekend { background: color-mix(in srgb, var(--sun-terra) 7%, var(--sun-card)); border-color: var(--sun-line); }
+#view-roster .cal-day.is-selected { border-color: var(--sun-terra-text); background: color-mix(in srgb, var(--sun-terra) 9%, var(--sun-card)); }
+.ai-widget-header, .household-chat-message.is-mine, .ai-msg.user {
+  background: var(--accent-fill); color: var(--on-accent);
+}
+.ai-widget-header *, .household-chat-message.is-mine * { color: var(--on-accent); }
+.ai-mode-switch button { color: color-mix(in srgb, var(--on-accent) 82%, transparent); }
+.ai-mode-switch button.is-active, .ai-mode-switch button[aria-pressed="true"] {
+  background: var(--sun-card); color: var(--sun-ink);
+}
+input, select, textarea { border-color: var(--sun-line-2); }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--sun-terra-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun-terra) 22%, transparent);
+}
+.form-sheet, .theme-sheet, .time-modal, .ui-confirm, .patro-picker,
+.edit-shift-form, .roster-date-popover, .header-more-popover, .ai-widget-panel {
+  background: var(--sun-card); color: var(--sun-ink); border-color: var(--sun-line);
+}
+:root[data-palette="glass"] .form-sheet, :root[data-palette="glass"] .theme-sheet,
+:root[data-palette="glass"] .time-modal, :root[data-palette="glass"] .ui-confirm,
+:root[data-palette="glass"] .patro-picker, :root[data-palette="glass"] .ai-widget-panel,
+:root[data-palette="glass"] .bottom-nav, :root[data-palette="glass"] .app-header {
+  background: var(--glass-bg) padding-box, var(--glass-edge) border-box;
+  border: 1px solid transparent;
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+.mini-empty, .empty-state, .wx-empty { color: var(--sun-ink-2); }
+.brand-badge { background: var(--accent-fill); color: var(--on-accent); border: 1px solid var(--sun-line); }
+.pd-date { background: var(--accent-fill); color: var(--on-accent); }
+/* Company colour integrated: theme surface + exact accent bar/pill/glow,
+   never a full odd-colour block. Exact hex preserved via --company. */
+.home-page .hm-next.has-company {
+  position: relative; overflow: hidden;
+  background: var(--hero-panel) !important;
+  color: var(--hero-ink) !important;
+  border: 1px solid color-mix(in srgb, var(--company) 55%, var(--sun-line));
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--company) 26%, transparent);
+  padding-left: 22px;
+}
+.home-page .hm-next .hm-next-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 7px;
+  background: var(--company, var(--sun-terra)); border-radius: 7px 0 0 7px;
+}
+.home-page .hm-next.has-company .hm-next-label { color: var(--hero-ink-2) !important; }
+.home-page .hm-next.has-company strong { color: var(--hero-ink); }
+.home-page .hm-next.has-company .hm-company-pill {
+  background: var(--company) !important; color: var(--on-company) !important;
+  font-size: 19px; padding: 4px 14px;
+}
+.home-page .hm-next.has-company .hm-next-when { color: var(--hero-ink) !important; }
+.home-page .hm-next.has-company em {
+  background: color-mix(in srgb, var(--company) 16%, var(--sun-card));
+  color: var(--hero-ink); border: 1px solid color-mix(in srgb, var(--company) 45%, transparent);
+}
+.home-page .hm-next:not(.has-company) {
+  background: var(--hero-panel) !important; color: var(--hero-ink) !important;
+  border: 1px solid var(--sun-line);
+}
+.shift-row { border-left: 4px solid var(--company, var(--sun-terra)); }
+/* Legacy luxe aliases follow the active theme family, never gold/emerald. */
+:root {
+  --luxe-gold: var(--sun-mustard-text);
+  --luxe-gold-soft: var(--sun-mustard-soft);
+  --luxe-gold-line: var(--sun-line-2);
+  --luxe-gold-grad: linear-gradient(135deg, var(--sun-terra), var(--sun-terra-fill));
+  --luxe-emerald: var(--sun-terra-text);
+  --luxe-emerald-deep: var(--sun-terra-text);
+  --brand: var(--sun-terra-text);
+  --brand-2: var(--sun-terra-text);
+  --brand-grad: var(--hero-bg);
+  --accent: var(--sun-terra-text);
+  --primary: var(--sun-terra-text);
+  --primary-dark: var(--sun-terra-fill);
+}
+.bot-card-check { background: var(--sun-terra-fill); color: var(--on-accent); }
+.bot-picker .bot-card[aria-checked="true"] {
+  border-color: var(--sun-terra-text);
+  box-shadow: 0 0 0 2px var(--sun-terra-text), var(--sun-shadow);
+}
+::selection { background: color-mix(in srgb, var(--sun-terra) 30%, transparent); }

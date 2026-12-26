@@ -39,7 +39,11 @@ test('company colours: exact background, auto black/white text >=4.5:1', () => {
   assert.match(read('js/roster.js'), /company-chip company-pill/);
   assert.match(read('js/pay.js'), /pay-comp-name company-pill/);
   const css = read('themes.css');
-  assert.match(css, /\.hm-next\.has-company \{\s*background: var\(--company\) !important; color: var\(--on-company\);/);
+  assert.match(css, /\.hm-next\.has-company \{[\s\S]*?background: var\(--hero-panel\) !important;/);
+  assert.match(css, /\.hm-next-bar \{[\s\S]*?background: var\(--company/);
+  assert.match(css, /\.hm-company-pill \{[\s\S]*?background: var\(--company\) !important; color: var\(--on-company\) !important;/);
+  assert.match(read('js/home.js'), /hm-next-bar/);
+  assert.match(read('js/home.js'), /company-pill hm-company-pill/);
   assert.doesNotMatch(css, /rgba\(255,255,255,\.74\)|rgba\(0,0,0,\.60\)/);
 });
 
@@ -47,6 +51,8 @@ test('hero greeting: dark ink on light art, near-white on dark gradients', () =>
   const css = read('themes.css');
   assert.match(css, /--hero-ink:#2B1A17/); // Patro light
   assert.match(css, /--hero-ink:#173A44/); // Pearl Glass light
+  assert.match(css, /--hero-bg: linear-gradient\(145deg, var\(--sun-card\), var\(--sun-recess\)\)/);
+  assert.match(css, /\.expense-hero, \.money-hero[\s\S]*?background: var\(--hero-bg\) !important;/);
   assert.match(css, /\.hm-hero h1[^}]*color: var\(--hero-ink, #FFF6E8\)/s);
   // Patro light greeting on its lightest art stop is easily readable
   assert.ok(ratio(rgb('#2B1A17'), rgb('#FFF9F7')) >= 7);
@@ -64,5 +70,5 @@ test('Pearl Glass theme: picker entry, frosted metallic surfaces, smoked dark', 
   assert.match(css, /data-palette="glass"\] \.btn-primary::after/);
   assert.match(css, /data-palette="glass"\] \.bottom-nav/);
   assert.match(css, /data-palette="glass"\] \.hm-hero/);
-  assert.match(read('sw.js'), /couple-pwa-v101/);
+  assert.match(read('sw.js'), /couple-pwa-v102/);
 });

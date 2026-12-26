@@ -50,7 +50,7 @@ test('calendar: styles use tokens, 44px controls, reduced motion, cache v97', ()
   assert.match(css, /\.cal-segmented button \{ min-height:44px/);
   assert.match(css, /\.yr-year \{ display:grid; grid-template-columns:repeat\(2/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{ #view-roster \.cal-segmented/);
-  assert.match(read('sw.js'), /couple-pwa-v101/);
+  assert.match(read('sw.js'), /couple-pwa-v102/);
 });
 
 test('calendar: iOS redesign — big title, today circle, selected ring, other-month, shift label', () => {
@@ -63,7 +63,7 @@ test('calendar: iOS redesign — big title, today circle, selected ring, other-m
   assert.match(js, /class="cal-dots"/);
   assert.match(js, /wknd-sun/);
   assert.match(css, /\.cal-title-main \{ font-size:30px; font-weight:800/);
-  assert.match(css, /\.cal-day\.is-today \.ad-num \{ background:var\(--accent\); color:#fff/);
+  assert.match(css, /\.cal-day\.is-today \.ad-num \{ background:var\(--accent\); color:var\(--on-accent\)/);
   assert.match(css, /\.cal-day\.is-selected \.ad-num \{ box-shadow:inset 0 0 0 2px var\(--accent\)/);
   assert.match(css, /\.cal-day\.is-other \{ opacity:\.34; \}/);
   assert.match(css, /\.cal-nav-btn \{ border-radius:50%; width:44px; height:44px/);

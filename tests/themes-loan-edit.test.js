@@ -23,7 +23,7 @@ test('themes: 11 choices, Patro first/default, row above Dark mode, picker sheet
   // themes.css loads after sunlit.css; in SW shell; cache v97
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v101/);
+  assert.match(sw, /couple-pwa-v102/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);
@@ -120,13 +120,18 @@ test('themes: every text pair >=4.5:1 in all 11 palettes, light and dark', () =>
     pair(name, 'success tint sage-text/sage13%card', C(t, '--sun-sage-text'), mix(C(t, '--sun-sage-text'), 13, card));
     for (const s of stops(t, '--accent-fill')) {
       pair(name, 'button/hero #FFF6E8/accent-fill stop', rgb('#FFF6E8'), s);
-      pair(name, 'hero panel #fff/black18% over accent-fill', rgb('#FFFFFF'), mix(rgb('#000000'), 18, s));
     }
-    // Hero greeting/headline vs worst-case gradient stop: --hero-ink where
-    // the art is light (Patro/Glass), near-white on the dark gradients.
-    const heroInk = t['--hero-ink'] ? C(t, '--hero-ink') : rgb('#FFF6E8');
-    for (const s of stops(t, '--luxe-hero')) pair(name, 'hero ink/hero stop', heroInk, s, 3);
-    if (t['--hero-ink']) pair(name, 'hero ink/card', heroInk, card);
+    // Hero amount/headline (ink), kicker/label and sub text (ink-2) vs
+    // every hero gradient stop: hero bg is card->recess in every theme
+    // (Pearl Glass light frosted / Patro blush included), so these are
+    // the exact pairs the Bills $ total and THIS MONTH label render in.
+    for (const [sn, s] of [['hero card stop', card], ['hero recess stop', recess]]) {
+      pair(name, `hero amount ink/${sn}`, C(t, '--sun-ink'), s);
+      pair(name, `hero kicker ink-2/${sn}`, C(t, '--sun-ink-2'), s);
+      pair(name, `hero sub ink-2/${sn}`, C(t, '--sun-ink-2'), s);
+      pair(name, `hero accent amount terra-text/${sn}`, C(t, '--sun-terra-text'), s);
+    }
+    if (t['--hero-ink']) pair(name, 'hero ink/card', C(t, '--hero-ink'), card);
     pair(name, 'button #fff/danger-fill', rgb('#FFFFFF'), C(t, '--danger-fill'));
     pair(name, 'button #fff/warn-fill', rgb('#FFFFFF'), C(t, '--warn-fill'));
     pair(name, 'button #fff/success-fill', rgb('#FFFFFF'), C(t, '--success-fill'));
