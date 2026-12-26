@@ -27,15 +27,13 @@ test('roster hydration does not wait for optional weather or geolocation', () =>
   assert.doesNotMatch(hydrate, /container\) paint\(\)/);
 });
 
-test('large robot picker previews are only requested after the picker becomes visible', () => {
+test('robot picker previews are static SVG and never download GLB models', () => {
   const source = read('js/widget.js');
-  assert.match(source, /pickerPreviewObserver\s*=\s*new IntersectionObserver/);
-  assert.match(source, /picker\.addEventListener\('pointerdown', startPickerPreviews/);
-  const previewCall = source.match(/const startPickerPreviews = \(\) => \{([\s\S]*?)\n      \};/);
-  assert.ok(previewCall, 'preview loading should be wrapped in a deferred callback');
-  assert.match(previewCall[1], /renderPickerThumbnails\(\)/);
-  assert.equal((source.match(/renderPickerThumbnails\(\)/g) || []).length, 2,
-    'the preview renderer should only be declared and called by the deferred callback');
+  assert.doesNotMatch(source, /renderPickerThumbnails|thumbnailImages|pickerPreviewObserver/);
+  assert.match(source, /bot-preview-slot[^`]*\$\{svg\(id\)\}/);
+  // Robot 1 has no model URL, so selecting it loads no GLB and no Three.js.
+  assert.doesNotMatch(source, /classic:\s*new URL\([^)]*\.glb/);
+  assert.match(source, /if \(!host \|\| isHidden\(\) \|\| !MODEL_URLS\[style\(\)\]\)/);
 });
 
 

@@ -4,7 +4,14 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v84';
+const CACHE_NAME = 'couple-pwa-v85';
+// GLB models (Robots 2-4) live in their own persistent cache so an app-shell
+// update never forces a ~14 MB re-download. Robot 1 is inline SVG: no model.
+const MODEL_CACHE = 'couple-pwa-models-v1';
+const MAX_CACHED_MODELS = 2;
+// The shell is only safe to activate once these core files are cached; a
+// half-downloaded update must not replace the last known-good offline shell.
+const CORE_SHELL = ['./index.html', './styles.css', './js/config.js', './js/db.js', './js/app.js'];
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './off-days-plans.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './expense-polish.css',
@@ -26,19 +33,35 @@ async function precacheAsset(cache, asset) {
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const response = await fetch(new Request(asset, { cache: 'reload', signal: controller.signal }));
-    if (response.ok && response.type !== 'opaque') await cache.put(asset, response);
+    if (response.ok && response.type !== 'opaque') { await cache.put(asset, response); return true; }
+    return false;
   } catch (_) {
     // Best effort: the network-first fetch handler can cache this asset when it is next requested.
+    return false;
   } finally {
     clearTimeout(timeout);
   }
 }
 
+// Keep at most MAX_CACHED_MODELS models; evict the oldest entries first.
+async function trimModelCache(cache) {
+  try {
+    const keys = await cache.keys();
+    for (const request of keys.slice(0, Math.max(0, keys.length - MAX_CACHED_MODELS))) {
+      await cache.delete(request);
+    }
+  } catch (_) { /* cache trimming is best effort */ }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(APP_SHELL.map((asset) => precacheAsset(cache, asset)));
-    await self.skipWaiting();
+    const results = await Promise.all(APP_SHELL.map(async (asset) => [asset, await precacheAsset(cache, asset)]));
+    const cached = new Set(results.filter(([, ok]) => ok).map(([asset]) => asset));
+    // Only take over immediately when the core shell is complete. Otherwise
+    // stay waiting so the previous worker keeps serving its known-good shell;
+    // the page can still force activation with the SKIP_WAITING message.
+    if (CORE_SHELL.every((asset) => cached.has(asset))) await self.skipWaiting();
   })());
 });
 
@@ -49,7 +72,11 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      // Delete only our old shell caches. Preserve the model cache across
+      // shell updates, and never touch other apps' caches on a shared origin.
+      .then((keys) => Promise.all(keys
+        .filter((key) => key.startsWith('couple-pwa-v') && key !== CACHE_NAME)
+        .map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -60,28 +87,58 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // leave all cross-origin traffic alone
 
+  // Models: cache-first from the persistent model cache (capped), so a chosen
+  // robot works offline and survives app-shell updates.
+  if (/\.glb$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(MODEL_CACHE);
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response && response.ok) {
+        const copy = response.clone();
+        event.waitUntil(cache.put(request, copy).then(() => trimModelCache(cache)).catch(() => {}));
+      }
+      return response;
+    })());
+    return;
+  }
+
   // Revalidate code and pages with the server so a deploy is never masked by the HTTP cache
-  // (GitHub Pages allows 10 minutes). Unchanged files cost only a 304. Models keep normal caching.
+  // (GitHub Pages allows 10 minutes). Unchanged files cost only a 304.
   const isAppCode = request.mode === 'navigate' || ['document', 'script', 'style', 'manifest'].includes(request.destination);
   const networkResponse = isAppCode ? fetch(request, { cache: 'no-cache' }) : fetch(request);
   // Register the cache update while the fetch event is still dispatching. Cache failures are
   // best-effort and must never become unhandled promise rejections or replace a valid response.
+  // Only shell-type assets are runtime-cached, so the shell cache stays bounded.
+  const cacheable = isAppCode || ['image', 'font'].includes(request.destination);
   const cacheUpdate = networkResponse
     .then((response) => {
-      if (!response || !response.ok) return undefined;
+      if (!cacheable || !response || !response.ok) return undefined;
       const copy = response.clone(); // must happen now: the page consumes the body straight away
       return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
     })
     .catch(() => {});
   event.waitUntil(cacheUpdate);
-  event.respondWith(
-    networkResponse.catch(async () => {
-        const cached = await caches.match(request, { ignoreSearch: true });
-        if (cached) return cached;
-        if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
-        return Response.error();
-      })
-  );
+  const fromCache = async () => {
+    const cached = await caches.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
+    return Response.error();
+  };
+  if (request.mode === 'navigate' && typeof setTimeout === 'function') {
+    // Slow or captive networks must not hang the launch: serve the cached
+    // shell after a short wait while the network copy still updates the cache.
+    event.respondWith(Promise.race([
+      networkResponse.catch(fromCache),
+      new Promise((resolve) => setTimeout(async () => {
+        const cached = await caches.match('./index.html');
+        if (cached) resolve(cached);
+      }, 3500))
+    ]));
+    return;
+  }
+  event.respondWith(networkResponse.catch(fromCache));
 });
 
 // Resolve a notification target inside this app's scope. The server may send "/?tab=reminders";

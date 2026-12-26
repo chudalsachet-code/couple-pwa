@@ -236,6 +236,9 @@ Deno.serve(async (req: Request) => {
           locked_until: null,
           last_error: message.slice(0, 1000),
           updated_at: new Date().toISOString(),
+          // Exponential backoff (the claim RPC also stamps this, so retries
+          // stay spaced out even if this update is lost).
+          next_attempt_at: new Date(Date.now() + Math.min(2 ** Math.max(1, job.attempts || 1), 30) * 60000).toISOString(),
         })
         .eq("id", job.delivery_id);
 
@@ -349,6 +352,7 @@ Deno.serve(async (req: Request) => {
             locked_until: null,
             last_error: message.slice(0, 1000),
             updated_at: new Date().toISOString(),
+            next_attempt_at: new Date(Date.now() + Math.min(2 ** Math.max(1, job.attempts || 1), 30) * 60000).toISOString(),
           })
           .eq("id", job.delivery_id);
         chatTotals.failed++;
@@ -356,9 +360,14 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // Report partial failure honestly so cron monitoring does not stay green
+  // while chat (or reminder) deliveries are failing.
+  const partial = Boolean(chatClaim.error) || totals.failed > 0 || chatTotals.failed > 0;
   return response({
-    success: true,
+    success: !partial,
+    partial,
+    ...(chatClaim.error ? { chatClaimError: chatClaim.error.message } : {}),
     ...totals,
     householdChat: chatTotals,
-  });
+  }, chatClaim.error ? 500 : partial ? 207 : 200);
 });

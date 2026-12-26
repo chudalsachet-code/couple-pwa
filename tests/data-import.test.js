@@ -34,13 +34,13 @@ test('adds only missing records under the current household and skips what must 
       insert: async record => { inserted.push({ table, record }); return {}; } };
     return q;
   } };
-  const DB = { currentUser: { id: 'me' }, currentPersonName: 'Alex', members: [{ user_id: 'me' }],
+  const DB = { currentUser: { id: 'me' }, currentPersonName: 'Alex', members: [{ user_id: id(9) }],
     requireHousehold: async () => 'h1', loadMembers: async () => {}, addHistorySafe: async () => {},
     addShift: async () => { throw new Error('should not be called'); } };
   const api = load({ DB, supabaseClient: client });
   const result = await api.run(api.plan(bundle({
     shifts: [{ id: id(3), person: 'Sam', shift_date: '2027-01-01' }],
-    expenses: [{ id: id(1), description: 'Old' }, { id: id(2), description: 'New', split_between: ['me', 'stranger'] }],
+    expenses: [{ id: id(1), description: 'Old', amount: 10, spent_on: '2026-01-01' }, { id: id(2), description: 'New', amount: 20, spent_on: '2026-01-02', split_between: [id(9), id(8)] }],
     reminders: [{ id: id(4), title: 'Past', status: 'pending', remind_at: '2020-01-01T00:00:00Z' }]
   }), ['shifts', 'expenses', 'reminders']));
   assert.equal(result.added, 1);
@@ -48,5 +48,6 @@ test('adds only missing records under the current household and skips what must 
   assert.equal(result.skipped.length, 2);
   assert.equal(inserted[0].record.household_id, 'h1');
   assert.equal(inserted[0].record.created_by, 'me');
-  assert.deepEqual([...inserted[0].record.split_between], ['me']);
+  assert.deepEqual([...inserted[0].record.split_between], [id(9)]);
+  assert.equal(inserted[0].record.is_settlement, false);
 });

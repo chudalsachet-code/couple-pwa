@@ -18,9 +18,9 @@ household-scoped data, realtime sync and push reminders.
 | `js/` | App code (`db.js` is the only file that talks to Supabase tables) |
 | `js/vendor/` | Pinned third-party library (supabase-js 2.95.0), served locally — no CDN |
 | `sw.js`, `manifest.json`, `icons/` | PWA service worker, manifest and PNG icons |
-| `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; `send-reminder-push`) |
-| `supabase/migrations/` | Database changes already applied to the live project, in order |
-| `supabase/rollback/` | A `.down.sql` that reverses each migration |
+| `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; also `send-reminder-push`, `weekly-briefing`, `delete-account`, `owner-delete-user`) |
+| `supabase/migrations/` | Database changes in order. **Merged does not mean live** — see `docs/PRODUCTION_RELEASES.md` for what is verified in production |
+| `supabase/rollback/` | A `.down.sql` reversing most migrations (two are documented forward-fix-only in the audit) |
 | `supabase/setup/` | Original one-off setup scripts (kept for reference / rebuilding a project) |
 | `docs/` | Setup guides (`PUSH_SETUP.md`, `AI_PROXY_SETUP.md`), the audit, and archived old notes |
 
@@ -40,7 +40,7 @@ Add a new file to `supabase/migrations/` (timestamp prefix), apply it, and add a
 - Supabase Auth leaked-password protection is unavailable on the current Free plan; revisit after a plan upgrade.
 - Do not reset/replay production migrations while the documented Dashboard/manual schema drift remains unreconciled. See `docs/MIGRATION_RECONCILIATION.md`.
 - Run the lightweight regression suite with `node --test tests/*.test.js` (also run by GitHub Actions).
-See `docs/AUDIT_2026-12.md` for the full list of findings and what is still open.
+See `docs/AUDIT_REPORT_2026-12-26.md` for the latest audit and `docs/PRODUCTION_RELEASES.md` for the production release ledger.
 
 
 ## Household owner member management

@@ -1,11 +1,13 @@
 {
   "name": "Our Home Roster",
   "short_name": "Our Roster",
+  "lang": "en-AU",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#2563eb",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -33,6 +35,10 @@
     }
   ],
   "description": "Shared household roster, shifts, pay, shopping and reminders.",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
   "id": "./",
   "shortcuts": [
     {

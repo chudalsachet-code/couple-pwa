@@ -482,3 +482,27 @@ body:not(.dark-mode) #ai-widget-launcher .bot-3d-canvas canvas {
   -webkit-user-drag:none;
   user-drag:none;
 }
+
+/* Robot 1: cute little inline-SVG robot (no GLB, no Three.js). It bobs, blinks
+   and waves with CSS only; Robots 2-4 keep their GLB models with the same SVG
+   shapes as picker thumbnails and as the offline/load-failure fallback. */
+#ai-widget-launcher .ai-bot { display:block; width:80px; height:90px; overflow:visible; }
+#ai-widget-launcher .ai-bot-classic { filter:drop-shadow(0 6px 8px rgba(30,41,110,.28)); }
+#ai-widget-launcher .ai-bot * { transform-box:fill-box; }
+#ai-widget-launcher .ai-bot .bot-float { animation:bot-float 3.2s ease-in-out infinite; }
+#ai-widget-launcher .ai-bot .bot-head { transform-origin:50% 90%; animation:bot-tilt 6s ease-in-out infinite; }
+#ai-widget-launcher .ai-bot .bot-eyes { transform-origin:center; animation:bot-blink 4.5s infinite; }
+#ai-widget-launcher .ai-bot .bot-arm-wave { transform-origin:15% 90%; animation:bot-wave 2.8s ease-in-out infinite; }
+#ai-widget-launcher .ai-bot .bot-antenna circle { animation:bot-antenna-glow 2.4s ease-in-out infinite; }
+#ai-widget-launcher .ai-bot .bot-shadow { transform-origin:center; animation:bot-shadow 3.2s ease-in-out infinite; }
+@keyframes bot-wave { 0%,55%,100% { transform:rotate(0); } 62%,78% { transform:rotate(-24deg); } 70%,86% { transform:rotate(12deg); } }
+@keyframes bot-antenna-glow { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+#ai-widget-launcher.is-tap-jump .ai-bot { animation:bot-tap-jump 1s cubic-bezier(.2,.75,.25,1) both; transform-origin:50% 82%; }
+.bot-svg-fallback { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+.bot-3d-scene.is-model-ready .bot-svg-fallback { display:none; }
+[data-bot-picker] .bot-preview-slot { display:grid; place-items:center; width:56px; height:62px; flex:0 0 62px; margin:0 auto 4px; background:transparent; box-shadow:none; pointer-events:none; }
+[data-bot-picker] .bot-preview-slot .ai-bot { width:52px; height:58px; overflow:visible; }
+[data-bot-picker] .bot-preview-slot .ai-bot * { animation:none !important; }
+@media (prefers-reduced-motion:reduce) {
+  #ai-widget-launcher .ai-bot *, #ai-widget-launcher.is-tap-jump .ai-bot { animation:none !important; }
+}

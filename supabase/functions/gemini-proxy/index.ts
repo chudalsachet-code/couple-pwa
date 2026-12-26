@@ -65,8 +65,27 @@ Deno.serve(async (req: Request) => {
     .from("account_signup_requests").select("status")
     .eq("user_id", user.id).maybeSingle();
   if (approvalError) return jsonError("Could not verify account approval.", 403, headers);
-  if (approval?.status === "pending" || approval?.status === "rejected") {
+  if (approval && approval.status !== "approved") {
     return jsonError("This account has not been approved to use the app.", 403, headers);
+  }
+  if (!approval) {
+    // Fail closed on a missing approval row, while keeping legacy/invited
+    // accounts that predate signup requests: they must belong to a household.
+    const { data: membership, error: membershipError } = await supabase
+      .from("household_members").select("household_id")
+      .eq("user_id", user.id).limit(1).maybeSingle();
+    if (membershipError || !membership) {
+      return jsonError("This account has not been approved to use the app.", 403, headers);
+    }
+  }
+  // Suspended accounts keep a valid JWT until it expires; check explicitly.
+  const { data: accessAllowed, error: accessError } = await supabase.rpc("account_access_allowed");
+  if (accessError) {
+    console.error("Account access check failed:", accessError.message);
+    return jsonError("AI service is temporarily unavailable. Please try again shortly.", 503, headers);
+  }
+  if (accessAllowed !== true) {
+    return jsonError("This account is suspended. Please contact the app owner.", 403, headers);
   }
 
   // Shared, database-backed quota so requests through separate Edge Function isolates
@@ -250,23 +269,86 @@ Deno.serve(async (req: Request) => {
   const attachment = checkAttachments(body.contents as { parts: Record<string, unknown>[] }[]);
   if (attachment) return jsonError(attachment.message, attachment.status, headers);
 
-  // Reinforce immediate explicit writes without changing the authenticated browser-client tool boundary.
+  // Allow-list everything forwarded upstream. The client may not smuggle in
+  // extra tools, unbounded output, or exotic generation settings: those are a
+  // cost/abuse surface even for a signed-in user.
+  const generationConfig: Record<string, unknown> = {};
+  if (body.generationConfig !== undefined) {
+    if (!body.generationConfig || typeof body.generationConfig !== "object" || Array.isArray(body.generationConfig)) {
+      return jsonError("Invalid generation config.", 400, headers);
+    }
+    const supplied = body.generationConfig as Record<string, unknown>;
+    const numericCaps: Record<string, [number, number]> = {
+      temperature: [0, 2], topP: [0, 1], topK: [1, 100], maxOutputTokens: [1, 8192],
+    };
+    for (const [key, [min, max]] of Object.entries(numericCaps)) {
+      if (supplied[key] === undefined) continue;
+      const value = Number(supplied[key]);
+      if (!Number.isFinite(value) || value < min || value > max) {
+        return jsonError("Invalid generation config.", 400, headers);
+      }
+      generationConfig[key] = key === "maxOutputTokens" || key === "topK" ? Math.floor(value) : value;
+    }
+    if (supplied.responseMimeType !== undefined) {
+      if (!["text/plain", "application/json"].includes(String(supplied.responseMimeType))) {
+        return jsonError("Invalid generation config.", 400, headers);
+      }
+      generationConfig.responseMimeType = supplied.responseMimeType;
+    }
+  }
+
+  let tools: unknown;
+  if (body.tools !== undefined) {
+    if (!Array.isArray(body.tools) || body.tools.length > 2) return jsonError("Invalid tools.", 400, headers);
+    for (const tool of body.tools) {
+      if (!tool || typeof tool !== "object" || Array.isArray(tool)) return jsonError("Invalid tools.", 400, headers);
+      const keys = Object.keys(tool as Record<string, unknown>);
+      if (keys.length !== 1 || keys[0] !== "functionDeclarations") return jsonError("Invalid tools.", 400, headers);
+      const declarations = (tool as Record<string, unknown>).functionDeclarations;
+      if (!Array.isArray(declarations) || declarations.length > 40) return jsonError("Invalid tools.", 400, headers);
+      for (const declaration of declarations) {
+        if (!declaration || typeof declaration !== "object" || Array.isArray(declaration)) return jsonError("Invalid tools.", 400, headers);
+        const entry = declaration as Record<string, unknown>;
+        if (!/^[a-z_][a-z0-9_]{0,63}$/.test(String(entry.name || ""))) return jsonError("Invalid tools.", 400, headers);
+        if (entry.description !== undefined && String(entry.description).length > 2000) return jsonError("Invalid tools.", 400, headers);
+        if (entry.parameters !== undefined && JSON.stringify(entry.parameters).length > 20000) return jsonError("Invalid tools.", 400, headers);
+      }
+    }
+    tools = body.tools;
+  }
+
+  let toolConfig: unknown;
+  if (body.toolConfig !== undefined) {
+    const supplied = body.toolConfig as Record<string, unknown>;
+    const calling = supplied?.functionCallingConfig as Record<string, unknown> | undefined;
+    if (!supplied || typeof supplied !== "object" || Array.isArray(supplied) || !calling ||
+      !["AUTO", "ANY", "NONE"].includes(String(calling.mode || "AUTO"))) {
+      return jsonError("Invalid tool config.", 400, headers);
+    }
+    toolConfig = { functionCallingConfig: { mode: String(calling.mode || "AUTO") } };
+  }
+
   const suppliedInstruction = body.systemInstruction && typeof body.systemInstruction === "object" && !Array.isArray(body.systemInstruction)
     ? body.systemInstruction as Record<string, unknown>
     : {};
   const suppliedParts = Array.isArray(suppliedInstruction.parts) ? suppliedInstruction.parts : [];
+  if (suppliedParts.length > 10 ||
+    suppliedParts.some((part) => !part || typeof part !== "object" ||
+      typeof (part as Record<string, unknown>).text !== "string" ||
+      String((part as Record<string, unknown>).text).length > 20000)) {
+    return jsonError("Invalid system instruction.", 400, headers);
+  }
   const upstreamBody = {
     systemInstruction: {
-      ...suppliedInstruction,
       parts: [
         ...suppliedParts,
-        { text: "When the user explicitly requests a household change, call the matching tool and execute it immediately without asking for a second confirmation. Ask for clarification only if required details are missing or the target is ambiguous. Never claim success until the tool returns success. For roster shift adds/edits, preserve strict overlap validation: if a conflict is returned, do not overwrite, retry around it, or ignore it; explain the conflict and that nothing was changed. Keep all household ownership, authentication and database permission checks intact." },
+        { text: "When the user explicitly requests a household change, call the matching tool straight away and do not stage a preview in chat. For deletions and expense edits the app itself shows the person a confirmation sheet before anything changes; accept a cancelled result without retrying, and never claim success until the tool returns success. Ask for clarification only if required details are missing or the target is ambiguous. For roster shift adds/edits, preserve strict overlap validation: if a conflict is returned, do not overwrite, retry around it, or ignore it; explain the conflict and that nothing was changed. Keep all household ownership, authentication and database permission checks intact." },
       ],
     },
     contents: body.contents,
-    tools: body.tools,
-    toolConfig: body.toolConfig,
-    generationConfig: body.generationConfig,
+    ...(tools !== undefined ? { tools } : {}),
+    ...(toolConfig !== undefined ? { toolConfig } : {}),
+    ...(Object.keys(generationConfig).length ? { generationConfig } : {}),
   };
 
   let upstream: Response;

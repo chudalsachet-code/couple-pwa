@@ -25,13 +25,14 @@
         </defs>
         <ellipse class="bot-shadow" cx="50" cy="105" rx="25" ry="5" fill="#28cfff" opacity=".32"/>
         <ellipse class="bot-hover-ring" cx="50" cy="104" rx="29" ry="6" fill="url(#bot-glow)"/>
+        <g class="bot-antenna"><path d="M50 16V7" stroke="#9eafc3" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="6" r="4" fill="#36dfff"/></g>
         <g class="bot-body"><path d="M35 68h30l5 25q-20 12-40 0z" fill="url(#bot-shell)" stroke="#aabbd0" stroke-width="1.2"/><path d="M38 72q12 5 24 0" fill="none" stroke="#fff" stroke-width="2.2"/>
-          <g class="bot-arm bot-arm-left"><path d="M31 76Q25 82 25 89" fill="none" stroke="url(#bot-side)" stroke-width="8" stroke-linecap="round"/><circle cx="25" cy="91" r="5.5" fill="url(#bot-shell)" stroke="#a9b9cc" stroke-width="1"/></g><g class="bot-arm bot-arm-right"><path d="M69 76Q75 82 75 89" fill="none" stroke="url(#bot-side)" stroke-width="8" stroke-linecap="round"/><circle cx="75" cy="91" r="5.5" fill="url(#bot-shell)" stroke="#a9b9cc" stroke-width="1"/></g>
+          <g class="bot-arm bot-arm-left"><path d="M31 76Q25 82 25 89" fill="none" stroke="url(#bot-side)" stroke-width="8" stroke-linecap="round"/><circle cx="25" cy="91" r="5.5" fill="url(#bot-shell)" stroke="#a9b9cc" stroke-width="1"/></g><g class="bot-arm bot-arm-right bot-arm-wave"><path d="M69 76Q78 72 79 63" fill="none" stroke="url(#bot-side)" stroke-width="8" stroke-linecap="round"/><circle cx="79" cy="61" r="5.5" fill="url(#bot-shell)" stroke="#a9b9cc" stroke-width="1"/></g>
           <rect x="40" y="80" width="20" height="13" rx="5" fill="url(#bot-blue)" stroke="#d8f8ff"/><text x="50" y="89.2" text-anchor="middle" font-size="7" font-weight="800" fill="#fff" font-family="Arial,sans-serif">AI</text><path d="M40 98q10 4 20 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>
         <g class="bot-head"><ellipse cx="50" cy="42" rx="35" ry="29" fill="url(#bot-shell)" stroke="#aabbd0" stroke-width="1.5"/><path d="M23 27q8-12 25-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
           <ellipse cx="15.5" cy="43" rx="5.5" ry="9" fill="url(#bot-side)" stroke="#9eafc3"/><ellipse cx="84.5" cy="43" rx="5.5" ry="9" fill="url(#bot-side)" stroke="#9eafc3"/>
           <rect class="bot-glass" x="22" y="29" width="56" height="27" rx="12" fill="url(#bot-glass)" stroke="#58718e" stroke-width="1.2"/><path d="M28 33q15-6 35-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".22"/>
-          <g class="bot-eyes" fill="none" stroke="#69eaff" stroke-width="3" stroke-linecap="round" filter="url(#bot-eye-glow)"><path d="M34 44q5-8 10 0"/><path d="M56 44q5-8 10 0"/></g><path d="M44 49q6 4 12 0" fill="none" stroke="#b8f8ff" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="7" ry="2" fill="#b4c4d8" opacity=".7"/></g>
+          <g class="bot-eyes" fill="none" stroke="#69eaff" stroke-width="3" stroke-linecap="round" filter="url(#bot-eye-glow)"><path d="M34 44q5-8 10 0"/><path d="M56 44q5-8 10 0"/></g><path d="M44 49q6 4 12 0" fill="none" stroke="#b8f8ff" stroke-width="1.4" stroke-linecap="round"/><ellipse class="bot-cheek" cx="29" cy="50" rx="4.5" ry="2.8" fill="#ffb3c7" opacity=".75"/><ellipse class="bot-cheek" cx="71" cy="50" rx="4.5" ry="2.8" fill="#ffb3c7" opacity=".75"/><ellipse cx="50" cy="64" rx="7" ry="2" fill="#b4c4d8" opacity=".7"/></g>
       </g>`,
     // Floating sphere with a tilted ring: no arms, no legs, one wide visor.
     violet: `<g class="bot-float">
@@ -56,24 +57,17 @@
         <circle cx="85" cy="48" r="5" fill="#8a5424"/><circle cx="85" cy="66" r="5" fill="#8a5424"/></g>`
   };
 
+  // Robot 1 (classic) is a cute inline SVG robot: it bobs, blinks and waves with
+  // CSS only, so it never downloads a GLB model or Three.js. The other styles keep
+  // their GLB models, loaded only when actually selected. Gradient ids are made
+  // unique per instance so the launcher and picker copies never clash.
+  let svgInstance = 0;
   function svg(key) {
     const id = SHAPES[key] ? key : 'classic';
-    if (id === 'classic') return `<span class="ai-bot ai-bot-classic bot-3d-scene" aria-hidden="true">
-      <span class="bot-3d-shadow"></span>
-      <span class="bot-3d-canvas" aria-hidden="true"></span>
-      <span class="bot-3d-fallback">
-        <span class="bot-3d-model">
-          <span class="bot-leg bot-leg-left"><i></i><b></b></span><span class="bot-leg bot-leg-right"><i></i><b></b></span>
-          <span class="bot-torso"><i class="bot-chest-core">AI</i><i class="bot-chest-line"></i></span>
-          <span class="bot-arm bot-arm-left"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
-          <span class="bot-arm bot-arm-right"><i class="bot-upper"></i><b class="bot-joint"></b><i class="bot-forearm"></i><em class="bot-hand"></em></span>
-          <span class="bot-neck"></span><span class="bot-head"><i class="bot-ear bot-ear-left"></i><i class="bot-ear bot-ear-right"></i>
-            <span class="bot-visor"><i class="bot-eye bot-eye-left"></i><i class="bot-eye bot-eye-right"></i><i class="bot-visor-glint"></i></span>
-            <i class="bot-crown-light"></i></span>
-        </span>
-      </span></span>`;
-    return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-      <ellipse class="bot-shadow" cx="50" cy="107" rx="24" ry="4" fill="#000" opacity=".18"/>${SHAPES[id]}</svg>`;
+    const uid = ++svgInstance;
+    const shape = SHAPES[id].replace(/bot-(shell|side|glass|blue|glow|eye-glow)/g, `bot-$1-${uid}`);
+    return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 112" role="img" aria-label="${STYLES[id].name}" focusable="false">
+      <ellipse class="bot-shadow" cx="50" cy="107" rx="24" ry="4" fill="#000" opacity=".18"/>${shape}</svg>`;
   }
 
   // Preferences are per account on this device (same keys as before, so existing choices stay).
@@ -99,90 +93,16 @@
     updateDockSide(el, false);
   }
 
+  // GLB models for Robots 2-4 only. Robot 1 is SVG (above) and loads nothing.
   const MODEL_URLS = {
-    classic: new URL('./3d-robot-toy (1).glb', document.baseURI).href,
     violet: new URL('./stone-golem-rigged 2.glb', document.baseURI).href,
     mint: new URL('./robot-rigged 3.glb', document.baseURI).href,
     sunny: new URL('./werewolf-rigged 4.glb', document.baseURI).href
   };
   const THREE_MODULE_URL = 'https://esm.sh/three@0.164.1';
   const GLTF_LOADER_URL = 'https://esm.sh/three@0.164.1/examples/jsm/loaders/GLTFLoader.js';
-  // Picker previews are transparent PNG snapshots rendered from the exact GLB models above.
-  const thumbnailImages = Object.create(null);
-  let thumbnailRenderPromise = null;
-  let pickerPreviewObserver = null;
-
-  async function renderPickerThumbnails() {
-    const picker = document.querySelector('[data-bot-picker]');
-    if (!picker || thumbnailRenderPromise) return thumbnailRenderPromise;
-    if (Object.keys(thumbnailImages).length === Object.keys(MODEL_URLS).length) {
-      picker.querySelectorAll('.bot-preview-slot').forEach(img => {
-        const id = img.closest('[data-bot-style]')?.dataset.botStyle;
-        if (thumbnailImages[id]) img.src = thumbnailImages[id];
-      });
-      return;
-    }
-    thumbnailRenderPromise = (async () => {
-      let renderer;
-      try {
-        const { THREE, GLTFLoader } = await threeLoadPromise;
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
-        renderer.setPixelRatio(1);
-        renderer.setSize(192, 192, false);
-        renderer.setClearColor(0x000000, 0);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        const scene = new THREE.Scene();
-        scene.add(new THREE.AmbientLight(0xffffff, 1.7));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-        keyLight.position.set(2, 3, 4);
-        scene.add(keyLight);
-        const fillLight = new THREE.DirectionalLight(0x9cebd0, 0.75);
-        fillLight.position.set(-3, 1, -2);
-        scene.add(fillLight);
-        const camera = new THREE.PerspectiveCamera(43, 1, 0.1, 50);
-        camera.position.set(0, 0, 2.65);
-        const loader = new GLTFLoader();
-        const loadModel = url => new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
-
-        for (const id of Object.keys(MODEL_URLS)) {
-          const gltf = await loadModel(MODEL_URLS[id]);
-          const model = gltf.scene;
-          const bounds = new THREE.Box3().setFromObject(model);
-          const size = bounds.getSize(new THREE.Vector3());
-          const center = bounds.getCenter(new THREE.Vector3());
-          const maxDimension = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 1.32 / maxDimension;
-          model.scale.setScalar(scale);
-          model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-          const fittedRadius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius * scale, 0.01);
-          const fitDistance = (fittedRadius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.18;
-          camera.position.set(0, 0, fitDistance);
-          camera.lookAt(0, 0, 0);
-          camera.near = Math.max(0.01, fitDistance - fittedRadius * 2);
-          camera.far = fitDistance + fittedRadius * 3;
-          camera.updateProjectionMatrix();
-          scene.add(model);
-          renderer.render(scene, camera);
-          thumbnailImages[id] = renderer.domElement.toDataURL('image/png');
-          picker.querySelectorAll('.bot-preview-slot').forEach(img => {
-            if (img.closest('[data-bot-style]')?.dataset.botStyle === id) img.src = thumbnailImages[id];
-          });
-          scene.remove(model);
-          model.traverse(node => {
-            node.geometry?.dispose?.();
-            const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
-            materials.forEach(material => material.dispose?.());
-          });
-        }
-      } catch (error) {
-        console.error('[AI widget] Could not render GLB picker previews:', error);
-      } finally {
-        renderer?.dispose();
-        thumbnailRenderPromise = null;
-      }
-    })();
-    return thumbnailRenderPromise;
-  }
+  // Picker thumbnails are the static SVG shapes above: opening the picker
+  // downloads no models. A GLB loads only when its style is selected.
   let threeLoadPromise = null;
   let threeRobot = null;
   let spinEnabled = false;
@@ -190,16 +110,27 @@
   let lastFrameTime = 0;
   let idlePhase = 0;
 
+  function disposeObject(root) {
+    root?.traverse?.(node => {
+      node.geometry?.dispose?.();
+      node.skeleton?.boneTexture?.dispose?.();
+      const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
+      materials.forEach(material => {
+        Object.values(material).forEach(value => { if (value?.isTexture) value.dispose(); });
+        material.dispose?.();
+      });
+    });
+  }
+
   function disposeThreeRobot() {
     if (!threeRobot) return;
     if (spinFrame) cancelAnimationFrame(spinFrame);
     spinFrame = 0;
     lastFrameTime = 0;
-    threeRobot.scene.traverse(node => {
-      node.geometry?.dispose?.();
-      const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
-      materials.forEach(material => material.dispose?.());
-    });
+    clearTimeout(threeRobot.loadTimer);
+    threeRobot.mixer?.stopAllAction?.();
+    if (threeRobot.model) threeRobot.mixer?.uncacheRoot?.(threeRobot.model);
+    disposeObject(threeRobot.scene);
     threeRobot.renderer.dispose();
     threeRobot.renderer.forceContextLoss?.();
     threeRobot = null;
@@ -251,15 +182,20 @@
     syncRobotAnimation();
   }
 
+  const MODEL_LOAD_TIMEOUT_MS = 20000;
   async function mountThreeRobot() {
     const host = launcher()?.querySelector('.bot-3d-canvas');
-    if (!host || isHidden()) { disposeThreeRobot(); return; }
+    // Robot 1 (classic) has no model URL: it is pure SVG and never loads Three.js.
+    if (!host || isHidden() || !MODEL_URLS[style()]) { disposeThreeRobot(); return; }
     if (threeRobot?.host === host) return;
     disposeThreeRobot();
     if (!threeLoadPromise) {
-      threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
-        .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
-        .catch(error => { threeLoadPromise = null; throw error; });
+      const load = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
+        .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }));
+      threeLoadPromise = Promise.race([
+        load,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('3D library load timed out')), MODEL_LOAD_TIMEOUT_MS))
+      ]).catch(error => { threeLoadPromise = null; throw error; });
     }
     let renderer = null;
     try {
@@ -283,9 +219,23 @@
       camera.position.set(0, 0, 2.65);
       const pivot = new THREE.Group();
       scene.add(pivot);
-      new GLTFLoader().load(MODEL_URLS[style()] || MODEL_URLS.classic, gltf => {
+      const modelUrl = MODEL_URLS[style()];
+      let loadSettled = false;
+      const loadTimer = setTimeout(() => {
+        if (loadSettled) return;
+        loadSettled = true;
+        console.error('[AI widget] Robot model load timed out; keeping the SVG fallback.');
+        host.classList.add('is-model-error');
+        host.closest('.bot-3d-scene')?.classList.remove('is-model-ready');
+        renderer?.dispose();
+        renderer?.forceContextLoss?.();
+      }, MODEL_LOAD_TIMEOUT_MS);
+      new GLTFLoader().load(modelUrl, gltf => {
+        if (loadSettled) { disposeObject(gltf.scene); return; }
+        loadSettled = true;
+        clearTimeout(loadTimer);
         if (!host.isConnected || host !== launcher()?.querySelector('.bot-3d-canvas')) {
-          gltf.scene.traverse(node => { node.geometry?.dispose?.(); const mats = Array.isArray(node.material) ? node.material : [node.material].filter(Boolean); mats.forEach(mat => mat.dispose?.()); });
+          disposeObject(gltf.scene);
           renderer.dispose();
           return;
         }
@@ -310,19 +260,27 @@
         const motionScale = ['violet', 'mint', 'sunny'].includes(style()) ? 0.6 : 1;
         const walkAction = walkClip ? mixer.clipAction(walkClip).setEffectiveTimeScale(motionScale).reset().play() : null;
         if (!walkClip) console.warn('[AI widget] Selected robot GLB has no embedded animation clip.');
-        threeRobot = { host, renderer, scene, camera, pivot, mixer, walkAction, motionScale, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0, jumpTimer: 0 };
+        threeRobot = { host, renderer, scene, camera, pivot, model, mixer, walkAction, motionScale, velocity: 0, dragging: false, targetTilt: 0, baseYaw: 0, jumpTimer: 0, loadTimer: 0 };
+        host.closest('.bot-3d-scene')?.classList.add('is-model-ready');
         renderer.render(scene, camera);
         lastFrameTime = 0;
         syncRobotAnimation();
       }, undefined, error => {
-        console.error('[AI widget] Robot model failed to load:', error);
+        if (loadSettled) return;
+        loadSettled = true;
+        clearTimeout(loadTimer);
+        console.error('[AI widget] Robot model failed to load; keeping the SVG fallback:', error);
         host.classList.add('is-model-error');
+        host.closest('.bot-3d-scene')?.classList.remove('is-model-ready');
         renderer?.dispose();
+        renderer?.forceContextLoss?.();
       });
     } catch (error) {
-      console.error('[AI widget] 3D renderer could not start:', error);
+      console.error('[AI widget] 3D renderer could not start; keeping the SVG fallback:', error);
       host.classList.add('is-model-error');
+      host.closest('.bot-3d-scene')?.classList.remove('is-model-ready');
       renderer?.dispose();
+      renderer?.forceContextLoss?.();
     }
   }
 
@@ -331,47 +289,25 @@
     const el = launcher();
     if (el) {
       disposeThreeRobot();
-      el.innerHTML = '<span class="ai-widget-launcher-icon" aria-hidden="true"><span class="bot-3d-scene"><span class="bot-3d-shadow"></span><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>';
+      const current = style();
+      el.setAttribute('aria-label', `Open AI assistant (${STYLES[current].name})`);
+      if (current === 'classic') {
+        // Cute little SVG robot: no GLB download, no Three.js, works offline.
+        el.innerHTML = `<span class="ai-widget-launcher-icon" aria-hidden="true">${svg('classic')}</span>`;
+        el.title = 'Tap to chat · Hold 2 seconds to move';
+      } else {
+        // GLB styles show their SVG shape immediately as a fallback, then swap
+        // in the 3D model once it loads (and keep the SVG if it cannot).
+        el.innerHTML = `<span class="ai-widget-launcher-icon" aria-hidden="true"><span class="bot-3d-scene"><span class="bot-3d-shadow"></span><span class="bot-svg-fallback">${svg(current)}</span><span class="bot-3d-canvas" aria-hidden="true"></span></span></span>`;
+        el.title = 'Drag to rotate · Hold 2 seconds to move · Press S to toggle spin';
+        if (!isHidden()) mountThreeRobot();
+      }
       updateDockSide(el, false);
-      if (!isHidden()) mountThreeRobot();
     }
     const picker = document.querySelector('[data-bot-picker]');
-    if (picker && !picker.dataset.previewProtectionBound) {
-      picker.dataset.previewProtectionBound = 'true';
-      picker.addEventListener('contextmenu', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });
-      picker.addEventListener('dragstart', event => { if (event.target.closest('.bot-preview-slot')) event.preventDefault(); });
-    }
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}"><img class="bot-preview-slot" alt="${s.name} 3D model preview" loading="lazy" decoding="async" draggable="false"><span>${s.name}</span></button>`).join('');
+      `<button type="button" role="radio" aria-checked="${id === style()}" aria-label="${s.name}" data-bot-style="${id}"><span class="bot-preview-slot" aria-hidden="true">${svg(id)}</span><span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
-    // Picker previews are intentionally deferred until the More menu is opened and
-    // the picker is actually visible. Never download every large GLB during app startup.
-    if (picker && !picker.dataset.previewObserverBound) {
-      picker.dataset.previewObserverBound = 'true';
-      const startPickerPreviews = () => {
-        if (pickerPreviewObserver) {
-          pickerPreviewObserver.disconnect();
-          pickerPreviewObserver = null;
-        }
-        if (!threeLoadPromise) threeLoadPromise = Promise.all([import(THREE_MODULE_URL), import(GLTF_LOADER_URL)])
-          .then(([THREE, loaderModule]) => ({ THREE, GLTFLoader: loaderModule.GLTFLoader }))
-          .catch(error => { threeLoadPromise = null; throw error; });
-        renderPickerThumbnails();
-      };
-      if ('IntersectionObserver' in window) {
-        pickerPreviewObserver = new IntersectionObserver(entries => {
-          if (entries.some(entry => entry.isIntersecting)) startPickerPreviews();
-        }, { rootMargin: '80px' });
-        pickerPreviewObserver.observe(picker);
-      } else {
-        picker.addEventListener('focusin', startPickerPreviews, { once: true });
-        picker.addEventListener('pointerdown', startPickerPreviews, { once: true });
-      }
-    }
-    picker?.querySelectorAll('.bot-preview-slot').forEach(img => {
-      const id = img.closest('[data-bot-style]')?.dataset.botStyle;
-      if (thumbnailImages[id]) img.src = thumbnailImages[id];
-    });
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
   }
@@ -503,12 +439,11 @@
       window.AIWidget?.open?.();
     });
     el.addEventListener('keydown',e => {
-      if (e.key.toLowerCase()==='s' && !e.repeat) {
+      if (e.key.toLowerCase()==='s' && !e.repeat && threeRobot) {
         spinEnabled=!spinEnabled;
         el.setAttribute('aria-label',spinEnabled?'Open AI assistant (auto-spin on)':'Open AI assistant (auto-spin off)');
       }
     });
-    el.title='Drag to rotate · Hold 2 seconds to move · Press S to toggle spin';
   }
 
   document.addEventListener('click', e => {

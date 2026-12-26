@@ -222,7 +222,7 @@
       const redirectTo=`${window.location.origin}${window.location.pathname}?email-confirmed=1`;
       const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo,data:{name:displayName,household_name:householdName,household_invite_code:cleanInviteCode}}});
       if(error) throw error;
-      if(data.session) await client.auth.signOut();
+      if(data.session) await client.auth.signOut({ scope: 'local' });
       this.currentUser=null; this.currentHouseholdId=null;
       return {needsEmailConfirmation:!data.session,needsApproval:!cleanInviteCode,joinedViaInvite:Boolean(cleanInviteCode)};
     },
@@ -370,7 +370,7 @@
         throw new Error('Admin approval setup is required before new accounts can sign in. Run supabase/setup/ADMIN_ACCOUNT_APPROVAL.sql in Supabase.');
       }
       if(status==='pending' || status==='rejected') {
-        await window.supabaseClient.auth.signOut();
+        await window.supabaseClient.auth.signOut({ scope: 'local' });
         this.currentUser=null; this.currentHouseholdId=null;
         throw new Error(status==='pending'?'Your account is awaiting admin approval. You will be able to sign in after it is approved.':'Your account request was not approved. Please contact the app administrator.');
       }
@@ -404,7 +404,7 @@
       try { await this.offlineQueue()?.clear(); } catch (_) {}
       const client = window.supabaseClient;
       if (client) {
-        try { await client.auth.signOut(); } catch (_) {}
+        try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
       this.unsubscribeRealtime();
       this.unsubscribeHouseholdChat();

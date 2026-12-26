@@ -279,10 +279,10 @@
   }
 
   const SHIFT_UNDO_FIELDS = ['shift_date', 'person', 'company', 'label', 'start_time', 'end_time', 'entry_type', 'color'];
-  const EXPENSE_UNDO_FIELDS = ['description', 'amount', 'spent_on', 'category', 'paid_by', 'notes'];
+  const EXPENSE_UNDO_FIELDS = ['description', 'amount', 'spent_on', 'category', 'paid_by', 'notes', 'split_between', 'is_settlement', 'recurring_id', 'expense_type'];
 
   function pickRecordFields(record, fields) {
-    return Object.fromEntries(fields.map(key => [key, record?.[key] ?? '']));
+    return Object.fromEntries(fields.map(key => { const value = record?.[key] ?? ''; return [key, Array.isArray(value) ? [...value] : value]; }));
   }
 
   function recordMatches(record, expected) {
@@ -475,6 +475,33 @@
       };
     }
     const db = requireDB();
+    // Deterministic confirmation for destructive / money-rewriting tools. The
+    // model, a photo, or a misheard voice command can never skip the person's
+    // own tap, and the sheet names the exact record where it can be found.
+    if (window.AIGuard?.needsConfirmation?.(name) && window.UI?.confirm) {
+      let summary = String(args.description || args.title || args.item_name || args.company || 'the selected record');
+      try {
+        if (name.endsWith('_expense')) {
+          const rows = await db.listExpenses();
+          const row = args.expense_id ? rows.find(x => String(x.id) === String(args.expense_id))
+            : rows.filter(x => String(x.description).trim().toLowerCase() === String(args.description || '').trim().toLowerCase())[0];
+          if (row) summary = `${row.description} (${formatMoney(row.amount)} on ${row.spent_on}, paid by ${row.paid_by})`;
+        } else if (name === 'delete_shift' || name === 'delete_calendar_event') {
+          const rows = await db.listShifts();
+          const row = rows.find(x => String(x.id) === String(args.shift_id || args.event_id || ''));
+          if (row) summary = `${row.company || row.label || 'entry'} on ${row.shift_date}${row.start_time ? ` (${row.start_time}–${row.end_time})` : ''}`;
+        } else if (name === 'delete_reminder') {
+          const rows = await db.listReminders();
+          const row = args.reminder_id ? rows.find(x => String(x.id) === String(args.reminder_id))
+            : rows.filter(x => String(x.title).trim().toLowerCase() === String(args.title || '').trim().toLowerCase())[0];
+          if (row) summary = `${row.title} (${formatDateTimeAU(row.remind_at)})`;
+        }
+      } catch (_) { /* fall back to the argument summary above */ }
+      const verb = name === 'update_expense' ? 'update this expense' : 'delete this record';
+      if (!await window.UI.confirm(`The AI wants to ${verb}: ${summary}. Continue?`, name === 'update_expense' ? 'Update' : 'Delete')) {
+        return { success: false, cancelled: true, message: 'Cancelled by you — nothing was changed.' };
+      }
+    }
     switch (name) {
       case 'get_roster':
         return { shifts: await getRoster(args) };
@@ -863,8 +890,9 @@
       case 'update_expense': {
         const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
         if(!target)throw new Error('I could not find that expense.');
+        if(target.is_settlement)throw new Error('Settlement records cannot be edited by the AI. Please change them in Expenses so balances stay correct.');
         const before = expenseUndoSnapshot(target);
-        const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
+        const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes),split_between:target.split_between||undefined,recurring_id:target.recurring_id||undefined,expense_type:target.expense_type||undefined};
         if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
         const saved=await db.saveExpense(action); refreshViews();
         return {success:true,message:'Updated expense: '+saved.description+'.',undo:{type:'restore_expense_update',id:target.id,before,after:expenseUndoSnapshot(saved)}};
@@ -884,6 +912,7 @@
           }
           throw new Error('I could not find that expense.');
         }
+        if (matches[0].is_settlement) throw new Error('Settlement records cannot be deleted by the AI. Please change them in Expenses so balances stay correct.');
         const before = expenseUndoSnapshot(matches[0]);
         await db.deleteExpense(matches[0].id); refreshViews();
         return {success:true,message:'Deleted expense: '+matches[0].description+'.',undo:{type:'restore_deleted_expense',before}};
@@ -1069,7 +1098,7 @@
     { name: 'add_expense', description: 'Add a shared expense immediately after validating description, amount, date and household payer. Ask for missing required fields.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
     { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
     { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
-    { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },
+    { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. The app asks the person to confirm before deleting. Use it when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },
     { name: 'update_calendar_event', description: 'Edit a saved calendar event belonging to the signed-in person immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
     { name: 'delete_calendar_event', description: 'Delete one exact calendar event belonging to the signed-in person. If the date/title/time criteria match more than one event, list every candidate and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } } } },
     { name: 'add_calendar_event', description: 'Add a personal/shared calendar event immediately. This is not a work shift.', parameters: { type: 'OBJECT', properties: { date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['date','title'] } },
@@ -1102,7 +1131,7 @@ Rules:
 - For date questions, resolve relative dates from the current local date. Interpret reminder times without an explicit UTC offset as ${window.Region.timeZone()} wall time; preserve an explicit offset when supplied. If a date/time is ambiguous, ask a concise clarification before making a change.
 - add_shift creates a shift only for the currently signed-in person. Do not pretend you can add another member's shift.
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
-- When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
+- When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool straight away and do not stage a preview in chat. For deletions and expense edits the app itself shows the person a confirmation sheet before anything changes, so never claim a deletion or expense edit is done until the tool reports success, and accept a cancelled result without retrying. This applies to shifts, calendar events, shopping items, expenses and reminders. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
 - Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.
 - Before update_shift or delete_shift, call get_roster to inspect the signed-in person's shifts. For delete requests, match exact identifying fields; if more than one record matches, show all candidates and ask. Never update or delete another person's shift.
 - Calendar events are separate from work shifts. Expenses are recorded values; any 50/50 settlement calculation is only an assumption, not a debt ledger.
@@ -1183,6 +1212,7 @@ Rules:
     let finalText = '';
     const completedActions = [];
 
+    try {
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const data = await requestGeminiWithFallback(contents);
       const candidate = data?.candidates?.[0];
@@ -1223,7 +1253,16 @@ Rules:
       contents.push({ role: 'user', parts: functionResponses });
     }
 
-    if (!finalText) throw new Error('The assistant reached its action limit. Please try a simpler request.');
+    } catch (error) {
+      // Writes that already committed must still be shown (with Undo), or the
+      // person retries and duplicates them. Carry them on the error.
+      if (completedActions.length && error && typeof error === 'object') error.completedActions = completedActions;
+      throw error;
+    }
+    if (!finalText) {
+      if (completedActions.length) return { text: 'I made the change below, then reached my action limit. Please check it before asking for anything else.', actions: completedActions };
+      throw new Error('The assistant reached its action limit. Please try a simpler request.');
+    }
     return { text: finalText, actions: completedActions };
   }
 
@@ -1254,8 +1293,9 @@ Rules:
     recognition.onresult = event => {
       const transcript = event.results?.[0]?.[0]?.transcript || '';
       const input = container.querySelector('#ai-prompt-input');
-      if (input) input.value = transcript;
-      if (transcript) handleSend(transcript);
+      // Never auto-send a misheard command: leave it in the box for review.
+      if (input) { input.value = transcript; input.focus(); }
+      if (transcript) window.UI.notify('Check the voice text, then tap Send.');
     };
     recognition.onerror = event => {
       if (event.error !== 'no-speech' && event.error !== 'aborted') {
@@ -1359,6 +1399,10 @@ Rules:
       refreshViews();
     } catch (err) {
       console.error('AI chat error:', err);
+      for (const action of err?.completedActions || []) {
+        const result = action.result || {};
+        if (result.success && result.message) state.messages.push({ role: 'action', text: result.message, undo: result.undo || null });
+      }
       state.messages.push({ role: 'error', text: err?.message || 'Something went wrong. Please try again.' });
     } finally {
       state.busy = false;

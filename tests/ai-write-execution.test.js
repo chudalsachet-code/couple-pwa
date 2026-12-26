@@ -8,9 +8,12 @@ const test = require('node:test');
 const ai = fs.readFileSync(path.join(__dirname, '../js/ai.js'), 'utf8');
 const db = fs.readFileSync(path.join(__dirname, '../js/db.js'), 'utf8');
 
-test('AI write flow has no pending confirmation state or confirm button', () => {
-  assert.doesNotMatch(ai, /pendingConfirmation|requires_confirmation|confirmPendingAction|Confirm change/);
-  assert.match(ai, /execute it immediately; do not ask for a second confirmation/);
+test('AI destructive and money-rewriting tools need the person\'s own confirmation tap', () => {
+  assert.match(ai, /AIGuard\?\.needsConfirmation\?\.\(name\)/);
+  assert.match(ai, /window\.UI\.confirm\(`The AI wants to/);
+  assert.match(ai, /Cancelled by you — nothing was changed/);
+  assert.match(ai, /the app itself shows the person a confirmation sheet/);
+  assert.match(ai, /Settlement records cannot be (edited|deleted) by the AI/);
 });
 
 test('AI add, edit, delete and remove tools call the authenticated DB methods directly', () => {

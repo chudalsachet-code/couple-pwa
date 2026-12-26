@@ -1,0 +1,36 @@
+# Supabase project configuration (local CLI + Edge Function settings).
+#
+# This file deliberately contains NO project ref and NO secrets. To link the
+# CLI to production, run:
+#   supabase link --project-ref <your-project-ref>
+# (find the ref in the Supabase dashboard under Project Settings -> General).
+#
+# verify_jwt values below match the deployed functions as recorded in
+# docs/AUDIT_REPORT_2026-12-26.md. If you change one in the dashboard, change
+# it here in the same commit, and vice versa.
+
+project_id = "couple-pwa"
+
+# Deployed in production under the slug "dynamic-processor" (the app calls
+# that slug). Keep JWT verification ON; the function also verifies the user,
+# account approval and suspension itself.
+[functions.gemini-proxy]
+verify_jwt = true
+
+# Called by pg_cron with an Authorization header plus the x-push-cron-secret
+# header. JWT verification is ON in production; do not turn it off without
+# also changing the cron job.
+[functions.send-reminder-push]
+verify_jwt = true
+
+# Called by pg_cron with only the x-push-cron-secret header (no user JWT),
+# so JWT verification must stay OFF. The function rejects requests without
+# the correct cron secret.
+[functions.weekly-briefing]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.owner-delete-user]
+verify_jwt = true
