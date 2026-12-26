@@ -10,21 +10,21 @@ test('four robots: different names, structures and colours, same saved ids', () 
   const js = read('js/widget.js');
   for (const id of ['classic', 'violet', 'mint', 'sunny'])
     assert.match(js, new RegExp(`${id}: \\{ name:`), `missing style ${id}`);
-  for (const name of ['Pearl', 'Buddy', 'Sky', 'Sunny'])
+  for (const name of ['Pearl', 'Buddy', 'Nova', 'Sunny'])
     assert.ok(js.includes(`name: '${name}'`), `missing name ${name}`);
   // Distinct structures
   assert.match(js, /robot1Svg/);                        // Pearl glossy claw robot
   assert.match(js, /pearlShell/); assert.match(js, /pearlClawHand/);
   assert.match(js, /robot-peek-2/);                     // Buddy user-supplied peek
   assert.match(js, /eyeWet/);                           // Buddy big wet eyes
-  assert.match(js, /star antenna|M50 0l2\.2/);         // Sky star
+  assert.match(js, /nova-visor/); assert.match(js, /nova-antennae/); assert.match(js, /nova-ears/); assert.match(js, /is-robot3-nova/); // Nova flying robot
   assert.match(js, /bear ears|cx="24" cy="26" r="12"/); // Sunny bear ears
   // Distinct colour families + matching hands
   for (const hex of ['#11161c', '#f7c948', '#a8c8f0', '#f2c14e'])
     assert.ok(js.includes(hex), `missing colour ${hex}`);
   // Every robot: blush both cheeks + smile + eyes
   assert.match(js, /bot-blush[^>]*opacity="\.55"/);
-  assert.ok((js.match(/\$\{blush\}/g) || []).length >= 2, 'robots 3/4 blush');
+  assert.ok((js.match(/\$\{blush\}/g) || []).length >= 1, 'Sunny blush'); assert.match(js, /nova-eye/);
   assert.ok((js.match(/bot-blush/g) || []).length >= 2, 'robots 3/4 blush');
   assert.match(js, /#ff8fab/); // Buddy blush
   assert.ok((js.match(/bot-eyes/g) || []).length >= 1);
@@ -78,7 +78,7 @@ test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', 
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v78/);
+  assert.match(read('sw.js'), /couple-pwa-v79/);
 });
 
 test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () => {

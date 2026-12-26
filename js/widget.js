@@ -10,7 +10,7 @@
   const STYLES = {
     classic: { name: 'Pearl', hands: '#11161c' },
     violet: { name: 'Buddy', hands: '#f7c948' },
-    mint: { name: 'Sky', hands: '#a8c8f0' },
+    mint: { name: 'Nova', hands: '#a8c8f0' },
     sunny: { name: 'Sunny', hands: '#f2c14e' }
   };
 
@@ -26,17 +26,6 @@
     `<path d="M41 66q9 8 18 0" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`;
 
   const SHAPES = {
-    // Robot 3 — Sky: rounded-square lavender head, star antenna, side knobs.
-    mint: `<g class="bot-face">
-        <path d="M50 16V8" stroke="#8aa8e8" stroke-width="4" stroke-linecap="round"/>
-        <path d="M50 0l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd93d"/>
-        <rect x="6" y="48" width="9" height="18" rx="4.5" fill="#a8c8f0"/>
-        <rect x="85" y="48" width="9" height="18" rx="4.5" fill="#a8c8f0"/>
-        <rect x="14" y="18" width="72" height="68" rx="24" fill="#e6ecff" stroke="#a8c8f0" stroke-width="4"/>
-        <rect x="22" y="30" width="56" height="48" rx="18" fill="#dbe7ff"/>
-        ${eyes('#2b3a67')}${blush}${smile('#2b3a67')}
-        <path d="M32 90q18 6 36 0l-2 10H34z" fill="#a8c8f0"/>
-      </g>`,
     // Robot 4 — Sunny: butter-yellow bear ears, cheeky open grin.
     sunny: `<g class="bot-face">
         <circle cx="24" cy="26" r="12" fill="#f2c14e"/>
@@ -179,6 +168,106 @@ ${pearlEye(59, -1, s)}${pearlEye(121, 1, s)}
 <g transform="translate(90,106)"><path class="pearl-mouth" d="M-7 0 H7" fill="none" stroke="#2b3947" stroke-width="2.4" stroke-linecap="round"/></g>
 <path d="M83 110.5 H97" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity=".65"/>
 ${picker ? `<g transform="translate(0,112)">${pearlClawHand(32, s)}${pearlClawHand(148, s)}</g>` : ''}
+</svg>`;
+  }
+
+
+  // Robot 3 — Nova: flying glossy robot like the user's reference —
+  // wide white dome head, black visor with tall glowing cyan oval eyes,
+  // two thin blue antennae, SMALL blue ear discs, separate white egg
+  // body with small oval arms. Hovers above the menu bar (mobile.css).
+  function robot3Svg(suffix = '') {
+    const s = suffix;
+    const eye = cx => `<g transform="translate(${cx},82)"><g class="nova-eye">
+      <ellipse rx="13" ry="19" fill="#22d3ee" opacity=".45" filter="url(#novaSoft${s})"/>
+      <ellipse rx="9" ry="15" fill="url(#novaEye${s})"/>
+      <ellipse cx="-1" cy="-2" rx="5" ry="10.5" fill="#ffffff"/>
+      <ellipse cx="-2.5" cy="-7" rx="2" ry="4" fill="#e0fbff"/>
+    </g></g>`;
+    return `<svg class="ai-bot ai-bot-mint" viewBox="0 0 160 204" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="novaShell${s}" cx="34%" cy="14%" r="100%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#f6f9fb"/>
+<stop offset="66%" stop-color="#e2eaf0"/><stop offset="88%" stop-color="#bccbd8"/><stop offset="100%" stop-color="#93a8ba"/>
+</radialGradient>
+<radialGradient id="novaBody${s}" cx="36%" cy="10%" r="105%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="40%" stop-color="#f2f6f9"/>
+<stop offset="72%" stop-color="#d7e2ea"/><stop offset="100%" stop-color="#9db2c4"/>
+</radialGradient>
+<linearGradient id="novaVisor${s}" x1="0%" y1="0%" x2="30%" y2="100%">
+<stop offset="0%" stop-color="#2a3644"/><stop offset="34%" stop-color="#0a0f16"/>
+<stop offset="78%" stop-color="#03060a"/><stop offset="100%" stop-color="#141e2a"/>
+</linearGradient>
+<radialGradient id="novaEye${s}" cx="50%" cy="42%" r="65%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="38%" stop-color="#a5f3fc"/>
+<stop offset="72%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0891b2"/>
+</radialGradient>
+<linearGradient id="novaBlue${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#7dd3fc"/><stop offset="48%" stop-color="#0ea5c9"/>
+<stop offset="100%" stop-color="#0369a1"/>
+</linearGradient>
+<radialGradient id="novaAO${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#3d5266" stop-opacity=".4"/>
+<stop offset="70%" stop-color="#3d5266" stop-opacity=".15"/>
+<stop offset="100%" stop-color="#3d5266" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="novaGlow${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<filter id="novaSoft${s}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+<clipPath id="novaHeadClip${s}"><path d="M80 34 C108 34 132 54 133 82 C134 108 112 124 80 124 C48 124 26 108 27 82 C28 54 52 34 80 34Z"/></clipPath>
+<clipPath id="novaBodyClip${s}"><path d="M80 128 C100 128 112 144 112 166 C112 188 98 202 80 202 C62 202 48 188 48 166 C48 144 60 128 80 128Z"/></clipPath>
+</defs>
+<ellipse class="nova-shadow" cx="80" cy="200" rx="34" ry="5" fill="#22d3ee" opacity=".22" filter="url(#novaSoft${s})"/>
+<g class="nova-antennae">
+<path d="M56 40 V16" stroke="#0ea5c9" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M104 40 V16" stroke="#0ea5c9" stroke-width="3.6" stroke-linecap="round"/>
+<circle class="nova-ant-ball" cx="56" cy="11" r="9" fill="#22d3ee" opacity=".35" filter="url(#novaSoft${s})"/>
+<circle class="nova-ant-ball" cx="104" cy="11" r="9" fill="#22d3ee" opacity=".35" filter="url(#novaSoft${s})"/>
+<circle cx="56" cy="11" r="5" fill="url(#novaBlue${s})"/><circle cx="104" cy="11" r="5" fill="url(#novaBlue${s})"/>
+<circle cx="54.4" cy="9.4" r="1.6" fill="#ffffff"/><circle cx="102.4" cy="9.4" r="1.6" fill="#ffffff"/>
+</g>
+<g class="nova-arms">
+<ellipse cx="42" cy="154" rx="8" ry="18" fill="url(#novaBody${s})" stroke="#93a8ba" stroke-width="1.2" transform="rotate(10 42 154)"/>
+<ellipse cx="118" cy="154" rx="8" ry="18" fill="url(#novaBody${s})" stroke="#93a8ba" stroke-width="1.2" transform="rotate(-10 118 154)"/>
+<path d="M33 142 Q30 158 34 174" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+<path d="M127 142 Q130 158 126 174" fill="none" stroke="#7e97ab" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+</g>
+<path d="M80 128 C100 128 112 144 112 166 C112 188 98 202 80 202 C62 202 48 188 48 166 C48 144 60 128 80 128Z" fill="url(#novaBody${s})"/>
+<g clip-path="url(#novaBodyClip${s})">
+<ellipse cx="104" cy="188" rx="36" ry="30" fill="url(#novaAO${s})"/>
+<ellipse cx="58" cy="142" rx="34" ry="20" fill="url(#novaGlow${s})" opacity=".85"/>
+<ellipse cx="80" cy="130" rx="38" ry="8" fill="url(#novaAO${s})"/>
+<path d="M52 146 Q48 172 62 192" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M110 150 Q114 172 102 190" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+</g>
+<path d="M80 128 C100 128 112 144 112 166 C112 188 98 202 80 202 C62 202 48 188 48 166 C48 144 60 128 80 128Z" fill="none" stroke="#93a8ba" stroke-width="1.3"/>
+<ellipse cx="80" cy="126" rx="30" ry="6" fill="#33465a" opacity=".55" filter="url(#novaSoft${s})"/>
+<g class="nova-ears">
+<ellipse cx="25" cy="84" rx="7" ry="14" fill="url(#novaBlue${s})" stroke="#075985" stroke-width="1.2"/>
+<ellipse cx="135" cy="84" rx="7" ry="14" fill="url(#novaBlue${s})" stroke="#075985" stroke-width="1.2"/>
+<path d="M22.5 76 Q20.5 84 22.5 93" fill="none" stroke="#e0fbff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+<path d="M132.5 76 Q130.5 84 132.5 93" fill="none" stroke="#e0fbff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+</g>
+<path d="M80 34 C108 34 132 54 133 82 C134 108 112 124 80 124 C48 124 26 108 27 82 C28 54 52 34 80 34Z" fill="url(#novaShell${s})"/>
+<g clip-path="url(#novaHeadClip${s})">
+<ellipse cx="122" cy="112" rx="44" ry="32" fill="url(#novaAO${s})"/>
+<ellipse cx="52" cy="46" rx="52" ry="26" fill="url(#novaGlow${s})" opacity=".9"/>
+<ellipse cx="24" cy="86" rx="13" ry="36" fill="url(#novaAO${s})" opacity=".7"/>
+<ellipse cx="138" cy="86" rx="13" ry="36" fill="url(#novaAO${s})" opacity=".9"/>
+<ellipse cx="80" cy="122" rx="46" ry="10" fill="url(#novaAO${s})"/>
+<path d="M36 56 Q46 38 72 35 Q54 46 45 64 Q37 64 36 56Z" fill="#ffffff" opacity=".7" filter="url(#novaSoft${s})"/>
+<path d="M130 56 Q138 84 128 108" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+</g>
+<path d="M80 34 C108 34 132 54 133 82 C134 108 112 124 80 124 C48 124 26 108 27 82 C28 54 52 34 80 34Z" fill="none" stroke="#93a8ba" stroke-width="1.4"/>
+<g class="nova-visor">
+<rect x="42" y="60" width="76" height="44" rx="19" fill="url(#novaVisor${s})"/>
+<rect x="42" y="60" width="76" height="44" rx="19" fill="none" stroke="#33465a" stroke-width="1.4"/>
+<path d="M46 66 Q70 61 96 64 Q76 68 58 76 Q47 74 46 66Z" fill="#ffffff" opacity=".28" filter="url(#novaSoft${s})"/>
+<path d="M48 98 Q80 106 112 98" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-linecap="round" opacity=".35"/>
+${eye(62)}${eye(98)}
+</g>
 </svg>`;
   }
 
@@ -408,6 +497,7 @@ ${picker ? `<g transform="translate(0,112)">${pearlClawHand(32, s)}${pearlClawHa
   function svg(key) {
     if (key === 'violet') return robot2Svg('Picker');
     if (key === 'classic') return robot1Svg('Picker', true);
+    if (key === 'mint') return robot3Svg('Picker');
     const id = SHAPES[key] ? key : 'classic';
     return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${SHAPES[id]}</svg>`;
   }
@@ -455,11 +545,11 @@ ${picker ? `<g transform="translate(0,112)">${pearlClawHand(32, s)}${pearlClawHa
 
   function draw() {
     const el = launcher();
-    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${style() === 'classic' ? robot1Svg('') : svg(style())}</span>`;
+    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${style() === 'classic' ? robot1Svg('') : style() === 'mint' ? robot3Svg('') : svg(style())}</span>`;
     const h = hands();
     if (h) {
       h.innerHTML = handsSvg(style());
-      h.hidden = isHidden() || style() === 'violet'; // Robot 2 has its own hands
+      h.hidden = isHidden() || style() === 'violet' || style() === 'mint'; // Buddy own hands; Nova flies, no grip hands
     }
     const peek2 = document.getElementById('robot-peek-2');
     if (peek2) {
@@ -477,6 +567,7 @@ ${picker ? `<g transform="translate(0,112)">${pearlClawHand(32, s)}${pearlClawHa
       root.classList.toggle('is-bot-hidden', isHidden());
       root.classList.toggle('is-robot2-edge', style() === 'violet');
       root.classList.toggle('is-robot1-pearl', style() === 'classic');
+      root.classList.toggle('is-robot3-nova', style() === 'mint');
       root.classList.toggle('bot-paused', document.hidden);
     }
     const picker = document.querySelector('[data-bot-picker]');
