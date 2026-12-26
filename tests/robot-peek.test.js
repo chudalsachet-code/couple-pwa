@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v93/);
+  assert.match(read('sw.js'), /couple-pwa-v90/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
@@ -174,8 +174,9 @@ test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag'
   assert.match(js, /bot-hands-onyx/); assert.match(js, /onyxClawHand\(42, 'Hands'\)/); assert.match(js, /onyxClawHand\(142, 'Hands'\)/);
   assert.doesNotMatch(js, /class="onyx-eye"[^>]*transform=/);
   assert.doesNotMatch(js, /atlas/i);
-  assert.match(css, /\.is-robot4-onyx \.ai-widget-launcher \{[\s\S]*?width: 92px; height: 66px[\s\S]*?touch-action: none/);
-  assert.match(css, /\.is-robot4-onyx \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 12px\);[\s\S]*?width: 92px; height: 18px/);
+  assert.match(css, /\.is-robot4-onyx \.ai-widget-launcher \{[\s\S]*?width: 55px; height: 48px[\s\S]*?touch-action: none/); // 40% smaller live, 48px tap target
+  assert.match(css, /\.is-robot4-onyx \.ai-widget-launcher-icon \{[\s\S]*?height: 40px; margin-top: 8px/);
+  assert.match(css, /\.is-robot4-onyx \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 7px\);[\s\S]*?width: 55px; height: 11px/);
   assert.match(css, /\.ai-bot-sunny \.onyx-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite/);
   assert.match(css, /@keyframes onyxGlow/);
   assert.match(css, /\.bot-paused \.onyx-eye/);

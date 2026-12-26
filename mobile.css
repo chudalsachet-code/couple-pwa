@@ -376,22 +376,26 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 /* ---------- Robot 4 "Onyx": glossy black dome, red evil eyes ---------- */
-/* 92x66 head just above the menu bar, right corner, z-29 behind nav;
-   claw hands layer 92x18 (z-31) curls over the bar's top edge.
+/* 55x40 head (40% smaller) just above the menu bar, right corner,
+   z-29 behind nav, in a 55x48 tap target; claw hands layer 55x11
+   (z-31) curls over the bar's top edge.
    Long-press (2s) slides Onyx top-to-bottom along the right edge;
    hands follow (widget.js placeHands). Red eyes blink every 5s. */
 .ai-widget-root.is-robot4-onyx .ai-widget-launcher {
   z-index: 29;
   right: max(6px, env(safe-area-inset-right, 0px));
   bottom: calc(var(--bot-nav-top) - 6px);
-  width: 92px; height: 66px; min-width: 92px; min-height: 66px;
+  width: 55px; height: 48px; min-width: 55px; min-height: 48px;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+.ai-widget-root.is-robot4-onyx .ai-widget-launcher-icon {
+  height: 40px; margin-top: 8px;
+}
 .ai-widget-root.is-robot4-onyx .bot-hands {
   right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--bot-nav-top) - 12px);
-  width: 92px; height: 18px;
+  bottom: calc(var(--bot-nav-top) - 7px);
+  width: 55px; height: 11px;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5));
 }
 @media (min-width: 760px) {
@@ -536,40 +540,4 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 @media (prefers-reduced-motion: reduce) {
   .bot-picker .bot-card { transition: none; }
   .bot-picker .bot-card:active { transform: none; }
-}
-
-/* ---------- Forms: inline errors and 44px targets ---------- */
-.field-error { display: block; grid-column: 1 / -1; margin-top: 4px; color: var(--danger); font-size: 13px; font-weight: 600; line-height: 1.35; }
-[aria-invalid="true"] { border-color: var(--danger) !important; }
-.cat-chip, .usual-times button, .ai-toolbar button, .color-swatch { min-height: 44px; }
-.color-swatch { min-width: 44px; }
-.account-colors label { width: 44px; height: 44px; }
-.type-option input { width: 1px; height: 1px; }
-.field-error { color: var(--danger) !important; }
-.expense-form-grid > .cat-chips { grid-column: 1 / -1; }
-#shift-color-custom { min-width: 44px; }
-@media (max-width: 380px) { .expense-form-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* ---------- Final polish: touch targets, landscape notch, small calendar header ---------- */
-input, label, textarea, [role="button"] { touch-action: manipulation; }
-.home-page .hm-add, .pay-card-title:is(summary), #view-roster button#selected-day-today, .cal-head button, #view-roster [data-slot="weather"] button { min-height: 44px; }
-.pay-card-title:is(summary) { align-content: center; }
-.tab-view, .tab-view:not(.hidden), .app-header {
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-@media (max-width: 380px) {
-  .tab-view, .tab-view:not(.hidden) {
-    padding-left: max(12px, env(safe-area-inset-left, 0px));
-    padding-right: max(12px, env(safe-area-inset-right, 0px));
-  }
-  /* The month name was clipped behind the arrows: give it its own row. */
-  #view-roster .roster-calendar-main .filter-bar { flex-wrap: wrap; }
-  #view-roster .roster-calendar-main .cal-month-title { flex: 1 0 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *:not(.ai-bot, .ai-bot *), *::before, *::after {
-    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important; scroll-behavior: auto !important;
-  }
 }

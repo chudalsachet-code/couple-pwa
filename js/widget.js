@@ -643,9 +643,9 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     }
     if (style() !== 'sunny') return;
     const p = savedPos('sunny'); if (!p) return;
-    const el = launcher(); const hh = el ? el.offsetHeight || 66 : 66;
+    const el = launcher(); const hh = el ? el.offsetHeight || 48 : 48;
     const y = clampRightY(p.y, hh, navTopPx());
-    h.style.top = `${y + hh - 12}px`; h.style.bottom = 'auto';
+    h.style.top = `${y + hh - 10}px`; h.style.bottom = 'auto';
   }
   function applyPos() {
     const el = launcher(); if (!el) return;
