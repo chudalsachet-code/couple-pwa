@@ -225,7 +225,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 /* Restrained GPU-friendly motion on the Home and Roster surfaces. */
 @keyframes roster-surface-in { from { opacity:0; transform:translate3d(0,7px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
 #view-home .hm-card, #view-home .hm-stats, #view-roster .summary-strip, #view-roster .roster-calendar-main, #view-roster .roster-day-panel {
-  animation:roster-surface-in .24s ease-out both;
+  animation:roster-surface-in .24s ease-out backwards;
 }
 #view-home .hm-card:nth-of-type(2), #view-roster .roster-day-panel { animation-delay:35ms; }
 @keyframes roster-zoom-in { from { opacity:.3; transform:scale(.97); } }

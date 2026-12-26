@@ -8,7 +8,7 @@
   // In dependency order. `columns` is the allow-list: anything else in the file is ignored.
   const SECTIONS = [
     { key: 'shifts', category: 'shifts', table: 'shifts', label: 'shifts and events', columns: ['shift_date', 'person', 'label', 'company', 'color', 'start_time', 'end_time', 'entry_type'] },
-    { key: 'recurring_expenses', category: 'recurring_expenses', table: 'recurring_expenses', label: 'recurring bills', creator: true, columns: ['description', 'category', 'amount', 'paid_by', 'split_between', 'day_of_month', 'next_due', 'billing_cycle', 'is_active', 'covered_amount', 'last_paid_on', 'anchor_date'] },
+    { key: 'recurring_expenses', category: 'recurring_expenses', table: 'recurring_expenses', label: 'recurring bills', creator: true, columns: ['description', 'category', 'amount', 'paid_by', 'split_between', 'day_of_month', 'next_due', 'billing_cycle', 'is_active', 'covered_amount', 'amount_type', 'last_paid_on', 'anchor_date'] },
     { key: 'expenses', category: 'expenses', table: 'household_expenses', label: 'expenses', creator: true, columns: ['description', 'category', 'amount', 'paid_by', 'spent_on', 'notes', 'split_between', 'is_settlement', 'settled_at', 'recurring_id', 'expense_type', 'idempotency_key'] },
     { key: 'settlements', category: 'settlements', table: 'household_expenses', label: 'settlements', creator: true, columns: ['description', 'category', 'amount', 'paid_by', 'spent_on', 'notes', 'split_between', 'is_settlement', 'expense_type', 'idempotency_key'] },
     { key: 'loans', category: 'loans', table: 'household_loans', label: 'loans', creator: true, columns: ['borrower_name', 'relationship', 'amount', 'lent_on', 'due_on', 'privacy_scope'] },

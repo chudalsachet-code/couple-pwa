@@ -419,7 +419,7 @@
     const userIsEditing = () => {
       const a = document.activeElement;
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.tab-view')) return true;
-      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover'));
+      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover, dialog[open]'));
     };
     const flushRealtime = async () => {
       realtimeTimer = null;
@@ -588,6 +588,13 @@
     }
   }, true);
   document.addEventListener('click', async (e) => {
+    const tools = $('data-tools');
+    if (e.target.closest('[data-open-data-tools]')) {
+      const menu = e.target.closest('.header-more-menu'); if (menu) menu.open = false;
+      tools.showModal(); return;
+    }
+    // A tap on the backdrop lands on the dialog itself. Actions close it first so their pop-ups are not hidden behind it.
+    if (tools?.open && (e.target === tools || e.target.closest('[data-close-data-tools], [data-export-bundle], [data-import-bundle], [data-import-calendar]'))) tools.close();
     if (e.target.closest('[data-export-bundle]')) {
       e.preventDefault();
       const menu=e.target.closest('.header-more-menu');
@@ -697,7 +704,7 @@
   let hiddenAt = 0;
   function safeToAutoRefresh() {
     if ($('app-screen')?.classList.contains('hidden')) return false;
-    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover')) return false;
+    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover, dialog[open]')) return false;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
     return !hasUnsavedInput();

@@ -108,9 +108,17 @@
             <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
             <button type="button" class="header-menu-item" data-open-owner hidden><span data-icon="shield"></span><span>Admin dashboard</span></button>
-            <details class="header-data-tools">
-              <summary class="header-menu-item">Import / Export</summary>
-              <div class="header-data-tools-body">
+            <button type="button" class="header-menu-item" data-open-data-tools>Import / Export</button>
+            <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
+                data-icon="logout"></span><span>Log out</span></button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <dialog id="data-tools" class="data-tools" aria-labelledby="data-tools-title">
+      <div class="data-tools-head"><h2 id="data-tools-title">Import / Export</h2><button type="button" data-close-data-tools aria-label="Close">×</button></div>
+      <div class="header-data-tools-body">
                 <strong>Choose what to export or import</strong>
                 <label><input type="checkbox" data-export-category="shifts" checked> Shifts and events</label>
                 <label><input type="checkbox" data-export-category="expenses" checked> Expenses</label>
@@ -127,14 +135,8 @@
                 <button type="button" class="header-menu-item" data-import-calendar>Import .ics file</button>
                 <input type="file" accept=".ics,text/calendar" data-more-ics-file hidden>
                 <small>Imports add missing records only. Only your own shifts are imported from JSON.</small>
-              </div>
-            </details>
-            <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
-                data-icon="logout"></span><span>Log out</span></button>
-          </div>
-        </details>
       </div>
-    </header>
+    </dialog>
 
     <div id="app-announcement"></div>
     <section id="view-home" class="tab-view"></section>

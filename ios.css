@@ -466,8 +466,8 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 
 /* Lightweight page transitions layered after the iOS reset above. */
 @keyframes roster-tab-glide-in { from { opacity:.94; transform:translate3d(0,5px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
-.tab-view:not(.hidden) { animation:roster-tab-glide-in .18s ease-out both; }
-#view-roster .summary-strip .stat-card { animation:roster-tab-glide-in .22s ease-out both; }
+.tab-view:not(.hidden) { animation:roster-tab-glide-in .18s ease-out backwards; }
+#view-roster .summary-strip .stat-card { animation:roster-tab-glide-in .22s ease-out backwards; }
 #view-roster .summary-strip .stat-card:nth-child(2) { animation-delay:25ms; }
 #view-roster .summary-strip .stat-card:nth-child(3) { animation-delay:45ms; }
 #view-roster .summary-strip .stat-card:nth-child(4) { animation-delay:65ms; }
@@ -522,3 +522,16 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .header-data-tools, .header-data-tools-body { min-width:0; white-space:normal; }
 /* White on the light blue used in dark mode is hard to read for today's date. */
 :root[data-theme=dark] #view-roster .cal-day.is-today .day-top > span:first-child { color:#0b1220; }
+
+/* Import / Export pop-up. */
+.data-tools { width:min(420px, calc(100vw - 24px)); max-height:min(86dvh, 640px); padding:16px; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--line); border-radius:var(--r-xl); background:var(--surface); color:var(--text); }
+.data-tools::backdrop { background:var(--scrim); }
+.data-tools-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.data-tools-head h2 { margin:0; font-size:18px; }
+.data-tools-head button { min-width:44px; min-height:44px; border:0; background:none; color:inherit; font-size:24px; }
+.data-tools .header-data-tools-body { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.data-tools .header-data-tools-body > :not(label) { grid-column:1 / -1; }
+.data-tools .header-data-tools-body > [hidden] { display:none; }
+.data-tools label { display:flex; align-items:center; gap:8px; min-height:36px; margin:0; font-size:13px; }
+.data-tools label input { width:18px; height:18px; flex:0 0 auto; }
+.data-tools .header-menu-item { justify-content:center; min-height:44px; border:1px solid var(--line); }

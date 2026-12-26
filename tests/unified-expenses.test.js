@@ -49,8 +49,8 @@ test('the unified expense form uses a text category autocomplete and has no cate
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
   assert.match(ui, /id="expense-category" list="expense-category-suggestions"/);
   assert.match(ui, /datalist id="expense-category-suggestions"/);
-  assert.match(ui, /One-time \/ Variable/);
-  assert.match(ui, /Recurring \/ Fixed Bill/);
+  assert.match(ui, /<strong>One-off<\/strong>/);
+  assert.match(ui, /<strong>Regular bill<\/strong>/);
   assert.match(ui, /id="expense-recurring-options"/);
   assert.doesNotMatch(ui, /id="expense-repeat"/);
   assert.match(ui, /id="expense-cadence"/);
@@ -64,10 +64,10 @@ test('one-time expenses and recurring bills use separate save paths', () => {
   assert.match(ui, /if \(!editingId && expenseType==='fixed'\)\s*\{\s*result=await window\.DB\.addRecurring/);
   assert.match(ui, /else result=await window\.DB\.saveExpense\(entry\)/);
   assert.match(ui, /value="\$\{localDate\(\)\}" required/);
-  // Collapsed unless the person opened it; the choice survives redraws.
-  assert.match(ui, /let loansOpen = false/);
-  assert.match(ui, /class="loans-content" \$\{loansOpen\?'':'hidden'\}/);
-  assert.match(ui, /aria-expanded="\$\{loansOpen\}" aria-controls="loans-given-content"/);
+  // Money lent has its own tab, so there is nothing left open that cannot be closed.
+  assert.match(ui, /\['lent','Lent'\]/);
+  assert.match(ui, /data-xp-panel="\$\{id\}" \$\{activeTab===id\?'':'hidden'\}/);
+  assert.match(ui, /DB\.updateRecurring\(editingBillId/);
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(db, /async rememberExpenseCategory/);
   assert.match(db, /async listExpenseCategories/);
