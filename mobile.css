@@ -114,30 +114,68 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .expense-split-pick input { width: 22px; height: 22px; }
 .expense-feedback:empty { display: none; }
 
-/* ---------- Robot 1: peek over the bottom menu ---------- */
-/* Default (not dragged): head + hands above the nav's top edge, body
-   tucked behind it. Nav is z-30; root sits above so the robot is
-   tappable, but only its own small box takes taps. */
-.ai-widget-root.is-peek {
-  right: max(10px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--tabbar, calc(64px + env(safe-area-inset-bottom, 0px))) - 16px);
+/* ---------- Peek robots: static, behind the bottom menu bar ---------- */
+/* Layering: robot face z-29 < bottom nav z-30 < hands z-31 < chat z-32.
+   The bar covers the body's bottom edge; the hands rest on its top edge.
+   The root itself creates no stacking context (z-index:auto) and takes no
+   taps, so each layer competes directly with the nav. --bot-nav-top is
+   the distance from the viewport bottom to the nav's top edge:
+   mobile nav is 64px + safe-area tall sitting at bottom:0. */
+:root { --bot-nav-top: calc(64px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 760px) {
+  /* Desktop nav floats: bottom:12px, 64px tall, 560px wide, centred. */
+  :root { --bot-nav-top: 76px; }
 }
-.ai-widget-root.is-peek.is-open { bottom: var(--nav-space, 96px); }
-.ai-widget-root.is-peek .ai-widget-launcher {
-  width: 64px; height: 64px; min-width: 64px; min-height: 64px;
+.ai-widget-root {
+  position: fixed; inset: 0; z-index: auto; pointer-events: none;
+}
+.ai-widget-root .ai-widget-launcher {
+  position: fixed; z-index: 29; pointer-events: auto;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) - 16px);
+  width: 72px; height: 72px; min-width: 72px; min-height: 72px;
   padding: 0; background: none; border: 0; box-shadow: none; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.ai-widget-launcher-icon { display: block; width: 100%; height: 100%; pointer-events: none; }
-.ai-bot-classic .bot-eyes { transform-origin: center; animation: bot-blink-5 5s infinite; }
+@media (min-width: 760px) {
+  .ai-widget-root .ai-widget-launcher,
+  .ai-widget-root .bot-hands { right: calc(50% - 268px); }
+}
+.ai-widget-launcher-icon { display: block; width: 100%; height: 100%; pointer-events: none; transition: transform .15s ease; }
+.ai-widget-launcher:active .ai-widget-launcher-icon { transform: scale(.96); }
+.ai-widget-launcher:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
+/* Hands gripping the top edge of the bar, above it, never taking taps. */
+.bot-hands {
+  position: fixed; z-index: 31; pointer-events: none;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) - 8px);
+  width: 72px; height: 16px; line-height: 0;
+}
+.bot-hands[hidden] { display: none; }
+.bot-hands-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ai-widget-root.is-open .bot-hands,
+.ai-widget-root.is-bot-hidden .bot-hands { display: none; }
+/* Chat panel above robot, hands and nav; static robot never jumps. */
+.ai-widget-root .ai-widget-panel { z-index: 32; pointer-events: auto; }
+@media (min-width: 601px) {
+  .ai-widget-root:not(.is-page) .ai-widget-panel {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* Static: kill float/bob/wave/tilt from older layers; only eyes blink. */
+.ai-bot, .ai-bot *, .ai-widget-launcher.is-waving .ai-bot * { animation: none; }
+.ai-bot { filter: none; }
+.ai-widget-launcher .ai-bot .bot-eyes {
+  transform-box: fill-box; transform-origin: center;
+  animation: bot-blink-5 5s infinite;
+}
 @keyframes bot-blink-5 {
   0%, 91%, 100% { transform: scaleY(1); }
   94%, 96% { transform: scaleY(.08); }
 }
-.ai-bot-classic .bot-float { animation: bot-peek-bob 3.4s ease-in-out infinite; }
-@keyframes bot-peek-bob { 50% { transform: translateY(-3px); } }
-.ai-widget-launcher:active .ai-bot-classic { transform: scale(.94); }
-.ai-bot-classic { transition: transform .15s ease; }
-.bot-picker .ai-bot-classic .bot-eyes, .bot-picker .ai-bot-classic .bot-float { animation: none; }
+.ai-widget-root.bot-paused .bot-eyes { animation-play-state: paused; }
+.bot-picker .ai-bot .bot-eyes { animation: none; }
 
 /* ---------- Bottom nav: short labels, clear targets ---------- */
 .bottom-nav .nav-item { min-height: 52px; }
@@ -151,5 +189,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .tab-view, .tab-view:not(.hidden) { padding-left: 12px; padding-right: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-bot-classic .bot-eyes, .ai-bot-classic .bot-float, .mini-chevron { animation: none !important; transition: none; }
+  .ai-widget-launcher .ai-bot .bot-eyes, .mini-chevron { animation: none !important; transition: none; }
+  .ai-widget-launcher-icon { transition: none; }
 }

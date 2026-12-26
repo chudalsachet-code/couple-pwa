@@ -47,21 +47,20 @@ test('form is few words, big targets, category chips', () => {
   assert.match(css, /\.cat-chip \{[^}]*min-height: 40px/);
 });
 
-test('Robot 1 peeks over bottom menu, smiles, blinks every 5s', () => {
+test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
   const js = read('js/widget.js');
-  assert.match(js, /bot-peek/);
-  assert.match(js, /is-peek/);
-  assert.match(js, /style\(\) === 'classic' && !read\('pos_v1'\)/);
+  assert.match(js, /bot-face/);
+  assert.match(js, /bot-hands/);
   const css = read('mobile.css');
-  assert.match(css, /\.ai-widget-root\.is-peek \{[^}]*bottom: calc\(var\(--tabbar/);
-  assert.match(css, /\.ai-widget-root\.is-peek \.ai-widget-launcher \{[^}]*width: 64px; height: 64px/);
-  assert.match(css, /\.ai-bot-classic \.bot-eyes \{[^}]*animation: bot-blink-5 5s infinite/);
+  assert.match(css, /--bot-nav-top: calc\(64px \+ env\(safe-area-inset-bottom/);
+  assert.match(css, /\.ai-widget-root \.ai-widget-launcher \{[^}]*z-index: 29/);
+  assert.match(css, /\.ai-widget-launcher \.ai-bot \.bot-eyes \{[^}]*animation: bot-blink-5 5s infinite/);
   assert.match(css, /@keyframes bot-blink-5/);
   assert.match(css, /prefers-reduced-motion: reduce/);
 });
 
 test('mobile layer precached, cache bumped', () => {
-  assert.match(read('sw.js'), /couple-pwa-v68/);
+  assert.match(read('sw.js'), /couple-pwa-v69/);
   assert.match(read('sw.js'), /\.\/mobile\.css/);
   assert.ok(read('index.html').indexOf('mobile.css') > read('index.html').indexOf('luxe.css'));
 });
