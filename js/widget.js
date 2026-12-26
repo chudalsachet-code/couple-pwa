@@ -12,15 +12,28 @@
   const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
   const smile = (x, y, color) => `<path d="M${x - 7} ${y}q7 6 14 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
   const SHAPES = {
-    // Upright robot: square head, separate body, waving arm.
-    classic: `<g class="bot-float">
-        <rect x="31" y="70" width="38" height="30" rx="10" fill="#8fa6c4"/><circle cx="50" cy="84" r="6" fill="#0a6cdc"/>
-        <ellipse cx="24" cy="82" rx="6" ry="11" fill="#c5d3e6"/>
-        <g class="bot-arm"><path d="M70 78q13-2 15-20" fill="none" stroke="#8fa6c4" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="55" r="8" fill="#c5d3e6"/></g>
-        <g class="bot-head"><path d="M50 20V9" stroke="#8fa6c4" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="6" fill="#0a6cdc"/>
-          <rect x="18" y="19" width="64" height="48" rx="16" fill="#e8eef7" stroke="#8fa6c4" stroke-width="3"/>
-          <rect x="27" y="29" width="46" height="28" rx="11" fill="#14213d"/>
-          <g class="bot-eyes" fill="#8fe3ff">${eye(40, 40)}${eye(60, 40)}</g>${smile(50, 48, '#8fe3ff')}</g></g>`,
+    // Robot 1: cute round head peeking over the bottom menu, looking at you.
+    // Original design: big eyes, smile, rosy cheeks, tiny antenna, little
+    // hands gripping the edge. Blink is CSS: .bot-eyes, 5s (mobile.css).
+    classic: `<g class="bot-float bot-peek">
+        <path d="M50 14V6" stroke="#7d9bbd" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="50" cy="5" r="5" fill="#f2c14e"/>
+        <rect x="10" y="42" width="10" height="20" rx="5" fill="#a9c2dc"/>
+        <rect x="80" y="42" width="10" height="20" rx="5" fill="#a9c2dc"/>
+        <rect x="16" y="13" width="68" height="62" rx="26" fill="#eef4fb" stroke="#a9c2dc" stroke-width="3"/>
+        <rect x="24" y="22" width="52" height="44" rx="20" fill="#16263f"/>
+        <g class="bot-eyes" fill="#ffffff">
+          <ellipse cx="39" cy="42" rx="6.5" ry="8.5"/><ellipse cx="61" cy="42" rx="6.5" ry="8.5"/>
+        </g>
+        <circle cx="41.5" cy="38.5" r="2.4" fill="#16263f"/><circle cx="63.5" cy="38.5" r="2.4" fill="#16263f"/>
+        <path d="M41 56q9 8 18 0" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+        <ellipse cx="29" cy="55" rx="5" ry="3.4" fill="#ffb3c2" opacity=".9"/>
+        <ellipse cx="71" cy="55" rx="5" ry="3.4" fill="#ffb3c2" opacity=".9"/>
+        <path d="M34 78q16 8 32 0l-3 22H37z" fill="#7d9bbd"/>
+        <circle cx="50" cy="88" r="5" fill="#f2c14e"/>
+        <ellipse cx="26" cy="102" rx="9" ry="6" fill="#c9d9ec"/>
+        <ellipse cx="74" cy="102" rx="9" ry="6" fill="#c9d9ec"/>
+      </g>`,
     // Floating sphere with a tilted ring: no arms, no legs, one wide visor.
     violet: `<g class="bot-float">
         <path d="M8 66C0 82 34 82 62 72S104 46 90 40" fill="none" stroke="#8b7ad8" stroke-width="6" stroke-linecap="round"/>
@@ -96,6 +109,12 @@
   function draw() {
     const el = launcher();
     if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
+    const root = document.getElementById('ai-widget-root');
+    if (root) {
+      root.dataset.botStyle = style();
+      // Robot 1 peeks over the bottom menu by default; a dragged spot wins.
+      root.classList.toggle('is-peek', style() === 'classic' && !read('pos_v1'));
+    }
     const picker = document.querySelector('[data-bot-picker]');
     // Built once, so choosing a style does not remove the tapped button (which would close the menu).
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
@@ -150,7 +169,7 @@
           y: box.top / height
         }));
       }
-      dragging = false; start = null; stop();
+      dragging = false; start = null; stop(); draw();
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);

@@ -6,18 +6,18 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('luxe theme is loaded last and precached with a bumped cache', () => {
+test('mobile theme is loaded last and precached with a bumped cache', () => {
   const html = read('index.html');
-  assert.ok(html.indexOf('luxe.css') > html.indexOf('ios.css'), 'luxe.css must load after ios.css');
+  assert.ok(html.indexOf('mobile.css') > html.indexOf('luxe.css'), 'mobile.css must load after luxe.css');
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v67/);
-  assert.match(sw, /\.\/luxe\.css/);
-  assert.ok(fs.existsSync(path.join(root, 'luxe.css')));
+  assert.match(sw, /couple-pwa-v68/);
+  assert.match(sw, /\.\/mobile\.css/);
+  assert.ok(fs.existsSync(path.join(root, 'mobile.css')));
 });
 
 test('bills terminology: Regular bills vs Everyday spending, Money lent', () => {
   const js = read('js/expenses.js');
-  for (const term of ['Regular bills', 'Everyday spending', 'Fixed amount', 'Varies each time', 'Money lent', 'Who owes whom', 'How often'])
+  for (const term of ['Regular bills', 'Everyday', 'Fixed', 'Varies', 'Money lent', 'Repeats'])
     assert.ok(js.includes(term), `missing term: ${term}`);
   assert.doesNotMatch(js, />Cadence</);
   assert.match(read('index.html'), /<span>Bills<\/span>/);

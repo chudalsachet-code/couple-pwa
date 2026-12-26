@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./theme.css" />
   <link rel="stylesheet" href="./ios.css" />
   <link rel="stylesheet" href="./luxe.css" />
+  <link rel="stylesheet" href="./mobile.css" />
   <script src="./js/ui.js"></script>
 </head>
 
@@ -103,7 +104,7 @@
             <div class="bot-settings">
               <label class="bot-switch"><span>AI widget</span><input type="checkbox" role="switch" data-bot-toggle checked /></label>
               <div class="bot-picker" role="radiogroup" aria-label="Robot style" data-bot-picker></div>
-              <small>Hold the robot for 3 seconds to move it.</small>
+              <small>Hold robot to move it.</small>
             </div>
             <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
@@ -133,11 +134,11 @@
       <button class="nav-item" data-tab="pay" type="button"><span class="nav-ico" data-icon="pay"
           aria-hidden="true"></span><span>Pay</span></button>
       <button class="nav-item" data-tab="shopping" type="button"><span class="nav-ico" data-icon="cart"
-          aria-hidden="true"></span><span>Shopping</span></button>
+          aria-hidden="true"></span><span>Shop</span></button>
       <button class="nav-item" data-tab="expenses" type="button"><span class="nav-ico" data-icon="wallet"
           aria-hidden="true"></span><span>Bills</span></button>
       <button class="nav-item" data-tab="reminders" type="button"><span class="nav-ico" data-icon="bell"
-          aria-hidden="true"></span><span>Reminders</span></button>
+          aria-hidden="true"></span><span>Alerts</span></button>
     </nav>
     <div id="ai-widget-root" class="ai-widget-root" aria-live="off">
       <button id="ai-widget-launcher" class="ai-widget-launcher" type="button" aria-label="Open AI assistant"

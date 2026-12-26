@@ -114,10 +114,10 @@
     home: 'Home',
     roster: 'Roster',
     pay: 'Pay',
-    shopping: 'Shopping',
-    expenses: 'Bills & spending',
+    shopping: 'Shop',
+    expenses: 'Bills',
     history: 'History',
-    reminders: 'Reminders',
+    reminders: 'Alerts',
   };
 
   function hydrateIcons(root = document) {

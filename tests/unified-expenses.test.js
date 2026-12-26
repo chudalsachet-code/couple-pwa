@@ -51,20 +51,20 @@ test('the add form first asks regular bill vs everyday spending, in friendly wor
   assert.match(ui, /id="expense-category" list="expense-category-suggestions"/);
   assert.match(ui, /datalist id="expense-category-suggestions"/);
   assert.match(ui, /class="type-picker/);
-  assert.match(ui, /Regular bill — repeats/);
-  assert.match(ui, /Everyday spending — one-off/);
-  assert.match(ui, /Fixed amount/);
-  assert.match(ui, /Varies each time/);
-  assert.match(ui, /<span>How often<\/span><select id="expense-cadence">/);
+  assert.match(ui, /<strong>Regular<\/strong>/);
+  assert.match(ui, /<strong>One-off<\/strong>/);
+  assert.match(ui, /<strong>Fixed<\/strong>/);
+  assert.match(ui, /<strong>Varies<\/strong>/);
+  assert.match(ui, /<span>Repeats<\/span><select id="expense-cadence">/);
   for (const cycle of ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly']) assert.match(ui, new RegExp(`\\['${cycle}'`));
-  assert.match(ui, /Next due date/);
+  assert.match(ui, /Due date/);
   for (const category of ['Rent', 'Electricity', 'SIM / mobile', 'Internet', 'Water', 'Afterpay', 'Groceries', 'Eating out', 'Transport']) {
     assert.ok(ui.includes(`'${category}'`), category);
   }
   assert.doesNotMatch(ui, />Cadence<|Recurring expense|>Settle<|Settle up/i);
-  assert.match(ui, /Who owes whom/);
-  assert.match(ui, /Record payment/);
-  assert.match(ui, /Shared between/);
+  assert.match(ui, /mini-owes/);
+  assert.match(ui, /data-settle/);
+  assert.match(ui, /<legend>Split<\/legend>/);
   assert.match(ui, /anchor_date:entry\.spent_on/);
   assert.doesNotMatch(ui.slice(ui.indexOf('<form id="expense-form"'), ui.indexOf('</form>')), /🛒|🏠|⚡|📱|🌐|categorySymbol/);
   assert.match(ui, /window\.Settle\.categorySymbol\(bill\.category\)/);
@@ -72,7 +72,7 @@ test('the add form first asks regular bill vs everyday spending, in friendly wor
 
 test('dashboard shows this month, bills due/paid/still to pay, everyday and upcoming', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  for (const label of ['This month so far', 'Regular bills due this month', 'still to pay', 'Everyday spending this month', 'UPCOMING BILLS', 'money-hero', 'money-stats', 'money-stat', 'bill-group', 'bill-card', 'bill-badge', 'is-fixed', 'is-variable', 'is-due', 'is-paid', 'is-overdue', 'type-option']) {
+  for (const label of ['This month', 'Bills due', 'Everyday', 'mini-hero', 'mini-stats', 'mini-chip', 'bill-group', 'bill-card', 'mini-row', 'mini-actions', 'bill-badge', 'is-due', 'is-paid', 'is-overdue', 'type-option']) {
     assert.ok(ui.includes(label), label);
   }
   assert.match(ui, /\.slice\(0, 3\)/); // next 3 upcoming bills
@@ -96,7 +96,7 @@ test('one-time expenses and regular bills use separate save paths', () => {
 
 test('money lent section toggles both ways and offers privacy choices', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  for (const label of ['Money lent', 'loan-section', 'loan-toggle', 'loan-card', 'loan-progress', 'Just me', 'Household', 'Record repayment', 'Mark recovered', 'Recovered', 'still to come back']) {
+  for (const label of ['Money lent', 'loan-section', 'loan-toggle', 'loan-card', 'loan-progress', 'Just me', 'Household', 'Record repayment', 'Mark recovered', 'Recovered', 'left']) {
     assert.ok(ui.includes(label), label);
   }
   assert.match(ui, /aria-expanded="\$\{loansOpen\}"/);

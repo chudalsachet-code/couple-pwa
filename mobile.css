@@ -1,0 +1,155 @@
+/* Mobile-first layer — loaded last. PWA on phones only:
+   few words, big numbers, big tap targets, no clutter. */
+
+/* ---------- Header: fixed height, one short word, never wraps ---------- */
+.app-header {
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  min-height: calc(64px + env(safe-area-inset-top, 0px));
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+  align-items: center; flex-wrap: nowrap;
+}
+.header-left { min-width: 0; flex: 1 1 auto; }
+.header-date { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-title-row { flex-wrap: nowrap; min-width: 0; }
+.app-header h2 {
+  font-size: 26px; line-height: 1.1; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; max-width: 52vw;
+}
+.sync-pill { white-space: nowrap; flex: 0 0 auto; }
+.header-actions { flex: 0 0 auto; }
+
+/* ---------- Layout: room for nav + peeking robot ---------- */
+.tab-view, .tab-view:not(.hidden) { padding: 10px 14px 28px; }
+.app-shell { padding-bottom: calc(var(--nav-space, 96px) + 34px); }
+.card, .hm-card { padding: 16px; border-radius: 20px; }
+.expense-section-title, .hm-card-head { border-bottom: 0; padding-bottom: 4px; }
+button, summary { -webkit-tap-highlight-color: transparent; }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; min-height: 50px; }
+
+/* ---------- Bills: one compact summary ---------- */
+.mini-hero { padding: 18px; margin-bottom: 12px; border-radius: 22px; }
+.mini-hero::before { display: none; }
+.mini-hero-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.mini-hero .expense-total { font-size: 40px; line-height: 1.05; margin: 2px 0 12px; }
+.mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mini-stats > div { background: rgba(255, 255, 255, .13); border-radius: 16px; padding: 10px 12px; display: grid; gap: 2px; }
+.mini-stats span { font-size: 12px; opacity: .9; }
+.mini-stats strong { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-owes { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
+.mini-owes-btn {
+  margin-left: auto; min-height: 40px; padding: 6px 16px; border: 0; border-radius: 999px;
+  background: #f7efdb; color: #073f30; font-weight: 750; font-size: 14px; cursor: pointer;
+}
+.mini-upcoming { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+.mini-chip {
+  padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 650;
+  background: rgba(255, 255, 255, .14); white-space: nowrap;
+}
+
+/* ---------- Bills: minimal cards ---------- */
+.mini-section { padding: 14px; margin-bottom: 12px; }
+.mini-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mini-head h3 { margin: 0; font-size: 18px; white-space: nowrap; }
+.mini-head > span { margin-left: auto; color: var(--text-2); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-add {
+  flex: 0 0 auto; width: 44px; height: 44px; min-height: 44px; border: 0; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 24px; line-height: 1; cursor: pointer;
+}
+.mini-empty { margin: 6px 2px 10px; color: var(--text-2); font-size: 14px; }
+.bill-group { margin-bottom: 10px; }
+.bill-group > h4 {
+  margin: 10px 2px 6px; font-size: 11px; font-weight: 750; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--text-2);
+}
+.mini-card { padding: 0; margin-bottom: 8px; border-radius: 18px; overflow: hidden; }
+.mini-row {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 64px;
+  padding: 10px 12px; border: 0; background: transparent; color: var(--text);
+  text-align: left; cursor: pointer; font: inherit;
+}
+.mini-row .expense-row-icon { flex: 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; font-size: 18px; }
+.mini-main { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.mini-main strong { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-main small { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-end { flex: 0 0 auto; display: grid; justify-items: end; gap: 3px; }
+.mini-end strong { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-end small { font-size: 11px; color: var(--text-2); }
+.mini-chevron { flex: 0 0 auto; font-size: 20px; color: var(--text-2); transition: transform .18s ease; }
+.mini-row.is-open .mini-chevron { transform: rotate(90deg); }
+.mini-actions { padding: 4px 12px 12px; display: grid; gap: 10px; }
+.mini-actions[hidden] { display: none; }
+.mini-actions > small { color: var(--text-2); font-size: 12.5px; }
+.mini-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini-btns button { flex: 1 1 auto; min-height: 48px; }
+.mini-btns .danger { color: var(--danger); }
+.mini-paid-row { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; }
+.mini-paid-row span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-paid-row strong { font-variant-numeric: tabular-nums; }
+.loan-card .loan-progress { margin: 0 12px 12px; }
+.loan-toggle { width: auto; min-height: 44px; padding: 8px 16px; }
+
+/* ---------- Form: few words, big targets ---------- */
+.expense-form { display: grid; gap: 12px; }
+.expense-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.expense-field { display: grid; gap: 5px; min-width: 0; }
+.expense-field > span { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.type-picker { gap: 8px; border: 0; padding: 0; margin: 0; }
+.type-option { min-height: 52px; padding: 10px 8px; border-radius: 16px; font-size: 15px; }
+.type-option:has(input:checked) {
+  border-color: var(--luxe-gold, var(--accent));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--text);
+}
+.type-option input { position: absolute; opacity: 0; pointer-events: none; }
+.cat-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.cat-chip {
+  min-height: 40px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 650; cursor: pointer;
+}
+.cat-chip:active { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.expense-cadence-preview { margin: 0; font-size: 13px; color: var(--text-2); min-height: 0; }
+.expense-cadence-preview:empty { display: none; }
+.expense-split-pick { display: flex; gap: 14px; align-items: center; border: 0; padding: 0; margin: 0; }
+.expense-split-pick legend { float: left; margin-right: 12px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.expense-split-pick label { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 15px; }
+.expense-split-pick input { width: 22px; height: 22px; }
+.expense-feedback:empty { display: none; }
+
+/* ---------- Robot 1: peek over the bottom menu ---------- */
+/* Default (not dragged): head + hands above the nav's top edge, body
+   tucked behind it. Nav is z-30; root sits above so the robot is
+   tappable, but only its own small box takes taps. */
+.ai-widget-root.is-peek {
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tabbar, calc(64px + env(safe-area-inset-bottom, 0px))) - 16px);
+}
+.ai-widget-root.is-peek.is-open { bottom: var(--nav-space, 96px); }
+.ai-widget-root.is-peek .ai-widget-launcher {
+  width: 64px; height: 64px; min-width: 64px; min-height: 64px;
+  padding: 0; background: none; border: 0; box-shadow: none; cursor: pointer;
+}
+.ai-widget-launcher-icon { display: block; width: 100%; height: 100%; pointer-events: none; }
+.ai-bot-classic .bot-eyes { transform-origin: center; animation: bot-blink-5 5s infinite; }
+@keyframes bot-blink-5 {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94%, 96% { transform: scaleY(.08); }
+}
+.ai-bot-classic .bot-float { animation: bot-peek-bob 3.4s ease-in-out infinite; }
+@keyframes bot-peek-bob { 50% { transform: translateY(-3px); } }
+.ai-widget-launcher:active .ai-bot-classic { transform: scale(.94); }
+.ai-bot-classic { transition: transform .15s ease; }
+.bot-picker .ai-bot-classic .bot-eyes, .bot-picker .ai-bot-classic .bot-float { animation: none; }
+
+/* ---------- Bottom nav: short labels, clear targets ---------- */
+.bottom-nav .nav-item { min-height: 52px; }
+.bottom-nav .nav-item > span:last-child { font-size: 10.5px; white-space: nowrap; }
+
+/* ---------- Small phones ---------- */
+@media (max-width: 380px) {
+  .app-header h2 { font-size: 23px; }
+  .mini-hero .expense-total { font-size: 34px; }
+  .expense-form-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tab-view, .tab-view:not(.hidden) { padding-left: 12px; padding-right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-bot-classic .bot-eyes, .ai-bot-classic .bot-float, .mini-chevron { animation: none !important; transition: none; }
+}
