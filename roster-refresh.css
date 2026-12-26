@@ -210,3 +210,29 @@
 #view-roster .roster-insights-track { height:9px; background:var(--fill-2); }
 #view-roster .roster-insights-track span { box-shadow:0 1px 3px rgba(20,30,50,.12); }
 #view-roster .roster-insights-note { margin-top:10px; }
+
+/* Monthly/Yearly switcher, date jump, relative-day pill (theme tokens only). */
+#view-roster .cal-view-bar { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+#view-roster .cal-segmented { display:inline-flex; padding:3px; gap:3px; border:1px solid var(--line); border-radius:var(--r-pill); background:var(--fill); }
+#view-roster .cal-segmented button { min-height:44px; padding:0 18px; border:0; border-radius:var(--r-pill); background:transparent; color:var(--text-2); font:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:background .18s,color .18s; }
+#view-roster .cal-segmented button.is-on { background:var(--surface); color:var(--text); box-shadow:0 2px 8px rgba(60,40,20,.12); }
+#view-roster .cal-jump { margin-left:auto; }
+#view-roster .cal-jump input { min-height:44px; padding:0 10px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill); color:var(--text); font:inherit; font-size:16px; }
+#view-roster .cal-nav-btn, #view-roster .cal-today-btn { min-height:44px; min-width:44px; }
+#view-roster .cal-day.is-selected { outline:2px solid var(--accent); outline-offset:-2px; }
+#view-roster .cal-day.is-today .day-top > span:first-child { display:inline-grid; place-items:center; min-width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; }
+#view-roster .rel-day-pill { display:inline-block; vertical-align:middle; margin-left:6px; padding:3px 9px; border-radius:var(--r-pill); background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.01em; white-space:nowrap; }
+#view-roster .yr-year { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 14px; }
+@media(min-width:640px){ #view-roster .yr-year { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(min-width:1024px){ #view-roster .yr-year { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+#view-roster .yr-month-name { display:block; width:100%; min-height:44px; padding:0 2px; border:0; background:none; color:var(--text); font:inherit; font-size:14px; font-weight:700; text-align:left; cursor:pointer; }
+#view-roster .yr-weekdays, #view-roster .yr-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; }
+#view-roster .yr-weekdays span { text-align:center; color:var(--text-2); font-size:9px; font-weight:700; padding:2px 0; }
+/* Mini year cells: ~22-28px on phones (12 months must fit); month header is the 44px target. */
+#view-roster .yr-day { position:relative; min-height:28px; padding:4px 0 8px; border:0; border-radius:8px; background:transparent; color:var(--text); font:inherit; font-size:11px; cursor:pointer; }
+#view-roster .yr-day.has-entries::after { content:""; position:absolute; left:50%; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); transform:translateX(-50%); }
+#view-roster .yr-day.is-dense::after { width:10px; border-radius:2px; }
+#view-roster .yr-day.is-today { font-weight:800; color:var(--accent); box-shadow:inset 0 0 0 1.5px var(--accent); }
+#view-roster .yr-day.is-selected { background:var(--accent); color:#fff; }
+#view-roster .yr-day.is-selected::after { background:#fff; }
+@media(prefers-reduced-motion:reduce){ #view-roster .cal-segmented button { transition:none; } }

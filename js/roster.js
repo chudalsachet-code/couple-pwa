@@ -26,6 +26,7 @@
     editingShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'All', // 'All' or a member name
+    view: 'month', // 'month' | 'year'
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -37,7 +38,7 @@
 
   // Every entry type is stored in the shared `shifts` table (entry_type column), so all of them sync between devices.
   const ENTRY_TYPES = [
-    { value: 'Shift', icon: '💼', allDay: false, title: 'Workplace', placeholder: 'e.g. Rose Lodge, Opal' },
+    { value: 'Shift', icon: '💼', allDay: false, title: 'Company / Label', placeholder: 'e.g. Rose Lodge, Opal' },
     { value: 'Event', icon: '🎉', allDay: false, title: 'Event name', placeholder: 'e.g. Dinner with friends' },
     { value: 'Appointment', icon: '🗓️', allDay: false, title: 'Appointment', placeholder: 'e.g. Dentist' },
     { value: 'Plan', icon: '★', allDay: true, title: 'Plan', placeholder: 'e.g. Weekend away' },
@@ -52,6 +53,21 @@
   function fmtDate(y, m, d) {
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
+
+  // Whole calendar days between two YYYY-MM-DD dates via UTC components: DST-proof.
+  function dayDiff(fromStr, toStr) {
+    const parse = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
+    return Math.round((parse(toStr) - parse(fromStr)) / 86400000);
+  }
+  function relativeDayLabel(dateStr, todayStr) {
+    const n = dayDiff(todayStr, dateStr);
+    if (!Number.isFinite(n)) return '';
+    if (n === 0) return 'Today';
+    if (n === 1) return 'Tomorrow';
+    if (n === -1) return 'Yesterday';
+    return n < 0 ? `${-n} days ago` : `Coming up in ${n} days`;
+  }
+  const todayLocalStr = () => { const n = new Date(); return fmtDate(n.getFullYear(), n.getMonth(), n.getDate()); };
 
   function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
 
@@ -346,12 +362,26 @@
       <div class="r-slot" data-slot="weather"></div>
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
+        <div class="cal-view-bar">
+          <div class="cal-segmented" role="tablist" aria-label="Calendar view">
+            <button type="button" role="tab" data-cal-view="month">Monthly</button>
+            <button type="button" role="tab" data-cal-view="year">Yearly</button>
+          </div>
+          <label class="cal-jump"><span class="sr-only">Jump to date</span><input type="date" id="cal-jump-date" aria-label="Jump to date"></label>
+        </div>
         <div class="filter-bar">
           <div class="cal-month-title"><span></span><small></small></div>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
 <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle"></button>
+            <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
+              <div class="cal-menu-list">
+                <button type="button" data-ics-export>Export calendar (.ics)</button>
+                <button type="button" data-ics-import>Import calendar (.ics)</button>
+                <input type="file" data-ics-file accept=".ics,text/calendar" hidden>
+              </div>
+            </details>
           </div>
         </div>
         <div class="r-slot" data-slot="calendar"></div>
@@ -536,10 +566,36 @@
     setSlot(slotOf(container, 'weather'), renderWeatherCard(state.selectedDate, model.todayStr));
   }
 
+  function renderYearGrid(model) {
+    const months = Array.from({ length: 12 }, (_, m) => {
+      const first = new Date(state.year, m, 1);
+      const offset = (first.getDay() + 6) % 7;
+      const days = new Date(state.year, m + 1, 0).getDate();
+      let cells = '<span class="yr-empty"></span>'.repeat(offset);
+      for (let d = 1; d <= days; d++) {
+        const ds = fmtDate(state.year, m, d);
+        const count = (model.filteredByDate[ds] || []).length;
+        const cls = ['yr-day', count ? 'has-entries' : '', count > 1 ? 'is-dense' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
+        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}">${d}</button>`;
+      }
+      return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="yr-grid">${cells}</div></section>`;
+    }).join('');
+    return `<div class="yr-year">${months}</div>`;
+  }
+
   function renderCalendar(container, model) {
     const title = container.querySelector('.cal-month-title');
-    title.querySelector('span').textContent = model.first.toLocaleString('en-AU', { month: 'long' });
-    title.querySelector('small').textContent = state.year;
+    const yearly = state.view === 'year';
+    title.querySelector('span').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' });
+    title.querySelector('small').textContent = yearly ? 'Year' : state.year;
+    container.querySelectorAll('[data-cal-view]').forEach(b => {
+      const on = b.dataset.calView === state.view;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
+    });
+    const jump = container.querySelector('#cal-jump-date');
+    if (jump && document.activeElement !== jump) jump.value = state.selectedDate;
+    container.querySelector('#cal-prev')?.setAttribute('aria-label', yearly ? 'Previous year' : 'Previous month');
+    container.querySelector('#cal-next')?.setAttribute('aria-label', yearly ? 'Next year' : 'Next month');
 
     const toggle = container.querySelector('#weather-toggle');
     toggle.classList.toggle('is-on', state.weatherEnabled);
@@ -552,7 +608,7 @@
       .map(item => `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`)
       .join('');
     const slot = slotOf(container, 'calendar');
-    setSlot(slot, renderCalendarMonth(model.cells, legendItems));
+    setSlot(slot, yearly ? renderYearGrid(model) : renderCalendarMonth(model.cells, legendItems));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
   }
 
@@ -566,7 +622,7 @@
 
     const changed = setSlot(slotOf(container, 'day'), `
         <div class="day-head">
-          <div><h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
+          <div><h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))} <span class="rel-day-pill">${escapeHtml(relativeDayLabel(state.selectedDate, model.todayStr))}</span></h3>
             <p>${state.filterPerson === 'All' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p></div>
           <button type="button" id="selected-day-today" class="today-jump">Today</button>
         </div>
@@ -621,15 +677,15 @@
                                   <select class="edit-type">${ENTRY_TYPES.map(t => `<option value="${t.value}" ${t.value===(s.entry_type||'Shift')?'selected':''}>${t.icon} ${t.value}</option>`).join('')}${ENTRY_TYPES.some(t=>t.value===(s.entry_type||'Shift'))?'':`<option value="${escapeHtml(s.entry_type)}" selected>${escapeHtml(s.entry_type)}</option>`}</select>
                                 </div>
                                 <div class="field edit-company-field">
-                                  <label>Workplace or title <span class="edit-hint">Editable</span></label>
-                                  <input class="edit-company" enterkeyhint="done" autocomplete="off" type="text" value="${escapeHtml(s.company || '')}" placeholder="Company or label" required />
+                                  <label>Company / Label <span class="edit-hint">Editable</span></label>
+                                  <input class="edit-company" type="text" value="${escapeHtml(s.company || '')}" placeholder="Company or label" required />
                                 </div>
                                 <label class="allday-toggle ${isWorkShift(s)?'hidden':''}"><input type="checkbox" class="edit-allday" ${(!s.start_time && !s.end_time)?'checked':''} /><span>All day <small>(no start / end time)</small></span></label>
                                 <div class="field time-field" data-time-field>${`<label>Start Time</label>`}${renderEditTime('edit-start', sParts)}</div>
                                 <div class="field time-field" data-time-field><label>End Time</label>${renderEditTime('edit-end', eParts)}</div>
                                 <div class="field">
-                                  <label>Handover note</label>
-                                  <input class="edit-label" enterkeyhint="done" autocomplete="off" type="text" value="${escapeHtml(s.label || '')}" />
+                                  <label>Notes</label>
+                                  <input class="edit-label" type="text" value="${escapeHtml(s.label || '')}" />
                                 </div>
                                 <div class="field">
                                   <label>Color</label>
@@ -660,10 +716,10 @@
                   <button type="button" id="close-shift-detail" class="btn-ghost">Close</button>
                 </div>
                 <div style="margin-top:6px;font-size:0.9rem;display:flex;flex-direction:column;gap:3px;">
-                  <div><strong>${isWorkShift(activeShift)?'Workplace':'Title'}:</strong> ${escapeHtml(activeShift.company || activeShift.label || '—')}</div>
+                  <div><strong>${isWorkShift(activeShift)?'Company / Label':'Title'}:</strong> ${escapeHtml(activeShift.company || activeShift.label || '—')}</div>
                   <div><strong>Date:</strong> ${escapeHtml(formatDateAU(activeShift.shift_date))}</div>
                   <div><strong>Time:</strong> ${escapeHtml(formatTimeRange(activeShift) || (isWorkShift(activeShift) ? 'Not set' : 'All day'))}</div>
-                  ${activeShift.label ? `<div><strong>Handover note:</strong> ${escapeHtml(activeShift.label)}</div>` : ''}
+                  ${activeShift.label ? `<div><strong>Notes:</strong> ${escapeHtml(activeShift.label)}</div>` : ''}
                 </div>
               </div>
             `
@@ -682,9 +738,9 @@
             <select id="shift-type" hidden>${ENTRY_TYPES.map(t => `<option value="${t.value}">${t.value}</option>`).join('')}</select>
           </div>
           <div class="field full company-field">
-            <label for="shift-company" id="shift-company-label">Workplace</label>
+            <label for="shift-company" id="shift-company-label">Company / Label</label>
             <div class="r-slot" data-add="chips"></div>
-            <input id="shift-company" list="company-suggestions" type="text" enterkeyhint="done" autocomplete="off" placeholder="e.g. Rose Lodge, Opal" required />
+            <input id="shift-company" list="company-suggestions" type="text" placeholder="e.g. Rose Lodge, Opal" required />
             <datalist id="company-suggestions"></datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
@@ -701,8 +757,8 @@
           <details class="full more-options">
             <summary>Notes, colour and repeat</summary>
             <div class="field">
-              <label for="shift-label">Handover note (optional)</label>
-              <input id="shift-label" type="text" enterkeyhint="done" autocomplete="off" placeholder="e.g. Keys are in the lockbox" />
+              <label for="shift-label">Notes (optional)</label>
+              <input id="shift-label" type="text" placeholder="e.g. Morning shift" />
             </div>
             <div class="field">
               <label for="shift-repeat">Repeat</label>
@@ -912,6 +968,7 @@
   function selectToday() {
     const n = new Date();
     state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
+    state.view = 'month';
     showMonth(n);
   }
 
@@ -1115,21 +1172,30 @@
     if (banner) banner.hidden = navigator.onLine !== false;
   }
 
-  // Returns a success message, or '' if the person cancels. Errors reach the caller.
-  async function importCalendar(file) {
-    if (file.size > 1024 * 1024) throw new Error('Choose a calendar file smaller than 1 MB.');
-    const { entries, repeating } = window.ICS.parse(await file.text(), { timeZone: window.Region.timeZone() });
-    if (!entries.length) throw new Error('No calendar entries were found in that file.');
-    if (!await window.UI.confirm(`Add ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} to your own roster?`, 'Import')) return '';
-    const { added, duplicates, skipped } = await window.DB.importShifts(entries);
-    const notes = [`${added} added.`];
-    if (duplicates) notes.push(`${duplicates} already there.`);
-    if (skipped.length) notes.push(`${skipped.length} not added, first: ${skipped[0].date} ${skipped[0].title} - ${skipped[0].reason}`);
-    if (repeating) notes.push('Repeating events were added once only.');
-    await render();
-    window.HomeView?.refresh?.();
-    window.UI.notify(notes.join(' '));
-    return 'Import finished.';
+  // Exports every date for the people shown by the current filter.
+  async function exportCalendar() {
+    const rows = (await window.DB.listShifts()).filter(s => window.PayUtils.matchesPerson(s, state.filterPerson));
+    if (!rows.length) return window.UI.notify('There are no entries to export.');
+    window.PayUtils.exportICS(rows);
+  }
+
+  async function importCalendar(input) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 1024 * 1024) throw new Error('Choose a calendar file smaller than 1 MB.');
+      const { entries, repeating } = window.ICS.parse(await file.text(), { timeZone: window.Region.timeZone() });
+      if (!entries.length) throw new Error('No calendar entries were found in that file.');
+      if (!await window.UI.confirm(`Add ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} to your own roster?`, 'Import')) return;
+      const { added, duplicates, skipped } = await window.DB.importShifts(entries);
+      const notes = [`${added} added.`];
+      if (duplicates) notes.push(`${duplicates} already there.`);
+      if (skipped.length) notes.push(`${skipped.length} not added, first: ${skipped[0].date} ${skipped[0].title} - ${skipped[0].reason}`);
+      if (repeating) notes.push('Repeating events were added once only.');
+      await render();
+      window.UI.notify(notes.join(' '));
+    } catch (error) { window.UI.notify(error?.message || 'Could not import that file.'); }
   }
 
   function bindEvents(container) {
@@ -1137,6 +1203,20 @@
     container.__rosterBound = true;
     const on = (type, handler, options) => container.addEventListener(type, handler, options);
     const hit = (e, selector) => e.target.closest?.(selector);
+
+    on('click', e => {
+      const button = hit(e, '[data-ics-export], [data-ics-import]');
+      if (!button) return;
+      button.closest('details').open = false;
+      if (button.hasAttribute('data-ics-export')) exportCalendar().catch(error => window.UI.notify(error?.message || 'Could not export.'));
+      else container.querySelector('[data-ics-file]').click();
+    });
+    on('change', e => {
+      if (e.target.matches('[data-ics-file]')) importCalendar(e.target);
+      else if (e.target.matches('#cal-jump-date') && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+        goTo(e.target.value); state.view = 'month'; paint();
+      }
+    });
 
     // Tap selects a date. Press and hold shows what is on it.
     let holdTimer = null, held = false, origin = null, pressed = null;
@@ -1165,7 +1245,7 @@
     on('touchend', e => {
       const t = e.changedTouches?.[0]; if (!t || !swipe) return;
       const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y; swipe = null;
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) showMonth(new Date(state.year, state.month + (dx < 0 ? 1 : -1), 1));
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) { const dir = dx < 0 ? 1 : -1; showMonth(state.view === 'year' ? new Date(state.year + dir, state.month, 1) : new Date(state.year, state.month + dir, 1)); }
     }, { passive: true });
 
     on('click', async e => {
@@ -1178,8 +1258,11 @@
         state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
         state.selectedShiftId = null; state.editingShiftId = null;
         paint();
-      } else if (hit(e, '#cal-prev')) showMonth(new Date(state.year, state.month - 1, 1));
-      else if (hit(e, '#cal-next')) showMonth(new Date(state.year, state.month + 1, 1));
+      } else if ((el = hit(e, '[data-cal-view]'))) { state.view = el.dataset.calView; paint(); }
+      else if ((el = hit(e, '[data-year-month]'))) { state.month = Number(el.dataset.yearMonth); state.view = 'month'; state.selectedShiftId = null; state.editingShiftId = null; paint(); }
+      else if ((el = hit(e, '[data-year-date]'))) { goTo(el.dataset.yearDate); state.view = 'month'; paint(); }
+      else if (hit(e, '#cal-prev')) showMonth(new Date(state.year + (state.view === 'year' ? -1 : 0), state.month - (state.view === 'year' ? 0 : 1), 1));
+      else if (hit(e, '#cal-next')) showMonth(new Date(state.year + (state.view === 'year' ? 1 : 0), state.month + (state.view === 'year' ? 0 : 1), 1));
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
       else if (hit(e, '#weather-toggle')) {
         state.weatherEnabled = !state.weatherEnabled;
@@ -1308,5 +1391,5 @@
 
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
 
-  window.RosterView = { importCalendar, render, refresh, showConnection, openLabelEditor, goTo, openAdd, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, dayDiff, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

@@ -18,10 +18,10 @@ test('themes: 9 choices, row above Dark mode, picker sheet, persistence', () => 
   assert.ok(html.indexOf('data-open-themes') > -1);
   assert.ok(html.indexOf('data-open-themes') < html.indexOf('data-theme-toggle'));
   assert.match(html, /data-theme-name>Sunlit Kitchen/);
-  // themes.css loads after sunlit.css; in SW shell; cache v95
+  // themes.css loads after sunlit.css; in SW shell; cache v96
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v95/);
+  assert.match(sw, /couple-pwa-v96/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);
