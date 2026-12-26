@@ -33,6 +33,35 @@
   const readLocalArray = (name) => { const v = readLocal(name, []); return Array.isArray(v) ? v : []; };
   const isRealDate = (value) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() + 1 === +m[2] && d.getUTCDate() === +m[3]; };
   const isHexColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || '').trim());
+  // Installments before the migration is applied: plan data rides in a
+  // hidden description suffix so the app works pre-migration and across
+  // devices. listRecurring decodes + strips it; new columns win when present.
+  const INST_RE = /\s*\[\[inst:(\d+):(\d+):(\d+)\]\]\s*$/;
+  const encodeInst = (description, totalCents, paymentsTotal, paymentsMade) => {
+    const suffix = ` [[inst:${totalCents}:${paymentsTotal}:${paymentsMade}]]`;
+    return String(description || '').replace(INST_RE, '').slice(0, 180 - suffix.length).trimEnd() + suffix;
+  };
+  const decodeInst = (row) => {
+    if (!row || typeof row !== 'object') return row;
+    const m = INST_RE.exec(String(row.description || ''));
+    if (!m) return row;
+    const clean = { ...row, description: String(row.description).replace(INST_RE, '').trim() };
+    if (clean.kind !== 'installment') {
+      clean.kind = 'installment';
+      clean.total_amount = Number(m[1]) / 100;
+      clean.payments_total = Number(m[2]);
+      clean.payments_made = Number(m[3]);
+    }
+    return clean;
+  };
+  const stripInstCols = (values) => {
+    const { amount_type, kind, total_amount, payments_total, payments_made, ...rest } = values;
+    if (kind === 'installment' && Number(total_amount) > 0) {
+      rest.description = encodeInst(rest.description, Math.round(Number(total_amount) * 100),
+        Math.max(1, Math.floor(Number(payments_total) || 1)), Math.max(0, Math.floor(Number(payments_made) || 0)));
+    }
+    return rest;
+  };
 
   function writeLocal(name, value) {
     try {
@@ -535,10 +564,8 @@
         if (op === 'add') {
           const { error } = await this.writeWithPayerId(data, async (values) => {
             let result = await rows.insert(values);
-            // Older databases may not have amount_type yet; the bill still saves without it.
-            if (result.error && values.amount_type && ['PGRST204', '42703'].includes(result.error.code)) {
-              const { amount_type, ...withoutType } = values;
-              result = await rows.insert(withoutType);
+            if (result.error && ['PGRST204', '42703'].includes(result.error.code)) {
+              result = await rows.insert(stripInstCols(values));
             }
             return result;
           });
@@ -547,13 +574,26 @@
           const { error } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
           if (error) throw new Error(error.message);
         } else if (op === 'pay') {
-          const { old_due, next_due, ...expense } = data;
+          const { old_due, next_due, installment, ...expense } = data;
           const billId = data.recurring_id || id;
           const { error: insertError } = await this.writeWithPayerId(expense,
             (values) => window.supabaseClient.from('household_expenses').insert(values));
           if (insertError && insertError.code !== '23505') throw new Error(insertError.message);
-          const { data: updated, error } = await rows.update({ next_due, covered_amount: 0, last_paid_on: old_due })
+          const patch = { next_due, covered_amount: 0, last_paid_on: old_due };
+          if (installment) {
+            patch.payments_made = installment.payments_made;
+            if (installment.complete) patch.is_active = false;
+          }
+          let { data: updated, error } = await rows.update(patch)
             .eq('id', billId).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id');
+          if (error && installment && ['PGRST204', '42703'].includes(error.code)) {
+            // Pre-migration: advance the encoded plan in the description.
+            const legacy = { next_due, covered_amount: 0, last_paid_on: old_due,
+              description: encodeInst(installment.description, installment.total_cents, installment.payments_total, installment.payments_made) };
+            if (installment.complete) legacy.is_active = false;
+            ({ data: updated, error } = await rows.update(legacy)
+              .eq('id', billId).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id'));
+          }
           if (error) throw new Error(error.message);
           if (!updated?.length) {
             const { data: current, error: checkError } = await rows.select('next_due').eq('id', billId).eq('household_id', this.currentHouseholdId).single();
@@ -1133,7 +1173,7 @@
             if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw Object.assign(new Error(error.message), { code: error.code });
             throw new Error(`Could not load regular bills: ${error.message}`);
           }
-          return data || [];
+          return (data || []).map(decodeInst);
         });
       } catch (error) {
         if (['42P01', 'PGRST205', '42501'].includes(error.code)) return null;
@@ -1155,6 +1195,10 @@
         day_of_month: Number(String(item.anchor_date || item.next_due).slice(8, 10)),
         anchor_date: item.anchor_date || item.next_due, next_due: item.next_due, billing_cycle: frequency, is_active: true,
         amount_type: item.amount_type === 'variable' ? 'variable' : 'fixed',
+        kind: item.kind === 'installment' ? 'installment' : 'bill',
+        total_amount: item.kind === 'installment' ? Math.round(Number(item.total_amount) * 100) / 100 : null,
+        payments_total: item.kind === 'installment' ? Math.max(1, Math.floor(Number(item.payments_total) || 0)) : null,
+        payments_made: item.kind === 'installment' ? Math.max(0, Math.floor(Number(item.payments_made) || 0)) : 0,
         owner_id: null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
@@ -1162,13 +1206,19 @@
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!isRealDate(record.next_due) || !isRealDate(record.anchor_date)) throw new Error('Choose a valid next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
+      if (record.kind === 'installment') {
+        if (!Number.isFinite(record.total_amount) || record.total_amount <= 0) throw new Error('Enter the total amount.');
+        record.payments_total = Math.ceil(Math.round(record.total_amount * 100) / Math.round(record.amount * 100));
+        if (record.payments_made >= record.payments_total) throw new Error('Payments already made must be less than the total payments.');
+        record.amount_type = 'fixed';
+      }
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
         const { error } = await this.writeWithPayerId(record, async (values) => {
           let result = await window.supabaseClient.from('recurring_expenses').insert(values);
-          // Older databases may not have amount_type yet; retry once without it.
+          // Pre-migration databases: retry without new columns (installment
+          // plan data is encoded into the description instead).
           if (result.error && ['PGRST204', '42703'].includes(result.error.code)) {
-            const { amount_type, ...withoutType } = values;
-            result = await window.supabaseClient.from('recurring_expenses').insert(withoutType);
+            result = await window.supabaseClient.from('recurring_expenses').insert(stripInstCols(values));
           }
           return result;
         });
@@ -1176,7 +1226,7 @@
       });
       await this.rememberExpenseCategory(record.category);
       if (!queued && record.next_due > localToday()) await this.remindDue(record, record.next_due);
-      await this.addHistorySafe(`${this.currentPersonName} added a regular bill: ${record.description}`);
+      await this.addHistorySafe(`${this.currentPersonName} added ${record.kind === 'installment' ? 'an installment plan' : 'a regular bill'}: ${record.description}`);
       return { ...record, pending: queued };
     },
 
@@ -1210,7 +1260,10 @@
     async markRecurringPaid(item, actualAmount) {
       const household_id = await this.requireHousehold();
       if (!item?.id || !item.next_due || item.is_active === false) throw new Error('This regular bill is not active.');
-      const paidAmount = actualAmount === undefined || actualAmount === null || actualAmount === ''
+      const info = window.Settle?.isInstallment?.(item) ? window.Settle.installmentInfo(item) : null;
+      if (info?.complete) throw new Error('This installment plan is already finished.');
+      const paidAmount = info ? info.nextAmountCents / 100
+        : actualAmount === undefined || actualAmount === null || actualAmount === ''
         ? Math.round(Number(item.amount) * 100) / 100
         : Math.round(Number(actualAmount) * 100) / 100;
       if (!Number.isFinite(paidAmount) || paidAmount <= 0) throw new Error('Enter the amount you actually paid (greater than zero).');
@@ -1220,12 +1273,19 @@
         amount: paidAmount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
         paid_by_id: await this.resolvePayerId(item.paid_by, item.paid_by_id),
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
-        notes: 'Regular bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
+        notes: info ? `Installment ${info.paymentsMade + 1} of ${info.paymentsTotal}` : 'Regular bill marked paid',
+        recurring_id: item.id, old_due: item.next_due, next_due,
+        ...(info ? { installment: { description: item.description, total_cents: info.totalCents,
+          payments_total: info.paymentsTotal, payments_made: info.paymentsMade + 1,
+          complete: info.paymentsMade + 1 >= info.paymentsTotal } } : {})
       };
       data.recurring_id = item.id;
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'pay', id: item.id + ':' + item.next_due, data }, async () => this.sendQueued({ kind: 'recurring', op: 'pay', id: item.id, data }));
+      if (!queued && !(info && info.paymentsMade + 1 >= info.paymentsTotal) && next_due > localToday()) {
+        await this.remindDue({ ...item, amount: info ? Math.min(info.eachCents, info.remainingCents - info.nextAmountCents) / 100 : item.amount }, next_due);
+      }
       await this.addHistorySafe(`${this.currentPersonName} marked ${item.description} paid`);
-      return { queued, next_due };
+      return { queued, next_due, complete: Boolean(info && info.paymentsMade + 1 >= info.paymentsTotal) };
     },
 
     async deleteRecurring(id) {
@@ -1257,6 +1317,16 @@
         patch.paid_by_id = await this.resolvePayerId(patch.paid_by, item.paid_by_id);
       } else if (item.paid_by_id !== undefined) patch.paid_by_id = item.paid_by_id || null;
       if (item.split_between !== undefined) patch.split_between = item.split_between?.length ? item.split_between : null;
+      if (item.kind !== undefined) patch.kind = item.kind === 'installment' ? 'installment' : 'bill';
+      if (item.total_amount !== undefined) patch.total_amount = item.total_amount === null ? null : Math.round(Number(item.total_amount) * 100) / 100;
+      if (item.payments_made !== undefined) patch.payments_made = Math.max(0, Math.floor(Number(item.payments_made) || 0));
+      if (patch.kind === 'installment') {
+        const each = patch.amount ?? Number(item.amount);
+        if (!Number.isFinite(patch.total_amount) || patch.total_amount <= 0) throw new Error('Enter the total amount.');
+        patch.payments_total = Math.ceil(Math.round(patch.total_amount * 100) / Math.round(each * 100));
+        if ((patch.payments_made || 0) >= patch.payments_total) throw new Error('Payments already made must be less than the total payments.');
+        patch.amount_type = 'fixed'; patch.is_active = true;
+      }
       if (patch.description !== undefined && (!patch.description || patch.description.length > 180)) throw new Error('Enter a description (up to 180 characters).');
       if (patch.category !== undefined && (!patch.category || patch.category.length > 40)) throw new Error('Enter a category (up to 40 characters).');
       if (patch.amount !== undefined && (!Number.isFinite(patch.amount) || patch.amount <= 0)) throw new Error('Enter an amount greater than zero.');
@@ -1266,9 +1336,8 @@
         .update(values).eq('id', id).eq('household_id', household_id).select('id');
       const { data, error } = await this.writeWithPayerId(patch, async (values) => {
         let result = await apply(values);
-        if (result.error && values.amount_type && ['PGRST204', '42703'].includes(result.error.code)) {
-          const { amount_type, ...withoutType } = values;
-          result = await apply(withoutType);
+        if (result.error && ['PGRST204', '42703'].includes(result.error.code)) {
+          result = await apply(stripInstCols(values));
         }
         return result;
       });

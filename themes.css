@@ -1442,3 +1442,40 @@ input:focus, select:focus, textarea:focus {
   #view-roster .roster-calendar-main .cal-segmented button { padding:0 12px; }
   #view-roster .roster-day-panel .cal-day-head h3 { font-size:18px; }
 }
+
+/* ---------- Installments + morning audit fixes (v104) ---------- */
+.inst-section .inst-progress { margin:0 14px 10px; }
+.inst-card .mini-main small { font-weight:650; }
+.mini-next-inst { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin-top:10px; font-size:13px; }
+.mini-next-inst span { color:var(--hero-ink-2); font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:11px; }
+.mini-next-inst strong { color:var(--hero-ink); }
+/* Weather strip: highlighted day children must use on-accent, not hero ink. */
+.wx-days button.is-on small, .wx-days button.is-on em, .wx-days button.is-on b,
+.wx-days button.is-on i, .wx-days button.is-on dt { color:var(--on-accent) !important; opacity:1; }
+/* BS-on cells: taller rows so circle stays round and dots never spill. */
+#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) { grid-auto-rows:68px; }
+#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) .cal-day { height:68px; min-height:68px; }
+#view-roster .roster-calendar-main .cal-day .ad-num { flex:0 0 34px; }
+#view-roster .roster-calendar-main .cal-day .bs-shadow { flex:0 0 auto; }
+/* Pearl Glass heroes: no legacy brown fade / gold rings. */
+:root[data-palette="glass"] .hm-hero::before, :root[data-palette="glass"] .hm-hero::after,
+:root[data-palette="glass"] .expense-hero::before, :root[data-palette="glass"] .expense-hero::after,
+:root[data-palette="glass"] .money-hero::before, :root[data-palette="glass"] .money-hero::after,
+:root[data-palette="glass"] .pay-hero-card::before, :root[data-palette="glass"] .pay-hero-card::after {
+  content:none !important; background:none !important; border:0 !important; box-shadow:none !important;
+}
+/* Long-press popover: never stretch/clip off a phone screen. */
+.roster-date-popover { box-sizing:border-box; width:min(340px, calc(100% - 20px)); max-width:calc(100% - 20px);
+  max-height:min(72dvh, calc(100dvh - 20px)); overflow-y:auto; overscroll-behavior:contain; }
+.roster-date-popover-foot button { flex:1 1 auto; min-height:44px; }
+.legend-more { color:var(--sun-ink-2); }
+/* Long month names (September) never crowd the arrows. */
+#view-roster .roster-calendar-main .cal-title-main { font-size:clamp(18px,5vw,25px); overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:400px) {
+  #view-roster .roster-calendar-main .cal-nav-btn { width:34px; min-width:34px; }
+  #view-roster .roster-calendar-main .cal-today-btn { padding:0 4px; font-size:14px; }
+  #view-roster .roster-calendar-main .cal-title-chev { display:none; }
+}
+.expense-form .type-picker:has(#expense-kind-installment) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.expense-form .type-picker:has(#expense-kind-installment) .type-option { padding-left:4px; padding-right:4px; }
+.expense-form .type-picker:has(#expense-kind-installment) .type-option strong { font-size:13px; white-space:nowrap; }

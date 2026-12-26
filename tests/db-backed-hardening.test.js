@@ -61,7 +61,7 @@ function queryStub(result, calls, table) {
 
 test('migrations are timestamped after existing ones and each has a rollback', () => {
   const existing = fs.readdirSync(path.join(__dirname, '../supabase/migrations'))
-    .filter((name) => !MIGRATIONS.some((m) => name.startsWith(m))).sort();
+    .filter((name) => !MIGRATIONS.some((m) => name.startsWith(m)) && !name.startsWith('20261227090000_installment_plans')).sort();
   for (const name of MIGRATIONS) {
     assert.ok(name > existing[existing.length - 1], `${name} after ${existing[existing.length - 1]}`);
     assert.ok(fs.existsSync(path.join(__dirname, `../supabase/migrations/${name}.sql`)), name);

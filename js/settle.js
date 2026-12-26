@@ -77,11 +77,12 @@
   function dueSummary(items, today, horizonDays = 30) {
     const end = new Date(today + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + horizonDays);
     const endDate = end.toISOString().slice(0, 10);
-    const upcoming = (items || []).filter(x => x.is_active !== false && isRealDate(x.next_due) && x.next_due <= endDate)
+    const upcoming = (items || []).filter(x => x.is_active !== false && isRealDate(x.next_due) && x.next_due <= endDate && !(isInstallment(x) && installmentInfo(x).complete))
       .sort((a,b) => String(a.next_due).localeCompare(String(b.next_due)));
     const centsOf = v => { const n = Number(v || 0); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
-    const total = upcoming.reduce((n,x) => n + centsOf(x.amount), 0);
-    const covered = upcoming.reduce((n,x) => n + Math.min(centsOf(x.amount), centsOf(x.covered_amount)), 0);
+    const dueCents = x => isInstallment(x) ? installmentInfo(x).nextAmountCents : centsOf(x.amount);
+    const total = upcoming.reduce((n,x) => n + dueCents(x), 0);
+    const covered = upcoming.reduce((n,x) => n + Math.min(dueCents(x), centsOf(x.covered_amount)), 0);
     return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 0, endDate };
   }
 
@@ -99,8 +100,45 @@
     return fallback[hash % fallback.length];
   }
 
+
+  // ---- Installments: a recurring bill with a finish line ----
+  // amount = each payment; total_amount = whole plan; payments_made counts
+  // payments already done. Last payment may be smaller than the usual amount.
+  const centsOf = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
+  function advanceRecurring(date, cycle, steps, dayOfMonth) {
+    let out = date;
+    const n = Math.max(0, Math.floor(Number(steps) || 0));
+    for (let i = 0; i < n; i++) out = nextRecurring(out, cycle, dayOfMonth);
+    return out;
+  }
+  function installmentInfo(item, today) {
+    const eachCents = centsOf(item?.amount);
+    const totalCents = centsOf(item?.total_amount);
+    if (!eachCents || !totalCents) return null;
+    const paymentsTotal = Math.max(1, Math.floor(Number(item.payments_total) || Math.ceil(totalCents / eachCents)));
+    const paymentsMade = Math.min(paymentsTotal, Math.max(0, Math.floor(Number(item.payments_made) || 0)));
+    const paidCents = Math.min(totalCents, paymentsMade * eachCents);
+    const remainingCents = Math.max(0, totalCents - paidCents);
+    const paymentsLeft = Math.max(0, paymentsTotal - paymentsMade);
+    const complete = paymentsLeft === 0 || remainingCents === 0;
+    const nextAmountCents = complete ? 0 : Math.min(eachCents, remainingCents);
+    const cycle = item.billing_cycle || 'monthly';
+    const finishDate = !complete && isRealDate(item.next_due)
+      ? advanceRecurring(item.next_due, cycle, paymentsLeft - 1, item.day_of_month) : (item.next_due || '');
+    let relative = '';
+    if (!complete && isRealDate(item.next_due) && isRealDate(today)) {
+      const days = Math.round((new Date(item.next_due + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 86400000);
+      relative = days < 0 ? (days === -1 ? 'Overdue 1 day' : `Overdue ${-days} days`)
+        : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+    }
+    return { eachCents, totalCents, paymentsTotal, paymentsMade, paymentsLeft,
+      paidCents, remainingCents, nextAmountCents, complete, finishDate, relative,
+      progress: Math.min(100, Math.round(paidCents / totalCents * 100)) };
+  }
+  const isInstallment = item => item?.kind === 'installment' && Boolean(installmentInfo(item));
+
   // Money actually spent: not a payment between members, and not a saved payslip check.
   const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
 
-  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, dueSummary, categorySymbol });
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, advanceRecurring, installmentInfo, isInstallment, dueSummary, categorySymbol });
 })();

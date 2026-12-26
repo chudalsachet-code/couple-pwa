@@ -220,7 +220,7 @@
         if (kind === 'categories' && e.op === 'remember') result = [...result.filter(r => r.category_key !== data.category_key), { ...data, pending: true }].sort((a,b) => String(b.last_used_at).localeCompare(String(a.last_used_at)));
         if (e.op === 'toggle') result = result.map(r => r.id === e.id ? { ...r, checked: data.checked, pending: true } : r);
         if (e.op === 'delete') result = result.filter(r => r.id !== e.id);
-        if (kind === 'recurring' && e.op === 'pay') result = result.map(r => r.id === (data.recurring_id || e.id) ? { ...r, next_due: data.next_due, covered_amount: 0, pending: true } : r);
+        if (kind === 'recurring' && e.op === 'pay') result = result.map(r => r.id === (data.recurring_id || e.id) ? { ...r, next_due: data.next_due, covered_amount: 0, pending: true, ...(data.installment ? { payments_made: data.installment.payments_made, is_active: data.installment.complete ? false : r.is_active } : {}) } : r);
         if (kind === 'recurring' && e.op === 'cover') result = result.map(r => r.id === e.id ? { ...r, covered_amount: data.covered_amount, pending: true } : r);
       }
       return result;

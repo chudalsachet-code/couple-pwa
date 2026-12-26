@@ -346,10 +346,16 @@
     scrim.className = 'sheet-scrim roster-date-scrim';
     document.body.append(scrim, popover);
     const rect = anchor.getBoundingClientRect();
-    const bounds = popover.getBoundingClientRect();
     const margin = 10;
-    const left = Math.max(margin, Math.min(window.innerWidth - bounds.width - margin, rect.left + rect.width / 2 - bounds.width / 2));
-    const top = Math.max(margin, Math.min(window.innerHeight - bounds.height - margin, rect.top - bounds.height - 9));
+    const vw = window.visualViewport?.width || window.innerWidth;
+    const vh = window.visualViewport?.height || window.innerHeight;
+    popover.style.maxWidth = (vw - margin * 2) + 'px';
+    popover.style.maxHeight = Math.min(vh * 0.72, vh - margin * 2) + 'px';
+    const bounds = popover.getBoundingClientRect();
+    const left = Math.max(margin, Math.min(vw - bounds.width - margin, rect.left + rect.width / 2 - bounds.width / 2));
+    const below = rect.bottom + 9;
+    const top = rect.top - bounds.height - 9 >= margin ? rect.top - bounds.height - 9
+      : Math.max(margin, Math.min(vh - bounds.height - margin, below));
     popover.style.left = left + 'px';
     popover.style.top = top + 'px';
     const dismiss = () => { closeDatePopover(); paint(); };
@@ -484,6 +490,8 @@
     const allByDate = {};
     const filteredByDate = {};
     const companyLegend = new Map();
+    const monthLegend = new Map();
+    const monthKey = fmtDate(state.year, state.month, 1).slice(0, 7);
 
     for (const s of state.shifts) {
       if (!allByDate[s.shift_date]) allByDate[s.shift_date] = [];
@@ -491,6 +499,7 @@
       if (isWorkShift(s)) {
         const key = (s.company || '').trim();
         if (key && !companyLegend.has(key)) companyLegend.set(key, window.DB.entryColor(s));
+        if (key && String(s.shift_date).startsWith(monthKey) && !monthLegend.has(key)) monthLegend.set(key, window.DB.entryColor(s));
       }
       if (window.PayUtils.matchesPerson(s, state.filterPerson)) {
         if (!filteredByDate[s.shift_date]) filteredByDate[s.shift_date] = [];
@@ -552,7 +561,7 @@
       const next = new Date(state.year, state.month + 1, d);
       cells.push(cellHtml(fmtDate(next.getFullYear(), next.getMonth(), next.getDate()), true));
     }
-    return { myName, personNames, personDayCounts, filteredByDate, companyLegend, bothOffDays, cells, first, todayStr };
+    return { myName, personNames, personDayCounts, filteredByDate, companyLegend, monthLegend, bothOffDays, cells, first, todayStr };
   }
 
   // Company names known from shifts and saved colours, de-duplicated case-insensitively.
@@ -658,9 +667,10 @@
     toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
     toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? 'Weather…' : state.weatherEnabled ? 'Weather on' : 'Weather off';
 
-    const legendItems = companyList(model.companyLegend).slice(0, 8)
+    const monthCompanies = companyList(model.monthLegend || model.companyLegend);
+    const legendItems = monthCompanies.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
-      .join('');
+      .join('') + (monthCompanies.length > 8 ? `<span class="legend-item legend-more">+${monthCompanies.length - 8} more</span>` : '');
     const slot = slotOf(container, 'calendar');
     setSlot(slot, yearly ? renderYearGrid(model) : renderCalendarMonth(model.cells, legendItems));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
