@@ -8,7 +8,7 @@
   // Four different vibes, structures and colours. Ids are unchanged so a
   // previously saved choice still applies.
   const STYLES = {
-    classic: { name: 'Mint', hands: '#8fd8bd' },
+    classic: { name: 'Pearl', hands: '#11161c' },
     violet: { name: 'Buddy', hands: '#f7c948' },
     mint: { name: 'Sky', hands: '#a8c8f0' },
     sunny: { name: 'Sunny', hands: '#f2c14e' }
@@ -26,15 +26,6 @@
     `<path d="M41 66q9 8 18 0" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`;
 
   const SHAPES = {
-    // Robot 1 — Mint: soft round cream head, mint cap, gold antenna ball.
-    classic: `<g class="bot-face">
-        <path d="M50 18V9" stroke="#5bb894" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="50" cy="7" r="5.5" fill="#f2c14e"/>
-        <circle cx="50" cy="56" r="38" fill="#fff7e8" stroke="#8fd8bd" stroke-width="4"/>
-        <path d="M14 44a38 38 0 0 1 72 0q-36-13-72 0z" fill="#b9ecd4"/>
-        ${eyes()}${blush}${smile()}
-        <path d="M30 92q20 7 40 0l-2 8H32z" fill="#8fd8bd"/>
-      </g>`,
     // Robot 3 — Sky: rounded-square lavender head, star antenna, side knobs.
     mint: `<g class="bot-face">
         <path d="M50 16V8" stroke="#8aa8e8" stroke-width="4" stroke-linecap="round"/>
@@ -61,6 +52,135 @@
         <path d="M31 93q19 6 38 0l-2 7H33z" fill="#f2c14e"/>
       </g>`
   };
+
+
+  // Robot 1 — Pearl: glossy white egg head with huge black domed eyes,
+  // cyan crescent glow, orange reflections, black ear discs, ribbed neck
+  // and black segmented claw fingers gripping the menu bar's top edge.
+  // Original detailed SVG recreating the user's reference photo's look;
+  // the photo/watermark itself is not embedded. Animated eye/mouth groups
+  // use wrapper positioning (CSS transforms override transform attributes).
+  function pearlEye(cx, side, s) {
+    const crescent = side < 0
+      ? 'M-19 8 A21 21 0 0 1 -15 -15'
+      : 'M19 8 A21 21 0 0 0 15 -15';
+    return `<g transform="translate(${cx},68)"><g class="pearl-eye">
+      <ellipse cx="1.5" cy="4" rx="27" ry="25" fill="#31404e" opacity=".28" filter="url(#pearlSoft${s})"/>
+      <circle r="26.5" fill="url(#pearlRim${s})"/>
+      <path d="M-23 -13 A26.5 26.5 0 0 1 13 -23" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".95"/>
+      <path d="M24 10 A26.5 26.5 0 0 1 -10 24.5" fill="none" stroke="#46586a" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+      <circle r="23.5" fill="#05080c"/>
+      <circle r="22" fill="url(#pearlEye${s})"/>
+      <ellipse cx="-6" cy="-9" rx="13" ry="9" fill="url(#pearlGlow${s})" opacity=".5"/>
+      <path d="${crescent}" fill="none" stroke="#19d7f2" stroke-width="5" stroke-linecap="round" opacity=".55" filter="url(#pearlSoft${s})"/>
+      <path d="${crescent}" fill="none" stroke="#63ecff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M-14 15 A21 21 0 0 0 14 15" fill="none" stroke="#0e7490" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+      <g fill="#ff9f1c" opacity=".85"><circle cx="-4" cy="4" r="1"/><circle cx="1" cy="7" r=".8"/><circle cx="6" cy="3" r=".9"/><circle cx="-8" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="-1" cy="10" r=".6"/></g>
+      <g fill="#fff3c4"><circle cx="-1" cy="0" r=".9"/><circle cx="4" cy="9" r=".8"/><circle cx="-7" cy="10" r=".7"/></g>
+      <path d="M4 -19 Q13 -17 15 -8 Q10 -5 5 -7 Q2 -13 4 -19Z" fill="#ffffff" opacity=".55" filter="url(#pearlSoft${s})"/>
+      <ellipse cx="-9" cy="-13" rx="5" ry="3.4" fill="#ffffff" opacity=".95" transform="rotate(-28 -9 -13)"/>
+      <circle cx="8" cy="12" r="1.8" fill="#dffaff" opacity=".9"/>
+    </g></g>`;
+  }
+  function pearlClawHand(cx, s) {
+    const finger = (dx, len, bend) => {
+      const x = cx + dx, tipX = x + bend, tipY = 18 + len;
+      return `<path d="M${x - 5.4} 12 Q${x - 5.6} ${tipY - 16} ${tipX - 2.2} ${tipY - 3} Q${tipX} ${tipY + 2.5} ${tipX + 2.8} ${tipY - 4} Q${x + 5.4} ${tipY - 18} ${x + 5.4} 12 Q${x} 6.5 ${x - 5.4} 12Z" fill="url(#pearlClaw${s})" stroke="#000000" stroke-width="1.1"/>
+      <path d="M${x - 5} 27 Q${x} 30 ${x + 5} 27 M${x - 4.4} 39 Q${x + bend * .5} 42 ${x + 4.4} 39" fill="none" stroke="#59636e" stroke-width="1.7" opacity=".9"/>
+      <path d="M${x - 2.6} 15 Q${x - 3.4} ${tipY - 16} ${tipX - 1.4} ${tipY - 7}" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+      <path d="M${x + 3.2} 16 Q${x + 3.8} ${tipY - 18} ${tipX + 2.2} ${tipY - 8}" fill="none" stroke="#77828e" stroke-width="1.2" stroke-linecap="round" opacity=".65"/>`;
+    };
+    return `<g class="pearl-claw-hand">
+      <path d="M${cx - 28} 22 Q${cx - 22} 7 ${cx} 6 Q${cx + 22} 7 ${cx + 28} 22 Q${cx + 16} 28 ${cx} 27 Q${cx - 16} 28 ${cx - 28} 22Z" fill="url(#pearlClaw${s})" stroke="#000000" stroke-width="1.2"/>
+      <ellipse cx="${cx - 10}" cy="10" rx="13" ry="5" fill="url(#pearlGlow${s})" opacity=".3"/>
+      <path d="M${cx - 24} 13 Q${cx} 5 ${cx + 24} 13" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+      ${finger(-19, 24, -4)}${finger(-6.5, 31, -1.5)}${finger(6.5, 32, 1.5)}${finger(19, 25, 4)}
+    </g>`;
+  }
+  function robot1Svg(suffix = '', picker = false) {
+    const s = suffix;
+    return `<svg class="ai-bot ai-bot-classic" viewBox="0 0 180 ${picker ? 176 : 158}" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="pearlShell${s}" cx="34%" cy="16%" r="98%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#f7fafc"/>
+<stop offset="62%" stop-color="#e8eff4"/><stop offset="84%" stop-color="#c9d6e0"/><stop offset="100%" stop-color="#97aabd"/>
+</radialGradient>
+<linearGradient id="pearlRim${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="28%" stop-color="#cbd6df"/>
+<stop offset="55%" stop-color="#5d7184"/><stop offset="78%" stop-color="#e3ebf1"/><stop offset="100%" stop-color="#3c4d5e"/>
+</linearGradient>
+<radialGradient id="pearlEye${s}" cx="38%" cy="28%" r="82%">
+<stop offset="0%" stop-color="#3d4b5c"/><stop offset="28%" stop-color="#101922"/>
+<stop offset="68%" stop-color="#030609"/><stop offset="100%" stop-color="#000000"/>
+</radialGradient>
+<linearGradient id="pearlEar${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#4b5866"/><stop offset="38%" stop-color="#11161c"/>
+<stop offset="72%" stop-color="#05070a"/><stop offset="100%" stop-color="#2b3642"/>
+</linearGradient>
+<linearGradient id="pearlNeck${s}" x1="0%" y1="0%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#05070a"/><stop offset="28%" stop-color="#394552"/>
+<stop offset="52%" stop-color="#0b1016"/><stop offset="80%" stop-color="#2a3541"/><stop offset="100%" stop-color="#04060a"/>
+</linearGradient>
+<linearGradient id="pearlClaw${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#66727f"/><stop offset="26%" stop-color="#232c36"/>
+<stop offset="58%" stop-color="#05080c"/><stop offset="84%" stop-color="#394552"/><stop offset="100%" stop-color="#090e14"/>
+</linearGradient>
+<radialGradient id="pearlAO${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#43576a" stop-opacity=".42"/>
+<stop offset="70%" stop-color="#43576a" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#43576a" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="pearlGlow${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".96"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<filter id="pearlSoft${s}" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="2.1"/>
+</filter>
+<clipPath id="pearlHeadClip${s}"><path d="M90 5 C128 5 158 34 160 72 C162 106 132 128 90 129 C48 128 18 106 20 72 C22 34 52 5 90 5Z"/></clipPath>
+</defs>
+<g class="pearl-neck">
+<path d="M58 112 L122 112 L134 158 L46 158Z" fill="url(#pearlNeck${s})"/>
+<g fill="none" stroke="#05070a" stroke-width="5"><path d="M56 121 Q90 131 124 121"/><path d="M53 132 Q90 143 127 132"/><path d="M50 143 Q90 154 130 143"/></g>
+<g fill="none" stroke="#c3d2de" stroke-width="2" opacity=".95"><path d="M58 118 Q90 128 122 118"/><path d="M55 129 Q90 140 125 129"/><path d="M52 140 Q90 151 128 140"/></g>
+<path d="M36 158 Q50 136 72 130 L108 130 Q130 136 144 158Z" fill="url(#pearlEar${s})"/>
+<path d="M48 143 Q68 133 90 133" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".65"/>
+</g>
+<g class="pearl-ears">
+<ellipse cx="18" cy="72" rx="13" ry="26" fill="url(#pearlEar${s})" stroke="#05070a" stroke-width="1.6"/>
+<ellipse cx="17" cy="72" rx="7.5" ry="19" fill="#05080c"/>
+<path d="M12 55 Q9 72 13 90" fill="none" stroke="#ff9f1c" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M20 50 Q15 72 20 95" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+<ellipse cx="162" cy="72" rx="13" ry="26" fill="url(#pearlEar${s})" stroke="#05070a" stroke-width="1.6"/>
+<ellipse cx="163" cy="72" rx="7.5" ry="19" fill="#05080c"/>
+<path d="M168 55 Q171 72 167 90" fill="none" stroke="#ff9f1c" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M160 50 Q165 72 160 95" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+</g>
+<path d="M90 5 C128 5 158 34 160 72 C162 106 132 128 90 129 C48 128 18 106 20 72 C22 34 52 5 90 5Z" fill="url(#pearlShell${s})"/>
+<g clip-path="url(#pearlHeadClip${s})">
+<ellipse cx="132" cy="112" rx="58" ry="42" fill="url(#pearlAO${s})"/>
+<ellipse cx="52" cy="26" rx="62" ry="34" fill="url(#pearlGlow${s})" opacity=".9"/>
+<ellipse cx="24" cy="78" rx="16" ry="48" fill="url(#pearlAO${s})" opacity=".75"/>
+<ellipse cx="158" cy="78" rx="16" ry="48" fill="url(#pearlAO${s})" opacity=".9"/>
+<ellipse cx="90" cy="126" rx="58" ry="13" fill="url(#pearlAO${s})"/>
+<path d="M34 42 Q48 14 84 9 Q58 24 46 52 Q36 54 34 42Z" fill="#ffffff" opacity=".65" filter="url(#pearlSoft${s})"/>
+<path d="M146 38 Q160 70 148 104" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity=".55"/>
+<path d="M30 96 Q44 118 76 124" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
+</g>
+<path d="M90 5 C128 5 158 34 160 72 C162 106 132 128 90 129 C48 128 18 106 20 72 C22 34 52 5 90 5Z" fill="none" stroke="#8fa3b5" stroke-width="1.5"/>
+<g class="pearl-seams" fill="none" stroke="#5d7184" stroke-linecap="round">
+<path d="M52 30 Q90 20 128 30" stroke-width="1.3" opacity=".8"/>
+<path d="M52 35 Q90 24 128 35" stroke-width="1" opacity=".65"/>
+<path d="M90 17 V27" stroke-width="1.7"/>
+<path d="M64 22 l4 3 M116 22 l-4 3" stroke-width="1.4"/>
+</g>
+<g fill="#43576a"><circle cx="58" cy="25" r="1.3"/><circle cx="122" cy="25" r="1.3"/><circle cx="86" cy="48" r="1.2"/><circle cx="90" cy="44" r="1.2"/><circle cx="94" cy="48" r="1.2"/></g>
+${pearlEye(59, -1, s)}${pearlEye(121, 1, s)}
+<g transform="translate(90,106)"><path class="pearl-mouth" d="M-7 0 H7" fill="none" stroke="#2b3947" stroke-width="2.4" stroke-linecap="round"/></g>
+<path d="M83 110.5 H97" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity=".65"/>
+${picker ? `<g transform="translate(0,112)">${pearlClawHand(32, s)}${pearlClawHand(148, s)}</g>` : ''}
+</svg>`;
+  }
 
 
   // Robot 2 — Buddy: door-peek right-edge lean-in (aside.robot-peek-2).
@@ -287,6 +407,7 @@
   }
   function svg(key) {
     if (key === 'violet') return robot2Svg('Picker');
+    if (key === 'classic') return robot1Svg('Picker', true);
     const id = SHAPES[key] ? key : 'classic';
     return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${SHAPES[id]}</svg>`;
   }
@@ -294,6 +415,16 @@
   // Two rounded hands with finger lines, resting on the bar's top edge.
   // Rendered in their own layer above the nav (see mobile.css).
   function handsSvg(key) {
+    if (key === 'classic') {
+      return `<svg class="bot-hands-svg bot-hands-pearl" viewBox="0 0 180 62" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="pearlClawHands" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#66727f"/><stop offset="26%" stop-color="#232c36"/>
+<stop offset="58%" stop-color="#05080c"/><stop offset="84%" stop-color="#394552"/><stop offset="100%" stop-color="#090e14"/>
+</linearGradient>
+<radialGradient id="pearlGlowHands" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".96"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient></defs>${pearlClawHand(32, 'Hands')}${pearlClawHand(148, 'Hands')}</svg>`;
+    }
     const fill = (STYLES[key] || STYLES.classic).hands;
     const hand = cx => `<g>
         <ellipse cx="${cx}" cy="11" rx="11" ry="9" fill="${fill}"/>
@@ -311,19 +442,20 @@
   const launcher = () => document.getElementById('ai-widget-launcher');
   const hands = () => document.getElementById('ai-widget-hands');
   const isHidden = () => read('hidden_v1') === '1';
-  // One-time migration: Buddy (Robot 2) becomes the default so the new
-  // edge-peek robot is what everyone sees first. Picking another robot in
-  // the More menu writes style_v2 and is respected from then on.
+  // One-time migration: Pearl (Robot 1) becomes the default so the new
+  // glossy claw robot is what everyone sees first. Picking another robot
+  // in the More menu writes style_v3 and is respected from then on.
   const style = () => {
-    const saved = read('style_v2');
+    const saved = read('style_v3');
     if (STYLES[saved]) return saved;
-    write('style_v2', 'violet');
-    return 'violet';
+    write('style_v3', 'classic');
+    write('style_v2', 'classic');
+    return 'classic';
   };
 
   function draw() {
     const el = launcher();
-    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${svg(style())}</span>`;
+    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${style() === 'classic' ? robot1Svg('') : svg(style())}</span>`;
     const h = hands();
     if (h) {
       h.innerHTML = handsSvg(style());
@@ -344,6 +476,7 @@
       root.dataset.botStyle = style();
       root.classList.toggle('is-bot-hidden', isHidden());
       root.classList.toggle('is-robot2-edge', style() === 'violet');
+      root.classList.toggle('is-robot1-pearl', style() === 'classic');
       root.classList.toggle('bot-paused', document.hidden);
     }
     const picker = document.querySelector('[data-bot-picker]');
@@ -357,6 +490,7 @@
   document.addEventListener('click', e => {
     const pick = e.target.closest('[data-bot-style]');
     if (!pick) return;
+    write('style_v3', pick.dataset.botStyle);
     write('style_v2', pick.dataset.botStyle);
     write('style', pick.dataset.botStyle);
     draw();

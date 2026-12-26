@@ -10,21 +10,22 @@ test('four robots: different names, structures and colours, same saved ids', () 
   const js = read('js/widget.js');
   for (const id of ['classic', 'violet', 'mint', 'sunny'])
     assert.match(js, new RegExp(`${id}: \\{ name:`), `missing style ${id}`);
-  for (const name of ['Mint', 'Buddy', 'Sky', 'Sunny'])
+  for (const name of ['Pearl', 'Buddy', 'Sky', 'Sunny'])
     assert.ok(js.includes(`name: '${name}'`), `missing name ${name}`);
   // Distinct structures
-  assert.match(js, /antenna ball|M50 18V9/);          // Mint antenna
+  assert.match(js, /robot1Svg/);                        // Pearl glossy claw robot
+  assert.match(js, /pearlShell/); assert.match(js, /pearlClawHand/);
   assert.match(js, /robot-peek-2/);                     // Buddy user-supplied peek
   assert.match(js, /eyeWet/);                           // Buddy big wet eyes
   assert.match(js, /star antenna|M50 0l2\.2/);         // Sky star
   assert.match(js, /bear ears|cx="24" cy="26" r="12"/); // Sunny bear ears
   // Distinct colour families + matching hands
-  for (const hex of ['#8fd8bd', '#f7c948', '#a8c8f0', '#f2c14e'])
+  for (const hex of ['#11161c', '#f7c948', '#a8c8f0', '#f2c14e'])
     assert.ok(js.includes(hex), `missing colour ${hex}`);
   // Every robot: blush both cheeks + smile + eyes
   assert.match(js, /bot-blush[^>]*opacity="\.55"/);
-  assert.ok((js.match(/\$\{blush\}/g) || []).length >= 3, 'robots 1/3/4 blush');
-  assert.ok((js.match(/bot-blush/g) || []).length >= 2, 'robots 1/3/4 blush');
+  assert.ok((js.match(/\$\{blush\}/g) || []).length >= 2, 'robots 3/4 blush');
+  assert.ok((js.match(/bot-blush/g) || []).length >= 2, 'robots 3/4 blush');
   assert.match(js, /#ff8fab/); // Buddy blush
   assert.ok((js.match(/bot-eyes/g) || []).length >= 1);
   assert.match(js, /handsSvg/);
@@ -77,7 +78,7 @@ test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', 
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v76/);
+  assert.match(read('sw.js'), /couple-pwa-v77/);
 });
 
 test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () => {
@@ -117,10 +118,10 @@ test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () =
     assert.ok(js.includes(`id="${id}\${s}"`), `realism def ${id} with suffix`);
   assert.match(js, /feGaussianBlur/);
   assert.doesNotMatch(js, /<image|data:image|\.jpg|\.png/); // stock photo not embedded
-  // Default + one-time migration to Buddy; picker choice respected after
-  assert.match(js, /read\('style_v2'\)/);
-  assert.match(js, /write\('style_v2', 'violet'\)/);
-  assert.match(js, /write\('style_v2', pick\.dataset\.botStyle\)/);
+  // Default + one-time migration to Pearl; picker choice respected after
+  assert.match(js, /read\('style_v3'\)/);
+  assert.match(js, /write\('style_v3', 'classic'\)/);
+  assert.match(js, /write\('style_v3', pick\.dataset\.botStyle\)/);
   // Visibility matrix wiring
   assert.match(js, /peek2\.hidden = isHidden\(\) \|\| style\(\) !== 'violet'/);
   assert.match(css, /\.ai-widget-root\.is-open \.robot-peek-2/);
@@ -140,4 +141,37 @@ test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () =
   assert.match(css, /\.bot-paused \.robot-peek-2,[\s\S]*?animation-play-state: paused;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2,[\s\S]*?animation: none;/);
   assert.match(css, /\.bot-picker \.robot-peek-2__svg \{ width: 56px/);
+});
+
+test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', () => {
+  const js = read('js/widget.js');
+  const css = read('mobile.css');
+  assert.match(js, /classic: \{ name: 'Pearl', hands: '#11161c' \}/);
+  assert.match(js, /function robot1Svg\(suffix = '', picker = false\)/);
+  assert.match(js, /viewBox="0 0 180 \$\{picker \? 176 : 158\}"/);
+  for (const id of ['pearlShell', 'pearlRim', 'pearlEye', 'pearlEar', 'pearlNeck', 'pearlClaw', 'pearlAO', 'pearlGlow', 'pearlSoft', 'pearlHeadClip'])
+    assert.ok(js.includes(`id="${id}\${s}"`), `pearl def ${id} with suffix`);
+  assert.match(js, /robot1Svg\('Picker', true\)/);
+  assert.match(js, /robot1Svg\(''\)/);
+  // Huge black domed eyes, cyan crescent, orange reflections, tiny mouth
+  assert.match(js, /pearlEye\(59, -1, s\)/); assert.match(js, /pearlEye\(121, 1, s\)/);
+  assert.match(js, /stroke="#63ecff"/); assert.match(js, /fill="#ff9f1c"/);
+  assert.match(js, /class="pearl-mouth" d="M-7 0 H7"/);
+  assert.match(js, /class="pearl-neck"/); assert.match(js, /class="pearl-seams"/);
+  assert.doesNotMatch(js, /class="pearl-eye"[^>]*transform=/);
+  assert.doesNotMatch(js, /class="pearl-mouth"[^>]*transform=/);
+  // Detailed claw hands in the hands layer, aligned with the head
+  assert.match(js, /bot-hands-pearl/);
+  assert.match(js, /pearlClawHand\(32, 'Hands'\)/);
+  assert.match(js, /pearlClawHand\(148, 'Hands'\)/);
+  assert.match(js, /is-robot1-pearl/);
+  // Bigger right-corner sizing, hands over bar top, pointer-events none
+  assert.match(css, /\.is-robot1-pearl \.ai-widget-launcher \{[\s\S]*?width: 126px; height: 110px/);
+  assert.match(css, /\.is-robot1-pearl \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 25px\);[\s\S]*?width: 126px; height: 43px/);
+  assert.match(css, /\.bot-hands \{[^}]*z-index: 31; pointer-events: none/);
+  // Blink + mouth on 5s beat, pause + reduced-motion
+  assert.match(css, /\.ai-bot-classic \.pearl-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite/);
+  assert.match(css, /@keyframes pearlMouth/);
+  assert.match(css, /\.bot-paused \.pearl-eye/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.pearl-eye/);
 });

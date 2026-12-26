@@ -178,6 +178,52 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-widget-root.bot-paused .bot-eyes { animation-play-state: paused; }
 .bot-picker .ai-bot .bot-eyes { animation: none; }
 
+
+/* ---------- Robot 1 "Pearl": glossy claw robot, right corner ---------- */
+/* Bigger than the other peek robots so the glossy detail reads: launcher
+   126x110 (head+neck, z-29 behind nav), claw hands layer 126x43 (z-31,
+   pointer-events none) with black fingers curling over the bar's top edge
+   in front of it. Right corner; Alerts stays tappable through the hands. */
+.ai-widget-root.is-robot1-pearl .ai-widget-launcher {
+  right: max(6px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) - 8px);
+  width: 126px; height: 110px; min-width: 126px; min-height: 110px;
+}
+.ai-widget-root.is-robot1-pearl .bot-hands {
+  right: max(6px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) - 25px);
+  width: 126px; height: 43px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45));
+}
+@media (min-width: 760px) {
+  .ai-widget-root.is-robot1-pearl .ai-widget-launcher,
+  .ai-widget-root.is-robot1-pearl .bot-hands { right: calc(50% - 274px); }
+}
+.ai-bot-classic { display: block; width: 100%; height: 100%; overflow: visible;
+  filter: drop-shadow(-3px 6px 10px rgba(15, 23, 42, .35)); }
+.bot-picker .ai-bot-classic { width: 64px; height: auto; filter: none; }
+/* Blink + tiny mouth widen on the same 5s beat (wrapper-positioned). */
+.ai-widget-launcher .ai-bot-classic .pearl-eye {
+  transform-box: fill-box; transform-origin: center;
+  animation: botBlink 5s ease-in-out infinite;
+}
+.ai-widget-launcher .ai-bot-classic .pearl-mouth {
+  transform-box: fill-box; transform-origin: center;
+  animation: pearlMouth 5s ease-in-out infinite;
+}
+@keyframes pearlMouth {
+  0%, 7%, 15%, 100% { transform: scaleX(1); }
+  11% { transform: scaleX(1.45); }
+}
+.ai-widget-root.bot-paused .pearl-eye,
+.ai-widget-root.bot-paused .pearl-mouth { animation-play-state: paused; }
+.bot-picker .ai-bot-classic .pearl-eye,
+.bot-picker .ai-bot-classic .pearl-mouth { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-widget-launcher .ai-bot-classic .pearl-eye,
+  .ai-widget-launcher .ai-bot-classic .pearl-mouth { animation: none !important; }
+}
+
 /* ---------- Bottom nav: short labels, clear targets ---------- */
 .bottom-nav .nav-item { min-height: 52px; }
 .bottom-nav .nav-item > span:last-child { font-size: 10.5px; white-space: nowrap; }
