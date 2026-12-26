@@ -54,10 +54,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 /* Assistant: near full screen on phones, a whole page when opened from the menu */
 .ai-widget-header button, .ai-mode-switch button { min-height:40px; }
 @media (max-width:760px) {
-  .ai-widget-root .ai-widget-panel { position:fixed; left:8px; right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px)); width:auto; max-width:none; min-height:0;
+  .ai-widget-root .ai-widget-panel { position:fixed; left:8px; right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px),calc(var(--ai-keyboard-inset,0px) + 8px)); width:auto; max-width:none; min-height:0;
     height:calc(var(--ai-visual-height,100dvh) - env(safe-area-inset-top,0px) - 72px); max-height:none; border-radius:var(--r-xl); }
 }
-.ai-widget-root.is-page .ai-widget-panel { position:fixed; inset:0 0 auto 0; width:100%; max-width:none; min-height:0; height:var(--ai-visual-height,100dvh); max-height:none; border-radius:0; }
+.ai-widget-root.is-page .ai-widget-panel { position:fixed; inset:0 0 auto 0; top:var(--ai-visual-top,0px); width:100%; max-width:none; min-height:0; height:var(--ai-visual-height,100dvh); max-height:none; border-radius:0; }
 .ai-widget-root.is-page .ai-widget-header { padding-top:calc(8px + env(safe-area-inset-top,0px)); }
 .ai-widget-root.is-page .ai-widget-body { width:100%; max-width:760px; margin:0 auto; padding-bottom:max(8px,env(safe-area-inset-bottom,0px)); }
 .ai-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:0 0 auto; margin-bottom:8px; font-size:12px; color:var(--soft); }
