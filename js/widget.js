@@ -1,5 +1,5 @@
 // The peek robots: Pearl/Buddy static at the menu bar / right edge;
-// Nova + Atlas move only via 2s long-press edge drag. Pure inline
+// Nova + Onyx move only via 2s long-press edge drag. Pure inline
 // SVG + CSS — no 3D, no GLB. Buddy is the user's PNG cutout, embedded.
 // Layering (mobile.css): robot z-29 < bottom nav z-30 < hands z-31 <
 // chat panel z-32, so the bar covers the body's bottom edge while the
@@ -11,7 +11,7 @@
     classic: { name: 'Pearl', hands: '#11161c' },
     violet: { name: 'Buddy', hands: '#f7c948' },
     mint: { name: 'Nova', hands: '#a8c8f0' },
-    sunny: { name: 'Atlas', hands: '#e8eef4' }
+    sunny: { name: 'Onyx', hands: '#11161c' }
   };
 
   // Robot 1 — Pearl: glossy white egg head with huge black domed eyes,
@@ -244,145 +244,101 @@ ${eye(62)}${eye(98)}
 
 
 
-  // Robot 4 — Atlas: POSE-EXACT chibi side-on stepping peek from the
-  // user's second reference, mirrored to the RIGHT edge: head turned
-  // to viewer (black face, glowing red eyes, tiny mouth, ear disc),
-  // body in PROFILE facing the edge, both arms reaching to grip the
-  // edge at chest height, legs in walking stance (one bent back, one
-  // forward), shoes pointing sideways, feet above the menu bar.
+
+  // Robot 4 — Onyx: glossy black metallic oval dome head from the
+  // user's reference, just above the menu bar in the right corner,
+  // small black claw fingers curling over the bar's top edge (hands
+  // layer, like Pearl). Bright red evil eyes blink every 5s.
   // Original SVG recreation; photo/watermark not embedded.
-  function atlasGripHand(x, y, s) {
-    // Black articulated fingers pointing toward (and wrapping) the
-    // right screen edge, stacked like the reference grip.
-    const finger = (dy, len, rot) => `<g transform="rotate(${rot} ${x} ${y + dy + 4})">
-      <rect x="${x}" y="${y + dy}" width="${len}" height="8" rx="4" fill="url(#atlasDark${s})" stroke="#5b7186" stroke-width="1.1"/>
-      <path d="M${x + len * .45} ${y + dy + .8} V${y + dy + 7.2} M${x + len * .75} ${y + dy + .8} V${y + dy + 7.2}" stroke="#0a0f16" stroke-width="1.7"/>
-      <path d="M${x + 3} ${y + dy + 2.6} H${x + len - 4}" stroke="#d7e5ef" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
-    </g>`;
-    return `<g class="atlas-grip-hand">
-      <ellipse cx="${x + 2}" cy="${y + 11}" rx="9" ry="13" fill="url(#atlasDark${s})" stroke="#5b7186" stroke-width="1.4"/>
-      ${finger(-6, 19, -26)}${finger(1, 22, -9)}${finger(8, 22, 7)}${finger(15, 18, 24)}
-      <circle cx="${x - 2}" cy="${y + 4}" r="2" fill="#ffffff" opacity=".85"/>
-    </g>`;
-  }
-  function atlasRedEye(cx, cy, s) {
-    return `<g transform="translate(${cx},${cy})"><g class="atlas-eye">
-      <circle r="12" fill="#ff2d00" opacity=".4" filter="url(#atlasSoft${s})"/>
-      <circle r="7.6" fill="url(#atlasRedEye${s})"/>
-      <circle r="3" cy="-.5" fill="#fff3c4"/>
-      <circle cx="-2.4" cy="-3" r="1.5" fill="#ffffff"/>
+  function onyxEye(cx, s) {
+    return `<g transform="translate(${cx},68)"><g class="onyx-eye">
+      <circle class="onyx-eye-glow" r="18" fill="#ff1020" opacity=".5" filter="url(#onyxSoft${s})"/>
+      <circle r="14.5" fill="#05070a" stroke="#3a434e" stroke-width="1.6"/>
+      <path d="M-11 -9 A14.5 14.5 0 0 1 8 -12" fill="none" stroke="#e8f0f6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <circle r="10.8" fill="url(#onyxEye${s})"/>
+      <circle r="6.2" fill="#ffe9ec"/>
+      <circle cx="-3" cy="-3.4" r="2" fill="#ffffff"/>
+      <path d="M-8 7 A10.8 10.8 0 0 0 8 7" fill="none" stroke="#ff5a66" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
     </g></g>`;
   }
-  function robot4Svg(suffix = '') {
+  function onyxClawHand(cx, s) {
+    const finger = (dx, len, bend) => {
+      const x = cx + dx, tipX = x + bend, tipY = 10 + len;
+      return `<path d="M${x - 5} 8 Q${x - 5.4} ${tipY - 12} ${tipX - 2} ${tipY - 2} Q${tipX} ${tipY + 2.4} ${tipX + 2.6} ${tipY - 3.4} Q${x + 5} ${tipY - 14} ${x + 5} 8 Q${x} 3.4 ${x - 5} 8Z" fill="url(#onyxClaw${s})" stroke="#000000" stroke-width="1.1"/>
+      <path d="M${x - 4.6} 19 Q${x} 21.6 ${x + 4.6} 19" fill="none" stroke="#59636e" stroke-width="1.6"/>
+      <path d="M${x - 2.4} 10 Q${x - 3} ${tipY - 12} ${tipX - 1.2} ${tipY - 5}" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>`;
+    };
+    return `<g class="onyx-claw-hand">
+      <path d="M${cx - 26} 16 Q${cx - 20} 3 ${cx} 2.4 Q${cx + 20} 3 ${cx + 26} 16 Q${cx + 14} 21 ${cx} 20.4 Q${cx - 14} 21 ${cx - 26} 16Z" fill="url(#onyxClaw${s})" stroke="#000000" stroke-width="1.2"/>
+      <path d="M${cx - 21} 9 Q${cx} 2.6 ${cx + 21} 9" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+      ${finger(-17.5, 17, -3.4)}${finger(-6, 23, -1.2)}${finger(6, 23, 1.2)}${finger(17.5, 17, 3.4)}
+    </g>`;
+  }
+  function robot4Svg(suffix = '', picker = false) {
     const s = suffix;
-    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 140 188" aria-hidden="true" focusable="false">
+    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 184 ${picker ? 164 : 132}" aria-hidden="true" focusable="false">
 <defs>
-<radialGradient id="atlasShell${s}" cx="30%" cy="10%" r="110%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#eef4f8"/>
-<stop offset="66%" stop-color="#c9d8e4"/><stop offset="88%" stop-color="#93aabd"/><stop offset="100%" stop-color="#6e8699"/>
+<radialGradient id="onyxShell${s}" cx="32%" cy="10%" r="105%">
+<stop offset="0%" stop-color="#7c8794"/><stop offset="22%" stop-color="#39424d"/>
+<stop offset="48%" stop-color="#141a21"/><stop offset="76%" stop-color="#05070a"/><stop offset="100%" stop-color="#232b34"/>
 </radialGradient>
-<linearGradient id="atlasFace${s}" x1="0%" y1="0%" x2="45%" y2="100%">
-<stop offset="0%" stop-color="#3c4c5e"/><stop offset="30%" stop-color="#0c141e"/>
-<stop offset="72%" stop-color="#02050a"/><stop offset="100%" stop-color="#223242"/>
+<linearGradient id="onyxEar${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#5b6672"/><stop offset="38%" stop-color="#161c23"/>
+<stop offset="74%" stop-color="#04060a"/><stop offset="100%" stop-color="#39434e"/>
 </linearGradient>
-<radialGradient id="atlasRedEye${s}" cx="42%" cy="36%" r="75%">
-<stop offset="0%" stop-color="#fff7cc"/><stop offset="30%" stop-color="#ffb02e"/>
-<stop offset="62%" stop-color="#ff5a00"/><stop offset="100%" stop-color="#c40f00"/>
+<radialGradient id="onyxEye${s}" cx="42%" cy="36%" r="75%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#ffc2c9"/>
+<stop offset="58%" stop-color="#ff2a3c"/><stop offset="84%" stop-color="#d90429"/><stop offset="100%" stop-color="#7f1d1d"/>
 </radialGradient>
-<linearGradient id="atlasDark${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#55677a"/><stop offset="42%" stop-color="#141e2a"/>
-<stop offset="78%" stop-color="#04070c"/><stop offset="100%" stop-color="#33465a"/>
+<linearGradient id="onyxClaw${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#66727f"/><stop offset="26%" stop-color="#232c36"/>
+<stop offset="58%" stop-color="#05080c"/><stop offset="84%" stop-color="#394552"/><stop offset="100%" stop-color="#090e14"/>
 </linearGradient>
-<radialGradient id="atlasAO${s}" cx="50%" cy="50%" r="50%">
-<stop offset="0%" stop-color="#33506b" stop-opacity=".45"/>
-<stop offset="70%" stop-color="#33506b" stop-opacity=".18"/>
-<stop offset="100%" stop-color="#33506b" stop-opacity="0"/>
+<radialGradient id="onyxAO${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#000000" stop-opacity=".55"/>
+<stop offset="70%" stop-color="#000000" stop-opacity=".22"/>
+<stop offset="100%" stop-color="#000000" stop-opacity="0"/>
 </radialGradient>
-<radialGradient id="atlasGlow${s}" cx="50%" cy="50%" r="50%">
+<radialGradient id="onyxGlow${s}" cx="50%" cy="50%" r="50%">
 <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
 <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
 </radialGradient>
-<filter id="atlasSoft${s}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
-<clipPath id="atlasHeadClip${s}"><path d="M62 2 C94 2 116 22 116 48 C116 76 94 94 62 95 C32 94 10 74 10 47 C10 20 32 2 62 2Z"/></clipPath>
-<clipPath id="atlasFaceClip${s}"><path d="M18 36 Q62 22 102 38 Q106 68 88 84 Q60 94 36 84 Q16 68 18 36Z"/></clipPath>
+<filter id="onyxSoft${s}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+<clipPath id="onyxHeadClip${s}"><path d="M92 2 C128 2 158 24 160 58 C162 94 134 118 92 119 C50 118 22 94 24 58 C26 24 56 2 92 2Z"/></clipPath>
 </defs>
-<ellipse cx="72" cy="184" rx="44" ry="5.5" fill="#000000" opacity=".35" filter="url(#atlasSoft${s})"/>
-<g class="atlas-legs">
-<!-- far leg bent back, shoe pointing sideways (toward edge) -->
-<path d="M64 140 Q50 150 46 162 L60 168 Q66 156 74 148Z" fill="#b9c9d6" stroke="#7e93a8" stroke-width="1.5"/>
-<circle cx="52" cy="158" r="6.5" fill="url(#atlasDark${s})"/>
-<path d="M46 162 L60 168 L58 176 L44 172Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.4"/>
-<path d="M30 172 Q28 183 40 184 L60 184 Q64 176 56 172Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<path d="M30 180 H62" stroke="#11161c" stroke-width="3.6" stroke-linecap="round"/>
-<path d="M36 176 Q46 173 54 176" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-<!-- near leg stepping forward toward the edge -->
-<path d="M78 142 Q94 148 100 158 L88 166 Q80 156 70 150Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<circle cx="94" cy="158" r="7" fill="url(#atlasDark${s})"/>
-<circle cx="94" cy="158" r="3" fill="none" stroke="#ff6a00" stroke-width="1.3"/>
-<path d="M88 162 L102 158 L106 172 L92 176Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.4"/>
-<path d="M88 172 Q86 184 100 185 L124 185 Q130 176 118 171Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<path d="M88 181 H126" stroke="#11161c" stroke-width="3.6" stroke-linecap="round"/>
-<path d="M96 176 Q108 173 118 176" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+<g class="onyx-neck">
+<path d="M74 108 L110 108 L116 132 L68 132Z" fill="url(#onyxEar${s})"/>
+<path d="M72 118 Q92 124 112 118" fill="none" stroke="#59636e" stroke-width="2.4"/>
+<circle cx="92" cy="125" r="2.6" fill="#ff1020"/>
 </g>
-<g class="atlas-body">
-<!-- hips + profile torso facing the right edge -->
-<path d="M54 128 Q76 120 96 130 Q100 144 90 152 Q68 156 56 146 Q50 136 54 128Z" fill="url(#atlasDark${s})"/>
-<path d="M56 128 Q76 121 94 130 L92 138 Q74 131 58 137Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.3"/>
-<path d="M58 94 Q84 86 98 100 Q106 120 96 138 Q72 148 56 138 Q46 114 58 94Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.6"/>
-<ellipse cx="92" cy="130" rx="22" ry="20" fill="url(#atlasAO${s})"/>
-<ellipse cx="64" cy="102" rx="20" ry="13" fill="url(#atlasGlow${s})" opacity=".75"/>
-<path d="M56 100 Q74 92 94 100 L96 110 Q74 102 54 110Z" fill="url(#atlasDark${s})"/>
-<path d="M52 116 Q50 132 60 142" fill="none" stroke="#7e93a8" stroke-width="1.6" opacity=".8"/>
-<circle cx="78" cy="122" r="5.4" fill="#0b1220" stroke="#ff6a00" stroke-width="1.7"/>
-<circle cx="78" cy="122" r="1.8" fill="#ffb02e"/>
-<path d="M60 88 L86 88 L88 99 Q72 104 58 99Z" fill="url(#atlasDark${s})"/>
-<!-- far arm reaching to the edge -->
-<path d="M72 104 Q92 108 104 116 L98 126 Q84 120 68 114Z" fill="#b9c9d6" stroke="#7e93a8" stroke-width="1.4"/>
-<circle cx="96" cy="118" r="6" fill="url(#atlasDark${s})"/>
-<!-- shoulder pauldron + near arm reaching to the edge -->
-<ellipse cx="86" cy="104" rx="15" ry="13" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5" transform="rotate(-18 86 104)"/>
-<path d="M76 96 Q88 90 98 98" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-<circle cx="88" cy="108" r="6.5" fill="url(#atlasDark${s})"/>
-<path d="M88 108 Q104 114 114 124 L106 134 Q94 126 82 118Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<path d="M92 112 Q104 118 110 126" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+<g class="onyx-ears">
+<ellipse cx="20" cy="66" rx="11" ry="24" fill="url(#onyxEar${s})" stroke="#000000" stroke-width="1.6"/>
+<ellipse cx="19" cy="66" rx="6" ry="17" fill="#04060a"/>
+<path d="M14 50 Q11 66 15 83" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+<path d="M24 46 Q20 66 24 87" fill="none" stroke="#8b98a5" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="164" cy="66" rx="11" ry="24" fill="url(#onyxEar${s})" stroke="#000000" stroke-width="1.6"/>
+<ellipse cx="165" cy="66" rx="6" ry="17" fill="#04060a"/>
+<path d="M170 50 Q173 66 169 83" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+<path d="M160 46 Q164 66 160 87" fill="none" stroke="#8b98a5" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
 </g>
-<g class="atlas-head">
-<path d="M62 2 C94 2 116 22 116 48 C116 76 94 94 62 95 C32 94 10 74 10 47 C10 20 32 2 62 2Z" fill="url(#atlasShell${s})"/>
-<g clip-path="url(#atlasHeadClip${s})">
-<ellipse cx="100" cy="84" rx="32" ry="28" fill="url(#atlasAO${s})"/>
-<ellipse cx="40" cy="14" rx="42" ry="20" fill="url(#atlasGlow${s})" opacity=".95"/>
-<path d="M20 30 Q38 8 70 6" fill="none" stroke="#8ba1b4" stroke-width="1.6" opacity=".85"/>
-<path d="M16 52 Q15 28 34 14" fill="none" stroke="#8ba1b4" stroke-width="1.3" opacity=".65"/>
-<ellipse cx="13" cy="62" rx="8" ry="30" fill="url(#atlasAO${s})" opacity=".75"/>
-<path d="M24 34 Q32 14 54 10 Q38 20 32 38 Q25 40 24 34Z" fill="#ffffff" opacity=".7" filter="url(#atlasSoft${s})"/>
-<ellipse cx="60" cy="92" rx="38" ry="8" fill="url(#atlasAO${s})"/>
+<path d="M92 2 C128 2 158 24 160 58 C162 94 134 118 92 119 C50 118 22 94 24 58 C26 24 56 2 92 2Z" fill="url(#onyxShell${s})"/>
+<g clip-path="url(#onyxHeadClip${s})">
+<ellipse cx="58" cy="18" rx="54" ry="26" fill="url(#onyxGlow${s})" opacity=".55"/>
+<ellipse cx="142" cy="102" rx="52" ry="36" fill="url(#onyxAO${s})"/>
+<ellipse cx="20" cy="70" rx="15" ry="44" fill="url(#onyxAO${s})" opacity=".8"/>
+<ellipse cx="166" cy="70" rx="15" ry="44" fill="url(#onyxAO${s})"/>
+<ellipse cx="92" cy="114" rx="56" ry="12" fill="url(#onyxAO${s})"/>
+<path d="M42 32 Q58 12 88 9 Q64 18 52 38 Q43 39 42 32Z" fill="#ffffff" opacity=".35" filter="url(#onyxSoft${s})"/>
+<path d="M156 34 Q168 64 154 96" fill="none" stroke="#dbe7f0" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+<ellipse cx="92" cy="82" rx="52" ry="30" fill="#ff1020" opacity=".07" filter="url(#onyxSoft${s})"/>
 </g>
-<path d="M62 2 C94 2 116 22 116 48 C116 76 94 94 62 95 C32 94 10 74 10 47 C10 20 32 2 62 2Z" fill="none" stroke="#7e93a8" stroke-width="1.6"/>
-<g class="atlas-face atlas-visor">
-<path d="M18 36 Q62 22 102 38 Q106 68 88 84 Q60 94 36 84 Q16 68 18 36Z" fill="url(#atlasFace${s})"/>
-<g clip-path="url(#atlasFaceClip${s})">
-<ellipse class="atlas-visor-glow" cx="60" cy="60" rx="36" ry="26" fill="#ff3d00" opacity=".13" filter="url(#atlasSoft${s})"/>
-${atlasRedEye(42, 57, s)}${atlasRedEye(77, 57, s)}
-<rect class="atlas-mouth" x="55" y="72" width="9" height="4.4" rx="2.2" fill="#ffd9d2"/>
-<path d="M24 40 Q42 29 72 31 Q48 37 34 54 Q24 50 24 40Z" fill="#ffffff" opacity=".34" filter="url(#atlasSoft${s})"/>
-<path d="M96 44 Q100 68 88 82" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
-</g>
-<path d="M18 36 Q62 22 102 38 Q106 68 88 84 Q60 94 36 84 Q16 68 18 36Z" fill="none" stroke="#2c3a48" stroke-width="1.8"/>
-</g>
-<g class="atlas-ear">
-<circle cx="108" cy="55" r="15" fill="url(#atlasShell${s})" stroke="#6e8699" stroke-width="1.8"/>
-<circle cx="108" cy="55" r="11.6" fill="url(#atlasDark${s})"/>
-<circle cx="108" cy="55" r="11.6" fill="none" stroke="#aebfcf" stroke-width="1.6"/>
-<circle cx="108" cy="55" r="7.8" fill="#e8f0f6" stroke="#7e93a8" stroke-width="1.4"/>
-<circle cx="108" cy="55" r="4.2" fill="none" stroke="#5b7186" stroke-width="1.6"/>
-<circle cx="108" cy="55" r="1.6" fill="#33465a"/>
-<path d="M98 44 A13 13 0 0 1 117 44" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
-</g>
-</g>
-<g class="atlas-grip">
-${atlasGripHand(112, 100, s)}
-${atlasGripHand(114, 120, s)}
-</g>
+<path d="M92 2 C128 2 158 24 160 58 C162 94 134 118 92 119 C50 118 22 94 24 58 C26 24 56 2 92 2Z" fill="none" stroke="#59636e" stroke-width="1.6"/>
+<path class="onyx-seam" d="M33 44 Q92 30 151 44" fill="none" stroke="#000000" stroke-width="1.8" opacity=".85"/>
+<path d="M33 46.4 Q92 32.4 151 46.4" fill="none" stroke="#aebfcf" stroke-width="1.1" opacity=".55"/>
+<path d="M42 92 Q92 107 142 92" fill="none" stroke="#000000" stroke-width="1.4" opacity=".4"/>
+<path d="M42 94.2 Q92 109 142 94.2" fill="none" stroke="#8b98a5" stroke-width="1" opacity=".4"/>
+${onyxEye(62, s)}${onyxEye(122, s)}
+${picker ? `<g transform="translate(0,126)">${onyxClawHand(42, s)}${onyxClawHand(142, s)}</g>` : ''}
 </svg>`;
   }
 
@@ -398,13 +354,20 @@ ${atlasGripHand(114, 120, s)}
     if (key === 'violet') return robot2Img();
     if (key === 'classic') return robot1Svg('Picker', true);
     if (key === 'mint') return robot3Svg('Picker');
-    if (key === 'sunny') return robot4Svg('Picker');
+    if (key === 'sunny') return robot4Svg('Picker', true);
     return robot1Svg('Picker', true);
   }
 
   // Two rounded hands with finger lines, resting on the bar's top edge.
   // Rendered in their own layer above the nav (see mobile.css).
   function handsSvg(key) {
+    if (key === 'sunny') {
+      return `<svg class="bot-hands-svg bot-hands-onyx" viewBox="0 0 184 36" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="onyxClawHands" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#66727f"/><stop offset="26%" stop-color="#232c36"/>
+<stop offset="58%" stop-color="#05080c"/><stop offset="84%" stop-color="#394552"/><stop offset="100%" stop-color="#090e14"/>
+</linearGradient></defs>${onyxClawHand(42, 'Hands')}${onyxClawHand(142, 'Hands')}</svg>`;
+    }
     if (key === 'classic') {
       return `<svg class="bot-hands-svg bot-hands-pearl" viewBox="0 0 180 62" aria-hidden="true" focusable="false"><defs>
 <linearGradient id="pearlClawHands" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -424,7 +387,7 @@ ${atlasGripHand(114, 120, s)}
   }
 
   // Preferences are per account on this device (same keys as before).
-  // Nova/Atlas long-press drag positions persist as pos_<id>_v1.
+  // Nova/Onyx long-press drag positions persist as pos_<id>_v1.
   const key = name => `couple_pwa_ai_widget_${name}_${window.DB?.currentUser?.id || 'guest'}`;
   const read = name => { try { return localStorage.getItem(key(name)); } catch (_) { return null; } };
   const write = (name, value) => { try { localStorage.setItem(key(name), value); } catch (_) {} };
@@ -448,7 +411,7 @@ ${atlasGripHand(114, 120, s)}
     const h = hands();
     if (h) {
       h.innerHTML = handsSvg(style());
-      h.hidden = isHidden() || style() !== 'classic'; // only Pearl uses the hands layer
+      h.hidden = isHidden() || (style() !== 'classic' && style() !== 'sunny'); // Pearl + Onyx grip the bar
     }
     const peek2 = document.getElementById('robot-peek-2');
     if (peek2) {
@@ -467,7 +430,7 @@ ${atlasGripHand(114, 120, s)}
       root.classList.toggle('is-robot2-edge', style() === 'violet');
       root.classList.toggle('is-robot1-pearl', style() === 'classic');
       root.classList.toggle('is-robot3-nova', style() === 'mint');
-      root.classList.toggle('is-robot4-atlas', style() === 'sunny');
+      root.classList.toggle('is-robot4-onyx', style() === 'sunny');
       root.classList.toggle('bot-paused', document.hidden);
     }
     applyPos();
@@ -480,9 +443,9 @@ ${atlasGripHand(114, 120, s)}
   }
 
 
-  // ---- Long-press drag (Nova + Atlas only; Pearl/Buddy stay put) ----
+  // ---- Long-press drag (Nova + Onyx only; Pearl/Buddy stay put) ----
   // Hold 2s (moving >10px first cancels) to pick the robot up, drag,
-  // release to snap. Nova snaps to any screen edge; Atlas slides along
+  // release to snap. Nova snaps to any screen edge; Onyx slides along
   // the right edge only. Positions persist per robot + account.
   /* drag-helpers:start */
   const HOLD_MS = 2000;
@@ -523,12 +486,21 @@ ${atlasGripHand(114, 120, s)}
     try { const p = JSON.parse(read(`pos_${id}_v1`) || 'null'); return p && isFinite(p.x) && isFinite(p.y) ? p : null; }
     catch (_) { return null; }
   };
+  function placeHands() {
+    const h = hands(); if (!h) return;
+    h.style.left = h.style.top = h.style.right = h.style.bottom = '';
+    if (style() !== 'sunny') return;
+    const p = savedPos('sunny'); if (!p) return;
+    const el = launcher(); const hh = el ? el.offsetHeight || 66 : 66;
+    const y = clampRightY(p.y, hh, navTopPx());
+    h.style.top = `${y + hh - 12}px`; h.style.bottom = 'auto';
+  }
   function applyPos() {
     const el = launcher(); if (!el) return;
     const id = style();
     el.style.left = el.style.top = el.style.right = el.style.bottom = '';
-    if (!DRAGGABLE[id]) return;
-    const p = savedPos(id); if (!p) return;
+    if (!DRAGGABLE[id]) { placeHands(); return; }
+    const p = savedPos(id); if (!p) { placeHands(); return; }
     const w = el.offsetWidth || 72, h = el.offsetHeight || 92;
     if (id === 'sunny') {
       el.style.top = `${clampRightY(p.y, h, navTopPx())}px`;
@@ -538,6 +510,7 @@ ${atlasGripHand(114, 120, s)}
       el.style.left = `${c.x}px`; el.style.top = `${c.y}px`;
       el.style.right = 'auto'; el.style.bottom = 'auto';
     }
+    placeHands();
   }
   function bindDrag(el) {
     let timer = 0, startX = 0, startY = 0, offX = 0, offY = 0, holding = false, dragging = false, pid = null;
@@ -569,6 +542,9 @@ ${atlasGripHand(114, 120, s)}
       if (id === 'mint') {
         const c = clampPos(e.clientX - offX, y, w, h, window.innerWidth, navTopPx());
         el.style.left = `${c.x}px`; el.style.top = `${c.y}px`; el.style.right = 'auto';
+      } else if (id === 'sunny') {
+        const hd = hands();
+        if (hd) { hd.style.top = `${y + h - 12}px`; hd.style.bottom = 'auto'; }
       }
     });
     const finish = e => {
@@ -626,7 +602,7 @@ ${atlasGripHand(114, 120, s)}
     window.AIWidget?.sync?.();
   }
 
-  // place() re-applies any saved Nova/Atlas drag position (clamped);
+  // place() re-applies any saved Nova/Onyx drag position (clamped);
   // opening chat / the keyboard never moves the robot on its own.
   window.AIBot = { init, place: applyPos, isHidden, _drag: { HOLD_MS, clampPos, snapEdge, clampRightY }, _art: { robot3Svg, robot4Svg } };
   init();

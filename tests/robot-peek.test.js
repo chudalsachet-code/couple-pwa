@@ -10,7 +10,7 @@ test('four robots: different names, structures and colours, same saved ids', () 
   const js = read('js/widget.js');
   for (const id of ['classic', 'violet', 'mint', 'sunny'])
     assert.match(js, new RegExp(`${id}: \\{ name:`), `missing style ${id}`);
-  for (const name of ['Pearl', 'Buddy', 'Nova', 'Atlas'])
+  for (const name of ['Pearl', 'Buddy', 'Nova', 'Onyx'])
     assert.ok(js.includes(`name: '${name}'`), `missing name ${name}`);
   // Distinct structures
   assert.match(js, /robot1Svg/);                        // Pearl glossy claw robot
@@ -18,9 +18,9 @@ test('four robots: different names, structures and colours, same saved ids', () 
   assert.match(js, /robot-peek-2/);                     // Buddy user-supplied peek
   assert.match(js, /ROBOT2_IMG = 'data:image\/png;base64,/); // Buddy PNG cutout, embedded
   assert.match(js, /nova-visor/); assert.match(js, /nova-antennae/); assert.match(js, /nova-ears/); assert.match(js, /is-robot3-nova/); // Nova flying robot
-  assert.match(js, /atlas-visor/); assert.match(js, /atlas-grip/); assert.match(js, /is-robot4-atlas/); // Atlas humanoid
+  assert.match(js, /onyx-eye/); assert.match(js, /onyx-claw-hand/); assert.match(js, /is-robot4-onyx/); // Onyx black dome
   // Distinct colour families + matching hands
-  for (const hex of ['#11161c', '#a8c8f0', '#e8eef4'])
+  for (const hex of ['#11161c', '#a8c8f0'])
     assert.ok(js.includes(hex), `missing colour ${hex}`);
   assert.match(js, /nova-eye/);
   assert.match(js, /handsSvg/);
@@ -55,7 +55,7 @@ test('blink every 5s, pauses when hidden, reduced-motion respected', () => {
   assert.match(js, /bot-paused/);
 });
 
-test('tap opens chat, show-hide works; only Nova/Atlas draggable', () => {
+test('tap opens chat, show-hide works; only Nova/Onyx draggable', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /bot-float/);
   assert.match(js, /const DRAGGABLE = \{ mint: 'any', sunny: 'right' \}/);
@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; only Nova/Atlas draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v84/);
+  assert.match(read('sw.js'), /couple-pwa-v85/);
 });
 
 test('robot 2 Buddy: PNG cutout above menu bar, right corner, 5s lean', () => {
@@ -145,30 +145,32 @@ test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', ()
   assert.match(css, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.pearl-eye/);
 });
 
-test('nova 30% smaller + atlas chibi full-body + 2s long-press edge drag', () => {
+test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   // Nova 72x92 -> 50x64, touch-action none for drag
   assert.match(css, /\.is-robot3-nova \.ai-widget-launcher \{[\s\S]*?width: 50px; height: 64px[\s\S]*?touch-action: none/);
-  // Atlas artwork + placement
-  assert.match(js, /sunny: \{ name: 'Atlas', hands: '#e8eef4' \}/);
-  assert.match(js, /function robot4Svg\(suffix = ''\)/);
-  assert.match(js, /viewBox="0 0 140 188"/);
-  for (const id of ['atlasShell', 'atlasFace', 'atlasDark', 'atlasAO', 'atlasGlow', 'atlasSoft', 'atlasHeadClip', 'atlasFaceClip', 'atlasRedEye'])
-    assert.ok(js.includes(`id="${id}\${s}"`), `atlas def ${id}`);
-  assert.match(js, /robot4Svg\('Picker'\)/); assert.match(js, /robot4Svg\(''\)/);
-  assert.match(js, /class="atlas-head"/); assert.match(js, /class="atlas-face atlas-visor"/); assert.match(js, /class="atlas-ear"/); assert.match(js, /class="atlas-legs"/); assert.match(js, /atlasRedEye\(42, 57, s\)/);
-  assert.match(js, /class="atlas-grip"/); assert.match(js, /atlasGripHand\(112, 100, s\)/); assert.match(js, /atlasGripHand\(114, 120, s\)/);
-  assert.match(js, /class="atlas-eye"/); assert.match(js, /class="atlas-mouth"/); assert.match(js, /#ff5a00/);
-  assert.match(js, /class="atlas-body"/);
-  
-  assert.doesNotMatch(js, /class="atlas-head"[^>]*transform=/);
-  assert.doesNotMatch(js, /class="atlas-visor-glow"[^>]*transform=/);
-  assert.doesNotMatch(js, /class="atlas-eye"[^>]*transform=/);
-  
-  assert.doesNotMatch(js, /class="atlas-mouth"[^>]*transform=/);
-  assert.match(css, /\.is-robot4-atlas \.ai-widget-launcher \{[\s\S]*?right: -14px;[\s\S]*?width: 92px; height: 124px[\s\S]*?touch-action: none/);
-  assert.match(css, /@keyframes atlasTilt/); assert.match(css, /@keyframes atlasGlow/); assert.match(css, /@keyframes atlasBob/);
+  // Onyx artwork + placement: glossy black oval dome, seam, ear discs,
+  // bright red evil eyes, claw fingers gripping the bar's top edge
+  assert.match(js, /sunny: \{ name: 'Onyx', hands: '#11161c' \}/);
+  assert.match(js, /function robot4Svg\(suffix = '', picker = false\)/);
+  assert.match(js, /viewBox="0 0 184 \$\{picker \? 164 : 132\}"/);
+  for (const id of ['onyxShell', 'onyxEar', 'onyxEye', 'onyxClaw', 'onyxAO', 'onyxGlow', 'onyxSoft', 'onyxHeadClip'])
+    assert.ok(js.includes(`id="${id}\${s}"`), `onyx def ${id}`);
+  assert.match(js, /robot4Svg\('Picker', true\)/); assert.match(js, /robot4Svg\(''\)/);
+  assert.match(js, /class="onyx-ears"/); assert.match(js, /class="onyx-seam"/); assert.match(js, /class="onyx-neck"/);
+  assert.match(js, /onyxEye\(62, s\)/); assert.match(js, /onyxEye\(122, s\)/);
+  assert.match(js, /class="onyx-eye"/); assert.match(js, /class="onyx-eye-glow"/); assert.match(js, /#ff1020/); assert.match(js, /#d90429/);
+  assert.match(js, /bot-hands-onyx/); assert.match(js, /onyxClawHand\(42, 'Hands'\)/); assert.match(js, /onyxClawHand\(142, 'Hands'\)/);
+  assert.doesNotMatch(js, /class="onyx-eye"[^>]*transform=/);
+  assert.doesNotMatch(js, /atlas/i);
+  assert.match(css, /\.is-robot4-onyx \.ai-widget-launcher \{[\s\S]*?width: 92px; height: 66px[\s\S]*?touch-action: none/);
+  assert.match(css, /\.is-robot4-onyx \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 12px\);[\s\S]*?width: 92px; height: 18px/);
+  assert.match(css, /\.ai-bot-sunny \.onyx-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite/);
+  assert.match(css, /@keyframes onyxGlow/);
+  assert.match(css, /\.bot-paused \.onyx-eye/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.onyx-eye/);
+  assert.match(js, /function placeHands\(\)/); // claws follow Onyx drag
   assert.match(css, /\.is-dragging \.ai-widget-launcher-icon/);
   // Drag behaviour wiring
   assert.match(js, /const HOLD_MS = 2000;/);

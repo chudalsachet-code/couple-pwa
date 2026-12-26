@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v84';
+const CACHE_NAME = 'couple-pwa-v85';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './luxe.css', './mobile.css',

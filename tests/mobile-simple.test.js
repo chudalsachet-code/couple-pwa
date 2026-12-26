@@ -49,7 +49,7 @@ test('form is few words, big targets, category chips', () => {
 
 test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
   const js = read('js/widget.js');
-  assert.match(js, /atlas-visor/); assert.match(js, /nova-visor/);
+  assert.match(js, /onyx-eye/); assert.match(js, /nova-visor/);
   assert.match(js, /bot-hands/);
   const css = read('mobile.css');
   assert.match(css, /--bot-nav-top: calc\(64px \+ env\(safe-area-inset-bottom/);
@@ -60,7 +60,7 @@ test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
 });
 
 test('mobile layer precached, cache bumped', () => {
-  assert.match(read('sw.js'), /couple-pwa-v84/);
+  assert.match(read('sw.js'), /couple-pwa-v85/);
   assert.match(read('sw.js'), /\.\/mobile\.css/);
   assert.ok(read('index.html').indexOf('mobile.css') > read('index.html').indexOf('luxe.css'));
 });

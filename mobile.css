@@ -373,64 +373,53 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher .ai-bot-mint .nova-ant-ball { animation: none !important; }
 }
 
-/* ---------- Robot 4 "Atlas": head-only humanoid, right-edge peek ---------- */
-/* 96x104 at right:-16px so helmet/grip palm crop behind the screen
-   edge; left fingers grip the edge, right hand waves. Long-press (2s)
-   slides Atlas top-to-bottom along the right edge only; persists. */
-.ai-widget-root.is-robot4-atlas .ai-widget-launcher {
-  z-index: 31;
-  right: -14px;
-  bottom: calc(var(--bot-nav-top) + 2px);
-  width: 92px; height: 124px; min-width: 92px; min-height: 124px;
+/* ---------- Robot 4 "Onyx": glossy black dome, red evil eyes ---------- */
+/* 92x66 head just above the menu bar, right corner, z-29 behind nav;
+   claw hands layer 92x18 (z-31) curls over the bar's top edge.
+   Long-press (2s) slides Onyx top-to-bottom along the right edge;
+   hands follow (widget.js placeHands). Red eyes blink every 5s. */
+.ai-widget-root.is-robot4-onyx .ai-widget-launcher {
+  z-index: 29;
+  right: max(6px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) - 6px);
+  width: 92px; height: 66px; min-width: 92px; min-height: 66px;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.ai-widget-root.is-robot4-atlas .bot-hands { display: none; }
+.ai-widget-root.is-robot4-onyx .bot-hands {
+  right: max(6px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) - 12px);
+  width: 92px; height: 18px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5));
+}
+@media (min-width: 760px) {
+  .ai-widget-root.is-robot4-onyx .ai-widget-launcher,
+  .ai-widget-root.is-robot4-onyx .bot-hands { right: calc(50% - 276px); }
+}
 .ai-bot-sunny { display: block; width: 100%; height: 100%; overflow: visible;
-  filter: drop-shadow(-4px 8px 14px rgba(15, 23, 42, .4)); }
-.bot-picker .ai-bot-sunny { width: 52px; height: auto; filter: none; }
-.ai-widget-launcher .ai-bot-sunny .atlas-head {
-  transform-box: view-box; transform-origin: 62px 92px;
-  animation: atlasTilt 5s ease-in-out infinite;
-}
-@keyframes atlasTilt {
-  0%, 100% { transform: rotate(-3deg) translateY(0); }
-  12% { transform: rotate(0deg) translateY(1.5px); }
-  26% { transform: rotate(-3deg) translateY(0); }
-}
-.ai-widget-root.is-robot4-atlas .ai-widget-launcher-icon { animation: atlasBob 3s ease-in-out infinite; }
-@keyframes atlasBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.ai-widget-launcher .ai-bot-sunny .atlas-eye {
+  filter: drop-shadow(-3px 7px 12px rgba(0, 0, 0, .5)); }
+.bot-picker .ai-bot-sunny { width: 58px; height: auto; filter: none; }
+.ai-widget-launcher .ai-bot-sunny .onyx-eye {
   transform-box: fill-box; transform-origin: center;
   animation: botBlink 5s ease-in-out infinite;
 }
-.ai-widget-launcher .ai-bot-sunny .atlas-mouth {
-  transform-box: fill-box; transform-origin: center;
-  animation: botSmile 5s ease-in-out infinite;
+.ai-widget-launcher .ai-bot-sunny .onyx-eye-glow {
+  animation: onyxGlow 5s ease-in-out infinite;
 }
-.ai-widget-launcher .ai-bot-sunny .atlas-visor-glow {
-  animation: atlasGlow 5s ease-in-out infinite;
+@keyframes onyxGlow {
+  0%, 100% { opacity: .38; }
+  12% { opacity: .65; }
+  26% { opacity: .38; }
 }
-@keyframes atlasGlow {
-  0%, 100% { opacity: .1; }
-  12% { opacity: .3; }
-  26% { opacity: .1; }
-}
-.ai-widget-root.bot-paused .atlas-head,
-.ai-widget-root.bot-paused .atlas-visor-glow,
-.ai-widget-root.bot-paused .atlas-eye,
-.ai-widget-root.bot-paused .atlas-mouth { animation-play-state: paused; }
-.bot-picker .ai-bot-sunny .atlas-head,
-.bot-picker .ai-bot-sunny .atlas-visor-glow,
-.bot-picker .ai-bot-sunny .atlas-eye,
-.bot-picker .ai-bot-sunny .atlas-mouth,
-
-
-.ai-widget-root.bot-paused.is-robot4-atlas .ai-widget-launcher-icon { animation-play-state: paused; }
+.ai-widget-root.bot-paused .onyx-eye,
+.ai-widget-root.bot-paused .onyx-eye-glow { animation-play-state: paused; }
+.bot-picker .ai-bot-sunny .onyx-eye,
+.bot-picker .ai-bot-sunny .onyx-eye-glow { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .ai-widget-root.is-robot4-atlas .ai-widget-launcher-icon { animation: none !important; }
+  .ai-widget-launcher .ai-bot-sunny .onyx-eye,
+  .ai-widget-launcher .ai-bot-sunny .onyx-eye-glow { animation: none !important; }
 }
-/* Long-press drag lift (Nova + Atlas only). */
+/* Long-press drag lift (Nova + Onyx only). */
 .ai-widget-root .ai-widget-launcher.is-dragging { z-index: 33; cursor: grabbing; }
 .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon {
   animation: none;
@@ -438,9 +427,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .5));
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-widget-launcher .ai-bot-sunny .atlas-head,
-  .ai-widget-launcher .ai-bot-sunny .atlas-visor-glow,
-  .ai-widget-launcher .ai-bot-sunny .atlas-eye,
-  .ai-widget-launcher .ai-bot-sunny .atlas-mouth,
+  .ai-widget-launcher .ai-bot-sunny .onyx-eye,
+  .ai-widget-launcher .ai-bot-sunny .onyx-eye-glow,
   .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon { transform: none; }
 }
