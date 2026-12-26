@@ -34,7 +34,7 @@ test('company colours: exact background, auto black/white text >=4.5:1', () => {
   assert.match(ui, /companyVars/);
   assert.match(read('js/home.js'), /hm-next\$\{next \? ' has-company'/);
   assert.match(read('js/home.js'), /companyVars\(companyColor\)/);
-  assert.match(read('js/roster.js'), /legend-item company-pill/);
+  assert.match(read('js/roster.js'), /legend-item"><i class="legend-dot"/); // exact-colour dot + ink name
   assert.match(read('js/roster.js'), /tag-pill company-pill/);
   assert.match(read('js/roster.js'), /company-chip company-pill/);
   assert.match(read('js/pay.js'), /pay-comp-name company-pill/);
@@ -70,5 +70,5 @@ test('Pearl Glass theme: picker entry, frosted metallic surfaces, smoked dark', 
   assert.match(css, /data-palette="glass"\] \.btn-primary::after/);
   assert.match(css, /data-palette="glass"\] \.bottom-nav/);
   assert.match(css, /data-palette="glass"\] \.hm-hero/);
-  assert.match(read('sw.js'), /couple-pwa-v102/);
+  assert.match(read('sw.js'), /couple-pwa-v103/);
 });

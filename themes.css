@@ -1186,3 +1186,259 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 2px var(--sun-terra-text), var(--sun-shadow);
 }
 ::selection { background: color-mix(in srgb, var(--sun-terra) 30%, transparent); }
+
+/* ---------- Calendar redesign (final layer, all themes light+dark) ----------
+   iOS Calendar / Fantastical language: one-line title, small chevrons,
+   uniform borderless grid, today filled circle, selected ring, shifts as
+   exact company-colour bar + dots only. No cell boxes, tints, diagonals,
+   truncated company text, or stray outlines. Tokens only, so every
+   palette (incl. Pearl Glass / Patro, light + dark) follows its family. */
+#view-roster .roster-calendar-main .cal-topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; margin:0 0 10px; flex-wrap:nowrap;
+}
+#view-roster .roster-calendar-main .cal-month-title {
+  display:flex; align-items:center; gap:4px; flex:1 1 auto; min-width:0;
+  min-height:48px; padding:2px 0; border:0; background:none; cursor:pointer;
+  font:inherit; text-align:left; color:var(--sun-ink);
+}
+#view-roster .roster-calendar-main .cal-title-main {
+  font-size:clamp(20px,5.6vw,27px); font-weight:800; letter-spacing:-.03em;
+  line-height:1.1; white-space:nowrap; color:var(--sun-ink);
+}
+#view-roster .roster-calendar-main .cal-title-chev {
+  flex:0 0 auto; color:var(--sun-ink-2); font-size:15px; line-height:1;
+}
+#view-roster .roster-calendar-main .calendar-filter-tools {
+  display:flex; align-items:center; gap:2px; flex:0 0 auto; flex-wrap:nowrap; padding:0;
+}
+#view-roster .roster-calendar-main .cal-nav-btn {
+  width:40px; min-width:40px; height:44px; min-height:44px; padding:0;
+  border:0; border-radius:50%; background:transparent; box-shadow:none;
+  color:var(--sun-terra-text); font-size:24px; font-weight:600; line-height:1;
+  display:inline-grid; place-items:center; cursor:pointer;
+}
+#view-roster .roster-calendar-main .cal-nav-btn:active { background:var(--sun-recess); }
+#view-roster .roster-calendar-main .cal-menu-btn { font-size:19px; letter-spacing:1px; }
+#view-roster .roster-calendar-main .cal-today-btn {
+  min-height:44px; padding:0 8px; border:0; border-radius:999px; background:none;
+  color:var(--sun-terra-text); font:inherit; font-size:15px; font-weight:700; cursor:pointer;
+}
+#view-roster .roster-calendar-main .cal-today-btn:active { background:var(--sun-recess); }
+#view-roster .roster-calendar-main .cal-menu { position:relative; }
+#view-roster .roster-calendar-main .cal-menu-list {
+  background:var(--sun-card); border:1px solid var(--sun-line); color:var(--sun-ink);
+}
+#view-roster .roster-calendar-main .cal-menu-list button { color:var(--sun-ink); }
+#view-roster .roster-calendar-main .cal-menu-list button:hover { background:var(--sun-recess); }
+
+/* Compact Month/Year segmented + compact date jump, one row. */
+#view-roster .roster-calendar-main .cal-view-bar {
+  display:flex; align-items:center; gap:10px; margin:0 0 12px; flex-wrap:nowrap;
+}
+#view-roster .roster-calendar-main .cal-segmented {
+  display:inline-flex; padding:3px; gap:2px; flex:0 0 auto;
+  border:1px solid var(--sun-line); border-radius:999px; background:var(--sun-recess);
+}
+#view-roster .roster-calendar-main .cal-segmented button {
+  min-height:38px; padding:0 16px; border:0; border-radius:999px; background:transparent;
+  color:var(--sun-ink-2); font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+}
+#view-roster .roster-calendar-main .cal-segmented button.is-on {
+  background:var(--sun-card); color:var(--sun-ink);
+  box-shadow:0 2px 8px color-mix(in srgb, var(--sun-ink) 16%, transparent);
+}
+#view-roster .roster-calendar-main .cal-jump { margin-left:auto; flex:0 1 auto; min-width:0; }
+#view-roster .roster-calendar-main .cal-jump input {
+  width:142px; max-width:100%; min-height:44px; padding:0 10px;
+  border:1px solid var(--sun-line); border-radius:999px; background:var(--sun-recess);
+  color:var(--sun-ink); font:inherit; font-size:14px; font-weight:600;
+}
+
+/* Uniform borderless grid. */
+#view-roster .roster-calendar-main .cal-weekdays {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:0; margin:0 0 2px;
+}
+#view-roster .roster-calendar-main .cal-weekdays span {
+  text-align:center; padding:4px 0; font-size:11px; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase; color:var(--sun-ink-2);
+}
+#view-roster .roster-calendar-main .cal-weekdays .wknd { color:color-mix(in srgb, var(--danger) 62%, var(--sun-ink-2)); }
+#view-roster .roster-calendar-main .cal-grid {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:0;
+  grid-auto-rows:58px;
+}
+#view-roster .roster-calendar-main .cal-day,
+#view-roster .roster-calendar-main .cal-day.is-weekend,
+#view-roster .roster-calendar-main .cal-day.is-holiday,
+#view-roster .roster-calendar-main .cal-day.is-selected,
+#view-roster .roster-calendar-main .cal-day.is-today {
+  position:relative; display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-start; gap:2px; height:58px; min-height:58px; min-width:0;
+  padding:3px 0 4px; border:0; outline:none; border-radius:0;
+  background:transparent; box-shadow:none; color:var(--sun-ink);
+  font:inherit; cursor:pointer; overflow:visible;
+}
+#view-roster .roster-calendar-main .cal-day:active { background:transparent; transform:none; }
+#view-roster .roster-calendar-main .cal-day:active .ad-num { background:var(--sun-recess); }
+#view-roster .roster-calendar-main .cal-day:focus-visible .ad-num {
+  box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
+}
+#view-roster .roster-calendar-main .cal-day .ad-num {
+  position:relative; display:inline-grid; place-items:center;
+  width:34px; height:34px; min-width:34px; padding:0; border-radius:50%;
+  font-size:17px; font-weight:500; line-height:1; color:var(--sun-ink);
+  background:transparent; box-shadow:none; font-variant-numeric:tabular-nums;
+}
+#view-roster .roster-calendar-main .cal-day.is-weekend .ad-num {
+  color:color-mix(in srgb, var(--danger) 62%, var(--sun-ink-2));
+}
+#view-roster .roster-calendar-main .cal-day.is-other { opacity:1; }
+#view-roster .roster-calendar-main .cal-day.is-other .ad-num { color:var(--sun-ink-2); opacity:.38; font-weight:400; }
+#view-roster .roster-calendar-main .cal-day.is-other .cal-bar,
+#view-roster .roster-calendar-main .cal-day.is-other .cal-dots,
+#view-roster .roster-calendar-main .cal-day.is-other .bs-shadow { opacity:.35; }
+#view-roster .roster-calendar-main .cal-day .hol-dot,
+#view-roster .roster-day-panel .hol-dot {
+  display:inline-block; width:5px; height:5px; border-radius:50%;
+  background:var(--danger); flex:0 0 5px;
+}
+#view-roster .roster-calendar-main .cal-day .ad-num .hol-dot {
+  position:absolute; top:1px; right:1px;
+}
+/* Today = filled accent circle; selected = ring; both = filled + outer ring. */
+#view-roster .roster-calendar-main .cal-day.is-today .ad-num {
+  background:var(--sun-terra-fill); color:var(--on-accent); font-weight:700;
+}
+#view-roster .roster-calendar-main .cal-day.is-selected .ad-num {
+  box-shadow:inset 0 0 0 2px var(--sun-terra-text);
+  color:var(--sun-terra-text); font-weight:700; background:transparent;
+}
+#view-roster .roster-calendar-main .cal-day.is-today.is-selected .ad-num {
+  background:var(--sun-terra-fill); color:var(--on-accent);
+  box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
+}
+/* BS shadow + exact company-colour bar/dots; fixed cell height, no jump. */
+#view-roster .roster-calendar-main .cal-day .bs-shadow {
+  font-size:9px; font-weight:600; line-height:1; color:var(--sun-ink-2);
+  opacity:.8; font-variant-numeric:tabular-nums; margin-top:-1px;
+}
+#view-roster .roster-calendar-main .cal-day .cal-bar {
+  width:18px; height:3px; border-radius:2px; background:transparent;
+  margin-top:auto; flex:0 0 3px;
+}
+#view-roster .roster-calendar-main .cal-day .cal-dots {
+  display:flex; gap:3px; align-items:center; justify-content:center;
+  min-height:6px; height:6px; flex:0 0 6px;
+}
+#view-roster .roster-calendar-main .cal-day .dot {
+  width:6px; height:6px; flex:0 0 6px; border-radius:50%;
+}
+
+/* Legend: exact-colour dot + ink name, no big pills, no emoji. */
+#view-roster .roster-calendar-main .legend-row {
+  display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; padding-top:10px;
+  border-top:1px solid var(--sun-line);
+}
+#view-roster .roster-calendar-main .legend-item {
+  display:inline-flex; align-items:center; gap:6px; padding:0; border:0;
+  background:none; color:var(--sun-ink); font-size:12px; font-weight:600;
+}
+#view-roster .roster-calendar-main .legend-dot {
+  width:8px; height:8px; flex:0 0 8px; border-radius:50%; display:inline-block;
+}
+
+/* Month slide (swipe / chevrons / arrows), reduced-motion safe. */
+@keyframes cal-slide-next { from { opacity:.25; transform:translateX(22px); } to { opacity:1; transform:none; } }
+@keyframes cal-slide-prev { from { opacity:.25; transform:translateX(-22px); } to { opacity:1; transform:none; } }
+#view-roster .roster-calendar-main .cal-slide-next { animation:cal-slide-next .24s ease both; }
+#view-roster .roster-calendar-main .cal-slide-prev { animation:cal-slide-prev .24s ease both; }
+@media (prefers-reduced-motion:reduce) {
+  #view-roster .roster-calendar-main .cal-slide-next,
+  #view-roster .roster-calendar-main .cal-slide-prev { animation:none; }
+  #view-roster .roster-calendar-main .cal-segmented button { transition:none; }
+}
+
+/* Yearly: same language — mini grids, exact-colour dot, today filled,
+   selected ring. */
+#view-roster .roster-calendar-main .yr-year { gap:20px 14px; }
+#view-roster .roster-calendar-main .yr-month-name {
+  min-height:44px; padding:0 2px; color:var(--sun-ink);
+  font-size:15px; font-weight:800; letter-spacing:-.01em;
+}
+#view-roster .roster-calendar-main .yr-weekdays span { color:var(--sun-ink-2); }
+#view-roster .roster-calendar-main .yr-weekdays .wknd-sat,
+#view-roster .roster-calendar-main .yr-weekdays .wknd-sun {
+  color:color-mix(in srgb, var(--danger) 62%, var(--sun-ink-2));
+}
+#view-roster .roster-calendar-main .yr-day {
+  position:relative; display:grid; place-items:center; align-content:center;
+  min-height:30px; padding:2px 0 8px; border:0; border-radius:50%;
+  background:transparent; box-shadow:none; color:var(--sun-ink);
+  font:inherit; font-size:12px; font-weight:500; cursor:pointer;
+}
+#view-roster .roster-calendar-main .yr-day.is-sat,
+#view-roster .roster-calendar-main .yr-day.is-sun {
+  color:color-mix(in srgb, var(--danger) 62%, var(--sun-ink-2));
+}
+#view-roster .roster-calendar-main .yr-day.has-bs { min-height:38px; }
+#view-roster .roster-calendar-main .yr-bs {
+  font-size:8px; font-weight:600; line-height:1; color:var(--sun-ink-2); opacity:.8;
+}
+#view-roster .roster-calendar-main .yr-day.has-entries::after {
+  content:""; position:absolute; left:50%; bottom:2px; width:4px; height:4px;
+  border-radius:50%; background:var(--yr-dot, var(--sun-terra-text));
+  transform:translateX(-50%);
+}
+#view-roster .roster-calendar-main .yr-day.is-dense::after { width:10px; border-radius:2px; }
+#view-roster .roster-calendar-main .yr-day.is-today {
+  background:var(--sun-terra-fill); color:var(--on-accent); font-weight:800; box-shadow:none;
+}
+#view-roster .roster-calendar-main .yr-day.is-today .yr-bs { color:var(--on-accent); }
+#view-roster .roster-calendar-main .yr-day.is-selected {
+  background:transparent; color:var(--sun-terra-text); font-weight:800;
+  box-shadow:inset 0 0 0 2px var(--sun-terra-text);
+}
+#view-roster .roster-calendar-main .yr-day.is-today.is-selected {
+  background:var(--sun-terra-fill); color:var(--on-accent);
+  box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
+}
+
+/* Day detail: compact one-line head, subtle holiday, clean shift rows. */
+#view-roster .roster-day-panel .cal-day-head {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+}
+#view-roster .roster-day-panel .cal-day-head-main { min-width:0; }
+#view-roster .roster-day-panel .cal-day-head h3 {
+  display:flex; align-items:center; gap:8px; flex-wrap:nowrap; margin:0;
+  font-size:20px; font-weight:800; letter-spacing:-.02em; color:var(--sun-ink);
+  white-space:nowrap;
+}
+#view-roster .roster-day-panel .cal-day-title { overflow:hidden; text-overflow:ellipsis; }
+#view-roster .roster-day-panel .rel-day-pill { flex:0 0 auto; margin:0; }
+#view-roster .roster-day-panel .cal-day-sub {
+  margin:3px 0 0; font-size:13px; font-weight:600; color:var(--sun-ink-2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#view-roster .roster-day-panel .today-jump {
+  flex:0 0 auto; min-height:44px; padding:0 6px; border:0; background:none;
+  color:var(--sun-terra-text); font:inherit; font-size:15px; font-weight:700; cursor:pointer;
+}
+#view-roster .roster-day-panel .holiday-banner {
+  display:flex; align-items:center; gap:8px; margin:12px 0;
+  padding:10px 12px; border:1px solid var(--sun-line); border-radius:14px;
+  background:color-mix(in srgb, var(--danger) 7%, var(--sun-card));
+  color:var(--sun-ink); font-size:13px; font-weight:700;
+}
+#view-roster .roster-day-panel .shift-time {
+  font-size:14px; font-weight:700; color:var(--sun-ink); white-space:nowrap;
+}
+#view-roster .roster-day-panel .shift-label { font-size:13px; color:var(--sun-ink-2); }
+#view-roster .roster-day-panel .shift-viewonly {
+  font-size:12px; font-weight:600; color:var(--sun-ink-2); white-space:nowrap;
+}
+@media (max-width:360px) {
+  #view-roster .roster-calendar-main .cal-jump input { width:126px; }
+  #view-roster .roster-calendar-main .cal-segmented button { padding:0 12px; }
+  #view-roster .roster-day-panel .cal-day-head h3 { font-size:18px; }
+}

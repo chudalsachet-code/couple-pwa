@@ -33,8 +33,8 @@ test('calendar: day diff is DST-proof (Sydney DST ends 2026-04-05, starts 2026-1
 
 test('calendar: monthly/yearly switcher, date jump, year grid wiring', () => {
   const js = read('js/roster.js');
-  assert.match(js, /data-cal-view="month">Monthly/);
-  assert.match(js, /data-cal-view="year">Yearly/);
+  assert.match(js, /data-cal-view="month">Month/);
+  assert.match(js, /data-cal-view="year">Year/);
   assert.match(js, /id="cal-jump-date"/);
   assert.match(js, /data-year-month/);
   assert.match(js, /data-year-date/);
@@ -46,31 +46,60 @@ test('calendar: monthly/yearly switcher, date jump, year grid wiring', () => {
 });
 
 test('calendar: styles use tokens, 44px controls, reduced motion, cache v97', () => {
-  const css = read('ui-refresh.css');
-  assert.match(css, /\.cal-segmented button \{ min-height:44px/);
-  assert.match(css, /\.yr-year \{ display:grid; grid-template-columns:repeat\(2/);
-  assert.match(css, /prefers-reduced-motion:reduce\)\{ #view-roster \.cal-segmented/);
-  assert.match(read('sw.js'), /couple-pwa-v102/);
+  const css = read('themes.css');
+  assert.match(css, /\.cal-segmented button \{[^}]*min-height:38px/);
+  assert.match(read('ui-refresh.css'), /\.yr-year \{ display:grid; grid-template-columns:repeat\(2/);
+  assert.match(css, /prefers-reduced-motion:reduce\) \{\n  #view-roster \.roster-calendar-main \.cal-slide-next/);
+  assert.match(read('sw.js'), /couple-pwa-v103/);
 });
 
 test('calendar: iOS redesign — big title, today circle, selected ring, other-month, shift label', () => {
-  const js = read('js/roster.js'), css = read('ui-refresh.css');
+  const js = read('js/roster.js'), css = read('themes.css');
   assert.match(js, /class="cal-title-main"/);
   assert.match(js, /id="cal-prev"[^>]*>‹</);
   assert.match(js, /id="cal-today" class="cal-today-btn">Today</);
   assert.match(js, /'is-other'/);
-  assert.match(js, /class="cal-shift-label"/);
+  assert.doesNotMatch(js, /cal-shift-label/); // no truncated company text in cells
+  assert.doesNotMatch(js, /day-tint/); // no tinted/diagonal cell boxes
+  assert.match(js, /class="cal-bar"/);
+  assert.match(js, /class="legend-dot"/);
+  assert.match(js, /cal-slide-next/);
+  assert.match(js, /ArrowLeft/);
   assert.match(js, /class="cal-dots"/);
   assert.match(js, /wknd-sun/);
-  assert.match(css, /\.cal-title-main \{ font-size:30px; font-weight:800/);
-  assert.match(css, /\.cal-day\.is-today \.ad-num \{ background:var\(--accent\); color:var\(--on-accent\)/);
-  assert.match(css, /\.cal-day\.is-selected \.ad-num \{ box-shadow:inset 0 0 0 2px var\(--accent\)/);
-  assert.match(css, /\.cal-day\.is-other \{ opacity:\.34; \}/);
-  assert.match(css, /\.cal-nav-btn \{ border-radius:50%; width:44px; height:44px/);
-  assert.match(css, /\.cal-today-btn \{ min-height:44px; border-radius:999px/);
-  assert.match(css, /prefers-reduced-motion:reduce\)\{ \.cal-picker\{animation:none\}/);
+  assert.match(css, /\.cal-title-main \{\n  font-size:clamp\(20px,5\.6vw,27px\); font-weight:800/);
+  assert.match(css, /\.cal-day\.is-today \.ad-num \{\n  background:var\(--sun-terra-fill\); color:var\(--on-accent\)/);
+  assert.match(css, /\.cal-day\.is-selected \.ad-num \{\n  box-shadow:inset 0 0 0 2px var\(--sun-terra-text\)/);
+  assert.match(css, /\.cal-day\.is-other \.ad-num \{ color:var\(--sun-ink-2\); opacity:\.38/);
+  assert.match(css, /\.cal-nav-btn \{\n  width:40px; min-width:40px; height:44px/);
+  assert.match(css, /\.cal-today-btn \{\n  min-height:44px; padding:0 8px; border:0/);
+  assert.match(read('ui-refresh.css'), /prefers-reduced-motion:reduce\)\{ \.cal-picker\{animation:none\}/);
   // Shift data / add / edit / ICS paths untouched
   assert.match(js, /data-ics-export/);
   assert.match(js, /submitNewShift/);
   assert.match(js, /submitEdit/);
+});
+
+test('calendar redesign: borderless grid, exact-colour bar/dots, compact header/detail', () => {
+  const js = read('js/roster.js'), css = read('themes.css');
+  // One-line title, weather/ICS inside the ... menu, compact Month/Year.
+  assert.match(js, /month: 'long' \}\) \+ ' ' \+ state\.year/);
+  assert.doesNotMatch(js, /cal-title-sub/);
+  assert.match(js, /cal-menu-list">\s*<button type="button" id="weather-toggle"/);
+  assert.match(css, /\.cal-title-main \{[^}]*white-space:nowrap/);
+  // No boxes/tints/diagonals: final layer forces transparent borderless cells.
+  assert.match(css, /\.cal-day\.is-weekend,[\s\S]*?border:0; outline:none; border-radius:0;\n  background:transparent; box-shadow:none/);
+  assert.match(css, /\.cal-grid \{[^}]*grid-auto-rows:58px/);
+  assert.match(css, /\.cal-day \.ad-num \{[^}]*width:34px; height:34px;[^}]*font-size:17px/);
+  assert.match(css, /\.cal-day\.is-today\.is-selected \.ad-num \{[^}]*box-shadow:0 0 0 2px var\(--sun-card\), 0 0 0 4px/);
+  assert.match(css, /\.cal-day \.cal-bar \{[^}]*width:18px; height:3px/);
+  assert.match(js, /visibleEntries\.slice\(0, 3\)/);
+  assert.match(js, /entryColor\(lead\)/);
+  // Legend dot+ink, yearly exact dot, compact detail head.
+  assert.match(css, /\.legend-item \{[^}]*background:none; color:var\(--sun-ink\)/);
+  assert.match(js, /--yr-dot:/);
+  assert.match(css, /\.yr-day\.has-entries::after \{[^}]*background:var\(--yr-dot/);
+  assert.match(js, /weekday: 'short', day: 'numeric', month: 'short'/);
+  assert.match(css, /\.cal-day-head h3 \{[^}]*flex-wrap:nowrap/);
+  assert.match(css, /@keyframes cal-slide-next/);
 });

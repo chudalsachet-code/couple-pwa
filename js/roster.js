@@ -430,14 +430,14 @@
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar cal-topbar">
-          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span><small class="cal-title-sub"></small><span class="cal-title-chev" aria-hidden="true">⌄</span></button>
+          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span><span class="cal-title-chev" aria-hidden="true">⌄</span></button>
           <div class="calendar-filter-tools">
-            <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
-            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button>
+            <button type="button" id="cal-prev" class="cal-nav-btn" aria-label="Previous month">‹</button>
+            <button type="button" id="cal-next" class="cal-nav-btn" aria-label="Next month">›</button>
             <button type="button" id="cal-today" class="cal-today-btn">Today</button>
-            <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle" aria-pressed="false" aria-label="Calendar weather"></button>
-            <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
+            <details class="cal-menu"><summary class="cal-nav-btn cal-menu-btn" aria-label="Calendar options">⋯</summary>
               <div class="cal-menu-list">
+                <button type="button" id="weather-toggle" class="weather-enable" aria-pressed="false" aria-label="Calendar weather"></button>
                 <button type="button" data-ics-export>Export calendar (.ics)</button>
                 <button type="button" data-ics-import>Import calendar (.ics)</button>
                 <input type="file" data-ics-file accept=".ics,text/calendar" hidden>
@@ -447,8 +447,8 @@
         </div>
         <div class="cal-view-bar">
           <div class="cal-segmented" role="tablist" aria-label="Calendar view">
-            <button type="button" role="tab" data-cal-view="month">Monthly</button>
-            <button type="button" role="tab" data-cal-view="year">Yearly</button>
+            <button type="button" role="tab" data-cal-view="month">Month</button>
+            <button type="button" role="tab" data-cal-view="year">Year</button>
           </div>
           <label class="cal-jump"><span class="sr-only">Jump to date</span><input type="date" id="cal-jump-date" aria-label="Jump to date"></label>
         </div>
@@ -509,33 +509,28 @@
       const allDayEntries = allByDate[dateStr] || [];
       const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
       const specialEntry = visibleEntries.find(e => !isWorkShift(e));
-      const shown = personNames.filter(person =>
-        (state.filterPerson === 'All' || state.filterPerson === person) &&
-        allDayEntries.some(s => s.person === person && isWorkShift(s)));
-      const stops = shown.map((person, i) => `color-mix(in srgb, ${window.DB.memberColor(person)} 16%, var(--surface)) ${(i / shown.length * 100).toFixed(1)}% ${((i + 1) / shown.length * 100).toFixed(1)}%`);
       const dots = visibleEntries.slice(0, 3)
-        .map(s => `<span class="dot" style="background:${window.DB.entryColor(s)}"></span>`).join('')
-        + (visibleEntries.length > 3 ? '<span class="dot dot-more" aria-hidden="true"></span>' : '');
+        .map(s => `<span class="dot" style="background:${escapeHtml(window.DB.entryColor(s))}"></span>`).join('');
       const lead = visibleEntries[0];
-      const leadLabel = lead ? String(lead.company || lead.label || lead.entry_type || '').trim() : '';
       const bs = state.showBs ? adToBs(dateStr) : null;
       const cls = [
         'cal-day',
         other ? 'is-other' : '',
-        dow === 6 ? 'is-sat' : dow === 0 ? 'is-sun is-weekend' : '',
-        dow === 6 ? 'is-weekend' : '',
+        dow === 6 ? 'is-sat is-weekend' : dow === 0 ? 'is-sun is-weekend' : '',
         holidayName ? 'is-holiday' : '',
-        shown.length ? 'has-people' : '',
         dateStr === todayStr ? 'is-today' : '',
         dateStr === state.selectedDate ? 'is-selected' : ''
       ].filter(Boolean).join(' ');
       const aria = date.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        + (holidayName ? `, public holiday ${holidayName}` : '')
         + (bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}, ${bs.year}` : '')
         + (visibleEntries.length ? `, ${visibleEntries.length} ${visibleEntries.length === 1 ? 'entry' : 'entries'}` : '');
-      return `<button type="button" class="${cls}" data-date="${dateStr}" aria-label="${escapeHtml(aria)}"${stops.length ? ` style="--day-tint:linear-gradient(145deg, ${stops.join(', ')})"` : ''}>
-          <span class="day-top"><span class="ad-num">${date.getDate()}</span>${allDayEntries.some(entry => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-hidden="true">♧</span>' : ''}${specialEntry ? `<span class="calendar-mark" title="${escapeHtml(typeMeta(specialEntry.entry_type).value)}: ${escapeHtml(specialEntry.company || '')}" aria-hidden="true">${escapeHtml(typeMeta(specialEntry.entry_type).icon)}</span>` : ''}</span>
+      // Clean iOS cell: number, optional BS shadow, exact-colour bar + dots.
+      // No boxes, tints, diagonals or company text in the cell.
+      return `<button type="button" class="${cls}" data-date="${dateStr}" aria-label="${escapeHtml(aria)}">
+          <span class="ad-num">${date.getDate()}${holidayName ? '<span class="hol-dot" aria-hidden="true"></span>' : ''}</span>
           ${bs ? `<span class="bs-shadow" aria-hidden="true">${bs.day}</span>` : ''}
-          ${leadLabel ? `<span class="cal-shift-label" style="--entry-color:${escapeHtml(window.DB.entryColor(lead))}">${escapeHtml(leadLabel)}</span>` : ''}
+          <span class="cal-bar" aria-hidden="true"${lead ? ` style="background:${escapeHtml(window.DB.entryColor(lead))}"` : ''}></span>
           <span class="cal-dots" aria-hidden="true">${dots}</span>
         </button>`;
     };
@@ -630,11 +625,13 @@
       let cells = '<span class="yr-empty"></span>'.repeat(offset);
       for (let d = 1; d <= days; d++) {
         const ds = fmtDate(state.year, m, d);
-        const count = (model.filteredByDate[ds] || []).length;
+        const dayEntries = model.filteredByDate[ds] || [];
+        const count = dayEntries.length;
+        const dotColor = count ? window.DB.entryColor(dayEntries[0]) : '';
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
         const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun' : dow === 6 ? 'is-sat' : '', count ? 'has-entries' : '', count > 1 ? 'is-dense' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
+        cells += `<button type="button" class="${cls}" data-year-date="${ds}"${dotColor ? ` style="--yr-dot:${escapeHtml(dotColor)}"` : ''} aria-label="${ds}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
       }
       return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="wknd-sat">S</span><span class="wknd-sun">S</span></div><div class="yr-grid">${cells}</div></section>`;
     }).join('');
@@ -644,8 +641,7 @@
   function renderCalendar(container, model) {
     const title = container.querySelector('.cal-month-title');
     const yearly = state.view === 'year';
-    title.querySelector('.cal-title-main').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' });
-    title.querySelector('.cal-title-sub').textContent = yearly ? 'Year' : String(state.year);
+    title.querySelector('.cal-title-main').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' }) + ' ' + state.year;
     container.querySelectorAll('[data-cal-view]').forEach(b => {
       const on = b.dataset.calView === state.view;
       b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
@@ -660,14 +656,19 @@
     toggle.setAttribute('aria-pressed', String(state.weatherEnabled));
     toggle.setAttribute('aria-label', state.weatherEnabled ? 'Calendar weather on. Tap to turn off' : 'Calendar weather off. Tap to turn on');
     toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
-    toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? '◌' : state.weatherEnabled ? '☀️' : '🌙';
+    toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? 'Weather…' : state.weatherEnabled ? 'Weather on' : 'Weather off';
 
     const legendItems = companyList(model.companyLegend).slice(0, 8)
-      .map(item => `<span class="legend-item company-pill" style="${window.UI.companyVars(item.hex)}">${escapeHtml(item.name)}</span>`)
+      .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
       .join('');
     const slot = slotOf(container, 'calendar');
     setSlot(slot, yearly ? renderYearGrid(model) : renderCalendarMonth(model.cells, legendItems));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
+    if (calSlideDir) {
+      const grid = slot.querySelector('.cal-grid, .yr-year');
+      if (grid) { grid.classList.remove('cal-slide-next', 'cal-slide-prev'); void grid.offsetWidth; grid.classList.add(calSlideDir > 0 ? 'cal-slide-next' : 'cal-slide-prev'); }
+      calSlideDir = 0;
+    }
   }
 
   function renderDayPanel(container, model) {
@@ -680,14 +681,13 @@
 
     const changed = setSlot(slotOf(container, 'day'), `
         <div class="day-head cal-day-head">
-          <div>
-            <h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))} <span class="rel-day-pill ${state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'}">${escapeHtml(relativeDayLabel(state.selectedDate, model.todayStr))}</span></h3>
-            ${state.showBs && bsFullLabel(state.selectedDate) ? `<p class="bs-sub">BS · ${escapeHtml(bsFullLabel(state.selectedDate))}</p>` : ''}
-            <p>${state.filterPerson === 'All' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p>
+          <div class="cal-day-head-main">
+            <h3><span class="cal-day-title">${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><span class="rel-day-pill ${state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'}">${escapeHtml(relativeDayLabel(state.selectedDate, model.todayStr))}</span></h3>
+            <p class="cal-day-sub">${state.filterPerson === 'All' ? 'All shifts &amp; events' : `${escapeHtml(state.filterPerson)}'s shifts`}${state.showBs && bsFullLabel(state.selectedDate) ? ` · BS ${escapeHtml(bsFullLabel(state.selectedDate))}` : ''}</p>
           </div>
           <button type="button" id="selected-day-today" class="today-jump">Today</button>
         </div>
-        ${selectedHoliday ? `<div class="holiday-banner">Public holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
+        ${selectedHoliday ? `<div class="holiday-banner"><span class="hol-dot" aria-hidden="true"></span>Public holiday · ${escapeHtml(selectedHoliday)}</div>` : ''}
         ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so every device can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
 
         <div id="shift-list" style="display:flex;flex-direction:column;gap:8px;">
@@ -711,9 +711,9 @@
                             <strong>${escapeHtml(s.person || 'Household member')}</strong>
                             <span class="tag-pill company-pill" style="${window.UI.companyVars(color)}">${escapeHtml(s.company || s.entry_type || 'Shift')}</span>
                             ${isWorkShift(s) ? '' : `<span class="type-chip">${escapeHtml(typeMeta(s.entry_type).icon)} ${escapeHtml(s.entry_type)}</span>`}
-                            ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:var(--text);">${escapeHtml(timeText)}</span>` : (isWorkShift(s) ? '' : '<span class="type-chip type-chip-muted">All day</span>')}
+                            ${timeText ? `<span class="shift-time">${escapeHtml(timeText)}</span>` : (isWorkShift(s) ? '' : '<span class="type-chip type-chip-muted">All day</span>')}
                           </div>
-                          ${s.label ? `<span style="font-size:0.86rem;color:var(--text-2);">${escapeHtml(s.label)}</span>` : ''}
+                          ${s.label ? `<span class="shift-label">${escapeHtml(s.label)}</span>` : ''}
                         </div>
                         ${
                           canDelete
@@ -721,7 +721,7 @@
                                  <button type="button" class="btn-ghost edit-shift" data-id="${escapeHtml(s.id)}" title="Edit name, type, date, time and notes">Edit</button>
                                  <button type="button" class="btn-ghost del-shift" data-id="${escapeHtml(s.id)}">Delete</button>
                                </div>`
-                            : '<span style="font-size:0.75rem;color:var(--text-2);">View only</span>'
+                            : '<span class="shift-viewonly">View only</span>'
                         }
                       </div>
                       ${
@@ -1029,7 +1029,9 @@
   function syncFromSelected() {
     state.year = Number(state.selectedDate.slice(0, 4)); state.month = Number(state.selectedDate.slice(5, 7)) - 1;
   }
+  let calSlideDir = 0;
   function stepView(dir) {
+    calSlideDir = dir;
     state.selectedShiftId = null; state.editingShiftId = null;
     if (state.view === 'year') state.year += dir;
     else {
@@ -1396,6 +1398,19 @@
     on('pointerup', endHold);
     on('pointercancel', () => { endHold(); held = false; });
     on('pointerout', e => { if (holdTimer && pressed && !pressed.contains(e.relatedTarget)) { endHold(); held = false; } });
+    on('keydown', e => {
+      if (!hit(e, '.roster-calendar-main') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        if (hit(e, '.cal-day')) {
+          const d = new Date(state.selectedDate + 'T12:00:00'); d.setDate(d.getDate() + dir);
+          state.selectedDate = fmtDate(d.getFullYear(), d.getMonth(), d.getDate());
+          syncFromSelected(); paint();
+          container.querySelector(`.cal-day[data-date="${state.selectedDate}"]`)?.focus({ preventScroll: true });
+        } else stepView(dir);
+      }
+    });
     on('contextmenu', e => { if (hit(e, '.cal-day')) e.preventDefault(); });
     on('selectstart', e => { if (e.target.parentElement?.closest('.cal-day') || hit(e, '.cal-day')) e.preventDefault(); });
 

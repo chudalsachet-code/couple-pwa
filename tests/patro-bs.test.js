@@ -53,7 +53,7 @@ test('bs: Show BS dates toggle defaults off, migrates legacy BS mode once', () =
 });
 
 test('calendar: AD primary, no BS|AD toggle in Roster, BS only as shadow', () => {
-  const js = read('js/roster.js'), html = read('index.html'), rc = read('ui-refresh.css');
+  const js = read('js/roster.js'), html = read('index.html'), rc = read('themes.css');
   assert.doesNotMatch(js, /data-cal-mode/);
   assert.doesNotMatch(js, /calMode/);
   assert.doesNotMatch(js, /bsad-toggle/);
@@ -65,10 +65,10 @@ test('calendar: AD primary, no BS|AD toggle in Roster, BS only as shadow', () =>
   assert.match(js, /state\.showBs \? adToBs\(dateStr\) : null/);
   assert.match(js, /class="bs-shadow"/);
   assert.match(js, /state\.showBs && bsFullLabel\(state\.selectedDate\)/);
-  assert.match(js, /class="bs-sub">BS · /);
+  assert.match(js, /cal-day-sub.*BS/);
   assert.match(js, /state\.showBs \? '<p class="cal-picker-bs"/);
-  assert.match(rc, /\.bs-shadow \{[^}]*color:var\(--text-2\)/);
-  assert.match(rc, /\.cal-wheel \{[^}]*scroll-snap-type:y mandatory/);
+  assert.match(rc, /\.bs-shadow \{\n  font-size:9px;[^}]*color:var\(--sun-ink-2\)/);
+  assert.match(read('ui-refresh.css'), /\.cal-wheel \{[^}]*scroll-snap-type:y mandatory/);
 });
 
 test('patro: theme tokens still present, cache v101', () => {
@@ -79,5 +79,5 @@ test('patro: theme tokens still present, cache v101', () => {
   assert.match(css, /data-palette="patro"\]\[data-theme="dark"\]/);
   assert.match(css, /--sun-paper:#0D0D10/);
   assert.match(css, /--sun-terra:#FF5A52/);
-  assert.match(read('sw.js'), /couple-pwa-v102/);
+  assert.match(read('sw.js'), /couple-pwa-v103/);
 });
