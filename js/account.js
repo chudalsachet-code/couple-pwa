@@ -18,15 +18,15 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v61';
+  const APP_VERSION = 'v98'; // keep in step with CACHE_NAME in sw.js
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
-  const day = (v) => v ? new Date(v + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : '';
+  const day = (v) => { const d = v ? new Date(v + 'T12:00:00') : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : ''; };
 
   function memberHtml(m) {
     const lines = [
       m.job_title && `Works as: ${esc(m.job_title)}`,
-      m.phone && `Phone: <a href="tel:${esc(m.phone.replace(/[^\d+]/g, ''))}">${esc(m.phone)}</a>`,
+      m.phone && `Phone: <a href="tel:${esc(String(m.phone).replace(/[^\d+]/g, ''))}">${esc(m.phone)}</a>`,
       m.birthday && `Birthday: ${esc(day(m.birthday))}`,
       m.emergency_contact && `Emergency contact: ${esc(m.emergency_contact)}`,
       m.about && esc(m.about)
@@ -49,14 +49,14 @@
 
       <h4>Edit details</h4>
       <form class="account-card" data-profile novalidate>
-        ${field('name', 'Display name', me.name, 'maxlength="40" autocomplete="nickname" enterkeyhint="next"')}
+        ${field('name', 'Display name', me.name, 'maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="next"')}
         <label>Your colour</label>
         <div class="account-colors" role="radiogroup" aria-label="Your colour">${db.memberColors.map((hex, i) => `<label style="--c:${hex}"><input type="radio" name="color" value="${i}" ${me.color_index === i ? 'checked' : ''} ${taken.has(i) ? 'disabled' : ''} aria-label="Colour ${i + 1}${taken.has(i) ? ', taken' : ''}" /><span></span></label>`).join('')}</div>
         ${field('phone', 'Phone', me.phone, 'type="tel" inputmode="tel" maxlength="30" autocomplete="tel" enterkeyhint="next"')}
         ${field('birthday', 'Birthday', me.birthday || '', 'type="date"')}
-        ${field('job', 'Job or workplace', me.job_title, 'maxlength="60" autocomplete="organization-title" enterkeyhint="next"')}
-        ${field('emergency', 'Emergency contact', me.emergency_contact, 'maxlength="100" placeholder="Name and phone" autocomplete="off" enterkeyhint="next"')}
-        <label for="pf-about">About me</label><textarea id="pf-about" name="about" maxlength="200" rows="3">${esc(me.about)}</textarea>
+        ${field('job', 'Job or workplace', me.job_title, 'maxlength="60" autocomplete="organization-title" autocapitalize="words" enterkeyhint="next"')}
+        ${field('emergency', 'Emergency contact', me.emergency_contact, 'maxlength="100" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Name and phone"')}
+        <label for="pf-about">About me</label><textarea id="pf-about" name="about" maxlength="200" rows="3" autocapitalize="sentences" enterkeyhint="done">${esc(me.about)}</textarea>
         <p class="label-hint">Only your household can see these details.</p>
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn is-primary">Save profile</button>
@@ -84,8 +84,8 @@
 
       <h4>Password</h4>
       <form class="account-card" data-password novalidate>
-        ${field('current', 'Current password', '', 'type="password" autocomplete="current-password" enterkeyhint="next"')}
-        ${field('next', 'New password (8 or more characters)', '', 'type="password" autocomplete="new-password" enterkeyhint="done"')}
+        ${field('current', 'Current password', '', 'type="password" autocomplete="current-password" enterkeyhint="next" required')}
+        ${field('next', 'New password (8 or more characters)', '', 'type="password" autocomplete="new-password" minlength="8" enterkeyhint="done" required')}
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn">Change password</button>
       </form>
@@ -93,13 +93,17 @@
       <h4>Send feedback</h4>
       <form class="account-card" data-feedback novalidate>
         <label for="pf-kind">Type</label><select id="pf-kind" name="kind"><option value="idea">Idea</option><option value="problem">Problem</option><option value="other">Other</option></select>
-        <label for="pf-message">Message to the app owner</label><textarea id="pf-message" name="message" maxlength="1000" rows="3"></textarea>
+        <label for="pf-message">Message to the app owner</label><textarea id="pf-message" name="message" maxlength="1000" rows="3" autocapitalize="sentences" enterkeyhint="send" required></textarea>
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn">Send</button>
       </form>
 
       <h4>Your data</h4>
-      <p class="label-hint">To keep a copy, open the ⋯ menu and choose Back up household.</p>
+      <div class="account-card">
+        <p>Download the household's shifts, expenses, shopping list, reminders, members and labels as one file.</p>
+        <p class="account-error" role="alert" data-export-error></p>
+        <button type="button" class="account-btn" data-export>Export my household data</button>
+      </div>
 
       <button type="button" class="account-btn is-danger" data-delete-start>Delete account</button>
       <form class="account-card account-delete hidden" data-delete novalidate>
@@ -108,9 +112,9 @@
           ? 'You are the only member, so your whole household is deleted: shifts, pay rates, expenses, shopping list, reminders and chat.'
           : 'Your login, profile, shifts, pay details, the expenses and reminders you added, and your chat messages are deleted. Shared expense totals will change. The others keep their own entries and the shopping list.'}</p>
         <label for="delete-password">Your password</label>
-        <input id="delete-password" type="password" autocomplete="current-password" enterkeyhint="next" />
+        <input id="delete-password" type="password" autocomplete="current-password" enterkeyhint="next" required />
         <label for="delete-confirm">Type DELETE to confirm</label>
-        <input id="delete-confirm" type="text" autocomplete="off" enterkeyhint="done" autocapitalize="characters" spellcheck="false" />
+        <input id="delete-confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" required />
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn is-danger-fill" disabled>Delete my account</button>
       </form>`;
@@ -142,10 +146,13 @@
       body.querySelector('[data-briefing]').hidden = false;
     }).catch((error) => console.warn('Briefing setting:', error));
     briefing.addEventListener('change', async () => {
+      if (briefing.disabled) return;
+      briefing.disabled = true;
       const message = body.querySelector('[data-briefing-error]');
       message.textContent = '';
       try { await window.DB.setBriefingEnabled(briefing.checked); }
       catch (error) { briefing.checked = !briefing.checked; message.textContent = error.message; }
+      briefing.disabled = false;
     });
 
     body.querySelector('[data-region]').addEventListener('change', (e) => {
@@ -155,6 +162,8 @@
 
     onSubmit('[data-profile]', async (v) => {
       const name = String(v.name || '').trim();
+      if (!name || name.length > 40) throw new Error('Your display name must be between 1 and 40 characters.');
+      if (['all', 'both', 'everyone', 'member'].includes(name.toLowerCase())) throw new Error('Please choose a different display name.');
       const renamed = name !== String(me.name || '');
       const recolored = v.color !== undefined && Number(v.color) !== me.color_index;
       await rpc('save_my_profile', { p_phone: v.phone, p_birthday: v.birthday || null, p_job: v.job, p_about: v.about, p_emergency: v.emergency });
@@ -180,6 +189,18 @@
       if (String(v.message).trim().length < 3) throw new Error('Please write a short message first.');
       await rpc('send_feedback', { p_kind: v.kind, p_message: v.message });
       form.reset(); window.UI.notify('Thank you. Your feedback was sent.');
+    });
+
+    body.querySelector('[data-export]').addEventListener('click', async (e) => {
+      const button = e.currentTarget, error = body.querySelector('[data-export-error]');
+      button.disabled = true; error.textContent = '';
+      try {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(await db.exportHousehold(), null, 2)], { type: 'application/json' }));
+        const link = Object.assign(document.createElement('a'), { href: url, download: `household-data-${new Date().toISOString().slice(0, 10)}.json` });
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) { error.textContent = err.message; }
+      button.disabled = false;
     });
 
     const form = body.querySelector('[data-delete]');
@@ -239,9 +260,7 @@
     if (menu && e.target.closest('summary')) {
       // Show the owner entry only to the app owner (the database enforces this as well).
       const owner = menu.querySelector('[data-open-owner]');
-      const isOwner = await window.DB.isHouseholdAdmin().catch(() => false);
-      if (owner) owner.hidden = !isOwner;
-      menu.querySelectorAll('[data-owner-only]').forEach((el) => { el.hidden = !isOwner; });
+      if (owner) owner.hidden = !await window.DB.isHouseholdAdmin().catch(() => false);
       return;
     }
     if (!e.target.closest('[data-open-profile]')) return;

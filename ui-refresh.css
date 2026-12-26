@@ -279,7 +279,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .pay-shift-details[open] > summary::after { content:"−"; }
 .pay-shift-details > summary span { margin-left:auto; color:var(--text-2); font-size:10px; font-weight:600; }
 .reminder-form input,.reminder-form select,.reminder-form textarea { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
-@media(max-width:560px) { .cal-grid { grid-auto-rows:minmax(58px,auto); gap:3px; } .cal-day { min-height:58px; padding:4px 3px; }     .time-option-grid.hours { grid-template-columns:1fr; } }
+@media(max-width:560px) { .cal-grid { grid-auto-rows:minmax(58px,auto); gap:3px; } .cal-day { min-height:58px; padding:4px 3px; } }
 
 .time-option-grid.periods { grid-template-columns:1fr; margin-top:10px; }
 
@@ -341,7 +341,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media(max-width:390px) {
   .calendar-filter-tools { grid-template-columns:1fr 1fr; }
   .calendar-filter-tools .weather-enable { grid-column:1/-1; justify-self:end; }
-  .bottom-nav .nav-item { font-size:10px; }
 }
 
 .bottom-nav .nav-item { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
@@ -604,7 +603,7 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
   .expense-row-end>strong { font-size:12px; }
   .expense-form-actions { display:grid; grid-template-columns:auto 1fr; }
 }
-@media(max-width:380px) { .bottom-nav { gap:1px; padding:6px 4px; } .bottom-nav .nav-item { font-size:10px; } }
+@media(max-width:380px) { .bottom-nav { gap:1px; padding:6px 4px; } }
 
 /* Calendar weather forecast — compact, glanceable and responsive */
 

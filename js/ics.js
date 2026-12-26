@@ -61,6 +61,7 @@
     const years = [];
     for (const row of rows) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(row.shift_date || '')) continue;
+      { const [y, mo, d] = row.shift_date.split('-').map(Number); const c = new Date(Date.UTC(y, mo - 1, d)); if (c.getUTCFullYear() !== y || c.getUTCMonth() + 1 !== mo || c.getUTCDate() !== d) continue; }
       const start = minutes(row.start_time), end = minutes(row.end_time);
       const lines = ['BEGIN:VEVENT', `UID:${escapeText(row.id)}@our-roster`, `DTSTAMP:${stamp(now)}`];
       if (start === null) lines.push(`DTSTART;VALUE=DATE:${compact(row.shift_date)}`, `DTEND;VALUE=DATE:${compact(addDays(row.shift_date, 1))}`);
@@ -86,6 +87,9 @@
     const m = prop.value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2}(Z)?)?$/);
     if (!m) return null;
     const [, y, mo, d, h, mi, z] = m;
+    const check = new Date(Date.UTC(+y, +mo - 1, +d));
+    if (check.getUTCFullYear() !== +y || check.getUTCMonth() + 1 !== +mo || check.getUTCDate() !== +d) return null;
+    if (h !== undefined && (+h > 23 || +mi > 59)) return null;
     const date = `${y}-${mo}-${d}`;
     if (h === undefined) return { date, time: '' };
     let from = z ? 'UTC' : prop.params.TZID;
@@ -104,10 +108,11 @@
 
   // Returns { entries, repeating }. Repeating events keep only their first date.
   function parse(text, { timeZone }) {
-    const lines = String(text || '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const lines = String(text || '').slice(0, 2000000).replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
     const entries = [], seen = new Set();
     let event = null, depth = 0, repeating = 0;
     for (const line of lines) {
+      if (entries.length >= 1000) break;
       if (line === 'BEGIN:VEVENT') { event = {}; depth = 0; continue; }
       if (!event) continue;
       if (line.startsWith('BEGIN:')) { depth += 1; continue; }   // e.g. an alarm inside the event

@@ -13,8 +13,8 @@
   --sun-recess: #F1E9DA;
   --sun-recess-2: #E7DCC6;
   --sun-ink: #3B2F2A;
-  --sun-ink-2: #7A6A5E;
-  --sun-terra: #C0562F;
+  --sun-ink-2: #726154;
+  --sun-terra: #BC5230;
   --sun-terra-deep: #9C4222;
   --sun-sage: #6E8464;
   --sun-sage-deep: #52684A;
@@ -43,7 +43,7 @@
   --line-2: var(--sun-line-2);
   --scrim: rgba(59, 47, 42, .44);
   --accent: var(--sun-terra);
-  --accent-fill: linear-gradient(145deg, #CD6338, var(--sun-terra-deep) 78%);
+  --accent-fill: linear-gradient(145deg, #BC5230, var(--sun-terra-deep) 78%);
   --danger: #B23A2E;
   --danger-fill: #B23A2E;
   --success: var(--sun-sage-deep);
@@ -99,7 +99,7 @@
   --sun-wash-2: rgba(224, 138, 95, .10);
   --sun-shadow: 0 1px 2px rgba(20, 12, 8, .35), 0 12px 32px rgba(20, 12, 8, .42);
   --sun-shadow-lift: 0 2px 8px rgba(20, 12, 8, .4), 0 22px 52px rgba(20, 12, 8, .55);
-  --accent-fill: linear-gradient(145deg, #CD6338, #8F3B1D 78%);
+  --accent-fill: linear-gradient(145deg, #BC5230, #8F3B1D 78%);
   --danger: #F0A196; --danger-fill: #B23A2E;
   --warn: #EFDBA3; --warn-fill: #A87B16;
   --scrim: rgba(18, 11, 8, .68);

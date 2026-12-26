@@ -61,6 +61,12 @@
       paint(button, enabled, false, statusError);
     },
     async toggle(button) {
+      if (button.dataset.busy === 'true') return;
+      button.dataset.busy = 'true';
+      try { return await this.toggleOnce(button); }
+      finally { delete button.dataset.busy; }
+    },
+    async toggleOnce(button) {
       const cfg = window.APP_CONFIG || {};
       const db = window.DB;
       const client = db?.client?.();

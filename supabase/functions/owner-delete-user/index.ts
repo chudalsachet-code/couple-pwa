@@ -28,14 +28,31 @@ Deno.serve(async (req: Request) => {
   const { data: isOwner, error: ownerError } = await caller.rpc("is_account_approver");
   if (ownerError || isOwner !== true) return reply(403, { error: "App owner access required." });
 
-  const body = await req.json().catch(() => null);
+  const rawBody = await req.text().catch(() => "");
+  if (new TextEncoder().encode(rawBody).byteLength > 4096) return reply(413, { error: "Request is too large." });
+  let body: Record<string, unknown> | null = null;
+  try {
+    const parsed = JSON.parse(rawBody);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed;
+  } catch { /* handled below */ }
   const targetId = typeof body?.user_id === "string" ? body.user_id : "";
   const confirmation = typeof body?.confirm_email === "string" ? body.confirm_email.trim().toLowerCase() : "";
-  if (!targetId || targetId === userData.user.id) return reply(400, { error: "You cannot delete your own account from this screen." });
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) {
+    return reply(400, { error: "Invalid account." });
+  }
+  if (targetId === userData.user.id) return reply(400, { error: "You cannot delete your own account from this screen." });
+  if (!confirmation) return reply(400, { error: "The email confirmation does not match." });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetId);
-  if (targetError || !target.user?.email) return reply(404, { error: "Account not found." });
+  if (targetError) {
+    // Only a real "not found" is a 404; a transient Auth failure must not
+    // look like the account is already gone.
+    if ((targetError as { status?: number }).status === 404) return reply(404, { error: "Account not found." });
+    console.error("owner-delete-user lookup failed:", targetError.message);
+    return reply(502, { error: "Could not verify that account. Please try again." });
+  }
+  if (!target.user?.email) return reply(404, { error: "Account not found." });
   if (target.user.email.trim().toLowerCase() !== confirmation) return reply(400, { error: "The email confirmation does not match." });
 
   const { data: approvers, error: approverError } = await admin.from("account_approvers").select("user_id");
@@ -53,12 +70,15 @@ Deno.serve(async (req: Request) => {
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
   if (deleteError) return reply(500, { error: "The account could not be deleted. No account deletion was completed." });
-  await admin.from("app_activity_log").insert({
+  const { error: logError } = await admin.from("app_activity_log").insert({
     actor_user_id: userData.user.id,
     target_user_id: targetId,
     entity: "auth.users",
     action: "account_deleted",
     record_id: targetId
   });
+  // The account is already deleted and cannot be rolled back; surface a
+  // failed audit write in the logs instead of silently losing the record.
+  if (logError) console.error("owner-delete-user audit log failed:", logError.message);
   return reply(200, { deleted: true });
 });

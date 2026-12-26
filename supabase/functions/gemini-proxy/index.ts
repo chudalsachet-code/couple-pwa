@@ -1,5 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
-import { checkAttachments } from "./validate.mjs";
+import {
+  checkAttachments,
+  sanitizeGenerationConfig,
+  sanitizeSystemParts,
+  sanitizeToolConfig,
+  sanitizeTools,
+} from "./validate.mjs";
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_CONTENTS = 40;
@@ -34,7 +40,7 @@ Deno.serve(async (req: Request) => {
   const origin = (req.headers.get("Origin") || "").replace(/\/$/, "");
   const origins = allowedOrigins();
   if (!origin || !origins.includes(origin)) {
-    return jsonError("Origin is not allowed. Configure AI_ALLOWED_ORIGINS for this app.", 403, {});
+    return jsonError("Origin is not allowed.", 403, {});
   }
   const headers = corsHeaders(origin);
 
@@ -65,8 +71,22 @@ Deno.serve(async (req: Request) => {
     .from("account_signup_requests").select("status")
     .eq("user_id", user.id).maybeSingle();
   if (approvalError) return jsonError("Could not verify account approval.", 403, headers);
-  if (approval?.status === "pending" || approval?.status === "rejected") {
+  // No row = pre-approval-system or invite-joined account (allowed, as in the
+  // app). Any status other than "approved" is not allowed.
+  if (approval && approval.status !== "approved") {
     return jsonError("This account has not been approved to use the app.", 403, headers);
+  }
+  // An auth ban does not instantly invalidate an issued JWT, so check the
+  // suspended-account guard explicitly.
+  const { data: accessAllowed, error: accessError } = await supabase.rpc("account_access_allowed");
+  const bannedUntil = Date.parse(String((user as unknown as Record<string, unknown>).banned_until || ""));
+  if (accessAllowed === false || (Number.isFinite(bannedUntil) && bannedUntil > Date.now())) {
+    return jsonError("This account cannot use the app right now. Please contact the app owner.", 403, headers);
+  }
+  if (accessError) {
+    // Do not take AI down for everyone if that RPC is missing in production;
+    // the banned_until check above still applies. Log so it gets fixed.
+    console.error("AI account-access check failed:", accessError.message);
   }
 
   // Shared, database-backed quota so requests through separate Edge Function isolates
@@ -211,9 +231,10 @@ Deno.serve(async (req: Request) => {
       return jsonError(timedOut ? "Plan generation timed out. Please retry." : "Plan generation is temporarily unavailable.", 502, headers);
     }
     const upstreamData = await plannerResponse.json().catch(() => ({}));
-    if (!plannerResponse.ok) return Response.json(upstreamData, {
-      status: plannerResponse.status, headers: { ...headers, "Cache-Control": "no-store" },
-    });
+    if (!plannerResponse.ok) {
+      console.error("Planner upstream error:", plannerResponse.status);
+      return jsonError("Plan generation is temporarily unavailable.", 502, headers);
+    }
     const rawText = (upstreamData?.candidates?.[0]?.content?.parts || [])
       .filter((part: Record<string, unknown>) => typeof part.text === "string")
       .map((part: Record<string, unknown>) => String(part.text)).join("").trim();
@@ -244,6 +265,7 @@ Deno.serve(async (req: Request) => {
     entry && typeof entry === "object" && !Array.isArray(entry) &&
     ["user", "model"].includes(String((entry as Record<string, unknown>).role)) &&
     Array.isArray((entry as Record<string, unknown>).parts) &&
+    ((entry as Record<string, unknown>).parts as unknown[]).length >= 1 &&
     ((entry as Record<string, unknown>).parts as unknown[]).length <= 30
   );
   if (!validContents) return jsonError("Invalid conversation message format.", 400, headers);
@@ -251,22 +273,24 @@ Deno.serve(async (req: Request) => {
   if (attachment) return jsonError(attachment.message, attachment.status, headers);
 
   // Reinforce immediate explicit writes without changing the authenticated browser-client tool boundary.
-  const suppliedInstruction = body.systemInstruction && typeof body.systemInstruction === "object" && !Array.isArray(body.systemInstruction)
-    ? body.systemInstruction as Record<string, unknown>
-    : {};
-  const suppliedParts = Array.isArray(suppliedInstruction.parts) ? suppliedInstruction.parts : [];
+  // Caller-supplied Gemini options are sanitized, never forwarded verbatim:
+  // no grounding/URL-fetch/code-execution tools, no candidateCount or
+  // thinking config, output tokens capped (see validate.mjs).
+  const systemParts = sanitizeSystemParts(body.systemInstruction);
+  if (systemParts.error) return jsonError(systemParts.error, 400, headers);
+  const tools = sanitizeTools(body.tools);
+  if (tools.error) return jsonError(tools.error, 400, headers);
   const upstreamBody = {
     systemInstruction: {
-      ...suppliedInstruction,
       parts: [
-        ...suppliedParts,
+        ...systemParts.parts,
         { text: "When the user explicitly requests a household change, call the matching tool and execute it immediately without asking for a second confirmation. Ask for clarification only if required details are missing or the target is ambiguous. Never claim success until the tool returns success. For roster shift adds/edits, preserve strict overlap validation: if a conflict is returned, do not overwrite, retry around it, or ignore it; explain the conflict and that nothing was changed. Keep all household ownership, authentication and database permission checks intact." },
       ],
     },
     contents: body.contents,
-    tools: body.tools,
-    toolConfig: body.toolConfig,
-    generationConfig: body.generationConfig,
+    tools: tools.tools,
+    toolConfig: sanitizeToolConfig(body.toolConfig),
+    generationConfig: sanitizeGenerationConfig(body.generationConfig),
   };
 
   let upstream: Response;
@@ -286,6 +310,20 @@ Deno.serve(async (req: Request) => {
   }
 
   const result = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    // Never forward the provider error verbatim (it can carry project/quota
+    // detail). Keep the status and, for a retired model, the words the app
+    // uses to fall back to the current default model.
+    console.error("Gemini upstream error:", upstream.status);
+    const message = upstream.status === 404 || upstream.status === 410
+      ? "The configured Gemini model was not found or is no longer available."
+      : upstream.status === 429
+      ? "The AI service is busy right now. Please try again shortly."
+      : upstream.status === 400
+      ? "The AI request could not be processed."
+      : "Gemini service is temporarily unavailable.";
+    return jsonError(message, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, headers);
+  }
   return Response.json(result, {
     status: upstream.status,
     headers: { ...headers, "Cache-Control": "no-store" },

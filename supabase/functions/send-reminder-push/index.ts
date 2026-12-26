@@ -2,6 +2,7 @@
 import * as WebPush from "npm:@portable/web-push@0.2.0";
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 import { retryDelaySeconds } from "./retry.mjs";
+import { isAllowedPushEndpoint } from "./endpoint.mjs";
 
 const corsHeaders = {
   // Cron / server-to-server only — do not allow browser origins
@@ -35,6 +36,26 @@ function secretsMatch(expected: string, supplied: string): boolean {
   }
 
   return difference === 0;
+}
+
+// Mark a delivery finished so it is never reclaimed. Used for expired
+// subscriptions and deleted messages: leaving the row "processing" would
+// burn all five attempts and block reminder finalization forever.
+async function finishDelivery(
+  supabase: any,
+  table: string,
+  deliveryId: string,
+  status: string,
+  lastError: string,
+) {
+  const { error } = await supabase.from(table).update({
+    status,
+    locked_until: null,
+    last_error: lastError,
+    next_attempt_at: null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", deliveryId);
+  if (error) console.error("Could not finish delivery:", deliveryId, error.message);
 }
 
 Deno.serve(async (req: Request) => {
@@ -134,22 +155,17 @@ Deno.serve(async (req: Request) => {
           .eq("id", job.reminder_id)
           .maybeSingle();
 
-      if (
-        readError ||
-        !reminder ||
-        reminder.status !== "pending"
-      ) {
-        await supabase
-          .from("reminder_push_deliveries")
-          .update({
-            status: "cancelled",
-            locked_until: null,
-            last_error: "Reminder is no longer pending",
-            next_attempt_at: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", job.delivery_id);
-
+      // A transient read failure must retry, not permanently cancel.
+      if (readError) throw readError;
+      if (!reminder || reminder.status !== "pending") {
+        await finishDelivery(supabase, "reminder_push_deliveries", job.delivery_id,
+          "cancelled", "Reminder is no longer pending");
+        totals.skipped++;
+        continue;
+      }
+      if (!isAllowedPushEndpoint(job.endpoint)) {
+        await finishDelivery(supabase, "reminder_push_deliveries", job.delivery_id,
+          "cancelled", "Push endpoint is not a known push service");
         totals.skipped++;
         continue;
       }
@@ -171,9 +187,11 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
+      // Push services reject oversized payloads; truncate instead of
+      // failing (and retrying) a long reminder five times.
       const payload = JSON.stringify({
-        title: reminder.title,
-        body: reminder.description || "You have a reminder.",
+        title: String(reminder.title || "Reminder").slice(0, 120),
+        body: String(reminder.description || "You have a reminder.").slice(0, 500),
         reminderId: reminder.id,
         remindAt: reminder.remind_at,
         url: "/?tab=reminders",
@@ -194,7 +212,10 @@ Deno.serve(async (req: Request) => {
       });
 
       if (result.kind === "gone") {
-        // Remove expired device subscriptions.
+        // Remove expired device subscriptions and finish this delivery,
+        // otherwise it stays "processing" and is reclaimed until attempts run out.
+        await finishDelivery(supabase, "reminder_push_deliveries", job.delivery_id,
+          "cancelled", "Push subscription expired");
         const { error: deleteError } = await supabase
           .from("push_subscriptions")
           .delete()
@@ -254,16 +275,20 @@ Deno.serve(async (req: Request) => {
   // records have been successfully sent.
   for (const reminderId of affected) {
     try {
-      const { data: remaining, error } = await supabase
+      const { data: deliveries, error } = await supabase
         .from("reminder_push_deliveries")
-        .select("id")
-        .eq("reminder_id", reminderId)
-        .neq("status", "sent")
-        .limit(1);
+        .select("status,attempts")
+        .eq("reminder_id", reminderId);
 
       if (error) throw error;
 
-      if (!remaining || remaining.length === 0) {
+      // Done when nothing can still be delivered: sent/cancelled rows and
+      // failures that have used all five attempts are terminal. (Previously
+      // any cancelled/expired device blocked push_sent_at forever.)
+      const stillDeliverable = (deliveries ?? []).some((d: { status: string; attempts: number }) =>
+        d.status === "pending" || d.status === "processing" ||
+        (d.status === "failed" && d.attempts < 5));
+      if (!stillDeliverable && (deliveries ?? []).length > 0) {
         await supabase
           .from("reminders")
           .update({
@@ -285,7 +310,7 @@ Deno.serve(async (req: Request) => {
   // the existing one-minute push worker schedule. The sender is excluded by SQL.
   const chatClaim = await supabase.rpc("claim_due_household_chat_pushes");
   const chatJobs = chatClaim.data ?? [];
-  const chatTotals = { claimed: chatJobs.length, sent: 0, failed: 0, expired: 0 };
+  const chatTotals = { claimed: chatJobs.length, sent: 0, failed: 0, expired: 0, skipped: 0 };
 
   if (chatClaim.error) {
     console.error("Household chat push claim failed:", chatClaim.error.message);
@@ -297,11 +322,22 @@ Deno.serve(async (req: Request) => {
           .select("household_id")
           .eq("id", job.message_id)
           .maybeSingle();
-        if (chatMessageError || !chatMessage?.household_id) {
-          throw chatMessageError || new Error("Could not resolve household for chat notification.");
+        if (chatMessageError) throw chatMessageError;
+        if (!chatMessage?.household_id) {
+          // Message already deleted (two-day retention): retrying cannot help.
+          await finishDelivery(supabase, "household_chat_push_deliveries", job.delivery_id,
+            "cancelled", "Chat message no longer exists");
+          chatTotals.skipped++;
+          continue;
+        }
+        if (!isAllowedPushEndpoint(job.endpoint)) {
+          await finishDelivery(supabase, "household_chat_push_deliveries", job.delivery_id,
+            "cancelled", "Push endpoint is not a known push service");
+          chatTotals.skipped++;
+          continue;
         }
         const payload = JSON.stringify({
-          title: `New message from ${job.sender_name || "your household"}`,
+          title: `New message from ${String(job.sender_name || "your household").slice(0, 60)}`,
           body: "Open Our Roster to read the message.",
           tag: `household-chat-${job.message_id}`,
           // Deep-link metadata is repeated in the URL for cold-start PWA launches.
@@ -324,6 +360,8 @@ Deno.serve(async (req: Request) => {
         });
 
         if (result.kind === "gone") {
+          await finishDelivery(supabase, "household_chat_push_deliveries", job.delivery_id,
+            "cancelled", "Push subscription expired");
           const { error: deleteError } = await supabase
             .from("push_subscriptions")
             .delete()

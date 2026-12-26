@@ -88,7 +88,7 @@
     return new Intl.NumberFormat(code === 'AUD' ? 'en-AU' : language(), { style: 'currency', currency: code });
   }
 
-  const money = value => formatter().format(Number(value) || 0);
+  const money = value => { const n = Number(value); return formatter().format(Number.isFinite(n) ? n : 0); };
   const currencySymbol = () => formatter().formatToParts(0).find(part => part.type === 'currency')?.value || '$';
 
   window.Region = Object.freeze({

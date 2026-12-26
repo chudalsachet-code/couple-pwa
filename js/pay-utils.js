@@ -105,7 +105,7 @@
   function calculateGross(start, end, company, date, getRate) {
     const hours = durationHours(start, end);
     const dayType = getDayType(date);
-    const rate = Number(typeof getRate === 'function' ? getRate(company, dayType) : 0) || 0;
+    const rawRate = Number(typeof getRate === 'function' ? getRate(company, dayType) : 0); const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 0;
     return { hours, dayType, rate, gross: hours > 0 && rate > 0 ? Number((hours * rate).toFixed(2)) : null };
   }
 
@@ -137,7 +137,7 @@
   function exportCSV(rows, filename = 'our-pay.csv') {
     const fields = ['Date','Person','Company','Start','End','Hours','Hourly rate','Estimated pay'];
     const cell = value => '"' + String(value ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"'; // neutralise spreadsheet formulas
-    const lines = [fields, ...(rows || []).map(s => [s.shift_date,s.person,s.company,s.start_time,s.end_time,Number(s._hours ?? durationHours(s.start_time,s.end_time)).toFixed(2),Number(s._rate || 0).toFixed(2),Number(s._gross ?? (durationHours(s.start_time,s.end_time) * Number(s._rate || 0))).toFixed(2)])];
+    const lines = [fields, ...(rows || []).map(s => [s.shift_date,s.person,s.company,s.start_time,s.end_time,(Number.isFinite(Number(s._hours ?? durationHours(s.start_time,s.end_time))) ? Number(s._hours ?? durationHours(s.start_time,s.end_time)) : 0).toFixed(2),(Number.isFinite(Number(s._rate)) ? Number(s._rate) : 0).toFixed(2),(Number.isFinite(Number(s._gross ?? (durationHours(s.start_time,s.end_time) * Number(s._rate || 0)))) ? Number(s._gross ?? (durationHours(s.start_time,s.end_time) * Number(s._rate || 0))) : 0).toFixed(2)])];
     downloadFile(filename, 'text/csv;charset=utf-8', lines.map(row => row.map(cell).join(',')).join('\r\n'));
   }
 

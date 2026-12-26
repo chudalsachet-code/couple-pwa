@@ -171,7 +171,8 @@
     if (e.key !== 'Escape' || !sheetStack.length) return;
     if (document.querySelector('.ui-sheet-backdrop')) return;
     e.preventDefault();
-    sheetStack[sheetStack.length - 1]();
+    while (sheetStack.length && !sheetStack[sheetStack.length - 1].card.isConnected) sheetStack.pop();
+    sheetStack[sheetStack.length - 1]?.close();
   });
   function sheet(card, { id, title, button, onClose }) {
     if (!card) return null;
@@ -201,8 +202,8 @@
       card.classList.toggle('is-open', on);
       scrim.hidden = !on;
       trigger.setAttribute('aria-expanded', String(on));
-      const at = sheetStack.indexOf(close);
-      if (on && at === -1) sheetStack.push(close);
+      const at = sheetStack.findIndex(entry => entry.close === close);
+      if (on && at === -1) sheetStack.push({ close, card });
       if (!on && at !== -1) sheetStack.splice(at, 1);
       syncLock();
       if (!focus || on === wasOpen) return;

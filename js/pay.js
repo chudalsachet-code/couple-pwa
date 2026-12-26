@@ -17,7 +17,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function fmtMoney(amount) {
@@ -44,7 +45,7 @@
     }
     return companyStats
       .map((c) => {
-        const share = totalPay > 0 ? Math.round((c.pay / totalPay) * 100) : 0;
+        const share = totalPay > 0 ? Math.min(100, Math.max(0, Math.round((c.pay / totalPay) * 100))) : 0;
         return `
           <div class="pay-comp-row">
             <div class="pay-comp-top">
@@ -71,43 +72,15 @@
   function localDateOnly(date) { const d=new Date(date); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
   function addDays(date,days) { const d=new Date(`${date}T12:00:00`); d.setDate(d.getDate()+days); return localDateOnly(d); }
   function nextPayDate(schedule, today=localDateOnly(new Date())) {
-    const anchor=schedule.anchorDate || today, freq=schedule.frequency;
+    const anchor=/^\d{4}-\d{2}-\d{2}$/.test(schedule.anchorDate || '') && !Number.isNaN(Date.parse(schedule.anchorDate + 'T12:00:00')) ? schedule.anchorDate : today, freq=schedule.frequency;
     if(freq==='monthly') { const day=Number(anchor.slice(8,10))||1; let d=new Date(`${today.slice(0,7)}-01T12:00:00`); let candidate=localDateOnly(new Date(d.getFullYear(),d.getMonth(),Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()),12)); if(candidate<today) candidate=localDateOnly(new Date(d.getFullYear(),d.getMonth()+1,Math.min(day,new Date(d.getFullYear(),d.getMonth()+2,0).getDate()),12)); return candidate; }
     const step=freq==='daily'?1:freq==='weekly'?7:14; const diff=Math.round((new Date(`${today}T12:00:00`)-new Date(`${anchor}T12:00:00`))/86400000); const jumps=Math.max(0,Math.ceil(diff/step)); let candidate=addDays(anchor,jumps*step); while(candidate<today) candidate=addDays(candidate,step); return candidate;
   }
   function payPeriod(schedule,today=localDateOnly(new Date())) {
     const next=nextPayDate(schedule,today); const freq=schedule.frequency; let previous;
-    if(freq==='monthly') { const d=new Date(`${next}T12:00:00`); const prevMonth=new Date(d.getFullYear(),d.getMonth()-1,1,12); const day=Number(schedule.anchorDate.slice(8,10))||1; previous=localDateOnly(new Date(prevMonth.getFullYear(),prevMonth.getMonth(),Math.min(day,new Date(prevMonth.getFullYear(),prevMonth.getMonth()+1,0).getDate()),12)); }
+    if(freq==='monthly') { const d=new Date(`${next}T12:00:00`); const prevMonth=new Date(d.getFullYear(),d.getMonth()-1,1,12); const day=Number(String(schedule.anchorDate || '').slice(8,10))||1; previous=localDateOnly(new Date(prevMonth.getFullYear(),prevMonth.getMonth(),Math.min(day,new Date(prevMonth.getFullYear(),prevMonth.getMonth()+1,0).getDate()),12)); }
     else previous=addDays(next,-(freq==='daily'?1:freq==='weekly'?7:14));
     return {from:addDays(previous,1),to:next,next};
-  }
-
-  function monthRows(shifts, monthPrefix) {
-    return shifts
-      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
-      .map((s) => {
-        const hours = calcDurationHours(s.start_time, s.end_time);
-        const dayType = getDayType(s.shift_date);
-        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
-        const gross = hours * rate;
-        return {
-          ...s,
-          _hours: hours,
-          _dayType: dayType,
-          _rate: rate,
-          _gross: gross,
-          _displayPay: gross
-        };
-      })
-      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
-  }
-
-  async function exportMonth() {
-    const prefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
-    const label = new Date(state.year, state.month, 1).toLocaleString('en-AU', { month: 'long', year: 'numeric' });
-    const rows = monthRows(await window.DB.listShifts(), prefix).filter(s => PayUtils.matchesPerson(s, state.filterPerson));
-    if (rows.length) PayUtils.exportCSV(rows, `our-pay-${prefix}.csv`);
-    return { count: rows.length, label };
   }
 
   async function render() {
@@ -116,7 +89,8 @@
 
     const currentPerson = String(window.DB.currentPersonName || '');
     if (!currentPerson) { container.innerHTML = '<p class="label-hint">Loading your pay…</p>'; return; }
-    state.shifts = await window.DB.listShifts();
+    try { state.shifts = await window.DB.listShifts(); }
+    catch (err) { container.innerHTML = '<p class="label-hint label-error">' + escapeHtml(err?.message || 'Could not load your pay.') + '</p>'; return; }
     const memberNames = window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean);
     const people = [...new Set([currentPerson, ...memberNames, ...state.shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if(state.filterPerson!=='All' && !people.includes(state.filterPerson)) state.filterPerson='All';
@@ -167,7 +141,23 @@
     const paySchedules = window.DB.getPaySchedules ? window.DB.getPaySchedules() : {};
     const configuredSchedules = Object.values(paySchedules).filter(x => x && x.company && x.person===currentPerson && x.frequency && ownShiftKeys.has(String(x.company).trim().toLowerCase()));
 
-    const monthShiftsAll = monthRows(state.shifts, monthPrefix);
+    const monthShiftsAll = state.shifts
+      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
+      .map((s) => {
+        const hours = calcDurationHours(s.start_time, s.end_time);
+        const dayType = getDayType(s.shift_date);
+        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
+        const gross = hours * rate;
+        return {
+          ...s,
+          _hours: hours,
+          _dayType: dayType,
+          _rate: rate,
+          _gross: gross,
+          _displayPay: gross
+        };
+      })
+      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
 
     const monthShifts = monthShiftsAll.filter(s => PayUtils.matchesPerson(s, state.filterPerson));
     const overlapWarnings = PayUtils.findOverlaps(monthShiftsAll);
@@ -219,6 +209,7 @@
         </div>
       </div>
 
+      <div class="pay-export-actions"><span>Export this month’s pay and roster details</span><div><button type="button" id="pay-export-csv">Export CSV</button><button type="button" id="pay-export-ics">Export ICS</button></div></div>
       ${overlapWarnings.length ? `<section class="pay-overlap-warning" role="status"><strong>${overlapWarnings.length} shift overlap${overlapWarnings.length===1?'':'s'} detected</strong><span>${overlapWarnings.slice(0,4).map(x=>escapeHtml(x.first.person)+': '+escapeHtml(x.first.company||'Shift')+' and '+escapeHtml(x.second.company||'Shift')+' on '+escapeHtml(formatDateAU(x.first.shift_date))).join(' · ')}${overlapWarnings.length>4?' · and more':''}</span></section>` : ''}
       <section class="card pd-card">
         <h3 class="pay-card-title">Payday planner</h3>
@@ -234,7 +225,7 @@
 
       <div class="pay-person-strip">
         ${people.map((person,i)=>`<button type="button" class="pay-person-card ${state.filterPerson===person?'is-active':''}" data-pay-filter="${escapeHtml(person)}"><span class="dot" style="background:${personColor(person,i)}"></span><div><div class="label">${escapeHtml(person)}</div><div class="val">${fmtMoney(personPay[person]||0)}</div></div></button>`).join('')}
-        <button type="button" class="pay-person-card ${state.filterPerson === 'All' ? 'is-active' : ''}" data-pay-filter="Both"><div><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></div></button>
+        <button type="button" class="pay-person-card ${state.filterPerson === 'All' ? 'is-active' : ''}" data-pay-filter="All"><div><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></div></button>
       </div>
 
       <div class="card">
@@ -270,19 +261,19 @@
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" autocomplete="off" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" aria-label="Weekday hourly rate for ${escapeHtml(c.name)}" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekend
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" autocomplete="off" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" aria-label="Weekend hourly rate for ${escapeHtml(c.name)}" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Holiday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" autocomplete="off" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" aria-label="Holiday hourly rate for ${escapeHtml(c.name)}" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>Pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
+                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>Pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;
@@ -322,6 +313,8 @@
       </details>
     `;
 
+    container.querySelector('#pay-export-csv')?.addEventListener('click', () => PayUtils.exportCSV(monthShifts, 'our-pay-' + monthPrefix + '.csv'));
+    container.querySelector('#pay-export-ics')?.addEventListener('click', () => PayUtils.exportICS(monthShifts, 'our-roster-' + monthPrefix + '.ics'));
 
     container.querySelector('#pay-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);
@@ -446,5 +439,5 @@
       .map(x => ({ company: x.company, date: nextPayDate(x) }));
   }
 
-  window.PayView = { render, upcomingPaydays, exportMonth };
+  window.PayView = { render, upcomingPaydays };
 })();

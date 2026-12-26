@@ -29,6 +29,11 @@
     }
   }
 
+  const readLocalObject = (name) => { const v = readLocal(name, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  const readLocalArray = (name) => { const v = readLocal(name, []); return Array.isArray(v) ? v : []; };
+  const isRealDate = (value) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() + 1 === +m[2] && d.getUTCDate() === +m[3]; };
+  const isHexColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || '').trim());
+
   function writeLocal(name, value) {
     try {
       localStorage.setItem(storageKey(name), JSON.stringify(value));
@@ -83,6 +88,7 @@
         .limit(1)
         .maybeSingle();
       if (error) throw new Error(`Could not load household membership: ${error.message}`);
+      if (this.currentUser?.id !== userId) throw new Error('Signed-in account changed. Please try again.');
       if (!data?.household_id) throw new Error('This account is not linked to a household.');
       this.currentHouseholdId = data.household_id;
       // Count only members visible in this household; RLS keeps other households isolated.
@@ -124,7 +130,7 @@
     // An entry keeps its chosen colour unless that colour is reserved by someone else.
     entryColor(entry) {
       const color = String(entry?.color || '').trim();
-      return color && !this.colorOwner(color, entry?.person) ? color : this.memberColor(entry?.person);
+      return isHexColor(color) && !this.colorOwner(color, entry?.person) ? color : this.memberColor(entry?.person);
     },
 
     get memberColors() { return MEMBER_COLORS; },
@@ -166,7 +172,7 @@
       const names = [...new Set([...Object.keys(colors), ...shifts.map((s) => String(s.company || '').trim().toLowerCase())])].filter(Boolean).sort();
       return {
         exported_at: new Date().toISOString(),
-        members: this.members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role, colour: MEMBER_COLORS[m.color_index] || null })),
+        members: this.members.map((m) => ({ name: m.display_name, role: m.role, colour: MEMBER_COLORS[m.color_index] || null })),
         labels: names.map((name) => ({ name, colour: colors[name] || null })),
         shifts, expenses, recurring_expenses: recurring, shopping, reminders
       };
@@ -197,8 +203,8 @@
       const displayName=String(this.currentPersonName || resolvePersonName(this.currentUser) || '').trim();
       if(!displayName || displayName.length>40) throw new Error('Your display name must be between 1 and 40 characters.');
       let created, createError;
-      ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim(),created_by:userId}).select('id').single());
-      if(createError && /created_by|column/i.test(createError.message||'')) ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim()}).select('id').single());
+      ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim().slice(0, 80) || 'My household',created_by:userId}).select('id').single());
+      if(createError && /created_by|column/i.test(createError.message||'')) ({data:created,error:createError}=await client.from('households').insert({name:String(householdName||'My household').trim().slice(0, 80) || 'My household'}).select('id').single());
       if(createError) throw new Error(`Could not create your private household. Supabase setup may be required: ${createError.message}`);
       const {error:memberError}=await client.from('household_members').insert({household_id:created.id,user_id:userId,role:'admin',display_name:displayName});
       if(memberError) throw new Error(`Household was created but membership could not be added: ${memberError.message}`);
@@ -222,7 +228,7 @@
       return {needsEmailConfirmation:!data.session,needsApproval:!cleanInviteCode,joinedViaInvite:Boolean(cleanInviteCode)};
     },
 
-    getPaySchedules() { return readLocal('pay_schedules', {}); },
+    getPaySchedules() { return readLocalObject('pay_schedules'); },
     async setPaySchedule(person,company,frequency,anchorDate) {
       const key=`${String(person||'').trim().toLowerCase()}|${String(company||'').trim().toLowerCase()}`;
       if(!key.includes('|') || !company) throw new Error('Choose a company first.');
@@ -232,13 +238,13 @@
     },
 
     getCompanyColors() {
-      return readLocal('company_colors', {});
+      return readLocalObject('company_colors');
     },
 
     setCompanyColor(company, color) {
-      if (!company || !color) return;
+      if (!company || !isHexColor(color)) return;
       const map = this.getCompanyColors();
-      map[company.trim().toLowerCase()] = color;
+      map[String(company).trim().toLowerCase()] = String(color).trim();
       writeLocal('company_colors', map);
     },
 
@@ -246,15 +252,15 @@
       const key = (company || '').trim().toLowerCase();
       if (!key) return null;
       const localMap = this.getCompanyColors();
-      if (localMap[key]) return localMap[key];
+      if (isHexColor(localMap[key])) return localMap[key];
       const match = shiftsList.find(
         (s) => (s.company || '').trim().toLowerCase() === key && s.color
       );
-      return match ? match.color : null;
+      return match && isHexColor(match.color) ? match.color : null;
     },
 
     getPayRates() {
-      return readLocal('pay_rates', {});
+      return readLocalObject('pay_rates');
     },
 
     getRateForCompany(company, dayType = 'weekday') {
@@ -262,9 +268,8 @@
       if (!key) return 0;
       const entry = this.getPayRates()[key];
       if (!entry) return 0;
-      if (typeof entry === 'number') return entry;
-      const val = Number(entry[dayType] ?? entry.weekday ?? 0);
-      return Number.isFinite(val) ? val : 0;
+      const val = Number(typeof entry === 'number' ? entry : (entry[dayType] ?? entry.weekday ?? 0));
+      return Number.isFinite(val) && val > 0 ? val : 0;
     },
 
     async setPayRate(company, rateOrObj) {
@@ -288,14 +293,27 @@
     },
 
     async syncSetting(key, value) {
-      writeLocal(key, value);
-      const client = window.supabaseClient;
-      if (!client) return;
-      const household_id = await this.requireHousehold();
-      const { error } = await client.from('app_settings').upsert({
-        household_id, key, value, updated_at: new Date().toISOString()
-      }, { onConflict: 'household_id,key' });
-      if (error) throw new Error(`Could not sync ${key}: ${error.message}`);
+      this._settingChains = this._settingChains || {};
+      const run = async () => {
+        const previous = readLocal(key, undefined);
+        writeLocal(key, value);
+        const client = window.supabaseClient;
+        if (!client) return;
+        try {
+          const household_id = await this.requireHousehold();
+          const { error } = await client.from('app_settings').upsert({
+            household_id, key, value, updated_at: new Date().toISOString()
+          }, { onConflict: 'household_id,key' });
+          if (error) throw new Error(`Could not sync ${key}: ${error.message}`);
+        } catch (err) {
+          if (previous === undefined) { try { localStorage.removeItem(storageKey(key)); } catch (_) {} }
+          else writeLocal(key, previous);
+          throw err;
+        }
+      };
+      const chained = (this._settingChains[key] || Promise.resolve()).catch(() => {}).then(run);
+      this._settingChains[key] = chained;
+      return chained;
     },
 
     async pullSettings() {
@@ -364,7 +382,7 @@
         if(!error && membership?.household_id) return;
         throw new Error('Admin approval setup is required before new accounts can sign in. Run supabase/setup/ADMIN_ACCOUNT_APPROVAL.sql in Supabase.');
       }
-      if(status==='pending' || status==='rejected') {
+      if(status!=='approved') {
         await window.supabaseClient.auth.signOut({ scope: 'local' });
         this.currentUser=null; this.currentHouseholdId=null;
         throw new Error(status==='pending'?'Your account is awaiting admin approval. You will be able to sign in after it is approved.':'Your account request was not approved. Please contact the app administrator.');
@@ -404,6 +422,7 @@
       this.unsubscribeRealtime();
       this.unsubscribeHouseholdChat();
       this.currentUser = null;
+      this.currentPersonName = '';
       this.currentHouseholdId = null;
       this.currentHouseholdMemberCount = 1;
       this.members = [];
@@ -571,7 +590,7 @@
       try { rows = await load(); writeLocal(cacheName, rows); }
       catch (error) {
         if (!window.OfflineQueue?.isNetworkError(error)) throw error;
-        rows = readLocal(cacheName, []);
+        rows = readLocalArray(cacheName);
       }
       const queue = this.offlineQueue();
       try { return queue ? await queue.overlay(this.queueOwner(), kind, rows) : rows; } catch (_) { return rows; }
@@ -705,9 +724,9 @@
         id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
         household_id,
         created_by: this.currentUser.id,
-        title: String(reminder.title || '').trim(),
-        description: String(reminder.description || ''),
-        remind_at: new Date(reminder.remind_at).toISOString(),
+        title: String(reminder.title || '').trim().slice(0, 120),
+        description: String(reminder.description || '').slice(0, 1000),
+        remind_at: (() => { const d = new Date(reminder.remind_at); if (Number.isNaN(d.getTime())) throw new Error('Choose a valid reminder date and time.'); return d.toISOString(); })(),
         for_person,
         status: 'pending'
       };
@@ -733,7 +752,7 @@
         if (error) throw new Error(error.message || 'Could not delete the reminder.');
         if (!data?.length) throw new Error('Reminder was not deleted.');
       });
-      writeLocal('reminders', readLocal('reminders', []).filter(item => item.id !== id));
+      writeLocal('reminders', readLocalArray('reminders').filter(item => item.id !== id));
       return true;
     },
 
@@ -749,7 +768,7 @@
 
     async listShifts() {
       const client = window.supabaseClient;
-      const local = readLocal('shifts', []);
+      const local = readLocalArray('shifts');
       if (!client) return local;
       try {
         const household_id = await this.requireHousehold();
@@ -825,7 +844,7 @@
       const { data, error } = await client.from('shifts').insert(record).select().single();
       if (error) throw new Error(error.message || 'Could not save the shift.');
       const saved = data || record;
-      const local = readLocal('shifts', []);
+      const local = readLocalArray('shifts');
       writeLocal('shifts', [...local.filter(x => x.id !== saved.id), saved]);
       if (saved.company && (saved.entry_type || 'Shift') === 'Shift') this.setCompanyColor(saved.company, saved.color);
       const timeStr = saved.start_time && saved.end_time ? ` (${saved.start_time}–${saved.end_time})` : '';
@@ -877,7 +896,7 @@
         .eq('household_id', household_id).select().maybeSingle();
       if (error) throw new Error(error.message || 'Could not update the shift.');
       if (!data) throw new Error('Shift not updated. You can only edit your own shifts.');
-      const local = readLocal('shifts', []);
+      const local = readLocalArray('shifts');
       writeLocal('shifts', local.map(s => s.id === id ? data : s));
       if (data.company && data.color && (data.entry_type || 'Shift') === 'Shift') this.setCompanyColor(data.company, data.color);
       await this.addHistorySafe(`${this.currentPersonName} updated ${data.company || data.label} on ${data.shift_date}`);
@@ -896,14 +915,14 @@
         .eq('household_id', household_id).select('id');
       if (error) throw new Error(error.message || 'Could not delete the shift.');
       if (!data?.length) throw new Error('Shift was not deleted. You can only delete your own shifts.');
-      writeLocal('shifts', readLocal('shifts', []).filter(s => s.id !== shift.id));
+      writeLocal('shifts', readLocalArray('shifts').filter(s => s.id !== shift.id));
       await this.addHistorySafe(`${this.currentPersonName} deleted ${shift.company || shift.label} on ${shift.shift_date}`);
       return true;
     },
 
     async listShopping() {
       const client = window.supabaseClient;
-      if (!client) return readLocal('shopping', []);
+      if (!client) return readLocalArray('shopping');
       const household_id = await this.requireHousehold();
       return this.withQueued('shopping', 'shopping', async () => {
         const { data, error } = await client.from('shopping_items')
@@ -918,7 +937,7 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Please sign in to add shopping items.');
       const household_id = await this.requireHousehold();
-      const local = readLocal('shopping', []);
+      const local = readLocalArray('shopping');
       const item = {
         household_id,
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
@@ -926,7 +945,7 @@
         checked: false,
         created_at: new Date().toISOString()
       };
-      if (!item.name) throw new Error('Enter a shopping item first.');
+      if (!item.name || item.name.length > 100) throw new Error('Enter a shopping item (up to 100 characters).');
       let saved = item;
       const queued = await this.sendOrQueue({ kind: 'shopping', op: 'add', id: item.id, data: item }, async () => {
         const { data, error } = await client.from('shopping_items').insert(item).select().single();
@@ -948,7 +967,7 @@
         if (error) throw new Error(`Could not update shopping item: ${error.message}`);
         if (!data?.length) throw new Error('Shopping item was not updated. Refresh and try again.');
       });
-      const local = readLocal('shopping', []).map(item => item.id === id ? { ...item, checked: Boolean(checked) } : item);
+      const local = readLocalArray('shopping').map(item => item.id === id ? { ...item, checked: Boolean(checked) } : item);
       writeLocal('shopping', local);
       return true;
     },
@@ -963,7 +982,7 @@
         if (error) throw new Error(`Could not delete shopping item: ${error.message}`);
         if (!data?.length) throw new Error('Item was not deleted. Please refresh and try again.');
       });
-      writeLocal('shopping', readLocal('shopping', []).filter(item => item.id !== id));
+      writeLocal('shopping', readLocalArray('shopping').filter(item => item.id !== id));
       if (!queued) await this.addHistorySafe(`${this.currentPersonName} deleted a shopping item`);
       return true;
     },
@@ -997,7 +1016,7 @@
     },
 
     async rememberExpenseCategory(value) {
-      const category = String(value || '').trim().replace(/\\s+/g, ' ');
+      const category = String(value || '').trim().replace(/\s+/g, ' ');
       if (!category || category.length > 40) return false;
       const household_id = await this.requireHousehold();
       const category_key = category.normalize('NFKC').toLowerCase();
@@ -1032,7 +1051,14 @@
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!record.paid_by || record.paid_by.length > 40) throw new Error('Choose a household member name (up to 40 characters) for who paid.');
       record.paid_by = await this.validateHouseholdPersonName(record.paid_by);
-      if (expense.split_between) record.split_between = expense.split_between.length ? expense.split_between : null;
+      if (!isRealDate(record.spent_on)) throw new Error('Choose a valid expense date.');
+      if (record.notes.length > 1000) throw new Error('Keep the note under 1,000 characters.');
+      if (expense.split_between) {
+        const ids = [...new Set((Array.isArray(expense.split_between) ? expense.split_between : []).map(String))];
+        const memberIds = new Set(this.members.map(m => String(m.user_id)));
+        if (memberIds.size && ids.some(id => !memberIds.has(id))) throw new Error('Split choices must be household members. Refresh and try again.');
+        record.split_between = ids.length ? ids : null;
+      }
       const update = Boolean(expense.id);
       const data = { ...record };
       if (update) delete data.created_by;
@@ -1094,12 +1120,12 @@
         day_of_month: Number(String(item.anchor_date || item.next_due).slice(8, 10)),
         anchor_date: item.anchor_date || item.next_due, next_due: item.next_due, billing_cycle: frequency, is_active: true,
         amount_type: item.amount_type === 'variable' ? 'variable' : 'fixed',
-        owner_id: item.owner_id || null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
+        owner_id: null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
+      if (!isRealDate(record.next_due) || !isRealDate(record.anchor_date)) throw new Error('Choose a valid next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
         let { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
@@ -1192,7 +1218,7 @@
       if (patch.description !== undefined && (!patch.description || patch.description.length > 180)) throw new Error('Enter a description (up to 180 characters).');
       if (patch.category !== undefined && (!patch.category || patch.category.length > 40)) throw new Error('Enter a category (up to 40 characters).');
       if (patch.amount !== undefined && (!Number.isFinite(patch.amount) || patch.amount <= 0)) throw new Error('Enter an amount greater than zero.');
-      if (patch.next_due !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(patch.next_due || '')) throw new Error('Choose the next due date.');
+      if (patch.next_due !== undefined && (!isRealDate(patch.next_due) || !isRealDate(patch.anchor_date))) throw new Error('Choose a valid next due date.');
       if (!Object.keys(patch).length) return { id };
       const apply = async (values) => window.supabaseClient.from('recurring_expenses')
         .update(values).eq('id', id).eq('household_id', household_id).select('id');
@@ -1255,8 +1281,8 @@
       };
       if (!record.borrower_name || record.borrower_name.length > 80) throw new Error('Enter who borrowed it (up to 80 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.lent_on)) throw new Error('Choose the date you lent it.');
-      if (record.due_on && (!/^\d{4}-\d{2}-\d{2}$/.test(record.due_on) || record.due_on < record.lent_on)) {
+      if (!isRealDate(record.lent_on)) throw new Error('Choose a valid date you lent it.');
+      if (record.due_on && (!isRealDate(record.due_on) || record.due_on < record.lent_on)) {
         throw new Error('The date it is due back cannot be before the date you lent it.');
       }
       const { error } = await window.supabaseClient.from('household_loans').insert(record);
@@ -1287,8 +1313,8 @@
       if (!patch.borrower_name || patch.borrower_name.length > 80) throw new Error('Enter who borrowed it (up to 80 characters).');
       if (!Number.isFinite(patch.amount) || patch.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (patch.amount < repaid) throw new Error(`Amount cannot be less than the ${repaid.toFixed(2)} already repaid.`);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(patch.lent_on)) throw new Error('Choose the date you lent it.');
-      if (patch.due_on && (!/^\d{4}-\d{2}-\d{2}$/.test(patch.due_on) || patch.due_on < patch.lent_on)) {
+      if (!isRealDate(patch.lent_on)) throw new Error('Choose a valid date you lent it.');
+      if (patch.due_on && (!isRealDate(patch.due_on) || patch.due_on < patch.lent_on)) {
         throw new Error('The date it is due back cannot be before the date you lent it.');
       }
       // Raising the amount above what was repaid reopens a recovered loan.
@@ -1326,11 +1352,13 @@
       if (!loanId) throw new Error('That loan could not be found. Refresh and try again.');
       const value = Math.round(Number(amount) * 100) / 100;
       if (!Number.isFinite(value) || value <= 0) throw new Error('Enter a repayment amount greater than zero.');
+      const owing = Number(loan?.remaining_amount);
+      if (Number.isFinite(owing) && value > Math.round(owing * 100) / 100) throw new Error('That is more than is still owing on this loan.');
       const record = {
         id: uuid(), household_id, loan_id: loanId, created_by: this.currentUser.id,
         amount: value, paid_on: paidOn || localToday(), idempotency_key: uuid()
       };
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.paid_on)) throw new Error('Choose the repayment date.');
+      if (!isRealDate(record.paid_on)) throw new Error('Choose a valid repayment date.');
       const { error } = await window.supabaseClient.from('household_loan_repayments').insert(record);
       if (error) {
         if (['42P01', 'PGRST205', '42501', 'PGRST204', '42703'].includes(error.code)) throw new Error('Money lent is not set up in the database yet.');
@@ -1378,7 +1406,7 @@
     async recordSettlement({ from, to, cents }) {
       const household_id = await this.requireHousehold();
       const name = id => String(this.members.find(m => m.user_id === id)?.display_name || '').trim();
-      if (!name(from) || !name(to) || !(cents > 0)) throw new Error('That balance has changed. Refresh and try again.');
+      if (!name(from) || !name(to) || from === to || !Number.isInteger(cents) || cents <= 0) throw new Error('That balance has changed. Refresh and try again.');
       const client = window.supabaseClient;
       const { error } = await client.from('household_expenses').insert({
         household_id, created_by: this.currentUser.id, description: `${name(from)} paid ${name(to)}`, category: 'Settlement',
@@ -1396,11 +1424,13 @@
 
     // null = not available yet (database update not applied); otherwise whether the briefing is on.
     async getBriefingEnabled() {
+      if (!window.supabaseClient || !this.currentUser?.id) return null;
       const { data, error } = await window.supabaseClient.from('weekly_briefing_optouts').select('user_id').eq('user_id', this.currentUser.id);
       return error ? null : !data?.length;
     },
 
     async setBriefingEnabled(enabled) {
+      if (!window.supabaseClient || !this.currentUser?.id) throw new Error('Please sign in again.');
       const table = window.supabaseClient.from('weekly_briefing_optouts');
       const { error } = enabled ? await table.delete().eq('user_id', this.currentUser.id) : await table.insert({ user_id: this.currentUser.id });
       if (error && error.code !== '23505') throw new Error(`Could not save that choice: ${error.message}`);
@@ -1408,7 +1438,7 @@
 
     async listHistory() {
       const client = window.supabaseClient;
-      const local = readLocal('history', []);
+      const local = readLocalArray('history');
       this.lastHistorySyncError = '';
       if (!client) return local;
       try {
@@ -1456,7 +1486,7 @@
       if (error) throw new Error(error.message || 'Could not rename the label.');
       const updated = data || [];
       const byId = new Map(updated.map(r => [r.id, r]));
-      writeLocal('shifts', readLocal('shifts', []).map(s => byId.get(s.id) || s));
+      writeLocal('shifts', readLocalArray('shifts').map(s => byId.get(s.id) || s));
 
       // Pay rates, colours and pay cycles are keyed by company name: carry them across so nothing is lost.
       if (type === 'Shift' && oldKey !== newKey) {
@@ -1499,7 +1529,7 @@
       };
       const { data, error } = await client.from('shift_history').insert(entry).select().single();
       if (error) throw new Error(error.message || 'Could not save household history.');
-      const local = readLocal('history', []);
+      const local = readLocalArray('history');
       writeLocal('history', [data || entry, ...local].slice(0, 100));
     }
   };

@@ -53,5 +53,5 @@ test('patro: theme tokens, BS/AD toggle, wheel picker, cache v97', () => {
   assert.match(js, /patro-bs-date/);
   assert.match(rc, /\.patro-wheel \{[^}]*scroll-snap-type:y mandatory/);
   assert.match(rc, /\.bs-day/);
-  assert.match(read('sw.js'), /couple-pwa-v97/);
+  assert.match(read('sw.js'), /couple-pwa-v98/);
 });

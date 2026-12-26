@@ -1,6 +1,9 @@
 # Lightweight tests
 
-The project uses Node's built-in test runner for pure JavaScript helpers and database-client validation. No runtime dependency is added.
+The project uses Node's built-in test runner for pure JavaScript helpers,
+database-client validation, and source-level regression checks (routes, asset
+references, service-worker shell, themes, widget art). No runtime dependency
+is added.
 
 Run from the repository root with Node.js 22 or newer:
 
@@ -8,5 +11,8 @@ Run from the repository root with Node.js 22 or newer:
 node --test tests/*.test.js
 ```
 
-- `pay-utils.test.js` covers shift-overlap boundaries, overnight shifts, household-member separation, and event/all-day exclusions.
-- `db-household-members.test.js` covers persisted member-name loading, generic-name fallback, household-scoped member queries, signup-name validation, and expense/reminder name limits.
+Each `*.test.js` file is named for the area it covers (for example
+`pay-utils.test.js` for shift/pay maths, `share-and-manifest.test.js` for the
+share target and manifest shortcuts, `weather.test.js` for forecast caching,
+and `audit-hygiene.test.js` for dead-code/asset/console guards). Syntax-check
+the app scripts with `npm run check`.

@@ -62,7 +62,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-ink:#3E4028; --sun-ink-2:#655E42; --sun-terra:#B8502A; --sun-terra-deep:#8F3B1D;
   --sun-sage:#6B7A3F; --sun-sage-deep:#4F5E2C; --sun-mustard:#A97A24; --sun-mustard-soft:#E3C078;
   --sun-night:#44503A; --sun-line:rgba(100,72,40,.16); --sun-line-2:rgba(100,72,40,.32);
-  --accent-fill:linear-gradient(145deg,#C65E34,#8F3B1D 78%); --radius:26px;
+  --accent-fill:linear-gradient(145deg,#B8502A,#8F3B1D 78%); --radius:26px;
 }
 :root[data-palette="terracotta"][data-theme="dark"] {
   --sun-paper:#241A12; --sun-card:#33251A; --sun-recess:#3F2E20; --sun-recess-2:#4D3826;
@@ -80,7 +80,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-sage:#7FE3B0; --sun-sage-deep:#7FE3B0; --sun-mustard:#E8B34B; --sun-mustard-soft:#F2CE84;
   --sun-night:#8FB8FF; --sun-line:rgba(242,237,227,.13); --sun-line-2:rgba(242,237,227,.30);
   --sun-wash:rgba(232,179,75,.07); --sun-wash-2:rgba(127,227,176,.05);
-  --accent-fill:linear-gradient(145deg,#E8B34B,#9A6E1E 78%);
+  --accent-fill:linear-gradient(145deg,#9A6E1E,#7A5514 78%);
   --danger:#FF9D8F; --warn:#F2CE84;
   --luxe-hero:radial-gradient(120% 170% at 88% -25%,rgba(232,179,75,.22),transparent 55%),linear-gradient(145deg,#1C1C1C,#000 70%);
 }
@@ -95,7 +95,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-sage:#4E8A72; --sun-sage-deep:#356550; --sun-mustard:#9A7422; --sun-mustard-soft:#E0C98A;
   --sun-night:#2C4A6B; --sun-line:rgba(34,56,74,.13); --sun-line-2:rgba(34,56,74,.28);
   --sun-wash:rgba(127,196,180,.30); --sun-wash-2:rgba(46,110,142,.10);
-  --accent-fill:linear-gradient(145deg,#3A82A6,#1F546E 78%);
+  --accent-fill:linear-gradient(145deg,#2E6E8E,#1F546E 78%);
 }
 :root[data-palette="coastal"][data-theme="dark"] {
   --sun-paper:#10202B; --sun-card:#182C3A; --sun-recess:#213A4C; --sun-recess-2:#2B4A5F;
@@ -111,7 +111,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-sage:#5F7F5A; --sun-sage-deep:#425E3E; --sun-mustard:#97701F; --sun-mustard-soft:#DEC27E;
   --sun-night:#3E5648; --sun-line:rgba(47,64,52,.14); --sun-line-2:rgba(47,64,52,.30);
   --sun-wash:rgba(95,127,90,.24); --sun-wash-2:rgba(168,91,56,.10);
-  --accent-fill:linear-gradient(145deg,#BC6B42,#84431F 78%);
+  --accent-fill:linear-gradient(145deg,#A85B38,#84431F 78%);
 }
 :root[data-palette="botanical"][data-theme="dark"] {
   --sun-paper:#16211A; --sun-card:#1F2E23; --sun-recess:#293B2E; --sun-recess-2:#354C3B;
@@ -127,7 +127,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-ink:#43351F; --sun-ink-2:#6E5A36; --sun-terra:#C24E2E; --sun-terra-deep:#9A3A1F;
   --sun-sage:#6E8464; --sun-sage-deep:#4E6446; --sun-mustard:#B98514; --sun-mustard-soft:#EFC65E;
   --sun-night:#4A5A7A; --sun-line:rgba(90,64,32,.18); --sun-line-2:rgba(90,64,32,.36);
-  --accent-fill:linear-gradient(145deg,#D05E38,#9A3A1F 78%);
+  --accent-fill:linear-gradient(145deg,#B84828,#9A3A1F 78%);
 }
 :root[data-palette="scrapbook"][data-theme="dark"] {
   --sun-paper:#2A2113; --sun-card:#372C19; --sun-recess:#443620; --sun-recess-2:#54432A;
@@ -147,11 +147,11 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 /* ---------- 6 Alpine Dusk ---------- */
 :root[data-palette="alpine"] {
   --sun-paper:#E9ECF4; --sun-card:#F7F8FC; --sun-recess:#DCE1EE; --sun-recess-2:#C4CCDF;
-  --sun-ink:#2C3550; --sun-ink-2:#525D7E; --sun-terra:#C4653A; --sun-terra-deep:#9A4A26;
+  --sun-ink:#2C3550; --sun-ink-2:#525D7E; --sun-terra:#B2542E; --sun-terra-deep:#9A4A26;
   --sun-sage:#66785C; --sun-sage-deep:#4A5A42; --sun-mustard:#9A7422; --sun-mustard-soft:#E3C078;
   --sun-night:#3E4A7A; --sun-line:rgba(44,53,80,.14); --sun-line-2:rgba(44,53,80,.30);
   --sun-wash:rgba(240,169,126,.32); --sun-wash-2:rgba(62,74,122,.14);
-  --accent-fill:linear-gradient(145deg,#D97E56,#9A4A26 78%);
+  --accent-fill:linear-gradient(145deg,#B2542E,#9A4A26 78%);
 }
 :root[data-palette="alpine"][data-theme="dark"] {
   --sun-paper:#171D30; --sun-card:#212A44; --sun-recess:#2B3654; --sun-recess-2:#38466A;
@@ -215,7 +215,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-shadow-lift:0 2px 6px rgba(90,20,20,.07),0 20px 44px rgba(90,20,20,.14);
   --sun-serif:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
   --sun-sans:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
-  --accent-fill:linear-gradient(145deg,#E83A3A,#B91F1F 80%);
+  --accent-fill:linear-gradient(145deg,#D92B2B,#B91F1F 80%);
   --danger:#B91F1F; --danger-fill:#B91F1F; --radius:22px;
   --patro-soft:#FBE3E0; --patro-art-1:#F6C9A8; --patro-art-2:#A8C6D8; --patro-art-3:#5E7A8A;
 }
@@ -227,7 +227,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-wash:rgba(255,90,82,.10); --sun-wash-2:rgba(246,196,83,.07);
   --sun-shadow:0 1px 2px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.5);
   --sun-shadow-lift:0 2px 8px rgba(0,0,0,.55),0 22px 52px rgba(0,0,0,.6);
-  --accent-fill:linear-gradient(145deg,#FF5A52,#C81E1E 80%);
+  --accent-fill:linear-gradient(145deg,#D92B2B,#C81E1E 80%);
   --danger:#FF8A80; --danger-fill:#C81E1E; --scrim:rgba(0,0,0,.66);
   --patro-soft:rgba(255,90,82,.16); --patro-art-1:#6B4A3A; --patro-art-2:#2E4454; --patro-art-3:#16222C;
 }
@@ -267,8 +267,9 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   border-radius:18px; margin:4px 2px; min-height:52px; color:var(--sun-ink-2);
 }
 :root[data-palette="patro"] .bottom-nav .is-active,:root[data-palette="patro"] .bottom-nav [aria-current="page"] {
-  background:var(--patro-soft); color:var(--sun-terra);
+  background:var(--patro-soft); color:var(--sun-terra-deep);
 }
+:root[data-palette="patro"][data-theme="dark"] .bottom-nav .is-active,:root[data-palette="patro"][data-theme="dark"] .bottom-nav [aria-current="page"] { color:var(--sun-terra); }
 :root[data-palette="patro"] .app-header { background:transparent; border-bottom:0; }
 :root[data-palette="patro"] .app-header button { border-radius:50%; min-width:44px; min-height:44px; }
 /* Hero cards: original CSS mountain-lake art on the right, legibility fade to card colour. */
@@ -299,4 +300,101 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 @media (max-width:360px){
   :root[data-palette="patro"] .card,:root[data-palette="patro"] .hm-card { padding:13px; border-radius:19px; }
   :root[data-palette="patro"] .expense-total { font-size:34px; }
+}
+
+/* ---------- Area 4 audit layer (UI/UX/forms/iOS) ----------
+   themes.css loads last, so these rules settle the cascade across all
+   earlier sheets without rewriting them. Layout, robots, Patro default
+   and the one-row robot picker at the end of More are untouched. */
+
+/* iOS: no landscape text inflation; taps never wait/zoom. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, summary, a, label, input, select, textarea { touch-action: manipulation; }
+
+/* 16px fields everywhere: iOS Safari never auto-zooms on focus.
+   (Colour/checkbox/radio are not text fields.) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+select, textarea { font-size: 16px; }
+
+/* 44px minimum touch targets (Apple HIG). Calendar days already exceed
+   this in height; their width is bounded by 7 columns at 320px. */
+button, summary { min-height: 44px; }
+.time-modal-close, .roster-toast-close, .roster-date-popover-close,
+.shop-delete, .expense-delete, .sheet-close,
+#view-roster .calendar-filter-tools button,
+.ai-widget-controls button { min-width: 44px; min-height: 44px; }
+.color-swatch { width: 44px; height: 44px; }
+.account-colors label, .account-colors span { width: 44px; height: 44px; }
+#view-shopping .shop-item-main { min-height: 44px; }
+.cat-chip, .mini-owes-btn { min-height: 44px; }
+.recurring-cover input { min-height: 44px !important; }
+input[type="color"] { min-width: 44px; min-height: 44px; }
+
+/* Visible focus + inline validation only after the person interacts
+   (:user-invalid never paints a fresh form red). */
+:focus-visible { outline: 3px solid var(--sun-terra); outline-offset: 2px; }
+input:user-invalid, select:user-invalid, textarea:user-invalid,
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
+}
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
+
+/* Long names/emails/notes wrap instead of pushing the card sideways. */
+.account-item, .account-member, .hm-event, .reminder-row,
+.household-chat-message p, .ai-msg, .app-toast { overflow-wrap: anywhere; }
+img, svg { max-width: 100%; }
+
+/* 320px header: title ellipsises, sync pill never pushes actions off-screen. */
+.header-title-row, .app-header h2 { min-width: 0; }
+.sync-pill { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
+
+/* 320-430px: two-column form grids may shrink, never overflow. */
+.expense-form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.expense-field input, .expense-field select { min-width: 0; }
+
+/* Safe-area sides for full-width sheets and floating notices. */
+.form-sheet.is-open, .edit-shift-form {
+  padding-left: max(18px, env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(18px, env(safe-area-inset-right, 0px)) !important;
+}
+.theme-sheet, .patro-picker {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app-toast {
+  z-index: 12001; /* above confirm sheets (12000), below nothing interactive */
+  max-width: min(92vw, 420px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px));
+}
+
+/* Keyboard: app.js publishes the visual-viewport inset (--ai-* vars).
+   Bottom sheets/dialogs ride above the iOS keyboard instead of hiding
+   their fields and Save button behind it. */
+@media (max-width: 759px) {
+  .form-sheet.is-open, .edit-shift-form {
+    bottom: var(--ai-keyboard-inset, 0px);
+    max-height: min(86dvh, 760px, calc(var(--ai-visual-height, 100dvh) - 12px));
+  }
+  .ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop {
+    padding-bottom: calc(10px + var(--ai-keyboard-inset, 0px));
+  }
+  .account-sheet { height: min(92dvh, var(--ai-visual-height, 92dvh)); max-height: min(92dvh, var(--ai-visual-height, 92dvh)); }
+  .theme-sheet, .patro-picker { max-height: min(86dvh, calc(var(--ai-visual-height, 100dvh) - 12px)); }
+  .header-more-popover { max-height: calc(var(--ai-visual-height, 100dvh) - 96px - env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Reduced motion wins over every earlier sheet, including sunlit/themes. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows forced-colours: keep focus and control boundaries visible. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  button, input, select, textarea, summary { border: 1px solid ButtonText; }
 }

@@ -21,8 +21,9 @@
   const describe = code => code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
 
   async function fetchForecast(lat, lon) {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=16`;
-    const res = await fetch(url);
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon)) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('Invalid location.');
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=16`;
+    const res = await fetch(url, typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(15000) } : undefined);
     if (!res.ok) throw new Error('Forecast service unavailable.');
     const daily = (await res.json()).daily || {};
     const days = {};
@@ -51,7 +52,7 @@
     else if (read(DENIED_KEY)) throw Object.assign(new Error('Location is blocked.'), { denied: true });
 
     const saved = cached();
-    if (saved && !manual && now - saved.at < TTL) return { days: saved.days, at: saved.at };
+    if (saved && saved.days && !manual && saved.at <= now && now - saved.at < TTL) return { days: saved.days, at: saved.at };
 
     let lat = saved?.lat, lon = saved?.lon, positionedAt = saved?.positionedAt;
     const needPosition = manual || lat === undefined || (now - positionedAt >= POSITION_TTL && await locationGranted());
@@ -66,7 +67,7 @@
       }
     }
     // A fresh forecast for the same spot is still good, even after reading the position again.
-    const reuse = saved && saved.key === keyOf(lat, lon) && now - saved.at < TTL;
+    const reuse = saved && saved.days && saved.key === keyOf(lat, lon) && saved.at <= now && now - saved.at < TTL;
     const days = reuse ? saved.days : await fetchForecast(lat, lon);
     const at = reuse ? saved.at : now;
     write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days }));

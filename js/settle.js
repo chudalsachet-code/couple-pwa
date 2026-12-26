@@ -42,7 +42,10 @@
   }
 
   // The same day next month, or that month's last day when it is shorter.
+  const isRealDate = (date) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() + 1 === +m[2] && d.getUTCDate() === +m[3]; };
   function nextMonthly(date, dayOfMonth) {
+    if (!isRealDate(date)) return date;
+    dayOfMonth = Math.min(31, Math.max(1, Number(dayOfMonth) || 1));
     const [year, month] = date.split('-').map(Number);
     const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     return new Date(Date.UTC(year, month, Math.min(dayOfMonth, last))).toISOString().slice(0, 10);
@@ -50,6 +53,7 @@
 
   // Advance a recurring bill by its selected cycle using calendar-safe UTC arithmetic.
   function nextRecurring(date, cycle = 'monthly', dayOfMonth) {
+    if (!isRealDate(date)) return date;
     const [year, month, day] = String(date).split('-').map(Number);
     const base = new Date(Date.UTC(year, month - 1, day));
     if (cycle === 'daily') base.setUTCDate(base.getUTCDate() + 1);
@@ -57,7 +61,7 @@
     else if (cycle === 'fortnightly') base.setUTCDate(base.getUTCDate() + 14);
     else {
       const months = cycle === 'quarterly' ? 3 : cycle === 'yearly' ? 12 : 1;
-      const wantedDay = Number(dayOfMonth) || day;
+      const wantedDay = Math.min(31, Math.max(1, Number(dayOfMonth) || day));
       const targetMonth = base.getUTCMonth() + months;
       const last = new Date(Date.UTC(base.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
       base.setUTCDate(1);
@@ -70,8 +74,8 @@
   function dueSummary(items, today, horizonDays = 30) {
     const end = new Date(today + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + horizonDays);
     const endDate = end.toISOString().slice(0, 10);
-    const upcoming = (items || []).filter(x => x.is_active !== false && x.next_due <= endDate)
-      .sort((a,b) => a.next_due.localeCompare(b.next_due));
+    const upcoming = (items || []).filter(x => x.is_active !== false && isRealDate(x.next_due) && x.next_due <= endDate)
+      .sort((a,b) => String(a.next_due).localeCompare(String(b.next_due)));
     const centsOf = v => { const n = Number(v || 0); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
     const total = upcoming.reduce((n,x) => n + centsOf(x.amount), 0);
     const covered = upcoming.reduce((n,x) => n + Math.min(centsOf(x.amount), centsOf(x.covered_amount)), 0);

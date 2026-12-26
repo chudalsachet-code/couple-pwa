@@ -9,7 +9,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 test('sunlit: warm-paper tokens, fonts, accents, dark espresso', () => {
   const css = read('sunlit.css');
   const html = read('index.html');
-  for (const token of ['#F7F3EC', '#FFFDF8', '#3B2F2A', '#C0562F', '#6E8464', '#C99A2C', '#3E4A63', '#241B16'])
+  for (const token of ['#F7F3EC', '#FFFDF8', '#3B2F2A', '#BC5230' /* terra, 4.5:1 accent text (audit-ui) */, '#6E8464', '#C99A2C', '#3E4A63', '#241B16'])
     assert.ok(css.includes(token), `missing sunlit token ${token}`);
   assert.match(css, /--sun-serif: "Fraunces"/);
   assert.match(css, /--sun-sans: "Inter"/);
@@ -58,7 +58,7 @@ test('sunlit automations: time-of-day, split preview, offline queued pill', () =
 
 test('sunlit: service worker shell + cache v97', () => {
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v97/);
+  assert.match(sw, /couple-pwa-v98/);
   assert.match(sw, /'\.\/sunlit\.css'/);
   assert.ok(fs.existsSync(path.join(root, 'sunlit.css')));
 });

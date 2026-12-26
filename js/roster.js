@@ -69,7 +69,6 @@
     if (n === -1) return 'Yesterday';
     return n < 0 ? `${-n} days ago` : `Coming up in ${n} days`;
   }
-  const todayLocalStr = () => { const n = new Date(); return fmtDate(n.getFullYear(), n.getMonth(), n.getDate()); };
 
   // ---------- Bikram Sambat (BS) conversion ----------
   // Month lengths BS 2000-2099, compact: each digit = days-29 for Baisakh..Chaitra.
@@ -228,13 +227,6 @@
   }
   const bySortTime = (a, b) => sortMinutes(a) - sortMinutes(b);
 
-  function buildHourOptions(selected) {
-    return Array.from({ length: 12 }, (_, i) => { const h=i+1; return `<option value="${h}" ${String(selected)===String(h)?'selected':''}>${h}</option>`; }).join('');
-  }
-  function buildMinOptions(selected) {
-    const values = [...new Set([...MINUTE_STEPS, String(selected).padStart(2,'0')])].sort((a,b)=>Number(a)-Number(b));
-    return values.map(m=>`<option value="${m}" ${String(selected)===m?'selected':''}>${m}</option>`).join('');
-  }
   function renderTimeStepper(prefix, hr, min, ap) {
     return `<div class="time-picker" data-time-prefix="${prefix}">
       <input type="hidden" id="${prefix}-hr" value="${hr}"><input type="hidden" id="${prefix}-min" value="${min}"><input type="hidden" id="${prefix}-ap" value="${ap}">
@@ -438,7 +430,7 @@
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle"></button>
+<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle" aria-pressed="false" aria-label="Calendar weather"></button>
             <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
               <div class="cal-menu-list">
                 <button type="button" data-ics-export>Export calendar (.ics)</button>
@@ -783,26 +775,26 @@
                               <div class="shift-form-grid" style="margin-bottom:8px;">
                                 <div class="field edit-date-field">
                                   <label>Date</label>
-                                  <input class="edit-date" type="date" value="${escapeHtml(s.shift_date || '')}" required />
+                                  <input class="edit-date" type="date" aria-label="Date" value="${escapeHtml(s.shift_date || '')}" required />
                                 </div>
                                 <div class="field edit-type-field">
                                   <label>Type</label>
-                                  <select class="edit-type">${ENTRY_TYPES.map(t => `<option value="${t.value}" ${t.value===(s.entry_type||'Shift')?'selected':''}>${t.icon} ${t.value}</option>`).join('')}${ENTRY_TYPES.some(t=>t.value===(s.entry_type||'Shift'))?'':`<option value="${escapeHtml(s.entry_type)}" selected>${escapeHtml(s.entry_type)}</option>`}</select>
+                                  <select class="edit-type" aria-label="Type">${ENTRY_TYPES.map(t => `<option value="${t.value}" ${t.value===(s.entry_type||'Shift')?'selected':''}>${t.icon} ${t.value}</option>`).join('')}${ENTRY_TYPES.some(t=>t.value===(s.entry_type||'Shift'))?'':`<option value="${escapeHtml(s.entry_type)}" selected>${escapeHtml(s.entry_type)}</option>`}</select>
                                 </div>
                                 <div class="field edit-company-field">
                                   <label>Company / Label <span class="edit-hint">Editable</span></label>
-                                  <input class="edit-company" type="text" value="${escapeHtml(s.company || '')}" placeholder="Company or label" required />
+                                  <input class="edit-company" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="Company or label" value="${escapeHtml(s.company || '')}" placeholder="Company or label" required />
                                 </div>
                                 <label class="allday-toggle ${isWorkShift(s)?'hidden':''}"><input type="checkbox" class="edit-allday" ${(!s.start_time && !s.end_time)?'checked':''} /><span>All day <small>(no start / end time)</small></span></label>
                                 <div class="field time-field" data-time-field>${`<label>Start Time</label>`}${renderEditTime('edit-start', sParts)}</div>
                                 <div class="field time-field" data-time-field><label>End Time</label>${renderEditTime('edit-end', eParts)}</div>
                                 <div class="field">
                                   <label>Notes</label>
-                                  <input class="edit-label" type="text" value="${escapeHtml(s.label || '')}" />
+                                  <input class="edit-label" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Notes" value="${escapeHtml(s.label || '')}" />
                                 </div>
                                 <div class="field">
                                   <label>Color</label>
-                                  <input class="edit-color" type="color" value="${escapeHtml(color)}" style="width:100%;height:38px;padding:2px;border-radius:8px;" />
+                                  <input class="edit-color" type="color" aria-label="Colour" value="${escapeHtml(color)}" style="width:100%;height:44px;padding:2px;border-radius:8px;" />
                                 </div>
                               </div>
                               <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -853,7 +845,7 @@
           <div class="field full company-field">
             <label for="shift-company" id="shift-company-label">Company / Label</label>
             <div class="r-slot" data-add="chips"></div>
-            <input id="shift-company" list="company-suggestions" type="text" placeholder="e.g. Rose Lodge, Opal" required />
+            <input id="shift-company" list="company-suggestions" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Rose Lodge, Opal" required />
             <datalist id="company-suggestions"></datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
@@ -871,7 +863,7 @@
             <summary>Notes, colour and repeat</summary>
             <div class="field">
               <label for="shift-label">Notes (optional)</label>
-              <input id="shift-label" type="text" placeholder="e.g. Morning shift" />
+              <input id="shift-label" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="e.g. Morning shift" />
             </div>
             <div class="field">
               <label for="shift-repeat">Repeat</label>
@@ -880,8 +872,8 @@
             <div class="field" id="shift-color-field">
               <label>Colour <span class="edit-hint">(remembered for each company)</span></label>
               <div class="color-picker-row">
-                ${PRESET_COLORS.map(c => `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" style="background:${c.hex}"></button>`).join('')}
-                <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:42px;height:30px;padding:2px;border-radius:8px;" title="Custom color" />
+                ${PRESET_COLORS.map(c => `<button type="button" class="color-swatch ${state.selectedColor === c.hex ? 'active' : ''}" data-color="${c.hex}" aria-label="${c.name}" style="background:${c.hex}"></button>`).join('')}
+                <input id="shift-color-custom" type="color" value="${state.selectedColor}" style="width:44px;height:44px;padding:2px;border-radius:8px;" title="Custom colour" aria-label="Custom colour" />
               </div>
               <div id="company-color-note" class="company-auto-note">Type a company name to automatically reuse its saved color.</div>
             </div>
@@ -1599,7 +1591,7 @@
     const sections = typeOrder.map(type => {
       const rows = [...groups.values()].filter(g => g.type === type).sort((a, b) => a.name.localeCompare(b.name));
       if (!rows.length) return '';
-      return `<div class="label-group"><div class="time-modal-label">${escapeHtml(typeMeta(type).icon)} ${escapeHtml(type)}</div>${rows.map(g => `<div class="label-row" data-type="${escapeHtml(g.type)}" data-name="${escapeHtml(g.name)}"><div class="label-row-edit"><input type="text" maxlength="80" value="${escapeHtml(g.name)}" aria-label="Rename ${escapeHtml(g.name)}" /><button type="button" class="btn-primary label-save" disabled>Save</button></div><p class="label-msg"><span class="label-count">${g.count} ${g.count === 1 ? 'entry' : 'entries'}</span></p></div>`).join('')}</div>`;
+      return `<div class="label-group"><div class="time-modal-label">${escapeHtml(typeMeta(type).icon)} ${escapeHtml(type)}</div>${rows.map(g => `<div class="label-row" data-type="${escapeHtml(g.type)}" data-name="${escapeHtml(g.name)}"><div class="label-row-edit"><input type="text" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${escapeHtml(g.name)}" aria-label="Rename ${escapeHtml(g.name)}" /><button type="button" class="btn-primary label-save" disabled>Save</button></div><p class="label-msg"><span class="label-count">${g.count} ${g.count === 1 ? 'entry' : 'entries'}</span></p></div>`).join('')}</div>`;
     }).join('');
     body.innerHTML = sections
       ? `<p class="label-hint">Change a name once and every one of your entries using it is updated and synced to all devices. Pay rates and pay cycles move with a renamed company. Entries that belong to someone else are not changed.</p>${sections}`

@@ -14,13 +14,13 @@ household-scoped data, realtime sync and push reminders.
 ## Layout
 | Path | What it is |
 |---|---|
-| `index.html`, `styles.css`, `*-refresh.css`, `pay.css`, `ai.css` | App shell and styles |
+| `index.html`, `*.css` (`styles`, `pay`, `ai`, `*-refresh`, `home`, `theme`, `ios`, `luxe`, `mobile`, `sunlit`, `themes`) | App shell and styles, loaded in that order — later sheets intentionally override earlier ones |
 | `js/` | App code (`db.js` is the only file that talks to Supabase tables) |
 | `js/vendor/` | Pinned third-party library (supabase-js 2.95.0), served locally — no CDN |
 | `sw.js`, `manifest.json`, `icons/` | PWA service worker, manifest and PNG icons |
-| `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; `send-reminder-push`) |
+| `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; also `send-reminder-push`, `weekly-briefing`, `owner-delete-user`, `delete-account`) |
 | `supabase/migrations/` | Database changes in order — merged does not always mean applied; see production status below |
-| `supabase/rollback/` | A `.down.sql` that reverses each migration |
+| `supabase/rollback/` | A `.down.sql` reversing a migration (most have one; 10 migrations currently have no rollback file) |
 | `supabase/setup/` | Original one-off setup scripts (kept for reference / rebuilding a project) |
 | `docs/` | Setup guides (`PUSH_SETUP.md`, `AI_PROXY_SETUP.md`), the audit, and archived old notes |
 
@@ -45,8 +45,8 @@ See `docs/AUDIT_2026-12.md` for the full list of findings and what is still open
 ## Production status (26 Dec 2026)
 Per `docs/SUPABASE_PRODUCTION_RECONCILIATION_2026-12-26.md`: push-retry backoff migration
 `20261226044407` is applied, `send-reminder-push` v8 is deployed (JWT on), and the household-invite
-migration ledger was repaired. The proposed AI rate-limit hardening migration was intentionally
-**not** applied, `weekly-briefing` / `owner-delete-user` / `dynamic-processor` were unchanged by that
+migration ledger was repaired. The AI rate-limit hardening migration (`20261226055000`) was then
+applied and verified the same day (see `docs/NEXT_SUPABASE_STEPS.md`); `weekly-briefing` / `owner-delete-user` / `dynamic-processor` were unchanged by that
 release, and a full schema baseline dump is still missing. Remaining user actions are listed in
 `docs/NEXT_SUPABASE_STEPS.md`. Never bulk-push/replay migrations while drift is unreconciled.
 

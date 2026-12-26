@@ -35,13 +35,28 @@ database so a signed-in user can't reset their own quota. No further action
 needed; `docs/APPLY_AI_RATE_LIMIT_FIX.md` is kept only as a record of how it
 was applied. Do not re-run it.
 
-## 4. Edge Functions not changed in the last release
-`weekly-briefing`, `owner-delete-user`, and `dynamic-processor` (the deployed
-slug for `supabase/functions/gemini-proxy/`) were not redeployed. No action
-needed unless Muse ships changes to them — if that happens you will get
-exact deploy commands, including keeping **JWT off** for `weekly-briefing`
-(its cron sends only `x-push-cron-secret`) and **JWT on** for the others.
-Never create a new `gemini-proxy` function; update `dynamic-processor`.
+## 4. Redeploy the hardened Edge Functions (Area 3 audit, 2026-12-26)
+All five functions changed in source (auth/validation/push-reliability fixes;
+no database migration needed). Deploy each one, keeping the JWT setting
+exactly as shown — this is the step that makes the fixes live:
+
+| Source folder | Deploy as (slug) | JWT verification |
+|---|---|---|
+| `supabase/functions/gemini-proxy/` | `dynamic-processor` (never create `gemini-proxy`) | **ON** |
+| `supabase/functions/send-reminder-push/` | `send-reminder-push` | **ON** |
+| `supabase/functions/weekly-briefing/` | `weekly-briefing` | **OFF** (cron sends only `x-push-cron-secret`) |
+| `supabase/functions/delete-account/` | `delete-account` | **ON** |
+| `supabase/functions/owner-delete-user/` | `owner-delete-user` | **ON** |
+
+Dashboard way: Edge Functions → open the function → paste the new
+`index.ts` (plus its helper files `validate.mjs` / `endpoint.mjs` /
+`retry.mjs` / `briefing.mjs` / `holidays.mjs` where present) → Deploy, then
+check the function's JWT toggle matches the table. CLI way:
+`supabase functions deploy <slug>` and add `--no-verify-jwt` **only** for
+`weekly-briefing` — except the AI proxy, whose folder name differs from its
+slug, so deploy that one from the Dashboard (or ask Muse) to avoid creating
+a stray `gemini-proxy` function. Afterwards smoke-test: ask the AI one question, set a
+reminder 2 minutes ahead, and confirm both work. No secrets change.
 
 ## 5. Plan decisions only you can make
 - **Leaked-password protection** is unavailable on the Free plan

@@ -3,7 +3,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = value => window.Region.money(value);
   const localDate = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
-  const dateLabel = value => value ? new Date(value+'T00:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'}) : '';
+  const dateLabel = value => { const d = value ? new Date(value+'T00:00:00') : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-AU',{day:'numeric',month:'short'}) : ''; };
   const cents = value => { const n = Number(value); return Number.isFinite(n) ? Math.round(n * 100) : 0; };
   const sum = rows => rows.reduce((total, r) => total + cents(r.amount), 0) / 100;
 
@@ -23,6 +23,7 @@
 
   function billStatus(bill, today) {
     if (bill.is_active === false) return { badge: '', label: 'Paused' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bill.next_due || '')) return { badge: '', label: 'Upcoming' };
     if (bill.next_due < today) return { badge: 'is-overdue', label: 'Overdue' };
     if (bill.next_due === today) return { badge: 'is-due', label: 'Due today' };
     // Paid this cycle: last payment is recent enough for how often it repeats.
@@ -36,13 +37,16 @@
     return { badge: '', label: 'Upcoming' };
   }
 
+  let renderSeq = 0;
   async function render() {
     const root = $('#view-expenses');
     if (!root) return;
+    const seq = ++renderSeq;
     root.innerHTML = '<div class="expense-loading">Loading…</div>';
     let rows;
     try { rows = await window.DB.listExpenses(); }
-    catch (err) { root.innerHTML = `<section class="card expense-error"><strong>Could not load</strong><p>${esc(err.message)}</p><button class="btn-ghost" id="expense-retry">Try again</button></section>`; $('#expense-retry',root)?.addEventListener('click',render); return; }
+    catch (err) { if (seq !== renderSeq) return; root.innerHTML = `<section class="card expense-error"><strong>Could not load</strong><p>${esc(err.message)}</p><button type="button" class="btn-ghost" id="expense-retry">Try again</button></section>`; $('#expense-retry',root)?.addEventListener('click',render); return; }
+    if (seq !== renderSeq) return;
     let recurring = null;
     try {
       recurring = await window.DB.listRecurring();
@@ -55,6 +59,7 @@
     try { loans = window.DB.listLoans ? await window.DB.listLoans() : null; }
     catch (err) { loans = []; loansError = err.message; }
     try { memorizedCategories = await window.DB.listExpenseCategories(); } catch (_) { memorizedCategories = []; }
+    if (seq !== renderSeq) return;
     const members = recurring ? window.DB.members : [];
     const shared = members.length > 1;
     const memberName = id => members.find(m => m.user_id === id)?.display_name || 'Former member';
@@ -104,8 +109,8 @@
         </button>
         <div class="mini-actions" hidden>
           <small>${esc(howOftenLabel(bill.billing_cycle))} · ${esc(bill.paid_by || 'Household')}${bill.pending ? ' · Syncing' : ''}</small>
-          <label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Set aside for ${esc(bill.description)}" /><small>${progress}%</small></label>
-          ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
+          <label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" inputmode="decimal" enterkeyhint="done" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Set aside for ${esc(bill.description)}" /><small>${progress}%</small></label>
+          ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" enterkeyhint="done" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
           <div class="mini-btns">
             <button type="button" class="btn-primary mini-pay" data-pay-recurring="${esc(bill.id)}" ${bill.is_active===false?'disabled':''}>Pay</button>
             <button type="button" class="btn-ghost" data-edit-bill="${esc(bill.id)}">Edit</button>
@@ -122,8 +127,8 @@
 
     const loanCard = loan => {
       const repaid = Number(loan.repaid_amount || 0);
-      const remaining = Number(loan.remaining_amount ?? Math.max(0, Number(loan.amount) - repaid));
-      const progress = cents(loan.amount) ? Math.min(100, Math.round(cents(repaid) / cents(loan.amount) * 100)) : 0;
+      const remaining = Math.max(0, Number(loan.remaining_amount ?? Math.max(0, Number(loan.amount) - repaid)) || 0);
+      const progress = cents(loan.amount) ? Math.min(100, Math.max(0, Math.round(cents(repaid) / cents(loan.amount) * 100))) : 0;
       const recovered = Boolean(loan.recovered_at) || remaining <= 0;
       const overdue = !recovered && loan.due_on && loan.due_on < today;
       return `<article class="loan-card mini-card">
@@ -138,7 +143,7 @@
           <div class="mini-btns"><button type="button" class="btn-ghost" data-edit-loan="${esc(loan.id)}">Edit</button>
           <button type="button" class="btn-ghost danger" data-delete-loan="${esc(loan.id)}">Delete</button></div>
           ${recovered ? '' : `<div class="loan-repay">
-            <label class="recurring-cover"><span>Repaid</span><input type="number" min="0.01" max="${remaining}" step="0.01" inputmode="decimal" placeholder="0.00" data-repay-amount="${esc(loan.id)}" aria-label="Repayment from ${esc(loan.borrower_name)}" /></label>
+            <label class="recurring-cover"><span>Repaid</span><input type="number" min="0.01" max="${remaining}" step="0.01" inputmode="decimal" placeholder="0.00" data-repay-amount="${esc(loan.id)}" enterkeyhint="done" aria-label="Repayment from ${esc(loan.borrower_name)}" /></label>
             <div class="mini-btns"><button type="button" class="btn-primary" data-repay="${esc(loan.id)}">Record repayment</button>
             <button type="button" class="btn-ghost" data-recover="${esc(loan.id)}">Mark recovered</button></div>
           </div>`}
@@ -148,6 +153,7 @@
     const editingLoan = editingLoanId ? (loans || []).find(l => l.id === editingLoanId) : null;
     const loansOutstanding = Array.isArray(loans) ? loans.reduce((total, l) => total + cents(l.remaining_amount ?? l.amount), 0) / 100 : 0;
 
+    if (seq !== renderSeq) return;
     root.innerHTML = `
       <section class="expense-hero money-hero mini-hero">
         <span class="mini-hero-label">This month</span>
@@ -168,11 +174,11 @@
             <label class="type-option"><input type="radio" name="expense-kind" id="expense-kind-everyday" value="everyday" ${formKind==='everyday'?'checked':''} /><strong>One-off</strong></label>
             ${regularAvailable ? '' : ''}
           </fieldset>
-          <label class="expense-field expense-wide"><span>Name</span><input id="expense-description" maxlength="180" placeholder="${formKind==='regular' ? 'Electricity' : 'Groceries'}" required /></label>
+          <label class="expense-field expense-wide"><span>Name</span><input id="expense-description" maxlength="180" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${formKind==='regular' ? 'Electricity' : 'Groceries'}" required /></label>
           <div class="expense-form-grid">
-            <label class="expense-field"><span id="expense-amount-label">Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
+            <label class="expense-field"><span id="expense-amount-label">Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0.00" required /></div></label>
             <label class="expense-field"><span id="expense-date-label">${formKind==='regular' ? 'Next due date' : 'Date'}</span><input id="expense-date" type="date" value="${today}" required /></label>
-            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" value="${formKind==='regular' ? 'Rent' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
+            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${formKind==='regular' ? 'Rent' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
             <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}"${person===window.DB.currentPersonName?' selected':''}>${esc(person)}</option>`).join('')}</select></label>
           </div>
           <div id="expense-regular-options" class="expense-recurring-options expense-wide" ${formKind==='regular'?'':'hidden'}>
@@ -186,7 +192,7 @@
           </div>
           ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
           <p class="expense-split-preview expense-wide" id="expense-split-preview" role="status" aria-live="polite"></p>
-          <label class="expense-field expense-wide" id="expense-notes-wrap" ${formKind==='regular' && !editingId ? 'hidden' : ''}><span>Note</span><input id="expense-notes" maxlength="1000" placeholder="Optional" /></label>
+          <label class="expense-field expense-wide" id="expense-notes-wrap" ${formKind==='regular' && !editingId ? 'hidden' : ''}><span>Note</span><input id="expense-notes" maxlength="1000" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Optional" /></label>
           <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" ${editing?'':'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="expense-save">${editing ? 'Update' : 'Save'}</button></div>
           <p class="expense-feedback" id="expense-feedback" role="status" aria-live="polite"></p>
         </form>
@@ -220,9 +226,9 @@
           <form id="loan-form" class="expense-form" ${loanFormOpen ? '' : 'hidden'}>
             <p class="expense-feedback">${editingLoan ? `Edit loan · repaid ${money(editingLoan.repaid_amount || 0)} of ${money(editingLoan.amount)}` : ''}</p>
             <div class="expense-form-grid">
-              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" placeholder="Sam" value="${editingLoan ? esc(editingLoan.borrower_name) : ''}" required /></label>
+              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Sam" value="${editingLoan ? esc(editingLoan.borrower_name) : ''}" required /></label>
               <label class="expense-field"><span>Who</span><select id="loan-relationship"><option value="friend" ${editingLoan?.relationship !== 'family' ? 'selected' : ''}>Friend</option><option value="family" ${editingLoan?.relationship === 'family' ? 'selected' : ''}>Family</option></select></label>
-              <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="${editingLoan ? Math.max(0.01, Number(editingLoan.repaid_amount || 0)) : 0.01}" step="0.01" inputmode="decimal" placeholder="0.00" value="${editingLoan ? Number(editingLoan.amount) : ''}" required /></div></label>
+              <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="${editingLoan ? Math.max(0.01, Number(editingLoan.repaid_amount || 0)) : 0.01}" step="0.01" inputmode="decimal" placeholder="0.00" enterkeyhint="done" value="${editingLoan ? Number(editingLoan.amount) : ''}" required /></div></label>
               <label class="expense-field"><span>Date lent</span><input id="loan-lent-on" type="date" value="${editingLoan ? esc(editingLoan.lent_on) : today}" required /></label>
               <label class="expense-field"><span>Due back</span><input id="loan-due-on" type="date" value="${editingLoan?.due_on ? esc(editingLoan.due_on) : ''}" /></label>
               <label class="expense-field"><span>Seen by</span><select id="loan-privacy"><option value="household" ${editingLoan?.privacy_scope !== 'private' ? 'selected' : ''}>Household</option><option value="private" ${editingLoan?.privacy_scope === 'private' ? 'selected' : ''}>Just me</option></select></label>
@@ -284,7 +290,8 @@
     root.querySelectorAll('[name="split"]').forEach(box=>box.addEventListener('change', updateSplitPreview));
     updateSplitPreview();
     $('#expense-form',root).addEventListener('submit', async e=>{
-      e.preventDefault(); const btn=$('#expense-save',root); btn.disabled=true; btn.classList.add('is-confirming'); btn.textContent='Saving…';
+      e.preventDefault(); if (e.currentTarget.dataset.saving === 'true') return; e.currentTarget.dataset.saving = 'true';
+      const btn=$('#expense-save',root); btn.disabled=true; btn.classList.add('is-confirming'); btn.textContent='Saving…';
       try {
         const entry={id:editingId,description:$('#expense-description',root).value,amount:$('#expense-amount',root).value,spent_on:$('#expense-date',root).value,category:$('#expense-category',root).value,paid_by:$('#expense-payer',root).value,notes:$('#expense-notes',root).value};
         if (shared) entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
@@ -296,7 +303,7 @@
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Saved. Will sync when online.');
         editingId=null; editingBillId=null; window.UI.setOpen('expense',false); await render();
-      } catch(err) { $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editing?'Update':'Save'; }
+      } catch(err) { delete e.currentTarget.dataset.saving; $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editing?'Update':'Save'; }
     });
 
     const openForm = kind => {
@@ -414,13 +421,14 @@
       if(loanFormOpen) $('#loan-borrower',root)?.focus();
     });
     $('#loan-form',root)?.addEventListener('submit',async e=>{
-      e.preventDefault(); const btn=$('#loan-save',root); btn.disabled=true; btn.textContent='Saving…';
+      e.preventDefault(); if (e.currentTarget.dataset.saving === 'true') return; e.currentTarget.dataset.saving = 'true';
+      const btn=$('#loan-save',root); btn.disabled=true; btn.textContent='Saving…';
       try {
         const fields={borrower_name:$('#loan-borrower',root).value,relationship:$('#loan-relationship',root).value,amount:$('#loan-amount',root).value,lent_on:$('#loan-lent-on',root).value,due_on:$('#loan-due-on',root).value || null,privacy_scope:$('#loan-privacy',root).value};
         const existing=editingLoanId ? (loans||[]).find(x=>x.id===editingLoanId) : null;
         if (existing) await window.DB.updateLoan(existing,fields); else await window.DB.addLoan(fields);
         editingLoanId=null; loanFormOpen=false; loansOpen=true; await render();
-      } catch(err) { $('#loan-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingLoanId?'Update':'Save'; }
+      } catch(err) { delete e.currentTarget.dataset.saving; $('#loan-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingLoanId?'Update':'Save'; }
     });
     root.querySelectorAll('[data-edit-loan]').forEach(btn=>btn.addEventListener('click',()=>{
       editingLoanId=btn.dataset.editLoan; loansOpen=true; loanFormOpen=true; render();

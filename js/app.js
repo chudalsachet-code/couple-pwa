@@ -282,17 +282,20 @@
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
 
+  let approvalsSeq = 0;
   async function renderAdminApprovals() {
     const root = $('view-roster');
     if (!root || !window.DB?.isHouseholdAdmin) return;
+    const seq = ++approvalsSeq;
     root.querySelector('.admin-approval-card')?.remove();
     if (!await window.DB.isHouseholdAdmin()) return;
     let requests = [];
     try { requests = await window.DB.listSignupRequests(); } catch (err) { console.warn(err); return; }
-    if (!requests.length) return;
+    if (seq !== approvalsSeq || !requests.length) return;
+    root.querySelector('.admin-approval-card')?.remove();
     const card = document.createElement('section');
     card.className = 'card admin-approval-card';
-    card.innerHTML = `<h3>New household account requests <span>${requests.length}</span></h3><p>Approve a request to create a separate, private household. It will not connect to your household data.</p>${requests.map((r) => `<article class="admin-request-row"><div><strong>${String(r.display_name || 'New member').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</strong><small>${String(r.email || '').replace(/[&<>"']/g, '')}</small><small>${String(r.household_name || '').replace(/[&<>"']/g, '')}</small></div><div><button type="button" class="btn-primary" data-approve-user="${r.user_id}">Approve</button><button type="button" class="btn-ghost" data-reject-user="${r.user_id}">Decline</button></div></article>`).join('')}`;
+    card.innerHTML = `<h3>New household account requests <span>${requests.length}</span></h3><p>Approve a request to create a separate, private household. It will not connect to your household data.</p>${requests.map((r) => `<article class="admin-request-row"><div><strong>${String(r.display_name || 'New member').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</strong><small>${String(r.email || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</small><small>${String(r.household_name || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</small></div><div><button type="button" class="btn-primary" data-approve-user="${String(r.user_id || '').replace(/[^a-zA-Z0-9-]/g, '')}">Approve</button><button type="button" class="btn-ghost" data-reject-user="${String(r.user_id || '').replace(/[^a-zA-Z0-9-]/g, '')}">Decline</button></div></article>`).join('')}`;
     root.prepend(card);
     card.querySelectorAll('[data-approve-user],[data-reject-user]').forEach((btn) => btn.addEventListener('click', async () => {
       btn.disabled = true;
@@ -307,7 +310,12 @@
     }));
   }
 
-  async function bootApp() {
+  let bootPromise = null;
+  function bootApp() {
+    if (!bootPromise) bootPromise = bootAppOnce().finally(() => { bootPromise = null; });
+    return bootPromise;
+  }
+  async function bootAppOnce() {
     hydrateIcons();
     if ('serviceWorker' in navigator) {
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
@@ -381,11 +389,11 @@
     showSyncState();
     setHeaderDate();
     const TAB_TABLES = {
-      home: ['shifts', 'settings', 'reminders', 'shopping'],
+      home: ['shifts', 'settings', 'reminders', 'shopping', 'expenses', 'recurring'],
       roster: ['shifts', 'settings'],
       pay: ['shifts', 'settings'],
       shopping: ['shopping'],
-      expenses: ['expenses'],
+      expenses: ['expenses', 'recurring', 'settings'],
       history: ['history'],
       reminders: ['reminders']
     };
@@ -604,6 +612,8 @@
     if (!form) return;
     e.preventDefault();
 
+    if (form.dataset.busy === 'true') return;
+    form.dataset.busy = 'true';
     const errEl = $('auth-error');
     const btn = $('login-btn');
     errEl?.classList.add('hidden');
@@ -620,6 +630,7 @@
         errEl.classList.remove('hidden');
       }
     } finally {
+      delete form.dataset.busy;
       if (btn) btn.disabled = false;
     }
   }, true);
@@ -663,6 +674,8 @@
       $('signup-confirm-password')?.focus();
       return;
     }
+    if (form.dataset.busy === 'true') return;
+    form.dataset.busy = 'true';
     if (btn) btn.disabled = true;
     if (msg) msg.textContent = 'Submitting your account request…';
     try {
@@ -692,6 +705,7 @@
       const raw = err?.message || 'Could not create account.';
       if (msg) msg.textContent = /invalid email|email_address_invalid/i.test(raw) ? 'Supabase rejected this email address. Check the spelling and your Supabase Authentication → Providers → Email / SMTP settings. The app cannot override provider-side email validation.' : raw;
     } finally {
+      delete form.dataset.busy;
       if (btn) btn.disabled = false;
     }
   }, true);

@@ -53,7 +53,20 @@
   // Messages are only kept for two days. Anything older (or saved before this rule) is dropped.
   function recentOnly(messages) {
     const cutoff = Date.now() - MESSAGE_LIFETIME_MS;
-    return messages.filter(m => m && ['user', 'assistant', 'action', 'error'].includes(m.role) && typeof m.text === 'string' && m.at > cutoff).slice(-40);
+    if (!Array.isArray(messages)) return [];
+    return messages
+      .filter(m => m && ['user', 'assistant', 'action', 'error'].includes(m.role) && typeof m.text === 'string' && m.at > cutoff && m.at <= Date.now() + 60000)
+      .slice(-40)
+      .map(m => {
+        const clean = { ...m, text: m.text.slice(0, 8000) };
+        if (clean.suggestions !== undefined) {
+          clean.suggestions = window.AIActions ? window.AIActions.normalise(clean.suggestions) : [];
+          if (!clean.suggestions.length) delete clean.suggestions;
+        }
+        if (clean.payslip !== undefined && (!clean.payslip || !Array.isArray(clean.payslip.rows) || !clean.payslip.period)) delete clean.payslip;
+        if (clean.undo !== undefined && clean.undo !== null && typeof clean.undo?.type !== 'string') clean.undo = null;
+        return clean;
+      });
   }
 
   function loadMessages() {
@@ -74,14 +87,10 @@
   }
 
   function clearChat() {
+    if (state.busy) { window.UI?.notify('Wait for the current reply before clearing the chat.'); return; }
     state.pendingImage = null;
     state.messages = [freshMessage()];
     saveMessages(); render();
-  }
-
-  // Google has retired the Gemini 1.x and 2.x families for new keys; any saved value from those families is replaced.
-  function isRetiredModel(name) {
-    return /^gemini-(1|2)(\.|-)/i.test(String(name || '').trim().replace(/^models\//i, ''));
   }
 
   function getModel() {
@@ -169,6 +178,7 @@
         start = parseDateOnly(startDate);
         end = parseDateOnly(endDate);
         if (!start || !end || end < start) throw new Error('Please provide a valid start and end date.');
+        if ((end - start) / 86400000 > 366) throw new Error('Please choose a date range of a year or less.');
         break;
       case 'this_week':
       default:
@@ -217,8 +227,8 @@
     const today = localDateString();
     const start = args.start_date || today;
     const end = args.end_date || localDateString(addDays(parseDateOnly(today), 30));
-    if (!parseDateOnly(start) || !parseDateOnly(end) || end < start) {
-      throw new Error('Roster date range is invalid.');
+    if (!parseDateOnly(start) || !parseDateOnly(end) || end < start || (parseDateOnly(end) - parseDateOnly(start)) / 86400000 > 366) {
+      throw new Error('Roster date range is invalid or longer than a year.');
     }
     return shifts
       .filter(s => s.shift_date >= start && s.shift_date <= end)
@@ -831,7 +841,7 @@
         const previousEnd = localDateString(addDays(parseDateOnly(range.start),-1));
         const previousStart = localDateString(addDays(parseDateOnly(previousEnd),-(days-1)));
         const previousExpenses = allExpenses.filter(x => x.spent_on >= previousStart && x.spent_on <= previousEnd);
-        const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), previousTotal=previousExpenses.reduce((n,x)=>n+Number(x.amount||0),0), changePct=previousTotal>0?Number(((total-previousTotal)/previousTotal*100).toFixed(1)):null, byCategory = {}, byPayer = {};
+        const total = expenses.reduce((n,x)=>n+Number(x.amount||0),0), previousTotal=previousExpenses.reduce((n,x)=>n+Number(x.amount||0),0), changePct=previousTotal>0?Number(((total-previousTotal)/previousTotal*100).toFixed(1)):null, byCategory = Object.create(null), byPayer = Object.create(null);
         for (const x of expenses) { const cat=String(x.category||'General'); byCategory[cat]=(byCategory[cat]||0)+Number(x.amount||0); const payer=String(x.paid_by||'Unknown'); byPayer[payer]=(byPayer[payer]||0)+Number(x.amount||0); }
         const payers = Object.keys(byPayer), balance = payers.length >= 2 ? Number(((byPayer[payers[0]]-byPayer[payers[1]])/2).toFixed(2)) : null;
         return { period: range, count: expenses.length, total: Number(total.toFixed(2)), previous_period: { start: previousStart, end: previousEnd, total: Number(previousTotal.toFixed(2)) }, spending_change_percent: changePct, spending_alert: changePct !== null && changePct >= 25 ? 'Spending is at least 25% higher than the previous equal-length period.' : '', by_category: Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).map(([category,amount])=>({category,amount:Number(amount.toFixed(2))})), by_payer: Object.entries(byPayer).map(([person,amount])=>({person,amount:Number(amount.toFixed(2))})), recent_expenses: expenses.slice(0,20).map(x=>({id:x.id,description:x.description,amount:Number(x.amount),date:x.spent_on,category:x.category,paid_by:x.paid_by})), equal_split_settle_up_estimate: balance === null ? 'Not enough payer data' : { payer_who_paid_more: payers[0], amount_to_balance: Math.abs(balance), direction: balance > 0 ? payers[1] + ' would reimburse ' + payers[0] : payers[0] + ' would reimburse ' + payers[1], assumption: 'Assumes all expenses are split equally 50/50; this is not a recorded debt.' } };
@@ -893,7 +903,7 @@
 
       case 'update_calendar_event': {
         const id=String(args.event_id||''), rows=await db.listShifts(), target=rows.find(x=>String(x.id)===id);
-        if(!target||target.person!==db.currentPersonName||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
+        if(!target||target.person!==db.currentPersonName||target.owner_id!==db.currentUser?.id||(target.entry_type||'Shift')==='Shift')throw new Error('I could not find an editable calendar event for your account.');
         const before = shiftUndoSnapshot(target);
         const action={}; if(args.date){if(!parseDateOnly(args.date))throw new Error('Invalid event date.');action.shift_date=args.date;} if(args.title)action.company=String(args.title).slice(0,120); if(args.start_time!==undefined)action.start_time=String(args.start_time); if(args.end_time!==undefined)action.end_time=String(args.end_time);
         if(!Object.keys(action).length)throw new Error('Provide at least one event change.');
@@ -1121,10 +1131,6 @@ Rules:
 - Keep responses friendly, concise and practical.`;
   }
 
-  function extractParts(data) {
-    return data?.candidates?.[0]?.content?.parts || [];
-  }
-
   async function requestGemini(_apiKey, model, contents) {
     if (!window.APP_CONFIG?.AI_PROXY_ENABLED) {
       throw new Error('The secure Gemini proxy is not enabled. The administrator must deploy and configure it before AI can be used.');
@@ -1136,6 +1142,7 @@ Rules:
     try {
       response = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/dynamic-processor`, {
         method: 'POST',
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${accessToken}`,
@@ -1245,10 +1252,6 @@ Rules:
     return;
   }
 
-  async function checkDueReminders() {
-    return;
-  }
-
   function startVoiceRecognition(container) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -1340,14 +1343,16 @@ Rules:
   async function handleSend(text, imagePart = null) {
     if (activeMode !== 'ai') return;
     ensureAccountStorage();
-    const prompt = String(text || '').trim() || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and flag uncertain fields and ask me to clarify them. Only save if I explicitly asked you to add/import the shifts; then save valid rows directly without a second confirmation.' : '');
+    const prompt = String(text || '').trim().slice(0, 4000) || (imagePart ? 'Please read every shift in this roster photo. Extract all rows into a numbered table (date, company, start time, end time, notes), flag uncertain text, and flag uncertain fields and ask me to clarify them. Only save if I explicitly asked you to add/import the shifts; then save valid rows directly without a second confirmation.' : '');
     if ((!prompt && !imagePart) || state.busy) return;
+    const scopeAtSend = activeStorageScope;
     state.messages.push({ role: 'user', text: prompt });
     state.busy = true;
     saveMessages();
     render();
     try {
       const { text: reply, actions } = await callGemini(prompt, imagePart, String(text || '').trim());
+      if (activeStorageScope !== scopeAtSend) return;
       const suggestions = actions.flatMap(a => a.result?.suggestions || []);
       state.messages.push({ role: 'assistant', text: reply, ...(suggestions.length ? { suggestions } : {}) });
       for (const action of actions) {
@@ -1372,7 +1377,7 @@ Rules:
       refreshViews();
     } catch (err) {
       console.error('AI chat error:', err);
-      state.messages.push({ role: 'error', text: err?.message || 'Something went wrong. Please try again.' });
+      if (activeStorageScope === scopeAtSend) state.messages.push({ role: 'error', text: err?.message || 'Something went wrong. Please try again.' });
     } finally {
       state.busy = false;
       saveMessages();
@@ -1507,8 +1512,10 @@ Rules:
     const send = form?.querySelector('button[type="submit"]');
     if (input) input.disabled = true;
     if (send) send.disabled = true;
+    const scopeAtSend = householdChatScope;
     try {
       const row = await window.DB.sendHouseholdChatMessage(clean);
+      if (householdChatScope !== scopeAtSend) return;
       appendHouseholdChatMessage(row);
       if (input) input.value = '';
     } catch (error) {
@@ -1544,7 +1551,7 @@ Rules:
         </div>
         <p id="household-chat-status" class="household-chat-status" role="status">${escapeHtml(householdChat.error || '')}</p>
         <form id="household-chat-form" class="household-chat-form">
-          <input id="household-chat-input" type="text" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Message your household…" aria-label="Household message" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}/>
+          <input id="household-chat-input" type="text" maxlength="2000" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Message your household…" aria-label="Household message" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}/>
           <button type="submit" class="btn-primary" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}>Send</button>
         </form>
       </section>
@@ -1608,7 +1615,7 @@ Rules:
       <form id="ai-form" class="ai-input-bar">
         <label class="ai-photo-btn" for="ai-roster-photo" title="Attach a roster photo">＋ Photo</label>
         <input id="ai-roster-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden ${state.busy ? 'disabled' : ''}/>
-        <input id="ai-prompt-input" type="text" enterkeyhint="send" placeholder="Ask anything…" aria-label="Ask or attach a roster photo" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
+        <input id="ai-prompt-input" type="text" placeholder="Ask anything…" aria-label="Ask or attach a roster photo" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" ${state.busy ? 'disabled' : ''}/>
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>
       </form>
@@ -1685,7 +1692,7 @@ Rules:
     setMode('household');
     ensureHouseholdChatScope();
     if (!householdChat.loaded) await loadHouseholdChat();
-    while (householdChat.loading) await new Promise(resolve => window.setTimeout(resolve, 40));
+    for (let i = 0; householdChat.loading && i < 250; i++) await new Promise(resolve => window.setTimeout(resolve, 40));
     renderWidget();
     if (!messageId) return true;
     const findAndFocus = () => {

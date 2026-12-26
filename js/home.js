@@ -9,7 +9,7 @@
   const parseTime = (s) => window.PayUtils.parseTimeMinutes(s);
   const isShift = (s) => (s.entry_type || 'Shift') === 'Shift';
   const hours = (s) => window.PayUtils.durationHours(s.start_time, s.end_time);
-  const byStart = (a, b) => a.shift_date.localeCompare(b.shift_date) || (parseTime(a.start_time) ?? -1) - (parseTime(b.start_time) ?? -1);
+  const byStart = (a, b) => String(a.shift_date || '').localeCompare(String(b.shift_date || '')) || (parseTime(a.start_time) ?? -1) - (parseTime(b.start_time) ?? -1);
   const title = (s) => s.company || s.label || s.entry_type || 'Roster entry';
   const clock = (t) => {
     const m = parseTime(t);
@@ -53,7 +53,7 @@
     const person = window.DB.currentPersonName || 'there';
     return `<section class="hm-hero">
       <h1>${greeting}, ${esc(person)}</h1>
-      <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${next.s.shift_date}"` : 'data-add="shift"'}>
+      <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${esc(next.s.shift_date)}"` : 'data-add="shift"'}>
         <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
         ${next ? `<strong>${esc(title(next.s))}</strong>
           <span>${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>
@@ -73,7 +73,7 @@
     const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
     return `<section class="hm-stats" aria-label="Next seven days">
         ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
-        ${stat('pay', 'Est. gross pay', pay > 0 ? '$' + pay.toFixed(0) : 'Set rates')}
+        ${stat('pay', 'Est. gross pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates')}
         ${stat('shopping', 'To buy', toBuy)}
       </section>
       <section class="hm-card hm-next7-card">
@@ -111,7 +111,7 @@
     const events = state.rows.filter(s => !isShift(s)).map(s => {
       let date = s.shift_date;
       // Birthdays come round every year.
-      if (s.entry_type === 'Birthday') { let y = Number(today.slice(0, 4)); date = y + s.shift_date.slice(4); if (date < today) date = (y + 1) + s.shift_date.slice(4); }
+      if (s.entry_type === 'Birthday') { const md = s.shift_date.slice(4); const inYear = (y) => { const d = y + md; return Number.isNaN(Date.parse(d + 'T12:00:00')) || new Date(d + 'T12:00:00').getMonth() !== Number(md.slice(1, 3)) - 1 ? y + '-02-28' : d; }; let y = Number(today.slice(0, 4)); date = inYear(y); if (date < today) date = inYear(y + 1); }
       return { date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) };
     }).filter(x => x.date >= today);
     const holidays = Object.entries(window.Region?.holidays() || {}).filter(([d]) => d >= today).sort().slice(0, 2)
@@ -124,7 +124,7 @@
     const away = date => { const n = Math.round((at(date) - at(today)) / 86400000); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; };
     return `<section class="hm-card">
       <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders" data-add="reminder">+ Reminder</button></div>
-      ${items.length ? shown.map(x => `<button type="button" class="hm-event is-${x.kind}" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${x.date}"` : ''}>
+      ${items.length ? shown.map(x => `<button type="button" class="hm-event is-${x.kind}" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${esc(x.date)}"` : ''}>
           <span class="hm-date-badge"><b>${at(x.date).getDate()}</b><small>${at(x.date).toLocaleDateString('en-AU', { month: 'short' })}</small></span>
           <span class="hm-event-text"><strong>${esc(x.name)}</strong><small>${esc(x.meta)}${x.date.slice(0, 4) !== today.slice(0, 4) ? ' · ' + x.date.slice(0, 4) : ''}</small></span>
           <em>${away(x.date)}</em></button>`).join('')
@@ -185,15 +185,15 @@
     const types = [...new Set(state.rows.map(s => s.entry_type || 'Shift'))].sort();
     const multiMember = Number(window.DB?.currentHouseholdMemberCount || 1) > 1;
     return `<section class="hm-card">
-      <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>${multiMember ? 'Household roster overview' : 'My roster overview'}</h2><small>${multiMember ? "Everyone's entries and filters" : 'Your entries'}</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
+      <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>${multiMember ? 'Household roster overview' : 'My roster overview'}</h2><small>${multiMember ? "Everyone's entries, filters and export" : 'Your entries and export'}</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
       ${state.open ? `<div class="hm-filters">
           <label>From<input type="date" data-filter="from" value="${esc(state.from)}"></label>
           <label>To<input type="date" data-filter="to" value="${esc(state.to)}"></label>
           <label>Person<select data-filter="person"><option value="all">Everyone</option>${options(people, state.person)}</select></label>
           <label>Type<select data-filter="type"><option value="all">All types</option>${options(types, state.type)}</select></label>
-          <label class="hm-wide">Search<input type="search" data-filter="search" placeholder="Company, person or note" value="${esc(state.search)}"></label>
+          <label class="hm-wide">Search<input type="search" data-filter="search" autocomplete="off" enterkeyhint="search" placeholder="Company, person or note" value="${esc(state.search)}"></label>
         </div>
-        <div class="hm-tools"><button type="button" data-reset>Reset filters</button></div>
+        <div class="hm-tools"><button type="button" data-reset>Reset filters</button><details class="hm-export"><summary>Export roster</summary><div><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button></div></details></div>
         <div data-overview-list>${listHtml()}</div>` : ''}
     </section>`;
   }
@@ -250,24 +250,22 @@
     const redrawList = () => { const list = root.querySelector('[data-overview-list]'); if (list) list.innerHTML = listHtml(); };
     root.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('input', () => { state[el.dataset.filter] = el.value; redrawList(); }));
     root.querySelector('[data-reset]')?.addEventListener('click', () => { Object.assign(state, { from: '', to: '', person: 'all', type: 'all', search: '' }); render(); });
+    root.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
+      b.closest('.hm-export')?.removeAttribute('open'); // panel is an overlay; close it once chosen
+      const rows = filtered().map(s => ({ ...s, company: title(s) }));
+      if (b.dataset.export === 'ics') return window.PayUtils.exportICS(rows);
+      const quote = v => '"' + String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"'; // neutralise spreadsheet formulas
+      const lines = [['Date','Person','Type','Company / label','Start','End','Hours'], ...rows.map(s => [s.shift_date, s.person, s.entry_type || 'Shift', s.company, s.start_time, s.end_time, hours(s).toFixed(2)])];
+      const url = URL.createObjectURL(new Blob([lines.map(r => r.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'our-roster.csv'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }));
   }
 
-  // Run from the header menu. Uses whatever filters are set in the roster overview.
-  async function exportRoster(format) {
-    state.rows = await window.DB.listShifts();
-    const rows = filtered().map(s => ({ ...s, company: title(s) }));
-    if (!rows.length) return 0;
-    if (format === 'ics') { window.PayUtils.exportICS(rows); return rows.length; }
-    const quote = v => '"' + String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"'; // neutralise spreadsheet formulas
-    const lines = [['Date','Person','Type','Company / label','Start','End','Hours'], ...rows.map(s => [s.shift_date, s.person, s.entry_type || 'Shift', s.company, s.start_time, s.end_time, hours(s).toFixed(2)])];
-    const url = URL.createObjectURL(new Blob([lines.map(r => r.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'our-roster.csv'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return rows.length;
-  }
-
+  let refreshSeq = 0;
   async function refresh() {
     const root = $('view-home'); if (!root) return;
+    const seq = ++refreshSeq;
     if (!root.querySelector('.home-page')) root.innerHTML = '<div class="hm-empty">Loading your day…</div>';
     try {
       const [rows, reminders, shopping, recurring, expenses] = await Promise.all([
@@ -277,11 +275,13 @@
         window.DB.listRecurring().catch(() => null),
         window.DB.listExpenses().catch(() => [])
       ]);
+      if (seq !== refreshSeq) return;
       Object.assign(state, { rows, reminders, shopping, recurring, expenses });
       render();
     } catch (err) {
+      if (seq !== refreshSeq) return;
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';
     }
   }
-  window.HomeView = { render: refresh, refresh, exportRoster };
+  window.HomeView = { render: refresh, refresh };
 })();

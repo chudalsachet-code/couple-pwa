@@ -10,8 +10,8 @@ Removing a member deletes only their `household_members` row. It does not delete
 The `delete-account` Edge Function remains a self-service endpoint: it uses the caller's JWT and anon key to invoke `delete_my_account`. It does not accept a target user ID and does not use a service-role key. Therefore a household admin cannot delete another person's global account. Any future app-wide admin deletion capability must be a separate endpoint that independently verifies membership in `account_approvers` and must not reuse household-owner authorization.
 
 ## Migration
-- Forward: `20261225120000_household_owner_member_management.sql`
-- Rollback: `20261225120000_household_owner_member_management.down.sql`
+- Forward: `20261225114915_household_owner_member_management.sql`
+- Rollback: `20261225114915_household_owner_member_management.down.sql`
 
 The rollback drops the audit table and therefore its audit history. Export that history before rollback if retention is required.
 

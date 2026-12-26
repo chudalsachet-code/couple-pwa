@@ -51,7 +51,12 @@ export function buildBriefing(data, { weekStart, timeZone, holidays }) {
     members,
     bothOff,
     shopping: data.shopping.filter((i) => !i.checked).length,
-    reminders: data.reminders.filter((r) => r.status === "pending" && inWeek(localNow(new Date(r.remind_at), timeZone).date)).length,
+    // One malformed remind_at must not sink the whole household briefing.
+    reminders: data.reminders.filter((r) => {
+      if (r.status !== "pending") return false;
+      const at = new Date(r.remind_at);
+      return Number.isFinite(at.getTime()) && inWeek(localNow(at, timeZone).date);
+    }).length,
     upcoming: data.recurring.filter((r) => inWeek(r.next_due)),
   };
 }
@@ -62,6 +67,6 @@ export function briefingText(briefing, { currency = "AUD" } = {}) {
   const lines = briefing.members.map((m) => `${m.name}: ${m.hours}h${m.pay ? `, about ${money(m.pay)}` : ""}${m.unpriced ? " (some rates missing)" : ""}`);
   if (briefing.members.length > 1) lines.push(briefing.bothOff.length ? `All off: ${briefing.bothOff.map(weekday).join(", ")}` : "No day with everyone off");
   lines.push(`Shopping: ${briefing.shopping} open. Reminders due: ${briefing.reminders}.`);
-  if (briefing.upcoming.length) lines.push(`Coming up: ${briefing.upcoming.map((r) => `${r.description} ${money(Number(r.amount))}`).join(", ")}`);
+  if (briefing.upcoming.length) lines.push(`Coming up: ${briefing.upcoming.map((r) => `${r.description} ${money(Number.isFinite(Number(r.amount)) ? Number(r.amount) : 0)}`).join(", ")}`);
   return lines.join("\n").slice(0, 600);
 }
