@@ -67,3 +67,13 @@ This establishes the original SQL for all 16 remote-only ledger rows. It does no
 ## AI rate-limit reconciliation
 
 The live ledger records `20261223050128_durable_ai_proxy_rate_limit` and `20261225111136_off_day_planner_rate_limit`. Both private quota tables and both private caller-bound quota functions exist. Their corresponding public RPC wrappers are `SECURITY INVOKER`. The main Gemini proxy calls the shared 15-per-60-second quota. Thus the base AI rate-limiting feature and intent-specific rate limiting are live; the proposed `20261226050000_harden_ai_rate_limits` has no repository SQL or remote ledger row, and no additional requirement was supplied to define its intended delta. It is deliberately not fabricated or applied.
+
+
+## Edge Function source parity
+
+- Live `dynamic-processor` is ACTIVE at version 11 with JWT verification enabled. Its deployed `index.ts` contains the off-day planner flow and its six-per-hour intent quota. The current repository `supabase/functions/gemini-proxy/index.ts` was missing that entire branch. This PR restores the deployed index source verbatim to the repository's canonical `gemini-proxy` source path. The deployed function name remains `dynamic-processor`; no new `gemini-proxy` function is created. Its companion `validate.mjs` already matched the repository exactly.
+- Live `weekly-briefing` is ACTIVE at version 2 with JWT verification disabled. Its source matches the repository except that the deployed package imports are pinned to Web Push `0.2.0` and Supabase JS `2.95.0`. This PR aligns the repository imports to those deployed versions. Keep JWT verification disabled when deploying this cron-only function.
+- Live `owner-delete-user` is ACTIVE at version 1 with JWT verification enabled, and its deployed `index.ts` matches the repository exactly.
+- Live `send-reminder-push` is ACTIVE at version 7 with JWT verification enabled and pinned dependencies. This PR adds retry behaviour and preserves those pinned versions; deploy it only together with the matching database migration.
+
+No Edge Function deployment was performed during reconciliation.
