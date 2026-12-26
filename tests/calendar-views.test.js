@@ -45,10 +45,10 @@ test('calendar: monthly/yearly switcher, date jump, year grid wiring', () => {
   assert.match(js, /data-ics-import/);
 });
 
-test('calendar: styles use tokens, 44px controls, reduced motion, cache v96', () => {
+test('calendar: styles use tokens, 44px controls, reduced motion, cache v97', () => {
   const css = read('roster-refresh.css');
   assert.match(css, /\.cal-segmented button \{ min-height:44px/);
   assert.match(css, /\.yr-year \{ display:grid; grid-template-columns:repeat\(2/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{ #view-roster \.cal-segmented/);
-  assert.match(read('sw.js'), /couple-pwa-v96/);
+  assert.match(read('sw.js'), /couple-pwa-v97/);
 });

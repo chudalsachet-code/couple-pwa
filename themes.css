@@ -203,3 +203,100 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   background: color-mix(in srgb, var(--sun-card) 72%, transparent);
   backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
 }
+
+/* ---------- Patro Crimson (default) — Hamro-Patro-inspired, original art ---------- */
+:root[data-palette="patro"] {
+  --sun-paper:#FBF0EE; --sun-card:#FFF9F7; --sun-recess:#F7E3DF; --sun-recess-2:#EFD0CB;
+  --sun-ink:#2B1A17; --sun-ink-2:#7A5A55; --sun-terra:#D92B2B; --sun-terra-deep:#B91F1F;
+  --sun-sage:#2E7D4F; --sun-sage-deep:#22603C; --sun-mustard:#B26A00; --sun-mustard-soft:#F6C453;
+  --sun-night:#4A3A8A; --sun-line:rgba(120,40,40,.13); --sun-line-2:rgba(120,40,40,.28);
+  --sun-wash:rgba(217,43,43,.10); --sun-wash-2:rgba(246,196,83,.16);
+  --sun-shadow:0 1px 2px rgba(90,20,20,.05),0 12px 30px rgba(90,20,20,.08);
+  --sun-shadow-lift:0 2px 6px rgba(90,20,20,.07),0 20px 44px rgba(90,20,20,.14);
+  --sun-serif:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  --sun-sans:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --accent-fill:linear-gradient(145deg,#E83A3A,#B91F1F 80%);
+  --danger:#B91F1F; --danger-fill:#B91F1F; --radius:22px;
+  --patro-soft:#FBE3E0; --patro-art-1:#F6C9A8; --patro-art-2:#A8C6D8; --patro-art-3:#5E7A8A;
+}
+:root[data-palette="patro"][data-theme="dark"] {
+  --sun-paper:#0D0D10; --sun-card:#1A1A1F; --sun-recess:#232329; --sun-recess-2:#2E2E36;
+  --sun-ink:#FFFFFF; --sun-ink-2:#B8B0B4; --sun-terra:#FF5A52; --sun-terra-deep:#C81E1E;
+  --sun-sage:#5FD68B; --sun-sage-deep:#5FD68B; --sun-mustard:#F6C453; --sun-mustard-soft:#F6C453;
+  --sun-night:#A79BFF; --sun-line:rgba(255,255,255,.10); --sun-line-2:rgba(255,255,255,.24);
+  --sun-wash:rgba(255,90,82,.10); --sun-wash-2:rgba(246,196,83,.07);
+  --sun-shadow:0 1px 2px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.5);
+  --sun-shadow-lift:0 2px 8px rgba(0,0,0,.55),0 22px 52px rgba(0,0,0,.6);
+  --accent-fill:linear-gradient(145deg,#FF5A52,#C81E1E 80%);
+  --danger:#FF8A80; --danger-fill:#C81E1E; --scrim:rgba(0,0,0,.66);
+  --patro-soft:rgba(255,90,82,.16); --patro-art-1:#6B4A3A; --patro-art-2:#2E4454; --patro-art-3:#16222C;
+}
+:root[data-palette="patro"] body::after { opacity:0; }
+:root[data-palette="patro"] body { font-family:var(--sun-sans); letter-spacing:-.01em; }
+:root[data-palette="patro"] h1,:root[data-palette="patro"] h2,:root[data-palette="patro"] h3,
+:root[data-palette="patro"] .app-title,:root[data-palette="patro"] .cal-month-title span {
+  font-family:var(--sun-sans); font-weight:800; letter-spacing:-.02em;
+}
+:root[data-palette="patro"] .card,:root[data-palette="patro"] .hm-card,:root[data-palette="patro"] .mini-card,
+:root[data-palette="patro"] .stat-card,:root[data-palette="patro"] .shift-row {
+  border:1px solid var(--sun-line); border-radius:22px; background:var(--sun-card);
+  box-shadow:var(--sun-shadow); padding:16px;
+}
+:root[data-palette="patro"] .mini-card { padding:6px 14px; }
+:root[data-palette="patro"] .mini-row { min-height:56px; }
+:root[data-palette="patro"] .mini-main strong { font-size:16px; font-weight:700; }
+:root[data-palette="patro"] .mini-end > strong { color:var(--sun-terra); font-size:17px; font-weight:800; }
+:root[data-palette="patro"] .bill-badge,:root[data-palette="patro"] .mini-chip,:root[data-palette="patro"] .tag-pill {
+  border-radius:999px; padding:3px 10px; font-weight:700; background:var(--patro-soft); color:var(--sun-terra-deep);
+}
+:root[data-palette="patro"][data-theme="dark"] .bill-badge,
+:root[data-palette="patro"][data-theme="dark"] .mini-chip { color:var(--sun-terra); }
+:root[data-palette="patro"] .btn-primary { border-radius:999px; min-height:50px; font-weight:700; background:var(--accent-fill); }
+:root[data-palette="patro"] .btn-ghost { border-radius:999px; min-height:44px; font-weight:600; }
+:root[data-palette="patro"] input,:root[data-palette="patro"] select,:root[data-palette="patro"] textarea {
+  border-radius:14px; min-height:48px;
+}
+:root[data-palette="patro"] .cat-chip,:root[data-palette="patro"] .type-option,
+:root[data-palette="patro"] .company-chip { border-radius:999px; min-height:44px; }
+:root[data-palette="patro"] .bottom-nav {
+  background:color-mix(in srgb,var(--sun-card) 92%,transparent);
+  backdrop-filter:blur(16px) saturate(1.4); -webkit-backdrop-filter:blur(16px) saturate(1.4);
+  border-top:1px solid var(--sun-line);
+}
+:root[data-palette="patro"] .bottom-nav a,:root[data-palette="patro"] .bottom-nav button {
+  border-radius:18px; margin:4px 2px; min-height:52px; color:var(--sun-ink-2);
+}
+:root[data-palette="patro"] .bottom-nav .is-active,:root[data-palette="patro"] .bottom-nav [aria-current="page"] {
+  background:var(--patro-soft); color:var(--sun-terra);
+}
+:root[data-palette="patro"] .app-header { background:transparent; border-bottom:0; }
+:root[data-palette="patro"] .app-header button { border-radius:50%; min-width:44px; min-height:44px; }
+/* Hero cards: original CSS mountain-lake art on the right, legibility fade to card colour. */
+:root[data-palette="patro"] .hm-hero,:root[data-palette="patro"] .money-hero,:root[data-palette="patro"] .expense-hero {
+  position:relative; overflow:hidden; border:1px solid var(--sun-line); border-radius:24px;
+  background:
+    linear-gradient(90deg,var(--sun-card) 42%,color-mix(in srgb,var(--sun-card) 35%,transparent) 72%,transparent),
+    radial-gradient(60% 90% at 88% 18%,var(--patro-art-1),transparent 62%),
+    conic-gradient(from 205deg at 82% 96%,var(--patro-art-3) 0 38deg,transparent 38deg),
+    conic-gradient(from 150deg at 68% 100%,var(--patro-art-2) 0 34deg,transparent 34deg),
+    linear-gradient(180deg,var(--patro-art-2),var(--patro-art-3));
+  color:var(--sun-ink); box-shadow:var(--sun-shadow); padding:20px;
+}
+:root[data-palette="patro"] .hm-hero h1 { font-size:30px; }
+:root[data-palette="patro"] .hm-next strong,:root[data-palette="patro"] .expense-total {
+  color:var(--sun-terra); font-weight:800; letter-spacing:-.02em;
+}
+:root[data-palette="patro"] .expense-total { font-size:40px; }
+:root[data-palette="patro"] .hm-stat { border-radius:20px; border:1px solid var(--sun-line); background:var(--sun-card); min-height:72px; }
+:root[data-palette="patro"] .hm-stat strong { color:var(--sun-terra); font-size:20px; font-weight:800; }
+:root[data-palette="patro"] .hm-date-badge { border-radius:14px; background:var(--patro-soft); color:var(--sun-terra-deep); }
+:root[data-palette="patro"] .hm-category-symbol,:root[data-palette="patro"] .mini-icon {
+  border-radius:14px; background:var(--patro-soft);
+}
+:root[data-palette="patro"] .loan-progress span { background:var(--sun-terra); }
+:root[data-palette="patro"] .form-sheet,:root[data-palette="patro"] .theme-sheet { border-radius:28px 28px 0 0; }
+:root[data-palette="patro"] .header-menu-item,:root[data-palette="patro"] .more-row { min-height:52px; border-radius:16px; }
+@media (max-width:360px){
+  :root[data-palette="patro"] .card,:root[data-palette="patro"] .hm-card { padding:13px; border-radius:19px; }
+  :root[data-palette="patro"] .expense-total { font-size:34px; }
+}

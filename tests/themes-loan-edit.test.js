@@ -6,22 +6,24 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-const NAMES = ['Sunlit Kitchen', 'Terracotta Courtyard', 'Midnight OLED Quiet', 'Coastal Linen',
+const NAMES = ['Patro Crimson', 'Sunlit Kitchen', 'Terracotta Courtyard', 'Midnight OLED Quiet', 'Coastal Linen',
   'Botanical Conservatory', 'Tactile Scrapbook', 'Alpine Dusk', 'Kyoto Tea Room', 'iOS Native Glass'];
-const IDS = ['sunlit', 'terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios'];
+const IDS = ['patro', 'sunlit', 'terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios'];
 
-test('themes: 9 choices, row above Dark mode, picker sheet, persistence', () => {
+test('themes: 10 choices, Patro first/default, row above Dark mode, picker sheet, persistence', () => {
   const ui = read('js/ui.js'), html = read('index.html'), css = read('themes.css');
   for (const n of NAMES) assert.ok(ui.includes(n), `missing theme ${n}`);
-  for (const id of IDS.slice(1)) assert.ok(css.includes(`data-palette="${id}"`), `missing palette css ${id}`);
+  for (const id of IDS.filter(i => i !== 'sunlit')) assert.ok(css.includes(`data-palette="${id}"`), `missing palette css ${id}`);
   // Theme row sits just above the Dark mode switch in the More menu
   assert.ok(html.indexOf('data-open-themes') > -1);
   assert.ok(html.indexOf('data-open-themes') < html.indexOf('data-theme-toggle'));
-  assert.match(html, /data-theme-name>Sunlit Kitchen/);
-  // themes.css loads after sunlit.css; in SW shell; cache v96
+  assert.match(html, /data-theme-name>Patro Crimson/);
+  assert.match(ui, /couple_pwa_palette_v2/);
+  assert.ok(ui.indexOf("'patro'") < ui.indexOf("'sunlit'"), 'patro first in picker');
+  // themes.css loads after sunlit.css; in SW shell; cache v97
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v96/);
+  assert.match(sw, /couple-pwa-v97/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);
@@ -59,7 +61,7 @@ test('themes: ink + muted readable on card in every palette, light and dark', ()
     ['sunlit light', tokens(sun, /:root \{([\s\S]*?)\n\}/)],
     ['sunlit dark', tokens(sun, /:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/)]
   ];
-  for (const id of IDS.slice(1)) {
+  for (const id of IDS.filter(i => i !== 'sunlit')) {
     blocks.push([`${id} light`, tokens(th, new RegExp(`data-palette="${id}"\\][^{]*\\{([\\s\\S]*?)\\n\\}`))]);
     if (id !== 'midnight')
       blocks.push([`${id} dark`, tokens(th, new RegExp(`data-palette="${id}"\\]\\[data-theme="dark"\\] \\{([\\s\\S]*?)\\n\\}`))]);

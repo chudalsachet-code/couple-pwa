@@ -4,6 +4,7 @@
   const PALETTE_KEY = 'couple_pwa_palette';
   // Palette themes (More menu > Theme). Mode (light/dark) stays separate.
   const PALETTES = [
+    { id: 'patro', name: 'Patro Crimson', sw: ['#FBF0EE', '#D92B2B', '#1A1A1F'], bg: ['#FBF0EE', '#0D0D10'] },
     { id: 'sunlit', name: 'Sunlit Kitchen', sw: ['#F7F3EC', '#C0562F', '#C99A2C'], bg: ['#F7F3EC', '#241B16'] },
     { id: 'terracotta', name: 'Terracotta Courtyard', sw: ['#F6E8D8', '#B8502A', '#6B7A3F'], bg: ['#F6E8D8', '#241A12'] },
     { id: 'midnight', name: 'Midnight OLED Quiet', sw: ['#000000', '#E8B34B', '#7FE3B0'], bg: ['#000000', '#000000'] },
@@ -14,6 +15,13 @@
     { id: 'kyoto', name: 'Kyoto Tea Room', sw: ['#F4F0E6', '#C73E2C', '#33302A'], bg: ['#F4F0E6', '#201E1A'] },
     { id: 'ios', name: 'iOS Native Glass', sw: ['#F2F2F7', '#0066D6', '#30D158'], bg: ['#F2F2F7', '#000000'] }
   ];
+  // One-time: Patro Crimson becomes the default (user can switch back in the picker).
+  try {
+    if (localStorage.getItem('couple_pwa_palette_v2') !== 'patro-default') {
+      localStorage.setItem(PALETTE_KEY, 'patro');
+      localStorage.setItem('couple_pwa_palette_v2', 'patro-default');
+    }
+  } catch (_) {}
   const palette = () => {
     try { const v = localStorage.getItem(PALETTE_KEY); return PALETTES.find(t => t.id === v) || PALETTES[0]; }
     catch (_) { return PALETTES[0]; }

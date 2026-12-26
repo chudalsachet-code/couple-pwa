@@ -236,3 +236,47 @@
 #view-roster .yr-day.is-selected { background:var(--accent); color:#fff; }
 #view-roster .yr-day.is-selected::after { background:#fff; }
 @media(prefers-reduced-motion:reduce){ #view-roster .cal-segmented button { transition:none; } }
+
+/* Patro calendar: BS|AD toggle, dual-number cells, day card, wheel picker. */
+#view-roster .bsad-toggle button { min-width:56px; font-size:14px; }
+#view-roster .bsad-toggle button.is-on { background:var(--accent); color:#fff; box-shadow:none; }
+#view-roster .cal-month-title { display:flex; flex-direction:column; align-items:flex-start; gap:1px; border:0; background:none; color:var(--text); font:inherit; cursor:pointer; min-height:48px; padding:4px 2px; position:relative; text-align:left; }
+#view-roster .cal-month-title span:first-child { font-size:24px; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
+#view-roster .cal-month-title small { font-size:14px; color:var(--text-2); font-weight:500; }
+#view-roster .cal-title-chev { position:absolute; right:-18px; bottom:8px; color:var(--text-2); font-size:16px; }
+#view-roster .filter-bar { align-items:flex-start; }
+#view-roster .cal-today-btn { border-radius:999px; padding:0 18px; border:1.5px solid var(--accent); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); font-weight:700; }
+#view-roster .cal-nav-btn { border-radius:50%; width:44px; height:44px; border:1px solid var(--line-2); background:var(--surface); font-size:20px; }
+#view-roster .patro-wd span { font-weight:600; color:var(--text-2); }
+#view-roster .patro-wd .wknd { color:var(--accent); }
+#view-roster .cal-day .day-top { display:flex; justify-content:space-between; align-items:flex-start; width:100%; }
+#view-roster .bs-day { font-size:17px; font-weight:700; line-height:1.15; }
+#view-roster .ad-day { font-size:10.5px; color:var(--text-2); font-weight:500; padding-top:3px; }
+#view-roster .cal-day.is-weekend .bs-day, #view-roster .cal-day.is-holiday .bs-day { color:var(--accent); }
+#view-roster .cal-day.is-other { opacity:.38; }
+#view-roster .cal-day.is-selected { outline:2px solid var(--text-2); outline-offset:-2px; border-radius:14px; background:color-mix(in srgb,var(--accent) 7%,var(--surface)); }
+#view-roster .cal-day.is-today .bs-day { background:var(--accent); color:#fff; border-radius:9px; padding:1px 7px; margin:-1px 0 0 -7px; }
+#view-roster .patro-rel { display:block; color:var(--text-2); font-size:13px; font-weight:600; margin-bottom:2px; }
+#view-roster .patro-bs-date { color:var(--accent); font-size:32px; font-weight:800; letter-spacing:-.02em; margin:0; line-height:1.1; }
+#view-roster .patro-ad-sub { color:var(--text-2); font-weight:600; margin:4px 0 0; }
+.patro-picker-backdrop { position:fixed; inset:0; z-index:95; background:var(--scrim); display:flex; align-items:flex-end; justify-content:center; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+.patro-picker { width:min(560px,100%); background:color-mix(in srgb,var(--surface) 88%,transparent); color:var(--text); border-radius:32px 32px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow:var(--shadow); backdrop-filter:blur(22px) saturate(1.5); -webkit-backdrop-filter:blur(22px) saturate(1.5); animation:theme-rise .32s ease both; }
+.patro-picker-top { display:flex; align-items:center; gap:10px; }
+.patro-picker-top .cal-segmented { display:inline-flex; flex:1; padding:3px; gap:3px; border:1px solid var(--line); border-radius:999px; background:var(--fill); }
+.patro-picker-top .cal-segmented button { flex:1; min-height:46px; border:0; border-radius:999px; background:transparent; color:var(--text-2); font:inherit; font-weight:700; cursor:pointer; }
+.patro-picker-top .cal-segmented button.is-on { background:var(--fill-2); color:var(--text); }
+.patro-picker-today { min-height:46px; padding:0 20px; border:0; border-radius:999px; background:color-mix(in srgb,var(--accent) 14%,var(--surface)); color:var(--accent); font:inherit; font-weight:700; cursor:pointer; }
+.patro-wheels { display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:10px; margin-top:16px; }
+.patro-wheel-col > span { display:block; text-align:center; color:var(--text-2); font-size:13px; font-weight:600; margin-bottom:6px; }
+.patro-wheel { height:220px; overflow-y:auto; scroll-snap-type:y mandatory; scrollbar-width:none; -webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent); mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent); }
+.patro-wheel::-webkit-scrollbar { display:none; }
+.patro-wheel-pad { height:88px; }
+.patro-wheel-item { display:block; width:100%; height:44px; border:0; border-radius:999px; background:transparent; color:var(--text-2); font:inherit; font-size:19px; scroll-snap-align:center; cursor:pointer; }
+.patro-wheel-item.is-sel { background:var(--fill-2); color:var(--text); font-weight:700; }
+.patro-picker-native { display:flex; align-items:center; gap:10px; margin-top:12px; color:var(--text-2); font-size:13px; }
+.patro-picker-native input { flex:1; min-height:44px; font-size:16px; border:1px solid var(--line); border-radius:12px; background:var(--fill); color:var(--text); padding:0 10px; }
+.patro-picker-foot { display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
+.patro-picker-cancel { border:0; background:none; color:var(--text-2); font:inherit; font-size:16px; min-height:48px; padding:0 8px; cursor:pointer; }
+.patro-picker-select { border:0; border-radius:999px; background:var(--accent); color:#fff; font:inherit; font-size:16px; font-weight:700; min-height:52px; padding:0 38px; cursor:pointer; }
+@media (max-width:360px){ #view-roster .bs-day{font-size:15px} #view-roster .cal-month-title span:first-child{font-size:21px} .patro-wheel-item{font-size:17px} }
+@media (prefers-reduced-motion:reduce){ .patro-picker{animation:none} }
