@@ -48,7 +48,7 @@
     root.innerHTML = `<div class="hx">
       <div class="hx-chips">${chip('all', 'All')}${chip('today', 'Today')}${chip('yesterday', 'Yesterday')}
         <label class="${state.filter === 'date' ? 'is-on' : ''}"><span class="sr-only">Pick a date</span><input type="date" data-hx-date value="${esc(state.date)}" max="${daysAgo(0)}"></label></div>
-      <input type="search" class="hx-search" placeholder="Search activity" aria-label="Search activity" value="${esc(state.search)}">
+      <input type="search" class="hx-search" enterkeyhint="search" placeholder="Search activity" aria-label="Search activity" value="${esc(state.search)}">
       <div data-hx-list>${listHtml()}</div></div>`;
     root.querySelectorAll('[data-hx]').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.hx; state.date = ''; draw(root); }));
     root.querySelector('[data-hx-date]').addEventListener('change', e => { state.date = e.target.value; state.filter = state.date ? 'date' : 'all'; draw(root); });

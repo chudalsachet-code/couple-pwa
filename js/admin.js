@@ -21,6 +21,9 @@
     return a.confirmed ? 'Approved' : 'Email not confirmed';
   }
 
+  const badge = (text, tone = '') => `<span class="badge${tone ? ` is-${tone}` : ''}">${esc(text)}</span>`;
+  const stateTone = { Approved: 'ok', Suspended: 'bad', Declined: 'bad', 'Waiting approval': 'warn', 'Email not confirmed': 'warn' };
+
   const views = {
     overview({ data: d, extra: x }) {
       const c = d.counts || {};
@@ -28,16 +31,16 @@
         <h4>Active people</h4>${tiles([['Last 24 hours', x.active?.today], ['Last 7 days', x.active?.week], ['Last 30 days', x.active?.month]])}
         <h4>Totals</h4>${tiles([['Accounts', c.accounts], ['Households', c.households], ['Shifts', c.shifts], ['Expenses', c.expenses], ['Shopping items', c.shopping], ['Chat messages', c.chat_messages]])}
         <h4>Waiting for approval</h4>
-        ${card((d.pending || []).map((r) => `<div class="account-item"><div><strong>${esc(r.name)}</strong><small>${esc(r.email)}</small><small>${esc(r.household)} · asked ${esc(when(r.created_at))}</small></div><div class="account-actions"><button type="button" class="account-btn is-primary" data-review="approved" data-user="${esc(r.user_id)}">Approve</button><button type="button" class="account-btn" data-review="rejected" data-user="${esc(r.user_id)}" data-name="${esc(r.name)}">Decline</button></div></div>`).join(''), 'No one is waiting.')}
+        ${card((d.pending || []).map((r) => `<div class="account-item"><div><strong>${esc(r.name)}</strong> ${badge('Waiting approval', 'warn')}<small>${esc(r.email)}</small><small>${esc(r.household)} · asked ${esc(when(r.created_at))}</small></div><div class="account-actions"><button type="button" class="account-btn is-primary" data-review="approved" data-user="${esc(r.user_id)}">Approve</button><button type="button" class="account-btn" data-review="rejected" data-user="${esc(r.user_id)}" data-name="${esc(r.name)}">Decline</button></div></div>`).join(''), 'No one is waiting.')}
         <h4>New accounts per week</h4>${card(bars((x.signups || []).map((s) => [new Date(s.week).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }), s.count])), 'No data yet.')}
         <h4>Households using each feature, last 30 days</h4>${card(bars((x.features || []).map((f) => [f.name, f.households])), 'No data yet.')}`;
     },
     households({ extra: x }) {
       const q = state.search.toLowerCase();
       const list = (x.households || []).filter((h) => !q || `${h.name} ${(h.people || []).map((p) => p.name).join(' ')}`.toLowerCase().includes(q));
-      return list.map((h) => `<details class="account-card admin-house"><summary><strong>${esc(h.name)}</strong><small>${h.members} member${h.members === 1 ? '' : 's'} · ${h.active_week} active this week · ${h.shifts_30d} shifts added in 30 days</small></summary>
-          ${(h.people || []).map((p) => `<div class="account-row"><i class="member-dot" style="background:${window.DB.memberColors[p.color_index] || '#888'}"></i><span>${esc(p.name || 'Member')} <small>${esc(p.role || '')}</small></span><small>${esc(when(p.last_seen))}</small></div>`).join('') || '<p class="label-hint">No members.</p>'}
-          <small>Created ${esc(when(h.created_at))}</small><div class="account-actions"><button type="button" class="account-btn is-danger" data-delete-household="${esc(h.id)}" data-name="${esc(h.name)}">Delete household</button></div></details>`).join('') || '<p class="label-hint">No households match.</p>';
+      return list.map((h) => `<details class="account-card admin-house"><summary><span class="admin-title"><strong>${esc(h.name)}</strong>${h.active_week ? badge(`${h.active_week} active`, 'ok') : badge('Quiet this week')}</span><small>${h.members} member${h.members === 1 ? '' : 's'} · ${h.shifts_30d} shifts added in 30 days</small></summary>
+          ${(h.people || []).map((p) => `<div class="account-row"><i class="member-dot" style="background:${window.DB.memberColors[p.color_index] || '#888'}"></i><span>${esc(p.name || 'Member')} ${p.role === 'admin' ? badge('Admin', 'accent') : badge('Member')}</span><small>${esc(when(p.last_seen))}</small></div>`).join('') || '<p class="label-hint">No members.</p>'}
+          <small>Created ${esc(when(h.created_at))}</small><div class="admin-danger"><small>Permanent</small><button type="button" class="account-btn is-danger" data-delete-household="${esc(h.id)}" data-name="${esc(h.name)}">Delete household</button></div></details>`).join('') || '<p class="label-hint">No households match.</p>';
     },
     accounts({ data: d, extra: x }) {
       const q = state.search.toLowerCase();
@@ -48,8 +51,11 @@
         if (state.filter === 'suspended' && !a.suspended) return false;
         return !q || `${a.name} ${a.email} ${a.household}`.toLowerCase().includes(q);
       });
-      return `<button type="button" class="account-btn" data-export>Export list (CSV)</button>
-        ${card(list.map((a) => `<div class="account-item"><div><strong>${esc(a.name || 'No name')}${a.owner ? ' · Owner' : ''}</strong><small>${esc(a.email)}</small><small>${esc(a.household || 'No household')}${a.role ? ` · ${esc(a.role)}` : ''}</small><small>Last active: ${esc(when(x.last_seen?.[a.user_id]))} · <b class="${a.suspended ? 'is-bad' : ''}">${accountState(a)}</b></small></div>${a.owner ? '' : `<div class="account-actions"><button type="button" class="account-btn ${a.suspended ? '' : 'is-danger'}" data-suspend="${esc(a.user_id)}" data-on="${a.suspended ? '' : '1'}" data-name="${esc(a.name || a.email)}">${a.suspended ? 'Restore' : 'Suspend'}</button><button type="button" class="account-btn is-danger" data-delete-user="${esc(a.user_id)}" data-email="${esc(a.email)}" data-name="${esc(a.name || a.email)}">Delete account</button></div>`}</div>`).join(''), 'No accounts match.')}`;
+      return list.map((a) => `<article class="account-card admin-person">
+          <div class="admin-title"><strong>${esc(a.name || 'No name')}</strong>${a.owner ? badge('Owner', 'accent') : ''}${a.role === 'admin' ? badge('Household admin', 'accent') : ''}${badge(accountState(a), stateTone[accountState(a)])}</div>
+          <small>${esc(a.email)}</small><small>${esc(a.household || 'No household')} · last active ${esc(when(x.last_seen?.[a.user_id]))}</small>
+          ${a.owner ? '' : `<div class="admin-danger"><button type="button" class="account-btn ${a.suspended ? '' : 'is-danger'}" data-suspend="${esc(a.user_id)}" data-on="${a.suspended ? '' : '1'}" data-name="${esc(a.name || a.email)}">${a.suspended ? 'Restore access' : 'Suspend'}</button><button type="button" class="account-btn is-danger" data-delete-user="${esc(a.user_id)}" data-email="${esc(a.email)}" data-name="${esc(a.name || a.email)}">Delete account</button></div>`}
+        </article>`).join('') || '<p class="label-hint">No accounts match.</p>';
     },
     activity({ logs, data: d }) {
       const names = new Map((d.accounts || []).map((a) => [a.user_id, a.name || a.email || a.user_id]));
@@ -90,7 +96,7 @@
     const el = root();
     if (!el || !state.data) return;
     const searchable = state.section === 'households' || state.section === 'accounts';
-    el.querySelector('[data-tools]').innerHTML = !searchable ? '' : `<input type="search" data-search placeholder="Search ${state.section}" aria-label="Search ${state.section}" value="${esc(state.search)}" />${state.section === 'accounts' ? `<select data-filter aria-label="Filter accounts">${[['all', 'All'], ['active', 'Active this week'], ['inactive', 'Away 30 days'], ['suspended', 'Suspended']].map(([v, l]) => `<option value="${v}" ${state.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}`;
+    el.querySelector('[data-tools]').innerHTML = !searchable ? '' : `<input type="search" enterkeyhint="search" data-search placeholder="Search" aria-label="Search ${state.section}" value="${esc(state.search)}" />${state.section === 'accounts' ? `<select data-filter aria-label="Filter accounts">${[['all', 'All'], ['active', 'Active this week'], ['inactive', 'Away 30 days'], ['suspended', 'Suspended']].map(([v, l]) => `<option value="${v}" ${state.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}`;
     el.querySelectorAll('[data-section]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.section === state.section)));
     paintBody();
     el.querySelector('[data-updated]').textContent = `Updated ${when(state.data.generated_at)}. Activity records metadata only; it does not expose message or expense contents.`;
@@ -109,7 +115,8 @@
     }
   }
 
-  function exportAccounts() {
+  async function exportAccounts() {
+    [state.data, state.extra] = await Promise.all([rpc('owner_overview'), rpc('owner_insights')]);
     // Cells starting with = + - @ are prefixed so a spreadsheet never runs them as formulas.
     const cell = (v) => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
     const rows = [['Name', 'Email', 'Household', 'Role', 'Status', 'Created', 'Last active'], ...state.data.accounts.map((a) => [a.name, a.email, a.household, a.role, accountState(a), a.created_at, state.extra.last_seen?.[a.user_id]])];
@@ -124,9 +131,8 @@
     const { section, suspend, on, name, revoke, review, user, deleteHousehold, deleteUser, email } = button.dataset;
     const sure = (message, action) => window.UI.confirm(message, action);
     if (section) { state.section = section; state.search = ''; paint(); return; }
-    if ('export' in button.dataset) { exportAccounts(); return; }
     if (deleteHousehold) {
-      const typed = window.prompt('This permanently deletes the household and its household data. Type the exact household name to continue: ' + name);
+      const typed = await window.UI.confirmTyped(`Delete ${name}? This permanently deletes the household and all its data.`, name, 'Delete household');
       if (typed === null) return;
       button.disabled = true;
       try { await rpc('owner_delete_household', { p_household: deleteHousehold, p_confirm_name: typed }); await load(); }
@@ -134,9 +140,8 @@
       return;
     }
     if (deleteUser) {
-      const typed = window.prompt('This permanently deletes the sign-in account for ' + name + '. Their household ownership must be transferred first. Type their exact email address to continue: ' + email);
+      const typed = await window.UI.confirmTyped(`Delete the sign-in account for ${name}? This is permanent. If they own a household, transfer it first.`, email, 'Delete account', { ignoreCase: true });
       if (typed === null) return;
-      if (typed.trim().toLowerCase() !== String(email || '').trim().toLowerCase()) { window.UI.notify('Email confirmation did not match.'); return; }
       button.disabled = true;
       try {
         const { error } = await window.supabaseClient.functions.invoke('owner-delete-user', { body: { user_id: deleteUser, confirm_email: typed } });
@@ -190,9 +195,14 @@
       e.preventDefault();
       const message = new FormData(e.target).get('message').trim();
       if (message.length < 3) { window.UI.notify('Please write a short message first.'); return; }
-      if (!await window.UI.confirm('Show this message to every user?', 'Publish')) return;
-      try { await rpc('owner_announce', { p_message: message }); await load(); }
-      catch (err) { window.UI.notify(err.message); }
+      const button = e.target.querySelector('[type=submit]');
+      if (button.disabled) return;
+      button.disabled = true;
+      if (await window.UI.confirm('Show this message to every user?', 'Publish')) {
+        try { await rpc('owner_announce', { p_message: message }); await load(); }
+        catch (err) { window.UI.notify(err.message); }
+      }
+      button.disabled = false;
     });
   }
 
@@ -204,5 +214,5 @@
     await load();
   }
 
-  window.AdminView = { render };
+  window.AdminView = { render, exportAccounts };
 })();

@@ -10,7 +10,7 @@
       <div class="card shopping-card">
         <div class="shopping-heading"><div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.cart?.(22) || ''}</span><div><h3>Shopping list</h3><p class="muted">A simple list of things you need.</p></div></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
         <form id="shop-form" class="inline-form shopping-add-form" style="margin-bottom:8px;">
-          <input id="shop-input" type="text" placeholder="Add milk, bread…" required />
+          <input id="shop-input" type="text" enterkeyhint="send" autocomplete="off" maxlength="120" aria-label="New shopping item" placeholder="Add milk, bread…" required />
           <button id="shop-add-btn" type="submit" class="btn-primary" style="width:auto;">Add</button>
         </form>
         <p id="shop-status" class="shopping-status" role="status" aria-live="polite"></p>

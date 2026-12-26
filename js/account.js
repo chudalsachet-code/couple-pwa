@@ -49,13 +49,13 @@
 
       <h4>Edit details</h4>
       <form class="account-card" data-profile novalidate>
-        ${field('name', 'Display name', me.name, 'maxlength="40" autocomplete="nickname"')}
+        ${field('name', 'Display name', me.name, 'maxlength="40" autocomplete="nickname" enterkeyhint="next"')}
         <label>Your colour</label>
         <div class="account-colors" role="radiogroup" aria-label="Your colour">${db.memberColors.map((hex, i) => `<label style="--c:${hex}"><input type="radio" name="color" value="${i}" ${me.color_index === i ? 'checked' : ''} ${taken.has(i) ? 'disabled' : ''} aria-label="Colour ${i + 1}${taken.has(i) ? ', taken' : ''}" /><span></span></label>`).join('')}</div>
-        ${field('phone', 'Phone', me.phone, 'type="tel" maxlength="30" autocomplete="tel"')}
+        ${field('phone', 'Phone', me.phone, 'type="tel" inputmode="tel" maxlength="30" autocomplete="tel" enterkeyhint="next"')}
         ${field('birthday', 'Birthday', me.birthday || '', 'type="date"')}
-        ${field('job', 'Job or workplace', me.job_title, 'maxlength="60"')}
-        ${field('emergency', 'Emergency contact', me.emergency_contact, 'maxlength="100" placeholder="Name and phone"')}
+        ${field('job', 'Job or workplace', me.job_title, 'maxlength="60" autocomplete="organization-title" enterkeyhint="next"')}
+        ${field('emergency', 'Emergency contact', me.emergency_contact, 'maxlength="100" placeholder="Name and phone" autocomplete="off" enterkeyhint="next"')}
         <label for="pf-about">About me</label><textarea id="pf-about" name="about" maxlength="200" rows="3">${esc(me.about)}</textarea>
         <p class="label-hint">Only your household can see these details.</p>
         <p class="account-error" role="alert"></p>
@@ -84,8 +84,8 @@
 
       <h4>Password</h4>
       <form class="account-card" data-password novalidate>
-        ${field('current', 'Current password', '', 'type="password" autocomplete="current-password"')}
-        ${field('next', 'New password (8 or more characters)', '', 'type="password" autocomplete="new-password"')}
+        ${field('current', 'Current password', '', 'type="password" autocomplete="current-password" enterkeyhint="next"')}
+        ${field('next', 'New password (8 or more characters)', '', 'type="password" autocomplete="new-password" enterkeyhint="done"')}
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn">Change password</button>
       </form>
@@ -99,11 +99,7 @@
       </form>
 
       <h4>Your data</h4>
-      <div class="account-card">
-        <p>Download the household's shifts, expenses, shopping list, reminders, members and labels as one file.</p>
-        <p class="account-error" role="alert" data-export-error></p>
-        <button type="button" class="account-btn" data-export>Export my household data</button>
-      </div>
+      <p class="label-hint">To keep a copy, open the ⋯ menu and choose Back up household.</p>
 
       <button type="button" class="account-btn is-danger" data-delete-start>Delete account</button>
       <form class="account-card account-delete hidden" data-delete novalidate>
@@ -112,9 +108,9 @@
           ? 'You are the only member, so your whole household is deleted: shifts, pay rates, expenses, shopping list, reminders and chat.'
           : 'Your login, profile, shifts, pay details, the expenses and reminders you added, and your chat messages are deleted. Shared expense totals will change. The others keep their own entries and the shopping list.'}</p>
         <label for="delete-password">Your password</label>
-        <input id="delete-password" type="password" autocomplete="current-password" />
+        <input id="delete-password" type="password" autocomplete="current-password" enterkeyhint="next" />
         <label for="delete-confirm">Type DELETE to confirm</label>
-        <input id="delete-confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input id="delete-confirm" type="text" autocomplete="off" enterkeyhint="done" autocapitalize="characters" spellcheck="false" />
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn is-danger-fill" disabled>Delete my account</button>
       </form>`;
@@ -186,18 +182,6 @@
       form.reset(); window.UI.notify('Thank you. Your feedback was sent.');
     });
 
-    body.querySelector('[data-export]').addEventListener('click', async (e) => {
-      const button = e.currentTarget, error = body.querySelector('[data-export-error]');
-      button.disabled = true; error.textContent = '';
-      try {
-        const url = URL.createObjectURL(new Blob([JSON.stringify(await db.exportHousehold(), null, 2)], { type: 'application/json' }));
-        const link = Object.assign(document.createElement('a'), { href: url, download: `household-data-${new Date().toISOString().slice(0, 10)}.json` });
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (err) { error.textContent = err.message; }
-      button.disabled = false;
-    });
-
     const form = body.querySelector('[data-delete]');
     const pass = form.querySelector('#delete-password'), typed = form.querySelector('#delete-confirm');
     const submit = form.querySelector('[type=submit]'), error = form.querySelector('.account-error');
@@ -255,7 +239,9 @@
     if (menu && e.target.closest('summary')) {
       // Show the owner entry only to the app owner (the database enforces this as well).
       const owner = menu.querySelector('[data-open-owner]');
-      if (owner) owner.hidden = !await window.DB.isHouseholdAdmin().catch(() => false);
+      const isOwner = await window.DB.isHouseholdAdmin().catch(() => false);
+      if (owner) owner.hidden = !isOwner;
+      menu.querySelectorAll('[data-owner-only]').forEach((el) => { el.hidden = !isOwner; });
       return;
     }
     if (!e.target.closest('[data-open-profile]')) return;

@@ -23,7 +23,7 @@
       <div class="account-card">
         <p class="label-hint">As household admin, you can remove people from this household or transfer household ownership. Removing someone does not delete their login or affect any other household.</p>
         ${others.map(p => `<div class="account-item" data-household-member="${esc(p.user_id)}">
-          <div><strong>${esc(p.name || 'Member')}</strong><small>${esc(p.role || 'member')}</small></div>
+          <div><strong>${esc(p.name || 'Member')}</strong><span class="badge${p.role === 'admin' ? ' is-accent' : ''}">${p.role === 'admin' ? 'Admin' : 'Member'}</span></div>
           <div class="account-actions">
             ${p.role === 'admin' ? '' : `<button type="button" class="account-btn" data-transfer="${esc(p.user_id)}" data-name="${esc(p.name || 'Member')}">Make admin</button>`}
             <button type="button" class="account-btn is-danger" data-remove="${esc(p.user_id)}" data-name="${esc(p.name || 'Member')}">Remove</button>
@@ -37,15 +37,11 @@
       const target = button.dataset.remove || button.dataset.transfer;
       const name = button.dataset.name || '';
       const isTransfer = Boolean(button.dataset.transfer);
-      const verb = isTransfer ? 'transfer household admin to' : 'remove from this household';
-      const typed = window.prompt(`To ${verb}, type this member's exact name: ${name}`);
-      if (typed === null) return;
-      if (typed.trim() !== name.trim()) { window.UI.notify('The name did not match. No changes were made.'); return; }
-      const approved = await window.UI.confirm(
-        isTransfer ? `Transfer household ownership to ${name}? You will become a regular member.` : `Remove ${name} from this household? Their global account will remain active.`,
-        isTransfer ? 'Transfer ownership' : 'Remove member'
+      const typed = await window.UI.confirmTyped(
+        isTransfer ? `Make ${name} the household admin? You will become a regular member.` : `Remove ${name} from this household? Their login stays active.`,
+        name, isTransfer ? 'Transfer ownership' : 'Remove member'
       );
-      if (!approved) return;
+      if (typed === null) return;
       button.disabled = true;
       try {
         await rpc(isTransfer ? 'household_transfer_admin' : 'household_remove_member', {

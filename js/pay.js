@@ -82,6 +82,34 @@
     return {from:addDays(previous,1),to:next,next};
   }
 
+  function monthRows(shifts, monthPrefix) {
+    return shifts
+      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
+      .map((s) => {
+        const hours = calcDurationHours(s.start_time, s.end_time);
+        const dayType = getDayType(s.shift_date);
+        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
+        const gross = hours * rate;
+        return {
+          ...s,
+          _hours: hours,
+          _dayType: dayType,
+          _rate: rate,
+          _gross: gross,
+          _displayPay: gross
+        };
+      })
+      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
+  }
+
+  async function exportMonth() {
+    const prefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
+    const label = new Date(state.year, state.month, 1).toLocaleString('en-AU', { month: 'long', year: 'numeric' });
+    const rows = monthRows(await window.DB.listShifts(), prefix).filter(s => PayUtils.matchesPerson(s, state.filterPerson));
+    if (rows.length) PayUtils.exportCSV(rows, `our-pay-${prefix}.csv`);
+    return { count: rows.length, label };
+  }
+
   async function render() {
     const container = document.getElementById('view-pay');
     if (!container) return;
@@ -139,23 +167,7 @@
     const paySchedules = window.DB.getPaySchedules ? window.DB.getPaySchedules() : {};
     const configuredSchedules = Object.values(paySchedules).filter(x => x && x.company && x.person===currentPerson && x.frequency && ownShiftKeys.has(String(x.company).trim().toLowerCase()));
 
-    const monthShiftsAll = state.shifts
-      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
-      .map((s) => {
-        const hours = calcDurationHours(s.start_time, s.end_time);
-        const dayType = getDayType(s.shift_date);
-        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
-        const gross = hours * rate;
-        return {
-          ...s,
-          _hours: hours,
-          _dayType: dayType,
-          _rate: rate,
-          _gross: gross,
-          _displayPay: gross
-        };
-      })
-      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
+    const monthShiftsAll = monthRows(state.shifts, monthPrefix);
 
     const monthShifts = monthShiftsAll.filter(s => PayUtils.matchesPerson(s, state.filterPerson));
     const overlapWarnings = PayUtils.findOverlaps(monthShiftsAll);
@@ -207,7 +219,6 @@
         </div>
       </div>
 
-      <div class="pay-export-actions"><span>Export this month’s pay and roster details</span><div><button type="button" id="pay-export-csv">Export CSV</button><button type="button" id="pay-export-ics">Export ICS</button></div></div>
       ${overlapWarnings.length ? `<section class="pay-overlap-warning" role="status"><strong>${overlapWarnings.length} shift overlap${overlapWarnings.length===1?'':'s'} detected</strong><span>${overlapWarnings.slice(0,4).map(x=>escapeHtml(x.first.person)+': '+escapeHtml(x.first.company||'Shift')+' and '+escapeHtml(x.second.company||'Shift')+' on '+escapeHtml(formatDateAU(x.first.shift_date))).join(' · ')}${overlapWarnings.length>4?' · and more':''}</span></section>` : ''}
       <section class="card pd-card">
         <h3 class="pay-card-title">Payday planner</h3>
@@ -259,15 +270,15 @@
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" autocomplete="off" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekend
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" autocomplete="off" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Holiday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" autocomplete="off" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                         </div>
                         <div class="company-pay-schedules">
@@ -311,8 +322,6 @@
       </details>
     `;
 
-    container.querySelector('#pay-export-csv')?.addEventListener('click', () => PayUtils.exportCSV(monthShifts, 'our-pay-' + monthPrefix + '.csv'));
-    container.querySelector('#pay-export-ics')?.addEventListener('click', () => PayUtils.exportICS(monthShifts, 'our-roster-' + monthPrefix + '.ics'));
 
     container.querySelector('#pay-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);
@@ -437,5 +446,5 @@
       .map(x => ({ company: x.company, date: nextPayDate(x) }));
   }
 
-  window.PayView = { render, upcomingPaydays };
+  window.PayView = { render, upcomingPaydays, exportMonth };
 })();

@@ -537,3 +537,39 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .bot-picker .bot-card { transition: none; }
   .bot-picker .bot-card:active { transform: none; }
 }
+
+/* ---------- Forms: inline errors and 44px targets ---------- */
+.field-error { display: block; grid-column: 1 / -1; margin-top: 4px; color: var(--danger); font-size: 13px; font-weight: 600; line-height: 1.35; }
+[aria-invalid="true"] { border-color: var(--danger) !important; }
+.cat-chip, .usual-times button, .ai-toolbar button, .color-swatch { min-height: 44px; }
+.color-swatch { min-width: 44px; }
+.account-colors label { width: 44px; height: 44px; }
+.type-option input { width: 1px; height: 1px; }
+.field-error { color: var(--danger) !important; }
+.expense-form-grid > .cat-chips { grid-column: 1 / -1; }
+#shift-color-custom { min-width: 44px; }
+@media (max-width: 380px) { .expense-form-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Final polish: touch targets, landscape notch, small calendar header ---------- */
+input, label, textarea, [role="button"] { touch-action: manipulation; }
+.home-page .hm-add, .pay-card-title:is(summary), #view-roster button#selected-day-today, .cal-head button, #view-roster [data-slot="weather"] button { min-height: 44px; }
+.pay-card-title:is(summary) { align-content: center; }
+.tab-view, .tab-view:not(.hidden), .app-header {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+@media (max-width: 380px) {
+  .tab-view, .tab-view:not(.hidden) {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  /* The month name was clipped behind the arrows: give it its own row. */
+  #view-roster .roster-calendar-main .filter-bar { flex-wrap: wrap; }
+  #view-roster .roster-calendar-main .cal-month-title { flex: 1 0 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *:not(.ai-bot, .ai-bot *), *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}

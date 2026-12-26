@@ -10,7 +10,7 @@ test('mobile theme is loaded last and precached with a bumped cache', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('mobile.css') > html.indexOf('luxe.css'), 'mobile.css must load after luxe.css');
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v89/);
+  assert.match(sw, /couple-pwa-v93/);
   assert.match(sw, /\.\/mobile\.css/);
   assert.ok(fs.existsSync(path.join(root, 'mobile.css')));
 });
@@ -48,11 +48,10 @@ test('widget is static so chat/keyboard can never move it', () => {
   assert.match(js, /DRAGGABLE = \{ classic: 'bar', violet: 'any', mint: 'any', sunny: 'right' \}/); // Pearl bar, Bubbles/Nova any, Onyx right
 });
 
-test('export panel is contained and undo button is a compact pill', () => {
-  const css = read('luxe.css');
-  assert.match(css, /\.hm-export\s*>\s*div[^}]*position:\s*absolute/);
-  assert.match(css, /\.ai-undo-btn[^}]*min-height:\s*40px/);
-  assert.match(read('js/home.js'), /hm-export/);
+test('exports live in the header menu with fixed slots; undo button is a compact pill', () => {
+  assert.match(read('index.html'), /data-transfer="backup"/);
+  assert.match(read('ios.css'), /\.transfer-item \{[^}]*height:48px[^}]*overflow:hidden/);
+  assert.match(read('luxe.css'), /\.ai-undo-btn[^}]*min-height:\s*40px/);
 });
 
 test('supabase temp files are gitignored', () => {

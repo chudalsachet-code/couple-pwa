@@ -535,6 +535,7 @@
   }, true);
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest?.('a[download]')) return;
     document.querySelectorAll('.header-more-menu[open]').forEach((menu) => {
       if (!menu.contains(e.target)) menu.open = false;
     });

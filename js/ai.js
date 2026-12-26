@@ -1544,7 +1544,7 @@ Rules:
         </div>
         <p id="household-chat-status" class="household-chat-status" role="status">${escapeHtml(householdChat.error || '')}</p>
         <form id="household-chat-form" class="household-chat-form">
-          <input id="household-chat-input" type="text" maxlength="2000" autocomplete="off" placeholder="Message your household…" aria-label="Household message" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}/>
+          <input id="household-chat-input" type="text" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Message your household…" aria-label="Household message" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}/>
           <button type="submit" class="btn-primary" ${householdChat.sending || !householdChatScope ? 'disabled' : ''}>Send</button>
         </form>
       </section>
@@ -1608,7 +1608,7 @@ Rules:
       <form id="ai-form" class="ai-input-bar">
         <label class="ai-photo-btn" for="ai-roster-photo" title="Attach a roster photo">＋ Photo</label>
         <input id="ai-roster-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden ${state.busy ? 'disabled' : ''}/>
-        <input id="ai-prompt-input" type="text" placeholder="Ask anything…" aria-label="Ask or attach a roster photo" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
+        <input id="ai-prompt-input" type="text" enterkeyhint="send" placeholder="Ask anything…" aria-label="Ask or attach a roster photo" autocomplete="off" ${state.busy ? 'disabled' : ''}/>
         <button type="button" id="ai-mic-btn" class="ai-mic-btn" ${state.busy ? 'disabled' : ''} aria-label="Speak">Mic</button>
         <button type="submit" class="btn-primary" ${state.busy ? 'disabled' : ''}>Send</button>
       </form>

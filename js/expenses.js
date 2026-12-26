@@ -103,8 +103,8 @@
         </button>
         <div class="mini-actions" hidden>
           <small>${esc(howOftenLabel(bill.billing_cycle))} · ${esc(bill.paid_by || 'Household')}${bill.pending ? ' · Syncing' : ''}</small>
-          <label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Set aside for ${esc(bill.description)}" /><small>${progress}%</small></label>
-          ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
+          <label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" inputmode="decimal" enterkeyhint="done" aria-label="Set aside for ${esc(bill.description)}" /><small>${progress}%</small></label>
+          ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" enterkeyhint="done" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
           <div class="mini-btns">
             <button type="button" class="btn-primary mini-pay" data-pay-recurring="${esc(bill.id)}" ${bill.is_active===false?'disabled':''}>Pay</button>
             <button type="button" class="btn-ghost" data-edit-bill="${esc(bill.id)}">Edit</button>
@@ -135,7 +135,7 @@
         <div class="mini-actions" hidden>
           <small>Lent ${money(loan.amount)} · ${dateLabel(loan.lent_on)} · ${loan.relationship === 'family' ? 'Family' : 'Friend'} · ${loan.privacy_scope === 'private' ? 'Just me' : 'Household'}</small>
           ${recovered ? '' : `<div class="loan-repay">
-            <label class="recurring-cover"><span>Repaid</span><input type="number" min="0.01" max="${remaining}" step="0.01" inputmode="decimal" placeholder="0.00" data-repay-amount="${esc(loan.id)}" aria-label="Repayment from ${esc(loan.borrower_name)}" /></label>
+            <label class="recurring-cover"><span>Repaid</span><input type="number" min="0.01" max="${remaining}" step="0.01" inputmode="decimal" placeholder="0.00" data-repay-amount="${esc(loan.id)}" enterkeyhint="done" aria-label="Repayment from ${esc(loan.borrower_name)}" /></label>
             <div class="mini-btns"><button type="button" class="btn-primary" data-repay="${esc(loan.id)}">Record repayment</button>
             <button type="button" class="btn-ghost" data-recover="${esc(loan.id)}">Mark recovered</button></div>
           </div>`}
@@ -152,7 +152,7 @@
           <div><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong></div>
           <div><span>Everyday</span><strong>${money(sum(thisMonth.filter(r=>!r.recurring_id)))}</strong></div>
         </div>
-        ${owed.length ? `<div class="mini-owes">${owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span><button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>`).join('')}</div>` : ''}
+        ${owed.length ? `<div class="mini-owes">${owed.map((t,i)=>`<span>${t.from===window.DB.currentUser?.id ? `You owe ${esc(memberName(t.to))}` : t.to===window.DB.currentUser?.id ? `${esc(memberName(t.from))} owes you` : `${esc(memberName(t.from))} owes ${esc(memberName(t.to))}`} <strong>${money(t.cents/100)}</strong></span><button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>`).join('')}</div>` : ''}
         ${upcoming.length ? `<div class="mini-upcoming">${upcoming.map(b=>`<span class="mini-chip">${esc(b.description)} · ${dateLabel(b.next_due)}</span>`).join('')}</div>` : ''}
       </section>
       <section class="card expense-form-card" id="expense-form-card">
@@ -164,12 +164,12 @@
             <label class="type-option"><input type="radio" name="expense-kind" id="expense-kind-everyday" value="everyday" ${formKind==='everyday'?'checked':''} /><strong>One-off</strong></label>
             ${regularAvailable ? '' : ''}
           </fieldset>
-          <label class="expense-field expense-wide"><span>Name</span><input id="expense-description" maxlength="180" placeholder="${formKind==='regular' ? 'Electricity' : 'Groceries'}" required /></label>
+          <label class="expense-field expense-wide"><span>Name</span><input id="expense-description" maxlength="180" enterkeyhint="next" autocomplete="off" placeholder="${formKind==='regular' ? 'Electricity' : 'Groceries'}" required /></label>
           <div class="expense-form-grid">
-            <label class="expense-field"><span id="expense-amount-label">Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
+            <label class="expense-field"><span id="expense-amount-label">Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0.00" required /></div></label>
             <label class="expense-field"><span id="expense-date-label">${formKind==='regular' ? 'Next due date' : 'Date'}</span><input id="expense-date" type="date" value="${today}" required /></label>
-            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" value="${formKind==='regular' ? 'Rent' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
-            <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
+            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" enterkeyhint="next" autocomplete="off" value="${formKind==='regular' ? 'Rent' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
+            <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}" ${person===window.DB.currentPersonName?'selected':''}>${esc(person)}</option>`).join('')}</select></label>
           </div>
           <div id="expense-regular-options" class="expense-recurring-options expense-wide" ${formKind==='regular'?'':'hidden'}>
             <fieldset class="type-picker">
@@ -180,8 +180,8 @@
             <label class="expense-field"><span>Repeats</span><select id="expense-cadence">${HOW_OFTEN.map(([value,label])=>`<option value="${value}" ${value==='monthly'?'selected':''}>${label}</option>`).join('')}</select></label>
             <p class="expense-cadence-preview" id="expense-next-preview"></p>
           </div>
-          ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
-          <label class="expense-field expense-wide" id="expense-notes-wrap" ${formKind==='regular' && !editingId ? 'hidden' : ''}><span>Note</span><input id="expense-notes" maxlength="1000" placeholder="Optional" /></label>
+          ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split evenly between</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
+          <label class="expense-field expense-wide" id="expense-notes-wrap" ${formKind==='regular' && !editingId ? 'hidden' : ''}><span>Note</span><input id="expense-notes" maxlength="1000" enterkeyhint="done" autocomplete="off" placeholder="Optional" /></label>
           <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" ${editing?'':'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="expense-save">${editing ? 'Update' : 'Save'}</button></div>
           <p class="expense-feedback" id="expense-feedback" role="status" aria-live="polite"></p>
         </form>
@@ -214,12 +214,12 @@
           <button type="button" class="btn-ghost" id="loan-add-toggle" aria-expanded="${loanFormOpen}" aria-controls="loan-form">${loanFormOpen ? 'Hide' : '+ Lend'}</button>
           <form id="loan-form" class="expense-form" ${loanFormOpen ? '' : 'hidden'}>
             <div class="expense-form-grid">
-              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" placeholder="Sam" required /></label>
-              <label class="expense-field"><span>Who</span><select id="loan-relationship"><option value="friend">Friend</option><option value="family">Family</option></select></label>
-              <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
+              <label class="expense-field"><span>Lent to</span><input id="loan-borrower" maxlength="80" enterkeyhint="next" autocomplete="off" placeholder="Sam" required /></label>
+              <label class="expense-field"><span>Relationship</span><select id="loan-relationship"><option value="friend">Friend</option><option value="family">Family</option></select></label>
+              <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0.00" required /></div></label>
               <label class="expense-field"><span>Date lent</span><input id="loan-lent-on" type="date" value="${today}" required /></label>
               <label class="expense-field"><span>Due back</span><input id="loan-due-on" type="date" /></label>
-              <label class="expense-field"><span>Seen by</span><select id="loan-privacy"><option value="household">Household</option><option value="private">Just me</option></select></label>
+              <label class="expense-field"><span>Visible to</span><select id="loan-privacy"><option value="household">Household</option><option value="private">Just me</option></select></label>
             </div>
             <div class="expense-form-actions"><button type="submit" class="btn-primary" id="loan-save">Save</button></div>
             <p class="expense-feedback" id="loan-feedback" role="status" aria-live="polite"></p>

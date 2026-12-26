@@ -441,12 +441,6 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:25px; height:25px; border-radius:var(--r-s); background:var(--brand); color:#fff; font-weight:700; }
 
 /* Calendar file menu and offline notice in Roster */
-.cal-menu { position:relative; }
-.cal-menu > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-.cal-menu > summary::-webkit-details-marker { display:none; }
-.cal-menu-list { position:absolute; right:0; top:calc(100% + 6px); z-index:20; display:grid; min-width:220px; padding:6px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); box-shadow:0 12px 30px rgba(0,0,0,.18); }
-#view-roster .calendar-filter-tools .cal-menu-list button { flex:0 0 auto; width:100%; height:auto; min-height:44px; padding:0 12px; border:0; border-radius:var(--r-s); background:none; color:var(--text); text-align:left; font:inherit; white-space:nowrap; }
-#view-roster .calendar-filter-tools .cal-menu-list button:hover { background:var(--fill); }
 .offline-banner { margin:0 0 10px; padding:10px 12px; border-radius:var(--r-m); background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--text); font-size:13px; }
 
 /* Settle-up, recurring and shared-with controls in Expenses */
@@ -463,3 +457,35 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .ai-payslip-table { width:100%; margin-top:8px; border-collapse:collapse; font-size:13px; }
 .ai-payslip-table th, .ai-payslip-table td { padding:6px 4px; border-bottom:1px solid var(--line); text-align:right; }
 .ai-payslip-table tbody th { text-align:left; }
+
+/* Export & import in the header menu: fixed icon, label and status slots. */
+.transfer-group { display:grid; gap:2px; padding:8px 0; border-block:1px solid var(--line); }
+.transfer-group > strong, .transfer-group > small { padding:0 var(--sp-3); font-size:12px; color:var(--text-2); }
+.transfer-group > small { line-height:1.35; }
+.header-menu-item.transfer-item { display:grid; grid-template-columns:20px minmax(0,1fr) 20px; align-items:center; gap:10px; height:48px; min-height:48px; overflow:hidden; touch-action:manipulation; }
+.header-menu-item.transfer-item[hidden] { display:none; }
+.transfer-icon { text-align:center; color:var(--text-2); }
+.transfer-label { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:14px; }
+.transfer-status { box-sizing:border-box; width:20px; height:20px; display:grid; place-items:center; color:var(--accent); font-weight:700; }
+.transfer-item[data-state=error] .transfer-status { color:var(--danger); }
+.transfer-item[data-state=busy] .transfer-status { border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:ui-spin .8s linear infinite; }
+@media (prefers-reduced-motion:reduce) { .transfer-item[data-state=busy] .transfer-status { animation:none; } }
+
+/* Admin and household management: status badges, one card per person, destructive actions set apart. */
+.badge { display:inline-flex; align-items:center; justify-self:start; padding:2px 8px; border-radius:var(--r-pill); border:1px solid var(--line); background:var(--fill); color:var(--text-2); font-size:11px; font-weight:700; line-height:1.4; white-space:nowrap; }
+.badge.is-ok { border-color:transparent; background:color-mix(in srgb, #34c759 18%, var(--surface)); color:var(--text); }
+.badge.is-warn { border-color:transparent; background:color-mix(in srgb, var(--warn) 18%, var(--surface)); color:var(--text); }
+.badge.is-bad { border-color:transparent; background:color-mix(in srgb, var(--danger) 14%, var(--surface)); color:var(--danger); }
+.badge.is-accent { border-color:transparent; background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); }
+.admin-title { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+#view-admin .account-body { display:grid; gap:10px; }
+#view-admin .account-body h4 { margin:8px 0 0; }
+.admin-person { gap:4px !important; }
+.admin-danger { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; margin-top:8px; padding-top:10px; border-top:1px solid var(--line); }
+.admin-danger > small { margin-right:auto; }
+.admin-tabs button { min-height:44px; }
+.admin-house summary { min-height:44px; }
+.ui-sheet-backdrop.is-typed { align-items:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 12px); }
+.ui-confirm label { font-size:13px; color:var(--text-2); text-align:center; overflow-wrap:anywhere; }
+.ui-confirm input { width:100%; box-sizing:border-box; padding:0 12px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); color:var(--text); }
+.ui-confirm button[data-ok]:disabled { opacity:.45; cursor:not-allowed; }
