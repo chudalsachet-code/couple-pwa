@@ -195,13 +195,14 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 /* ---------- Robot 2 "Buddy": user-supplied right-edge peek ---------- */
-/* User CSS, adapted only for: --bottom-nav-height mapped to the real nav
-   (64px; safe-area added in the bottom calc as the user wrote), hiding with
-   chat/widget-off, pausing while the app is backgrounded, picker sizing.
-   Layering: aside z-25 (user spec) < nav z-30 < chat panel z-32, and the
-   bottom offset (nav + safe-area + 14px) keeps the hit button clear of the
-   nav buttons. html/body already have overflow-x:hidden (theme.css), so
-   translate3d(18px) + overflow:visible cannot cause horizontal scroll. */
+/* Geometry (390px phone): aside 120px at right:0, translateX(30px) idle,
+   left edge 300px, 30px cropped by viewport. Head SVG x10-118 (scale .8)
+   spans 308-394px, right 4px cropped. Face x22-106 spans 318-385px, fully
+   visible; right-eye edge x95 -> 376px visible. Grip hand x108-138 spans
+   386-410px, fingers straddle the edge. Wave hand x2-28 spans 302-322px,
+   clear of face. Bottom = nav top (64px+safe) + 2px: just above the bar.
+   Layering: nav z-30 < robot z-31 < chat z-32 < sheets z-60+ < modals.
+   html/body overflow-x:hidden (theme.css) prevents horizontal scroll. */
 :root { --bottom-nav-height: 64px; }
 .ai-widget-root.is-robot2-edge .bot-hands { display: none; }
 .ai-widget-root.is-robot2-edge .ai-widget-launcher { display: none !important; }
@@ -210,12 +211,13 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .robot-peek-2[hidden] { display: none; }
 
 .robot-peek-2 {
+  display: block;
   position: fixed;
   right: 0;
-  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 14px);
-  z-index: 25; /* Keep below modals/sheets/AI drawer, above main content */
+  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 2px);
+  z-index: 31; /* Above bottom nav (30) + content, below chat panel (32), sheets (60+) and modals (10000+) */
   pointer-events: none;
-  transform: translate3d(18px, 0, 0);
+  transform: translate3d(30px, 0, 0);
   animation: botPeekIdle 5s ease-in-out infinite;
 }
 
@@ -238,12 +240,12 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 .bot-head {
-  transform-origin: 85px 75px;
+  transform-origin: 70px 75px;
   animation: botHeadTilt 5s ease-in-out infinite;
 }
 
 .bot-hand-right {
-  transform-origin: 8px -1px;
+  transform-origin: 2px 4px;
   animation: botWaveRight 5s ease-in-out infinite;
 }
 
@@ -261,9 +263,9 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 /* 5-second synchronized beat: active reaction between ~0% and ~28% of cycle */
 @keyframes botPeekIdle {
-  0%, 100% { transform: translate3d(18px, 0, 0); }
-  12%      { transform: translate3d(6px, -2px, 0); }
-  26%      { transform: translate3d(18px, 0, 0); }
+  0%, 100% { transform: translate3d(30px, 0, 0); }
+  12%      { transform: translate3d(18px, -2px, 0); }
+  26%      { transform: translate3d(30px, 0, 0); }
 }
 
 @keyframes botHeadTilt {
@@ -274,11 +276,11 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 @keyframes botWaveRight {
-  0%, 100% { transform: translate(24px, 92px) rotate(12deg); }
-  6%       { transform: translate(20px, 84px) rotate(-28deg); }
-  12%      { transform: translate(20px, 84px) rotate(18deg); }
-  18%      { transform: translate(20px, 84px) rotate(-26deg); }
-  24%      { transform: translate(24px, 92px) rotate(8deg); }
+  0%, 100% { transform: translate(16px, 96px) rotate(10deg); }
+  6%       { transform: translate(12px, 88px) rotate(-26deg); }
+  12%      { transform: translate(12px, 88px) rotate(18deg); }
+  18%      { transform: translate(12px, 88px) rotate(-24deg); }
+  24%      { transform: translate(16px, 96px) rotate(8deg); }
 }
 
 @keyframes botBlink {

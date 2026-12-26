@@ -63,61 +63,67 @@
   };
 
 
-  // Robot 2 — Buddy: user-supplied peeking robot (aside.robot-peek-2).
-  // White shell gradient, dark visor face, big wet eyes, left hand gripping
-  // the screen edge, right hand waving. Gradient ids get a suffix per
-  // instance so the picker preview never collides with the live robot.
+  // Robot 2 — Buddy: head-only right-edge peek (aside.robot-peek-2),
+  // inspired by the user's reference: cream shell, yellow trim, big glossy
+  // blue wet eyes. Geometry is shifted left inside the viewBox so that,
+  // at 120px wide + translateX(30px), the viewport edge crops the head's
+  // right side and the gripping hand, while both eyes/mouth stay visible.
   function robot2Svg(suffix = '') {
     const s = suffix;
-    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="132" height="114" role="img" aria-hidden="true">
+    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="120" height="104" role="img" aria-hidden="true">
       <defs>
         <linearGradient id="botShell${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff" />
-          <stop offset="65%" stop-color="#eef2f7" />
-          <stop offset="100%" stop-color="#d5dde8" />
+          <stop offset="0%" stop-color="#fffdf5" />
+          <stop offset="65%" stop-color="#fff3d6" />
+          <stop offset="100%" stop-color="#ffe3a3" />
         </linearGradient>
-        <radialGradient id="eyeWet${s}" cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stop-color="#3b4968" />
-          <stop offset="55%" stop-color="#161d2e" />
-          <stop offset="100%" stop-color="#090d16" />
+        <radialGradient id="eyeWet${s}" cx="35%" cy="28%" r="75%">
+          <stop offset="0%" stop-color="#7cc4ff" />
+          <stop offset="45%" stop-color="#2f8fe8" />
+          <stop offset="100%" stop-color="#155a9e" />
         </radialGradient>
         <linearGradient id="visorGlass${s}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#1c2538" />
-          <stop offset="100%" stop-color="#0f1522" />
+          <stop offset="0%" stop-color="#fffaf0" />
+          <stop offset="100%" stop-color="#ffeecb" />
         </linearGradient>
       </defs>
-      <g class="bot-hand-left" transform="translate(116, 76)">
-        <rect x="0" y="0" width="28" height="24" rx="11" fill="url(#botShell${s})" stroke="#b8c4d4" stroke-width="2" />
-        <path d="M4 7 H18 M4 13 H19 M5 19 H17" stroke="#9aa8bc" stroke-width="2" stroke-linecap="round" />
-      </g>
       <g class="bot-head">
-        <line x1="72" y1="22" x2="72" y2="8" stroke="#9aa8bc" stroke-width="4" stroke-linecap="round" />
-        <circle cx="72" cy="7" r="6" fill="#63a4ff" />
-        <rect x="14" y="48" width="14" height="32" rx="7" fill="#cbd5e1" />
-        <rect x="116" y="48" width="18" height="32" rx="7" fill="#cbd5e1" />
-        <rect x="24" y="20" width="106" height="92" rx="42" fill="url(#botShell${s})" stroke="#c7d2e0" stroke-width="2" />
-        <rect x="34" y="33" width="84" height="64" rx="30" fill="url(#visorGlass${s})" />
-        <ellipse cx="48" cy="77" rx="8" ry="4.5" fill="#ff8fab" opacity="0.55" />
-        <ellipse cx="102" cy="77" rx="8" ry="4.5" fill="#ff8fab" opacity="0.55" />
+        <line x1="64" y1="20" x2="64" y2="8" stroke="#d9a441" stroke-width="4" stroke-linecap="round" />
+        <circle cx="64" cy="7" r="6" fill="#ffd93d" stroke="#d9a441" stroke-width="2" />
+        <rect x="2" y="48" width="14" height="32" rx="7" fill="#ffd93d" stroke="#d9a441" stroke-width="2" />
+        <rect x="112" y="48" width="16" height="32" rx="7" fill="#ffd93d" stroke="#d9a441" stroke-width="2" />
+        <rect x="10" y="18" width="108" height="94" rx="44" fill="url(#botShell${s})" stroke="#e8c476" stroke-width="2.5" />
+        <path d="M14 46a44 40 0 0 1 100 0q-50-16-100 0z" fill="#ffd93d" opacity="0.85" />
+        <rect x="22" y="34" width="84" height="64" rx="30" fill="url(#visorGlass${s})" />
+        <ellipse cx="38" cy="80" rx="9" ry="5" fill="#ff8fab" opacity="0.6" />
+        <ellipse cx="92" cy="80" rx="9" ry="5" fill="#ff8fab" opacity="0.6" />
         <g class="bot-eyes">
-          <g class="bot-eye bot-eye--left" transform="translate(56, 60)">
-            <ellipse cx="0" cy="0" rx="13" ry="15" fill="url(#eyeWet${s})" />
-            <path d="M-8 9 Q0 15 8 9" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
-            <circle cx="-4.5" cy="-5.5" r="4.6" fill="#ffffff" />
-            <circle cx="4.5" cy="3.5" r="2.1" fill="#e0f2fe" />
+          <g class="bot-eye bot-eye--left" transform="translate(48, 62)">
+            <ellipse cx="0" cy="0" rx="13" ry="16" fill="url(#eyeWet${s})" />
+            <ellipse cx="0" cy="3" rx="6" ry="8" fill="#10233d" />
+            <path d="M-8 10 Q0 16 8 10" fill="none" stroke="#bfe3ff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
+            <circle cx="-4.5" cy="-6" r="4.8" fill="#ffffff" />
+            <circle cx="4.5" cy="3.5" r="2.2" fill="#e0f2fe" />
           </g>
-          <g class="bot-eye bot-eye--right" transform="translate(94, 60)">
-            <ellipse cx="0" cy="0" rx="13" ry="15" fill="url(#eyeWet${s})" />
-            <path d="M-8 9 Q0 15 8 9" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
-            <circle cx="-4.5" cy="-5.5" r="4.6" fill="#ffffff" />
-            <circle cx="4.5" cy="3.5" r="2.1" fill="#e0f2fe" />
+          <g class="bot-eye bot-eye--right" transform="translate(82, 62)">
+            <ellipse cx="0" cy="0" rx="13" ry="16" fill="url(#eyeWet${s})" />
+            <ellipse cx="0" cy="3" rx="6" ry="8" fill="#10233d" />
+            <path d="M-8 10 Q0 16 8 10" fill="none" stroke="#bfe3ff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
+            <circle cx="-4.5" cy="-6" r="4.8" fill="#ffffff" />
+            <circle cx="4.5" cy="3.5" r="2.2" fill="#e0f2fe" />
           </g>
         </g>
-        <path class="bot-mouth" d="M68 78 Q75 84 82 78" fill="none" stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round" />
+        <path class="bot-mouth" d="M57 82 Q65 90 73 82" fill="none" stroke="#8a5a12" stroke-width="3.4" stroke-linecap="round" />
       </g>
-      <g class="bot-hand-right" transform="translate(24, 92)">
-        <rect x="-18" y="-12" width="26" height="22" rx="10" fill="url(#botShell${s})" stroke="#b8c4d4" stroke-width="2" />
-        <circle cx="-18" cy="-1" r="5" fill="#93c5fd" opacity="0.65" />
+      <!-- Left hand gripping the screen's right edge (cropped by viewport) -->
+      <g class="bot-hand-left" transform="translate(108, 82)">
+        <rect x="0" y="0" width="30" height="26" rx="12" fill="#ffe9b8" stroke="#d9a441" stroke-width="2.5" />
+        <path d="M6 7 H20 M6 13 H21 M7 19 H19" stroke="#c98f2d" stroke-width="2.2" stroke-linecap="round" fill="none" />
+      </g>
+      <!-- Right hand raised, waving clear of the face -->
+      <g class="bot-hand-right" transform="translate(16, 96)">
+        <rect x="-14" y="-26" width="26" height="30" rx="12" fill="#ffe9b8" stroke="#d9a441" stroke-width="2.5" />
+        <path d="M-8 -20v8M-1 -22v9M6 -20v8" stroke="#c98f2d" stroke-width="2.2" stroke-linecap="round" fill="none" />
       </g>
     </svg>`;
   }
@@ -148,7 +154,15 @@
   const launcher = () => document.getElementById('ai-widget-launcher');
   const hands = () => document.getElementById('ai-widget-hands');
   const isHidden = () => read('hidden_v1') === '1';
-  const style = () => (STYLES[read('style')] ? read('style') : 'classic');
+  // One-time migration: Buddy (Robot 2) becomes the default so the new
+  // edge-peek robot is what everyone sees first. Picking another robot in
+  // the More menu writes style_v2 and is respected from then on.
+  const style = () => {
+    const saved = read('style_v2');
+    if (STYLES[saved]) return saved;
+    write('style_v2', 'violet');
+    return 'violet';
+  };
 
   function draw() {
     const el = launcher();
@@ -186,6 +200,7 @@
   document.addEventListener('click', e => {
     const pick = e.target.closest('[data-bot-style]');
     if (!pick) return;
+    write('style_v2', pick.dataset.botStyle);
     write('style', pick.dataset.botStyle);
     draw();
   });
@@ -213,4 +228,5 @@
   // place() stays as a no-op: app.js calls it, but the robot is static now,
   // so opening chat / the keyboard can never move it.
   window.AIBot = { init, place: () => {}, isHidden };
+  init();
 })();
