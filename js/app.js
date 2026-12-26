@@ -28,7 +28,15 @@
   function syncAIVisualViewport() {
     const viewport = window.visualViewport;
     const height = viewport?.height || window.innerHeight || document.documentElement.clientHeight;
-    document.documentElement.style.setProperty('--ai-visual-height', `${Math.round(height)}px`);
+    // iOS keeps fixed elements on the layout viewport, so the keyboard would cover
+    // the composer. Publish its height; ignore pinch-zoom, which also shrinks `height`.
+    const top = viewport?.offsetTop || 0;
+    const zoomed = (viewport?.scale || 1) > 1.01;
+    const keyboard = viewport && !zoomed ? Math.max(0, window.innerHeight - height - top) : 0;
+    const style = document.documentElement.style;
+    style.setProperty('--ai-visual-height', `${Math.round(height)}px`);
+    style.setProperty('--ai-visual-top', `${Math.round(zoomed ? 0 : top)}px`);
+    style.setProperty('--ai-keyboard-inset', `${Math.round(keyboard)}px`);
   }
   syncAIVisualViewport();
   window.visualViewport?.addEventListener('resize', syncAIVisualViewport, { passive: true });

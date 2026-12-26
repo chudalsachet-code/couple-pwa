@@ -29,7 +29,7 @@ test('four robots: different names, structures and colours, same saved ids', () 
 
 test('layering: robot behind nav, hands on top edge, panel above all', () => {
   const css = read('mobile.css');
-  assert.match(css, /\.ai-widget-root \{[^}]*z-index: auto; pointer-events: none/);
+  assert.match(css, /\.ai-widget-root \{[^}]*display: contents; z-index: auto; pointer-events: none/);
   assert.match(css, /\.ai-widget-root \.ai-widget-launcher \{[^}]*z-index: 29/);
   assert.match(css, /\.bot-hands \{[^}]*z-index: 31; pointer-events: none/);
   assert.match(css, /\.ai-widget-root \.ai-widget-panel \{ z-index: 32; pointer-events: auto/);
@@ -74,5 +74,5 @@ test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', 
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v69/);
+  assert.match(read('sw.js'), /couple-pwa-v70/);
 });

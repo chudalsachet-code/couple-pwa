@@ -117,8 +117,9 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 /* ---------- Peek robots: static, behind the bottom menu bar ---------- */
 /* Layering: robot face z-29 < bottom nav z-30 < hands z-31 < chat z-32.
    The bar covers the body's bottom edge; the hands rest on its top edge.
-   The root itself creates no stacking context (z-index:auto) and takes no
-   taps, so each layer competes directly with the nav. --bot-nav-top is
+   The root must generate no box (display:contents): a position:fixed root
+   is always a stacking context, even with z-index:auto, which trapped the
+   chat behind the header and nav. --bot-nav-top is
    the distance from the viewport bottom to the nav's top edge:
    mobile nav is 64px + safe-area tall sitting at bottom:0. */
 :root { --bot-nav-top: calc(64px + env(safe-area-inset-bottom, 0px)); }
@@ -127,7 +128,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   :root { --bot-nav-top: 76px; }
 }
 .ai-widget-root {
-  position: fixed; inset: 0; z-index: auto; pointer-events: none;
+  display: contents; z-index: auto; pointer-events: none;
 }
 .ai-widget-root .ai-widget-launcher {
   position: fixed; z-index: 29; pointer-events: auto;
@@ -156,8 +157,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-widget-root.is-open .bot-hands,
 .ai-widget-root.is-bot-hidden .bot-hands { display: none; }
 /* Chat panel above robot, hands and nav; static robot never jumps. */
-.ai-widget-root .ai-widget-panel { z-index: 32; pointer-events: auto; }
-@media (min-width: 601px) {
+.ai-widget-root .ai-widget-panel { z-index: 32; pointer-events: auto; position: fixed; }
+@media (min-width: 761px) {
   .ai-widget-root:not(.is-page) .ai-widget-panel {
     right: max(12px, env(safe-area-inset-right, 0px));
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
