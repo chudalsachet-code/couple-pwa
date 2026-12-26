@@ -271,7 +271,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) - 4px);
   z-index: 31; /* Above bottom nav (30) + content, below chat panel (32), sheets (60+) and modals (10000+) */
   pointer-events: none;
-  transform: translate3d(18px, 0, 0);
+  transform: translate3d(14px, 0, 0);
   animation: botPeekIdle 5s ease-in-out infinite;
 }
 
@@ -295,20 +295,14 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 .bot-lean {
   transform-box: view-box;
-  transform-origin: 110px 168px;
+  transform-origin: 132px 178px;
   animation: botLean 5s ease-in-out infinite;
 }
 
 .bot-head {
   transform-box: view-box;
-  transform-origin: 70px 112px;
+  transform-origin: 78px 108px;
   animation: botHeadTilt 5s ease-in-out infinite;
-}
-
-.bot-hand-right {
-  transform-box: fill-box;
-  transform-origin: 50% 92%;
-  animation: botWaveRight 5s ease-in-out infinite;
 }
 
 .bot-eye {
@@ -325,30 +319,22 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 /* 5-second synchronized beat: active reaction between ~0% and ~28% of cycle */
 @keyframes botPeekIdle {
-  0%, 100% { transform: translate3d(18px, 0, 0); }
-  12%      { transform: translate3d(8px, -2px, 0); }
-  26%      { transform: translate3d(18px, 0, 0); }
+  0%, 100% { transform: translate3d(14px, 0, 0); }
+  12%      { transform: translate3d(5px, -2px, 0); }
+  26%      { transform: translate3d(14px, 0, 0); }
 }
 
 @keyframes botLean {
-  0%, 100% { transform: rotate(-3deg); }
-  12%      { transform: rotate(-6deg); }
-  26%      { transform: rotate(-3deg); }
+  0%, 100% { transform: rotate(-1.5deg); }
+  12%      { transform: rotate(-3.5deg); }
+  26%      { transform: rotate(-1.5deg); }
 }
 
 @keyframes botHeadTilt {
   0%, 100% { transform: rotate(0deg); }
-  10%      { transform: rotate(-5deg); }
-  20%      { transform: rotate(3deg); }
+  10%      { transform: rotate(-2.5deg); }
+  20%      { transform: rotate(1.5deg); }
   30%      { transform: rotate(0deg); }
-}
-
-@keyframes botWaveRight {
-  0%, 100% { transform: translateY(0) rotate(8deg); }
-  6%       { transform: translateY(-5px) rotate(-24deg); }
-  12%      { transform: translateY(-5px) rotate(18deg); }
-  18%      { transform: translateY(-5px) rotate(-22deg); }
-  24%      { transform: translateY(0) rotate(6deg); }
 }
 
 @keyframes botBlink {
@@ -366,7 +352,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .robot-peek-2,
   .bot-lean,
   .bot-head,
-  .bot-hand-right,
   .bot-eye,
   .bot-mouth {
     animation: none;
@@ -378,13 +363,11 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-widget-root.bot-paused .robot-peek-2,
 .ai-widget-root.bot-paused .bot-lean,
 .ai-widget-root.bot-paused .bot-head,
-.ai-widget-root.bot-paused .bot-hand-right,
 .ai-widget-root.bot-paused .bot-eye,
 .ai-widget-root.bot-paused .bot-mouth { animation-play-state: paused; }
 .bot-picker .robot-peek-2__svg { width: 52px; height: auto; filter: none; }
 .bot-picker .robot-peek-2__svg .bot-lean,
 .bot-picker .robot-peek-2__svg .bot-head,
-.bot-picker .robot-peek-2__svg .bot-hand-right,
 .bot-picker .robot-peek-2__svg .bot-eye,
 .bot-picker .robot-peek-2__svg .bot-mouth { animation: none; }
 
@@ -444,7 +427,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   z-index: 31;
   right: -14px;
   bottom: calc(var(--bot-nav-top) + 2px);
-  width: 84px; height: 118px; min-width: 84px; min-height: 118px;
+  width: 92px; height: 124px; min-width: 92px; min-height: 124px;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
@@ -453,7 +436,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   filter: drop-shadow(-4px 8px 14px rgba(15, 23, 42, .4)); }
 .bot-picker .ai-bot-sunny { width: 52px; height: auto; filter: none; }
 .ai-widget-launcher .ai-bot-sunny .atlas-head {
-  transform-box: view-box; transform-origin: 64px 104px;
+  transform-box: view-box; transform-origin: 62px 92px;
   animation: atlasTilt 5s ease-in-out infinite;
 }
 @keyframes atlasTilt {
