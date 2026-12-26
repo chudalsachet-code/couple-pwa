@@ -82,6 +82,34 @@
     return {from:addDays(previous,1),to:next,next};
   }
 
+  function monthRows(shifts, monthPrefix) {
+    return shifts
+      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
+      .map((s) => {
+        const hours = calcDurationHours(s.start_time, s.end_time);
+        const dayType = getDayType(s.shift_date);
+        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
+        const gross = hours * rate;
+        return {
+          ...s,
+          _hours: hours,
+          _dayType: dayType,
+          _rate: rate,
+          _gross: gross,
+          _displayPay: gross
+        };
+      })
+      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
+  }
+
+  async function exportMonth() {
+    const prefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}`;
+    const label = new Date(state.year, state.month, 1).toLocaleString('en-AU', { month: 'long', year: 'numeric' });
+    const rows = monthRows(await window.DB.listShifts(), prefix).filter(s => PayUtils.matchesPerson(s, state.filterPerson));
+    if (rows.length) PayUtils.exportCSV(rows, `our-pay-${prefix}.csv`);
+    return { count: rows.length, label };
+  }
+
   async function render() {
     const container = document.getElementById('view-pay');
     if (!container) return;
@@ -139,23 +167,7 @@
     const paySchedules = window.DB.getPaySchedules ? window.DB.getPaySchedules() : {};
     const configuredSchedules = Object.values(paySchedules).filter(x => x && x.company && x.person===currentPerson && x.frequency && ownShiftKeys.has(String(x.company).trim().toLowerCase()));
 
-    const monthShiftsAll = state.shifts
-      .filter((s) => (s.shift_date || '').startsWith(monthPrefix) && (s.entry_type || 'Shift') === 'Shift')
-      .map((s) => {
-        const hours = calcDurationHours(s.start_time, s.end_time);
-        const dayType = getDayType(s.shift_date);
-        const rate = window.DB.getRateForCompany ? window.DB.getRateForCompany(s.company, dayType) : 0;
-        const gross = hours * rate;
-        return {
-          ...s,
-          _hours: hours,
-          _dayType: dayType,
-          _rate: rate,
-          _gross: gross,
-          _displayPay: gross
-        };
-      })
-      .sort((a, b) => (b.shift_date || '').localeCompare(a.shift_date || ''));
+    const monthShiftsAll = monthRows(state.shifts, monthPrefix);
 
     const monthShifts = monthShiftsAll.filter(s => PayUtils.matchesPerson(s, state.filterPerson));
     const overlapWarnings = PayUtils.findOverlaps(monthShiftsAll);
@@ -207,7 +219,6 @@
         </div>
       </div>
 
-      <div class="pay-export-actions"><span>Export this month’s pay and roster details</span><div><button type="button" id="pay-export-csv">Export CSV</button><button type="button" id="pay-export-ics">Export ICS</button></div></div>
       ${overlapWarnings.length ? `<section class="pay-overlap-warning" role="status"><strong>${overlapWarnings.length} shift overlap${overlapWarnings.length===1?'':'s'} detected</strong><span>${overlapWarnings.slice(0,4).map(x=>escapeHtml(x.first.person)+': '+escapeHtml(x.first.company||'Shift')+' and '+escapeHtml(x.second.company||'Shift')+' on '+escapeHtml(formatDateAU(x.first.shift_date))).join(' · ')}${overlapWarnings.length>4?' · and more':''}</span></section>` : ''}
       <section class="card pd-card">
         <h3 class="pay-card-title">Payday planner</h3>
@@ -311,8 +322,6 @@
       </details>
     `;
 
-    container.querySelector('#pay-export-csv')?.addEventListener('click', () => PayUtils.exportCSV(monthShifts, 'our-pay-' + monthPrefix + '.csv'));
-    container.querySelector('#pay-export-ics')?.addEventListener('click', () => PayUtils.exportICS(monthShifts, 'our-roster-' + monthPrefix + '.ics'));
 
     container.querySelector('#pay-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);
@@ -437,5 +446,5 @@
       .map(x => ({ company: x.company, date: nextPayDate(x) }));
   }
 
-  window.PayView = { render, upcomingPaydays };
+  window.PayView = { render, upcomingPaydays, exportMonth };
 })();

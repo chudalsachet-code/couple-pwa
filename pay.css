@@ -344,12 +344,8 @@
 /* Monthly pay confidence and rate coverage insights. */
 
 /* Pay exports and overlap warnings */
-.pay-export-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--text-2);font-size:11px}
-.pay-export-actions>div {display:flex;gap:8px;flex-wrap:wrap}
-.pay-export-actions button {min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--text);font-size:12px;font-weight:700}
 .pay-overlap-warning {display:grid;gap:5px;padding:13px 15px;border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);border-radius:var(--r-m);background:color-mix(in srgb, var(--warn) 10%, var(--surface));color:var(--warn)}
 .pay-overlap-warning strong {font-size:13px}.pay-overlap-warning span {font-size:11px;line-height:1.5}
-@media(max-width:520px){.pay-export-actions {align-items:stretch;flex-direction:column}.pay-export-actions>div {display:grid;grid-template-columns:1fr 1fr}.pay-export-actions button {width:100%}}
 
 
 /* Recurring bills — compact extension of the existing expense rows and form. */

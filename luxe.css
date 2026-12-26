@@ -186,19 +186,6 @@ input:focus, select:focus, textarea:focus {
 /* Export / more menus: floating panels, never grow their section. */
 .hm-card { overflow: visible; }
 .hm-tools { position: relative; align-items: center; }
-.hm-export { position: relative; }
-.hm-export > summary {
-  min-height: 40px; border: 1px solid var(--luxe-gold-line); border-radius: var(--r-pill);
-  background: var(--surface); color: var(--luxe-emerald); box-shadow: var(--shadow);
-}
-.hm-export > div {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
-  width: max-content; min-width: 180px; max-width: min(260px, calc(100vw - 32px));
-  max-height: min(320px, calc(100dvh - 160px)); overflow-y: auto; overscroll-behavior: contain;
-  padding: 7px; border: 1px solid var(--luxe-gold-line); border-radius: var(--r-l);
-  background: var(--surface); box-shadow: var(--luxe-shadow);
-}
-.home-page .hm-export > div button { border-radius: var(--r-m); background: var(--fill); color: var(--text); }
 .header-more-menu { position: relative; }
 .header-more-popover {
   width: min(300px, calc(100vw - 20px)); max-width: calc(100vw - 20px);

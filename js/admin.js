@@ -48,8 +48,7 @@
         if (state.filter === 'suspended' && !a.suspended) return false;
         return !q || `${a.name} ${a.email} ${a.household}`.toLowerCase().includes(q);
       });
-      return `<button type="button" class="account-btn" data-export>Export list (CSV)</button>
-        ${card(list.map((a) => `<div class="account-item"><div><strong>${esc(a.name || 'No name')}${a.owner ? ' · Owner' : ''}</strong><small>${esc(a.email)}</small><small>${esc(a.household || 'No household')}${a.role ? ` · ${esc(a.role)}` : ''}</small><small>Last active: ${esc(when(x.last_seen?.[a.user_id]))} · <b class="${a.suspended ? 'is-bad' : ''}">${accountState(a)}</b></small></div>${a.owner ? '' : `<div class="account-actions"><button type="button" class="account-btn ${a.suspended ? '' : 'is-danger'}" data-suspend="${esc(a.user_id)}" data-on="${a.suspended ? '' : '1'}" data-name="${esc(a.name || a.email)}">${a.suspended ? 'Restore' : 'Suspend'}</button><button type="button" class="account-btn is-danger" data-delete-user="${esc(a.user_id)}" data-email="${esc(a.email)}" data-name="${esc(a.name || a.email)}">Delete account</button></div>`}</div>`).join(''), 'No accounts match.')}`;
+      return `${card(list.map((a) => `<div class="account-item"><div><strong>${esc(a.name || 'No name')}${a.owner ? ' · Owner' : ''}</strong><small>${esc(a.email)}</small><small>${esc(a.household || 'No household')}${a.role ? ` · ${esc(a.role)}` : ''}</small><small>Last active: ${esc(when(x.last_seen?.[a.user_id]))} · <b class="${a.suspended ? 'is-bad' : ''}">${accountState(a)}</b></small></div>${a.owner ? '' : `<div class="account-actions"><button type="button" class="account-btn ${a.suspended ? '' : 'is-danger'}" data-suspend="${esc(a.user_id)}" data-on="${a.suspended ? '' : '1'}" data-name="${esc(a.name || a.email)}">${a.suspended ? 'Restore' : 'Suspend'}</button><button type="button" class="account-btn is-danger" data-delete-user="${esc(a.user_id)}" data-email="${esc(a.email)}" data-name="${esc(a.name || a.email)}">Delete account</button></div>`}</div>`).join(''), 'No accounts match.')}`;
     },
     activity({ logs, data: d }) {
       const names = new Map((d.accounts || []).map((a) => [a.user_id, a.name || a.email || a.user_id]));
@@ -109,7 +108,8 @@
     }
   }
 
-  function exportAccounts() {
+  async function exportAccounts() {
+    [state.data, state.extra] = await Promise.all([rpc('owner_overview'), rpc('owner_insights')]);
     // Cells starting with = + - @ are prefixed so a spreadsheet never runs them as formulas.
     const cell = (v) => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
     const rows = [['Name', 'Email', 'Household', 'Role', 'Status', 'Created', 'Last active'], ...state.data.accounts.map((a) => [a.name, a.email, a.household, a.role, accountState(a), a.created_at, state.extra.last_seen?.[a.user_id]])];
@@ -124,7 +124,6 @@
     const { section, suspend, on, name, revoke, review, user, deleteHousehold, deleteUser, email } = button.dataset;
     const sure = (message, action) => window.UI.confirm(message, action);
     if (section) { state.section = section; state.search = ''; paint(); return; }
-    if ('export' in button.dataset) { exportAccounts(); return; }
     if (deleteHousehold) {
       const typed = window.prompt('This permanently deletes the household and its household data. Type the exact household name to continue: ' + name);
       if (typed === null) return;
@@ -204,5 +203,5 @@
     await load();
   }
 
-  window.AdminView = { render };
+  window.AdminView = { render, exportAccounts };
 })();

@@ -99,11 +99,7 @@
       </form>
 
       <h4>Your data</h4>
-      <div class="account-card">
-        <p>Download the household's shifts, expenses, shopping list, reminders, members and labels as one file.</p>
-        <p class="account-error" role="alert" data-export-error></p>
-        <button type="button" class="account-btn" data-export>Export my household data</button>
-      </div>
+      <p class="label-hint">To keep a copy, open the ⋯ menu and choose Back up household.</p>
 
       <button type="button" class="account-btn is-danger" data-delete-start>Delete account</button>
       <form class="account-card account-delete hidden" data-delete novalidate>
@@ -186,18 +182,6 @@
       form.reset(); window.UI.notify('Thank you. Your feedback was sent.');
     });
 
-    body.querySelector('[data-export]').addEventListener('click', async (e) => {
-      const button = e.currentTarget, error = body.querySelector('[data-export-error]');
-      button.disabled = true; error.textContent = '';
-      try {
-        const url = URL.createObjectURL(new Blob([JSON.stringify(await db.exportHousehold(), null, 2)], { type: 'application/json' }));
-        const link = Object.assign(document.createElement('a'), { href: url, download: `household-data-${new Date().toISOString().slice(0, 10)}.json` });
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (err) { error.textContent = err.message; }
-      button.disabled = false;
-    });
-
     const form = body.querySelector('[data-delete]');
     const pass = form.querySelector('#delete-password'), typed = form.querySelector('#delete-confirm');
     const submit = form.querySelector('[type=submit]'), error = form.querySelector('.account-error');
@@ -255,7 +239,9 @@
     if (menu && e.target.closest('summary')) {
       // Show the owner entry only to the app owner (the database enforces this as well).
       const owner = menu.querySelector('[data-open-owner]');
-      if (owner) owner.hidden = !await window.DB.isHouseholdAdmin().catch(() => false);
+      const isOwner = await window.DB.isHouseholdAdmin().catch(() => false);
+      if (owner) owner.hidden = !isOwner;
+      menu.querySelectorAll('[data-owner-only]').forEach((el) => { el.hidden = !isOwner; });
       return;
     }
     if (!e.target.closest('[data-open-profile]')) return;
