@@ -244,354 +244,250 @@ ${eye(62)}${eye(98)}
 
 
 
-  // Robot 4 — Atlas: HEAD-ONLY peek from the user's humanoid reference.
-  // Cropped below the neck: elongated glossy white helmet, two dark
-  // crown vents, chevron + rivets, huge black wraparound visor with
-  // big glossy cyan expecting eyes + soft smile, layered black/cyan
-  // ear module, sculpted jaw guards + chin vent, hint of black neck
-  // cables, left hand gripping the right screen edge, right hand
-  // waving. Original SVG; photo/watermark not embedded. Launcher
-  // right:-16px crops helmet/grip palm behind the edge.
-  function atlasFinger(x, y, len, s, h = 10) {
-    return `<g class="atlas-finger">
-      <rect x="${x}" y="${y}" width="${len}" height="${h}" rx="${h / 2}" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.2"/>
-      <path d="M${x + len * .38} ${y + .6} V${y + h - .6} M${x + len * .68} ${y + .6} V${y + h - .6}" stroke="#11161c" stroke-width="3.2"/>
-      <path d="M${x + 4} ${y + 3} H${x + len - 5}" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
-      <circle cx="${x + len * .53}" cy="${y + h / 2}" r="2.2" fill="#0b1220" stroke="#22d3ee" stroke-width="1.2"/>
+  // Robot 4 — Atlas: chibi full-body peek from the user's second
+  // reference: glossy white/grey helmet, black face panel, two glowing
+  // red-orange eyes, tiny mouth dash, round ear disc with rings, small
+  // white body with black joints, black hands gripping the right edge,
+  // short legs with white/black shoes, feet just above the menu bar.
+  // Original SVG recreation; photo/watermark not embedded.
+  function atlasGripHand(x, y, s) {
+    return `<g class="atlas-grip-hand">
+      <ellipse cx="${x + 16}" cy="${y + 10}" rx="13" ry="12" fill="url(#atlasDark${s})" stroke="#5b7186" stroke-width="1.4"/>
+      <g fill="url(#atlasDark${s})" stroke="#5b7186" stroke-width="1.1">
+        <rect x="${x - 6}" y="${y - 4}" width="24" height="8" rx="4" transform="rotate(-14 ${x + 6} ${y})"/>
+        <rect x="${x - 8}" y="${y + 4}" width="26" height="8.5" rx="4.2" transform="rotate(-4 ${x + 5} ${y + 8})"/>
+        <rect x="${x - 6}" y="${y + 13}" width="24" height="8" rx="4" transform="rotate(7 ${x + 6} ${y + 17})"/>
+        <rect x="${x + 2}" y="${y + 21}" width="18" height="7.5" rx="3.7" transform="rotate(20 ${x + 11} ${y + 25})"/>
+      </g>
+      <g stroke="#d7e5ef" stroke-width="1.7" stroke-linecap="round" opacity=".9">
+        <path d="M${x - 3} ${y - 1} h13M${x - 5} ${y + 7} h14M${x - 3} ${y + 16} h13"/>
+      </g>
+      <circle cx="${x + 17}" cy="${y + 6}" r="2" fill="#ffffff" opacity=".85"/>
     </g>`;
   }
-  function atlasEye(cx, s) {
-    return `<g transform="translate(${cx},72)"><g class="atlas-eye">
-      <ellipse rx="14.5" ry="17" fill="#22d3ee" opacity=".35" filter="url(#atlasSoft${s})"/>
-      <ellipse rx="11.5" ry="14.5" fill="url(#atlasEye${s})"/>
-      <ellipse cy="3" rx="6.4" ry="8.6" fill="#062a3a"/>
-      <circle cx="-4" cy="-6" r="4.4" fill="#ffffff"/>
-      <circle cx="4.4" cy="4.6" r="2" fill="#cffafe"/>
-      <path d="M-7 10 Q0 15 7 10" fill="none" stroke="#a5f3fc" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+  function atlasRedEye(cx, cy, s) {
+    return `<g transform="translate(${cx},${cy})"><g class="atlas-eye">
+      <circle r="13" fill="#ff2d00" opacity=".38" filter="url(#atlasSoft${s})"/>
+      <circle r="8.6" fill="url(#atlasRedEye${s})"/>
+      <circle r="3.4" cy="-.5" fill="#fff3c4"/>
+      <circle cx="-2.6" cy="-3.4" r="1.7" fill="#ffffff"/>
     </g></g>`;
   }
   function robot4Svg(suffix = '') {
     const s = suffix;
-    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 160 174" aria-hidden="true" focusable="false">
+    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 140 196" aria-hidden="true" focusable="false">
 <defs>
-<radialGradient id="atlasShell${s}" cx="30%" cy="12%" r="108%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#f2f7fa"/>
-<stop offset="64%" stop-color="#d9e4ec"/><stop offset="87%" stop-color="#aec2d2"/><stop offset="100%" stop-color="#8299ae"/>
+<radialGradient id="atlasShell${s}" cx="30%" cy="10%" r="110%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#eef4f8"/>
+<stop offset="66%" stop-color="#c9d8e4"/><stop offset="88%" stop-color="#93aabd"/><stop offset="100%" stop-color="#6e8699"/>
 </radialGradient>
-<linearGradient id="atlasVisor${s}" x1="0%" y1="0%" x2="55%" y2="100%">
-<stop offset="0%" stop-color="#42556a"/><stop offset="28%" stop-color="#0d1620"/>
-<stop offset="70%" stop-color="#02050a"/><stop offset="100%" stop-color="#1d2c3d"/>
+<linearGradient id="atlasFace${s}" x1="0%" y1="0%" x2="45%" y2="100%">
+<stop offset="0%" stop-color="#3c4c5e"/><stop offset="30%" stop-color="#0c141e"/>
+<stop offset="72%" stop-color="#02050a"/><stop offset="100%" stop-color="#223242"/>
 </linearGradient>
-<radialGradient id="atlasEye${s}" cx="38%" cy="30%" r="78%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#a5f3fc"/>
-<stop offset="68%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0369a1"/>
+<radialGradient id="atlasRedEye${s}" cx="42%" cy="36%" r="75%">
+<stop offset="0%" stop-color="#fff7cc"/><stop offset="30%" stop-color="#ffb02e"/>
+<stop offset="62%" stop-color="#ff5a00"/><stop offset="100%" stop-color="#c40f00"/>
 </radialGradient>
 <linearGradient id="atlasDark${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#4b5a6a"/><stop offset="42%" stop-color="#121a24"/>
-<stop offset="78%" stop-color="#04070c"/><stop offset="100%" stop-color="#2c3a48"/>
+<stop offset="0%" stop-color="#55677a"/><stop offset="42%" stop-color="#141e2a"/>
+<stop offset="78%" stop-color="#04070c"/><stop offset="100%" stop-color="#33465a"/>
 </linearGradient>
 <radialGradient id="atlasAO${s}" cx="50%" cy="50%" r="50%">
-<stop offset="0%" stop-color="#3d5266" stop-opacity=".42"/>
-<stop offset="70%" stop-color="#3d5266" stop-opacity=".16"/>
-<stop offset="100%" stop-color="#3d5266" stop-opacity="0"/>
+<stop offset="0%" stop-color="#33506b" stop-opacity=".45"/>
+<stop offset="70%" stop-color="#33506b" stop-opacity=".18"/>
+<stop offset="100%" stop-color="#33506b" stop-opacity="0"/>
 </radialGradient>
 <radialGradient id="atlasGlow${s}" cx="50%" cy="50%" r="50%">
 <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
 <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
 </radialGradient>
-<filter id="atlasSoft${s}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
-<clipPath id="atlasHeadClip${s}"><path d="M92 4 C124 4 148 30 148 66 C148 100 128 128 94 130 C62 128 44 102 44 66 C44 30 62 4 92 4Z"/></clipPath>
-<clipPath id="atlasVisorClip${s}"><path d="M54 42 Q94 28 136 42 Q142 84 116 108 Q94 122 72 108 Q48 84 54 42Z"/></clipPath>
+<filter id="atlasSoft${s}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+<clipPath id="atlasHeadClip${s}"><path d="M64 4 C96 4 118 26 118 56 C118 86 96 106 64 107 C34 106 13 86 13 55 C13 25 34 4 64 4Z"/></clipPath>
+<clipPath id="atlasFaceClip${s}"><path d="M24 42 Q64 26 105 42 Q110 78 88 96 Q64 107 40 96 Q19 78 24 42Z"/></clipPath>
 </defs>
-<g class="atlas-neck">
-<path d="M76 116 L112 116 L118 150 L70 150Z" fill="url(#atlasDark${s})"/>
-<g fill="none" stroke="#04070c" stroke-width="5"><path d="M68 128 Q94 136 120 128"/><path d="M66 140 Q94 148 122 140"/></g>
-<g fill="none" stroke="#b9cbd9" stroke-width="1.8" opacity=".9"><path d="M70 124 Q94 132 118 124"/><path d="M68 136 Q94 144 120 136"/></g>
-<path d="M80 118 Q76 134 78 148 M108 118 Q112 134 110 148" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity=".55"/>
-<path d="M68 150 Q94 143 120 150 L122 158 Q94 151 66 158Z" fill="url(#atlasDark${s})" stroke="#43576a" stroke-width="1.2"/>
+<ellipse cx="66" cy="190" rx="42" ry="6" fill="#000000" opacity=".35" filter="url(#atlasSoft${s})"/>
+<g class="atlas-legs">
+<path d="M42 146 Q36 162 40 174 L58 174 Q58 158 54 146Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<path d="M76 146 Q74 160 80 174 L96 174 Q94 156 88 145Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<circle cx="49" cy="156" r="7" fill="url(#atlasDark${s})"/><circle cx="86" cy="155" r="7" fill="url(#atlasDark${s})"/>
+<path d="M30 174 Q30 186 44 187 L62 187 Q66 180 58 174Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<path d="M72 174 Q72 187 88 187 L106 187 Q110 179 100 174Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<path d="M30 183 H64 M72 183 H108" stroke="#11161c" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M36 178 Q46 175 56 178 M78 178 Q90 175 100 178" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+</g>
+<g class="atlas-body">
+<path d="M38 104 Q64 96 90 104 Q100 126 92 150 Q64 160 38 150 Q29 126 38 104Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.6"/>
+<ellipse cx="84" cy="140" rx="24" ry="20" fill="url(#atlasAO${s})"/>
+<ellipse cx="48" cy="114" rx="20" ry="12" fill="url(#atlasGlow${s})" opacity=".7"/>
+<path d="M40 108 Q64 100 88 108 L86 118 Q64 111 42 118Z" fill="url(#atlasDark${s})"/>
+<circle cx="64" cy="130" r="6" fill="#0b1220" stroke="#ff6a00" stroke-width="1.8"/>
+<circle cx="64" cy="130" r="2" fill="#ffb02e"/>
+<path d="M42 140 Q64 148 88 140" fill="none" stroke="#7e93a8" stroke-width="1.6" opacity=".8"/>
+<path d="M36 106 Q22 114 24 130 L38 132 Q38 118 44 110Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<circle cx="33" cy="120" r="6.5" fill="url(#atlasDark${s})"/>
+<path d="M92 106 Q106 112 108 126 L94 130 Q92 116 86 110Z" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<circle cx="99" cy="119" r="6.5" fill="url(#atlasDark${s})"/>
+<path d="M52 98 L78 98 L80 108 Q64 113 50 108Z" fill="url(#atlasDark${s})"/>
 </g>
 <g class="atlas-head">
-<ellipse cx="40" cy="68" rx="14" ry="22" fill="url(#atlasDark${s})" stroke="#04070c" stroke-width="1.5"/>
-<ellipse cx="40" cy="68" rx="10" ry="16" fill="#05090f"/>
-<ellipse cx="40" cy="68" rx="10" ry="16" fill="none" stroke="#22d3ee" stroke-width="2.2"/>
-<ellipse cx="40" cy="68" rx="5.5" ry="10" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".85"/>
-<circle cx="40" cy="68" r="2.6" fill="#22d3ee"/>
-<path d="M31 52 Q28 68 31 84" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
-<path d="M92 4 C124 4 148 30 148 66 C148 100 128 128 94 130 C62 128 44 102 44 66 C44 30 62 4 92 4Z" fill="url(#atlasShell${s})"/>
+<path d="M64 4 C96 4 118 26 118 56 C118 86 96 106 64 107 C34 106 13 86 13 55 C13 25 34 4 64 4Z" fill="url(#atlasShell${s})"/>
 <g clip-path="url(#atlasHeadClip${s})">
-<ellipse cx="140" cy="112" rx="42" ry="38" fill="url(#atlasAO${s})"/>
-<ellipse cx="66" cy="20" rx="56" ry="28" fill="url(#atlasGlow${s})" opacity=".92"/>
-<path d="M72 6 Q92 1 108 9 Q94 16 76 14 Q68 10 72 6Z" fill="#11161c"/>
-<path d="M110 11 Q130 16 140 30 Q126 31 114 21 Q108 15 110 11Z" fill="#11161c"/>
-<path d="M78 8 Q94 5 104 10" fill="none" stroke="#5b7186" stroke-width="2" stroke-linecap="round"/>
-<path d="M50 36 Q76 14 118 16 Q142 20 148 44" fill="none" stroke="#7e93a8" stroke-width="1.5" opacity=".85"/>
-<path d="M46 58 Q50 30 78 16" fill="none" stroke="#7e93a8" stroke-width="1.3" opacity=".7"/>
-<ellipse cx="46" cy="82" rx="11" ry="40" fill="url(#atlasAO${s})" opacity=".7"/>
-<ellipse cx="146" cy="82" rx="11" ry="40" fill="url(#atlasAO${s})" opacity=".9"/>
-<path d="M54 38 Q66 16 92 12 Q72 26 62 48 Q54 48 54 38Z" fill="#ffffff" opacity=".65" filter="url(#atlasSoft${s})"/>
-<path d="M144 40 Q152 76 138 110" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-<path d="M52 92 Q58 118 80 128 L66 128 Q50 112 52 92Z" fill="url(#atlasShell${s})" opacity=".95"/>
-<path d="M136 92 Q132 118 112 128 L126 128 Q140 112 136 92Z" fill="url(#atlasShell${s})" opacity=".9"/>
-<ellipse cx="94" cy="128" rx="44" ry="9" fill="url(#atlasAO${s})"/>
+<ellipse cx="106" cy="94" rx="34" ry="30" fill="url(#atlasAO${s})"/>
+<ellipse cx="42" cy="16" rx="44" ry="22" fill="url(#atlasGlow${s})" opacity=".95"/>
+<path d="M22 34 Q40 10 72 8" fill="none" stroke="#8ba1b4" stroke-width="1.6" opacity=".85"/>
+<path d="M18 58 Q16 32 36 16" fill="none" stroke="#8ba1b4" stroke-width="1.3" opacity=".65"/>
+<ellipse cx="16" cy="70" rx="9" ry="32" fill="url(#atlasAO${s})" opacity=".75"/>
+<ellipse cx="114" cy="70" rx="9" ry="32" fill="url(#atlasAO${s})" opacity=".9"/>
+<path d="M26 40 Q34 18 56 12 Q40 24 34 44 Q27 46 26 40Z" fill="#ffffff" opacity=".7" filter="url(#atlasSoft${s})"/>
+<ellipse cx="64" cy="104" rx="40" ry="8" fill="url(#atlasAO${s})"/>
 </g>
-<path d="M92 4 C124 4 148 30 148 66 C148 100 128 128 94 130 C62 128 44 102 44 66 C44 30 62 4 92 4Z" fill="none" stroke="#8ba1b4" stroke-width="1.5"/>
-<path d="M88 33 L94 27 L100 33" fill="none" stroke="#43576a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<g fill="#43576a"><circle cx="62" cy="34" r="1.7"/><circle cx="68" cy="31" r="1.3"/><circle cx="124" cy="34" r="1.7"/><circle cx="118" cy="31" r="1.3"/><circle cx="54" cy="104" r="1.6"/></g>
-<g class="atlas-visor">
-<path d="M54 42 Q94 28 136 42 Q142 84 116 108 Q94 122 72 108 Q48 84 54 42Z" fill="url(#atlasVisor${s})"/>
-<g clip-path="url(#atlasVisorClip${s})">
-<ellipse class="atlas-visor-glow" cx="94" cy="76" rx="40" ry="30" fill="#22d3ee" opacity=".14" filter="url(#atlasSoft${s})"/>
-${atlasEye(76, s)}${atlasEye(110, s)}
-<path class="atlas-mouth" d="M84 102 Q93 109 102 102" fill="none" stroke="#a5f3fc" stroke-width="3.4" stroke-linecap="round"/>
-<ellipse cx="64" cy="94" rx="7" ry="4" fill="#22d3ee" opacity=".28" filter="url(#atlasSoft${s})"/>
-<ellipse cx="122" cy="94" rx="7" ry="4" fill="#22d3ee" opacity=".28" filter="url(#atlasSoft${s})"/>
-<path d="M60 48 Q80 36 112 38 Q86 46 68 66 Q58 60 60 48Z" fill="#ffffff" opacity=".38" filter="url(#atlasSoft${s})"/>
-<path d="M128 54 Q134 84 120 104" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
-<path d="M62 104 Q94 120 126 104" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>
+<path d="M64 4 C96 4 118 26 118 56 C118 86 96 106 64 107 C34 106 13 86 13 55 C13 25 34 4 64 4Z" fill="none" stroke="#7e93a8" stroke-width="1.6"/>
+<g class="atlas-face">
+<path d="M24 42 Q64 26 105 42 Q110 78 88 96 Q64 107 40 96 Q19 78 24 42Z" fill="url(#atlasFace${s})"/>
+<g clip-path="url(#atlasFaceClip${s})">
+<ellipse class="atlas-visor-glow" cx="64" cy="66" rx="38" ry="28" fill="#ff3d00" opacity=".13" filter="url(#atlasSoft${s})"/>
+${atlasRedEye(45, 63, s)}${atlasRedEye(84, 63, s)}
+<rect class="atlas-mouth" x="59" y="79" width="10" height="4.6" rx="2.3" fill="#ffd9d2"/>
+<path d="M30 46 Q48 34 78 36 Q54 42 40 60 Q30 56 30 46Z" fill="#ffffff" opacity=".34" filter="url(#atlasSoft${s})"/>
+<path d="M100 50 Q104 78 90 94" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
 </g>
-<path d="M54 42 Q94 28 136 42 Q142 84 116 108 Q94 122 72 108 Q48 84 54 42Z" fill="none" stroke="#2c3a48" stroke-width="1.9"/>
+<path d="M24 42 Q64 26 105 42 Q110 78 88 96 Q64 107 40 96 Q19 78 24 42Z" fill="none" stroke="#2c3a48" stroke-width="1.8"/>
 </g>
-<g class="atlas-chin">
-<rect x="82" y="120" width="24" height="6.5" rx="3.2" fill="#11161c" transform="rotate(-3 94 123)"/>
-<path d="M86 123.2 H102" stroke="#5b7186" stroke-width="1.5" stroke-linecap="round"/>
+<g class="atlas-ear">
+<circle cx="117" cy="62" r="13.5" fill="url(#atlasShell${s})" stroke="#6e8699" stroke-width="1.8"/>
+<circle cx="117" cy="62" r="10.5" fill="url(#atlasDark${s})"/>
+<circle cx="117" cy="62" r="10.5" fill="none" stroke="#aebfcf" stroke-width="1.6"/>
+<circle cx="117" cy="62" r="7" fill="#e8f0f6" stroke="#7e93a8" stroke-width="1.4"/>
+<circle cx="117" cy="62" r="3.8" fill="none" stroke="#5b7186" stroke-width="1.6"/>
+<circle cx="117" cy="62" r="1.5" fill="#33465a"/>
+<path d="M108 52 A12 12 0 0 1 124 52" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
 </g>
 </g>
 <g class="atlas-grip">
-<ellipse cx="156" cy="102" rx="14" ry="27" fill="url(#atlasDark${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<path d="M144 82 Q152 102 148 124" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
-${atlasFinger(119, 84, 41, s)}${atlasFinger(116, 97, 44, s)}${atlasFinger(118, 110, 42, s)}${atlasFinger(122, 123, 38, s)}
+${atlasGripHand(104, 92, s)}
+${atlasGripHand(100, 124, s)}
 </g>
-<g transform="translate(26,128)"><g class="atlas-wave">
-<ellipse cx="4" cy="22" rx="11" ry="12" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.5"/>
-<ellipse cx="4" cy="22" rx="6" ry="7" fill="url(#atlasDark${s})"/>
-<circle cx="4" cy="22" r="2.4" fill="#0b1220" stroke="#22d3ee" stroke-width="1.2"/>
-<path d="M-4 14 Q-7 22 -3 30" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
-<g transform="rotate(-72 -4 12)">${atlasFinger(-4, 7, 26, s, 10)}</g>
-<g transform="rotate(-46 4 9)">${atlasFinger(2, 4, 29, s, 10)}</g>
-<g transform="rotate(-20 12 11)">${atlasFinger(10, 6, 28, s, 10)}</g>
-<g transform="rotate(8 17 17)">${atlasFinger(15, 12, 23, s, 10)}</g>
-</g></g>
 </svg>`;
   }
 
-  // Robot 2 — Buddy: door-peek right-edge lean-in (aside.robot-peek-2).
-  // Like a person peeking around a door: tilted head, a little torso
-  // below (collar, chest buttons), one hand gripping the screen edge
-  // high beside the head, the other raised waving near his cheek.
-  // Original detailed SVG in the spirit of the user's reference photo:
-  // glossy shaded shell, yellow cap stripe, domed cyan eyes with metallic
-  // rims and window reflections, blue-grey muzzle, segmented yellow hands.
-  // Layered gradients + soft AO/specular shapes fake the 3D render; no
-  // 3D model and the stock photo itself is not embedded. Geometry is
-  // shifted left in the viewBox so the viewport edge crops the head's
-  // right side and gripping hand while both eyes/mouth stay visible.
-  // Animated groups use the wrapper pattern (outer positions, inner
-  // animates) because CSS transforms override transform attributes.
+  // Robot 2 — Buddy: photocopy-close peek from the user's first
+  // reference: white glossy round head tilted, wide black visor band,
+  // two HUGE glowing cyan ring eyes, curved smile below the visor,
+  // small white ear disc, little white body/arm, white fingers
+  // gripping the right screen edge, other hand waving. Original SVG
+  // recreation; photo not embedded. Animated groups use the wrapper
+  // pattern (CSS transforms override transform attributes).
+  function buddyRingEye(cx, cy, s) {
+    return `<g transform="translate(${cx},${cy})"><g class="bot-eye">
+      <circle r="20" fill="#00e5ff" opacity=".32" filter="url(#soft${s})"/>
+      <circle r="16.5" fill="#02141c"/>
+      <circle r="14.6" fill="none" stroke="url(#eyeWet${s})" stroke-width="6.4"/>
+      <circle r="14.6" fill="none" stroke="#bffbff" stroke-width="1.7" opacity=".85"/>
+      <circle r="10.6" fill="#02141c"/>
+      <ellipse cx="-4.5" cy="-6" rx="4.6" ry="3" fill="#ffffff" opacity=".28" transform="rotate(-28 -4.5 -6)"/>
+      <circle cx="3.4" cy="5.2" r="1.9" fill="#d9fbff"/>
+      <circle cx="-5.8" cy="-7.4" r="1.4" fill="#ffffff" opacity=".9"/>
+    </g></g>`;
+  }
+  function buddyFinger(x, y, len, s, h = 10, rot = 0) {
+    return `<g transform="rotate(${rot} ${x} ${y + h / 2})">
+      <rect x="${x}" y="${y}" width="${len}" height="${h}" rx="${h / 2}" fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.3"/>
+      <path d="M${x + len * .42} ${y + .8} V${y + h - .8} M${x + len * .72} ${y + .8} V${y + h - .8}" stroke="#5b7186" stroke-width="1.6" opacity=".75"/>
+      <path d="M${x + 4} ${y + 3} H${x + len - 5}" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity=".95"/>
+    </g>`;
+  }
   function robot2Svg(suffix = '') {
     const s = suffix;
-    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 190" width="120" height="152" role="img" aria-hidden="true">
+    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 172" width="96" height="110" role="img" aria-hidden="true">
 <defs>
-<radialGradient id="botShell${s}" cx="34%" cy="22%" r="95%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="38%" stop-color="#fdf6e3"/>
-<stop offset="68%" stop-color="#eee0c0"/><stop offset="88%" stop-color="#cdb"/><stop offset="100%" stop-color="#b39b6e"/>
+<radialGradient id="botShell${s}" cx="32%" cy="16%" r="108%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="38%" stop-color="#f4f8fa"/>
+<stop offset="68%" stop-color="#d3e0e9"/><stop offset="88%" stop-color="#a3b8c8"/><stop offset="100%" stop-color="#7d97ab"/>
 </radialGradient>
-<linearGradient id="botCap${s}" x1="0%" y1="0%" x2="85%" y2="100%">
-<stop offset="0%" stop-color="#ffe97a"/><stop offset="45%" stop-color="#ffd93d"/>
-<stop offset="82%" stop-color="#f2b41c"/><stop offset="100%" stop-color="#d9930d"/>
+<linearGradient id="botVisor${s}" x1="0%" y1="0%" x2="45%" y2="100%">
+<stop offset="0%" stop-color="#3d4f63"/><stop offset="30%" stop-color="#0a141f"/>
+<stop offset="72%" stop-color="#01040a"/><stop offset="100%" stop-color="#1d2e40"/>
 </linearGradient>
-<linearGradient id="eyeRim${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#c7d3df"/>
-<stop offset="58%" stop-color="#7e93a8"/><stop offset="80%" stop-color="#dbe5ee"/>
-<stop offset="100%" stop-color="#667b90"/>
+<linearGradient id="eyeWet${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#c8feff"/><stop offset="38%" stop-color="#19e8f5"/>
+<stop offset="72%" stop-color="#00c8dd"/><stop offset="100%" stop-color="#0090b8"/>
 </linearGradient>
-<radialGradient id="eyeWet${s}" cx="42%" cy="38%" r="72%">
-<stop offset="0%" stop-color="#b8f4ff"/><stop offset="34%" stop-color="#2fc7f2"/>
-<stop offset="68%" stop-color="#0d94cf"/><stop offset="92%" stop-color="#075d96"/>
-<stop offset="100%" stop-color="#043d6b"/>
-</radialGradient>
-<radialGradient id="iris${s}" cx="42%" cy="38%" r="72%">
-<stop offset="0%" stop-color="#b8f4ff"/><stop offset="34%" stop-color="#2fc7f2"/>
-<stop offset="68%" stop-color="#0d94cf"/><stop offset="92%" stop-color="#075d96"/>
-<stop offset="100%" stop-color="#043d6b"/>
-</radialGradient>
-<radialGradient id="pupil${s}" cx="38%" cy="32%" r="80%">
-<stop offset="0%" stop-color="#33506b"/><stop offset="55%" stop-color="#0c1d2e"/>
-<stop offset="100%" stop-color="#02090f"/>
-</radialGradient>
-<linearGradient id="visorGlass${s}" x1="0%" y1="0%" x2="20%" y2="100%">
-<stop offset="0%" stop-color="#eef6fa"/><stop offset="55%" stop-color="#cfdfeb"/>
-<stop offset="100%" stop-color="#a9c2d4"/>
-</linearGradient>
-<linearGradient id="hand${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#ffec8a"/><stop offset="50%" stop-color="#ffd93d"/>
-<stop offset="100%" stop-color="#e8a812"/>
-</linearGradient>
-<linearGradient id="torso${s}" x1="0%" y1="0%" x2="90%" y2="100%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#f6ecd2"/>
-<stop offset="80%" stop-color="#d9c69c"/><stop offset="100%" stop-color="#b39b6e"/>
-</linearGradient>
-<linearGradient id="collar${s}" x1="0%" y1="0%" x2="0%" y2="100%">
-<stop offset="0%" stop-color="#39b6e8"/><stop offset="55%" stop-color="#1288bd"/>
-<stop offset="100%" stop-color="#0a5d86"/>
+<linearGradient id="botDark${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#55677a"/><stop offset="45%" stop-color="#141e2a"/>
+<stop offset="100%" stop-color="#04070c"/>
 </linearGradient>
 <radialGradient id="ao${s}" cx="50%" cy="50%" r="50%">
-<stop offset="0%" stop-color="#4a5a68" stop-opacity=".38"/>
-<stop offset="70%" stop-color="#4a5a68" stop-opacity=".16"/>
-<stop offset="100%" stop-color="#4a5a68" stop-opacity="0"/>
+<stop offset="0%" stop-color="#33506b" stop-opacity=".42"/>
+<stop offset="70%" stop-color="#33506b" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#33506b" stop-opacity="0"/>
 </radialGradient>
 <radialGradient id="glow${s}" cx="50%" cy="50%" r="50%">
 <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
 <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
 </radialGradient>
-<filter id="soft${s}" x="-40%" y="-40%" width="180%" height="180%">
-<feGaussianBlur stdDeviation="2.2"/>
-</filter>
-<clipPath id="headClip${s}"><path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z"/></clipPath>
+<filter id="soft${s}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+<clipPath id="headClip${s}"><path d="M70 6 C106 6 130 30 130 62 C130 94 106 116 70 117 C36 116 13 94 13 61 C13 29 36 6 70 6Z"/></clipPath>
+<clipPath id="visorClip${s}"><path d="M20 38 Q72 20 124 40 Q128 72 104 88 Q70 98 38 86 Q16 70 20 38Z"/></clipPath>
 </defs>
 <g class="bot-lean">
 <g class="bot-body">
-<path d="M36 118 Q62 108 94 114 Q120 120 126 148 L128 190 L28 190 Q24 138 36 118Z" fill="url(#torso${s})" stroke="#bfa071" stroke-width="1.6"/>
-<path d="M36 118 Q62 108 94 114 Q116 119 124 138 Q92 126 62 128 Q40 129 29 138 Q30 124 36 118Z" fill="url(#botCap${s})"/>
-<path d="M34 123 Q62 113 96 119" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
-<ellipse cx="98" cy="176" rx="34" ry="26" fill="url(#ao${s})"/>
-<ellipse cx="48" cy="144" rx="26" ry="18" fill="url(#glow${s})" opacity=".55"/>
-<path d="M48 104 L82 104 L86 122 Q63 132 44 122Z" fill="#42566b"/><path d="M40 110 Q63 122 90 109 L94 121 Q63 135 36 122Z" fill="url(#collar${s})"/>
-<path d="M42 113 Q63 124 88 112" fill="none" stroke="#aee9ff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
-<ellipse cx="63" cy="128" rx="34" ry="7" fill="url(#ao${s})" opacity=".7"/>
-<g><circle cx="48" cy="144" r="8.5" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.3"/>
-<circle cx="48" cy="144" r="5" fill="#42566b"/><circle cx="48" cy="144" r="2.2" fill="#9fdcf5"/>
-<path d="M42 138 A8.5 8.5 0 0 1 52 136.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></g>
-<g><circle cx="84" cy="142" r="8.5" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.3"/>
-<circle cx="84" cy="142" r="5" fill="#dfe9f1"/><circle cx="84" cy="142" r="2.2" fill="#7e93a8"/>
-<path d="M78 136 A8.5 8.5 0 0 1 88 134.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></g>
-<ellipse cx="31" cy="140" rx="9" ry="15" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.4"/>
-<ellipse cx="31" cy="140" rx="4.5" ry="10" fill="#42566b"/>
-<path d="M27 130 Q25 140 28 150" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
-<path d="M38 158 Q63 168 96 156 Q104 176 92 190 L44 190 Q32 174 38 158Z" fill="#ffffff" opacity=".35"/><path d="M38 158 Q63 168 96 156" fill="none" stroke="#c9b183" stroke-width="1.6" opacity=".8"/><path d="M58 184 Q63 188 68 184 L67 190 L59 190Z" fill="#1288bd"/>
-</g>
-<g class="bot-arm-wave">
-<path d="M34 138 Q18 128 15 110 L27 104 Q32 120 42 128Z" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.4"/>
-<path d="M22 124 Q30 120 36 126 M19 114 Q27 110 33 116" fill="none" stroke="#54687c" stroke-width="2" opacity=".8"/>
-<path d="M24 132 Q16 122 15 112" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+<path d="M46 108 Q72 100 98 108 Q112 124 112 148 L112 172 L40 172 Q38 130 46 108Z" fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.6"/>
+<ellipse cx="100" cy="156" rx="30" ry="24" fill="url(#ao${s})"/>
+<ellipse cx="54" cy="122" rx="24" ry="15" fill="url(#glow${s})" opacity=".65"/>
+<path d="M54 102 L88 102 L92 116 Q70 124 50 116Z" fill="url(#botDark${s})"/>
+<path d="M52 108 Q70 115 90 108" fill="none" stroke="#8ba1b4" stroke-width="2" opacity=".8"/>
+<path d="M44 132 Q70 140 102 130" fill="none" stroke="#93a9bd" stroke-width="1.6" opacity=".75"/>
+<ellipse cx="38" cy="128" rx="10" ry="17" fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.5" transform="rotate(14 38 128)"/>
+<circle cx="104" cy="140" r="10" fill="url(#botDark${s})"/>
+<circle cx="104" cy="140" r="4.6" fill="#0b1220" stroke="#19e8f5" stroke-width="1.4"/>
 </g>
 <g class="bot-head">
-<g>
-<ellipse cx="9" cy="64" rx="8" ry="17" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.6"/>
-<ellipse cx="9" cy="64" rx="5" ry="12.5" fill="#93a9bd"/>
-<ellipse cx="9" cy="64" rx="2.6" ry="7.5" fill="#42566b"/>
-<ellipse cx="6.5" cy="54" rx="1.6" ry="5" fill="#ffffff" opacity=".85"/>
-<ellipse cx="117" cy="64" rx="8" ry="17" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.6"/>
-<ellipse cx="117" cy="64" rx="5" ry="12.5" fill="#93a9bd"/>
-<ellipse cx="117" cy="64" rx="2.6" ry="7.5" fill="#42566b"/>
-<ellipse cx="114.5" cy="54" rx="1.6" ry="5" fill="#ffffff" opacity=".85"/>
-</g>
-<path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z" fill="url(#botShell${s})"/>
+<ellipse cx="128" cy="66" rx="10" ry="19" fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.6"/>
+<ellipse cx="128" cy="66" rx="5.6" ry="13" fill="#c2d2df"/>
+<path d="M123 52 Q121 66 124 80" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M70 6 C106 6 130 30 130 62 C130 94 106 116 70 117 C36 116 13 94 13 61 C13 29 36 6 70 6Z" fill="url(#botShell${s})"/>
 <g clip-path="url(#headClip${s})">
-<ellipse cx="104" cy="104" rx="42" ry="34" fill="url(#ao${s})"/>
-<ellipse cx="34" cy="30" rx="46" ry="26" fill="url(#glow${s})" opacity=".8"/>
-<path d="M9 40 Q16 10 63 9 Q110 10 117 40 Q92 22 63 22 Q34 22 9 40Z" fill="url(#botCap${s})"/>
-<path d="M16 32 Q26 14 50 11" fill="none" stroke="#fff7bd" stroke-width="3" stroke-linecap="round" opacity=".95"/>
-<path d="M38 12 Q36 17 38 21 M88 12 Q90 17 88 21" fill="none" stroke="#c07f0a" stroke-width="1.5" opacity=".6"/>
-<ellipse cx="52" cy="14.5" rx="5" ry="2" fill="#8fa9bd" opacity=".8" transform="rotate(-7 52 18.5)"/>
-<ellipse cx="76" cy="14" rx="4.2" ry="1.9" fill="#8fa9bd" opacity=".75" transform="rotate(6 76 18)"/>
-<path d="M9 40 Q34 22 63 22 Q92 22 117 40" fill="none" stroke="#b97e14" stroke-width="1.8" opacity=".85"/>
-<ellipse cx="63" cy="29" rx="50" ry="8" fill="url(#ao${s})" opacity=".5"/>
-<ellipse cx="13" cy="66" rx="10" ry="34" fill="url(#ao${s})" opacity=".7"/>
-<ellipse cx="114" cy="66" rx="10" ry="34" fill="url(#ao${s})" opacity=".85"/>
-<path d="M22 82 Q36 73 48 78 Q63 83 78 78 Q90 73 104 82 Q100 104 63 108 Q26 104 22 82Z" fill="url(#visorGlass${s})"/>
-<ellipse cx="40" cy="80" rx="19" ry="7" fill="url(#ao${s})"/>
-<ellipse cx="86" cy="80" rx="19" ry="7" fill="url(#ao${s})"/>
-<path d="M24 84 Q30 102 52 107" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>
-<ellipse cx="63" cy="109" rx="38" ry="8" fill="url(#ao${s})"/>
-<path d="M24 52 Q30 34 52 27 Q38 40 33 58 Q27 58 24 52Z" fill="#ffffff" opacity=".5" filter="url(#soft${s})"/>
-<path d="M16 48 Q13 70 21 92" fill="none" stroke="#d8c49c" stroke-width="1.2" opacity=".4"/>
-<path d="M42 106 Q63 112 84 106 L82 112 Q63 117 44 112Z" fill="#2e7fa8" opacity=".9"/>
-<path d="M44 107.5 Q63 112.5 82 107.5" fill="none" stroke="#9fdcf5" stroke-width="1.8" opacity=".8"/>
-<path d="M112 34 Q121 66 110 100" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+<ellipse cx="114" cy="104" rx="40" ry="32" fill="url(#ao${s})"/>
+<ellipse cx="44" cy="18" rx="48" ry="24" fill="url(#glow${s})" opacity=".95"/>
+<path d="M28 30 Q52 10 88 12" fill="none" stroke="#93a9bd" stroke-width="1.6" opacity=".8"/>
+<path d="M20 52 Q20 28 42 15" fill="none" stroke="#93a9bd" stroke-width="1.3" opacity=".6"/>
+<ellipse cx="16" cy="72" rx="10" ry="34" fill="url(#ao${s})" opacity=".7"/>
+<ellipse cx="126" cy="72" rx="10" ry="34" fill="url(#ao${s})" opacity=".9"/>
+<path d="M30 34 Q38 15 60 10 Q44 22 38 40 Q31 42 30 34Z" fill="#ffffff" opacity=".75" filter="url(#soft${s})"/>
+<ellipse cx="70" cy="114" rx="42" ry="8" fill="url(#ao${s})"/>
+<path d="M124 38 Q132 70 120 102" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
 </g>
-<path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z" fill="none" stroke="#bfa071" stroke-width="1.6"/>
-<path d="M20 30 Q34 16 58 15" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-<ellipse cx="21" cy="84" rx="7" ry="4" fill="#ff8fab" opacity=".28"/>
-<ellipse cx="105" cy="84" rx="7" ry="4" fill="#ff8fab" opacity=".28"/>
-<g transform="translate(40,58)"><g class="bot-eye">
-<ellipse cx="1" cy="3" rx="19" ry="18" fill="#5a6b7a" opacity=".35" filter="url(#soft${s})"/>
-<circle r="19.5" fill="url(#eyeRim${s})"/>
-<path d="M-17.5 -8 A19.5 19.5 0 0 1 10 -16.8" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".95"/>
-<path d="M17.8 7 A19.5 19.5 0 0 1 -8 17.8" fill="none" stroke="#54687c" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
-<circle r="16.8" fill="#22303f"/>
-<circle r="16.8" fill="none" stroke="#0e1a26" stroke-width="1.6" opacity=".7"/>
-<circle r="15.6" fill="url(#iris${s})"/>
-<circle r="15.6" fill="none" stroke="#063a5e" stroke-width="2.2" opacity=".55"/>
-<g stroke="#bdf3ff" stroke-width=".9" opacity=".14"><path d="M0 -15 V-9 M-11 -11 L-7 -6 M11 -11 L7 -6 M-11 11 L-7 7 M11 11 L7 7"/></g>
-<path d="M-15.6 -3 A15.6 15.6 0 0 1 15.6 -3 L15.6 -6 A15.6 15.6 0 0 0 -15.6 -6Z" fill="#04283f" opacity=".35"/>
-<path d="M-13 8.5 A15.6 15.6 0 0 0 13 8.5" fill="none" stroke="#8fe9ff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
-<circle cx="0" cy="1" r="8.2" fill="url(#pupil${s})"/>
-<circle cx="0" cy="1" r="8.2" fill="none" stroke="#2fb9e8" stroke-width="1.1" opacity=".5"/>
-<path d="M.5 -14 Q11.5 -13.5 13 -3.5 Q8.5 -.5 2.5 -2 Q-.5 -8 .5 -14Z" fill="#ffffff" opacity=".88" filter="url(#soft${s})"/>
-<ellipse cx="-7.5" cy="-8" rx="4.6" ry="3.2" fill="#ffffff" opacity=".95" transform="rotate(-28 -7.5 -8)"/>
-<circle cx="5.8" cy="6.2" r="2" fill="#eafcff" opacity=".95"/>
-<path d="M-14.5 -6 A15.6 15.6 0 0 1 -3 -15.2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-</g></g>
-<g transform="translate(86,58)"><g class="bot-eye">
-<ellipse cx="1" cy="3" rx="19" ry="18" fill="#5a6b7a" opacity=".35" filter="url(#soft${s})"/>
-<circle r="19.5" fill="url(#eyeRim${s})"/>
-<path d="M-17.5 -8 A19.5 19.5 0 0 1 10 -16.8" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".95"/>
-<path d="M17.8 7 A19.5 19.5 0 0 1 -8 17.8" fill="none" stroke="#54687c" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
-<circle r="16.8" fill="#22303f"/>
-<circle r="16.8" fill="none" stroke="#0e1a26" stroke-width="1.6" opacity=".7"/>
-<circle r="15.6" fill="url(#iris${s})"/>
-<circle r="15.6" fill="none" stroke="#063a5e" stroke-width="2.2" opacity=".55"/>
-<g stroke="#bdf3ff" stroke-width=".9" opacity=".14"><path d="M0 -15 V-9 M-11 -11 L-7 -6 M11 -11 L7 -6 M-11 11 L-7 7 M11 11 L7 7"/></g>
-<path d="M-15.6 -3 A15.6 15.6 0 0 1 15.6 -3 L15.6 -6 A15.6 15.6 0 0 0 -15.6 -6Z" fill="#04283f" opacity=".35"/>
-<path d="M-13 8.5 A15.6 15.6 0 0 0 13 8.5" fill="none" stroke="#8fe9ff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
-<circle cx="0" cy="1" r="8.2" fill="url(#pupil${s})"/>
-<circle cx="0" cy="1" r="8.2" fill="none" stroke="#2fb9e8" stroke-width="1.1" opacity=".5"/>
-<path d="M.5 -14 Q11.5 -13.5 13 -3.5 Q8.5 -.5 2.5 -2 Q-.5 -8 .5 -14Z" fill="#ffffff" opacity=".88" filter="url(#soft${s})"/>
-<ellipse cx="-7.5" cy="-8" rx="4.6" ry="3.2" fill="#ffffff" opacity=".95" transform="rotate(-28 -7.5 -8)"/>
-<circle cx="5.8" cy="6.2" r="2" fill="#eafcff" opacity=".95"/>
-<path d="M-14.5 -6 A15.6 15.6 0 0 1 -3 -15.2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-</g></g>
-<path class="bot-mouth" d="M57 92 Q63 97.5 69 92" fill="none" stroke="#3d5566" stroke-width="2.8" stroke-linecap="round"/>
-<path d="M57.5 94.8 Q63 99 68.5 94.8" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+<path d="M70 6 C106 6 130 30 130 62 C130 94 106 116 70 117 C36 116 13 94 13 61 C13 29 36 6 70 6Z" fill="none" stroke="#93a9bd" stroke-width="1.6"/>
+<g class="bot-visor">
+<path d="M20 38 Q72 20 124 40 Q128 72 104 88 Q70 98 38 86 Q16 70 20 38Z" fill="url(#botVisor${s})"/>
+<g clip-path="url(#visorClip${s})">
+<ellipse cx="70" cy="60" rx="46" ry="30" fill="#00e5ff" opacity=".1" filter="url(#soft${s})"/>
+${buddyRingEye(47, 58, s)}${buddyRingEye(94, 64, s)}
+<circle cx="71" cy="74" r="1.5" fill="#d9fbff" opacity=".9"/>
+<path d="M28 42 Q48 30 82 32 Q54 38 38 56 Q28 52 28 42Z" fill="#ffffff" opacity=".36" filter="url(#soft${s})"/>
+<path d="M116 48 Q122 72 108 86" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
 </g>
-<g transform="translate(18,104)"><g class="bot-hand-right">
-<g transform="rotate(-42 -11 -2)">
-<rect x="-14.0" y="-14" width="6" height="12" rx="3.0" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M-13.4 -8.600000000000001 H-8.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M-12.4 -11.5 V-5" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-</g><g transform="rotate(-16 -8 -8)">
-<rect x="-11.2" y="-25" width="6.4" height="17" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M-10.6 -17.35 H-5.3999999999999995" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M-9.4 -22.5 V-11" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-</g><g transform="rotate(-4 -1.5 -10)">
-<rect x="-4.7" y="-30" width="6.4" height="20" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M-4.1000000000000005 -21.0 H1.1" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M-2.9 -27.5 V-13" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-</g><g transform="rotate(8 5 -10)">
-<rect x="1.7999999999999998" y="-29" width="6.4" height="19" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M2.4 -20.450000000000003 H7.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M3.6 -26.5 V-13" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-</g><g transform="rotate(24 11 -7)">
-<rect x="7.8" y="-22" width="6.4" height="15" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M8.4 -15.25 H13.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M9.6 -19.5 V-10" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+<path d="M20 38 Q72 20 124 40 Q128 72 104 88 Q70 98 38 86 Q16 70 20 38Z" fill="none" stroke="#2c3a48" stroke-width="1.8"/>
 </g>
-<path d="M-13 -12 Q-15 4 -4 8 L8 8 Q16 4 13 -10 Q6 -15 -2 -14 Q-10 -15 -13 -12Z" fill="url(#hand${s})" stroke="#b97e14" stroke-width="1.8"/>
-<path d="M-9 -9 Q-10 1 -4 5" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
-<path d="M6 -13 Q15 -8 12 2 Q9 8 2 8 Q8 0 6 -13Z" fill="#d9930d" opacity=".45"/>
-<path d="M-6 -3 Q1 0 8 -3" fill="none" stroke="#c07f0a" stroke-width="1.6" opacity=".7"/>
+<path class="bot-mouth" d="M52 98 Q68 112 88 100" fill="none" stroke="#5c2e3e" stroke-width="4" stroke-linecap="round"/>
+<path d="M54 101 Q68 112 85 102" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+</g>
+<g transform="translate(20,126)"><g class="bot-hand-right">
+<ellipse cx="2" cy="14" rx="12" ry="13" fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.6"/>
+<g fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.2">
+<rect x="-13" y="-16" width="7" height="20" rx="3.5" transform="rotate(-24 -9 4)"/>
+<rect x="-6" y="-22" width="7.4" height="24" rx="3.7" transform="rotate(-8 -2 2)"/>
+<rect x="2" y="-23" width="7.4" height="24" rx="3.7" transform="rotate(5 6 1)"/>
+<rect x="10" y="-18" width="7" height="20" rx="3.5" transform="rotate(20 13 2)"/>
+</g>
+<path d="M-6 6 Q2 10 10 6" fill="none" stroke="#93a9bd" stroke-width="1.6" opacity=".8"/>
+<path d="M-7 4 Q-8 14 -2 20" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
 </g></g>
 <g class="bot-hand-left">
-<ellipse cx="132" cy="38" rx="14" ry="24" fill="url(#hand${s})" stroke="#b97e14" stroke-width="1.8"/>
-<path d="M124 18 Q136 28 134 44 Q132 58 122 62 Q130 40 124 18Z" fill="#d9930d" opacity=".4"/>
-<g stroke="#c98f1a" stroke-width="1.1" fill="url(#hand${s})">
-<rect x="103" y="12" width="27" height="9.5" rx="4.7" transform="rotate(-8 116 17)"/>
-<rect x="101" y="25" width="29" height="10" rx="5" transform="rotate(-3 115 30)"/>
-<rect x="102" y="39" width="28" height="10" rx="5" transform="rotate(2 116 44)"/>
-<rect x="105" y="53" width="24" height="9" rx="4.5" transform="rotate(8 117 57)"/>
-</g>
-<g stroke="#a86e0e" stroke-width="1.6" opacity=".8"><path d="M113 12v10M121 13v10M112 25v10M121 25v10M113 39v10M122 39v10M115 53v9"/></g>
-<g stroke="#fff3b0" stroke-width="2" stroke-linecap="round" opacity=".95"><path d="M106 16h18M104 29h20M105 43h19M108 57h15"/></g>
+<ellipse cx="136" cy="132" rx="15" ry="24" fill="url(#botShell${s})" stroke="#93a9bd" stroke-width="1.7"/>
+<path d="M128 114 Q138 128 134 146 Q130 156 122 158 Q132 136 128 114Z" fill="#93a9bd" opacity=".35"/>
+${buddyFinger(110, 112, 34, s, 11, -7)}${buddyFinger(107, 126, 37, s, 11.5, -2)}${buddyFinger(109, 141, 35, s, 11, 4)}${buddyFinger(113, 155, 29, s, 10, 10)}
 </g>
 </g>
 </svg>`;

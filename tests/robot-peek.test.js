@@ -16,14 +16,13 @@ test('four robots: different names, structures and colours, same saved ids', () 
   assert.match(js, /robot1Svg/);                        // Pearl glossy claw robot
   assert.match(js, /pearlShell/); assert.match(js, /pearlClawHand/);
   assert.match(js, /robot-peek-2/);                     // Buddy user-supplied peek
-  assert.match(js, /eyeWet/);                           // Buddy big wet eyes
+  assert.match(js, /eyeWet/); assert.match(js, /bot-visor/); // Buddy cyan ring eyes
   assert.match(js, /nova-visor/); assert.match(js, /nova-antennae/); assert.match(js, /nova-ears/); assert.match(js, /is-robot3-nova/); // Nova flying robot
   assert.match(js, /atlas-visor/); assert.match(js, /atlas-grip/); assert.match(js, /is-robot4-atlas/); // Atlas humanoid
   // Distinct colour families + matching hands
-  for (const hex of ['#11161c', '#f7c948', '#a8c8f0', '#e8eef4'])
+  for (const hex of ['#11161c', '#19e8f5', '#a8c8f0', '#e8eef4'])
     assert.ok(js.includes(hex), `missing colour ${hex}`);
   assert.match(js, /nova-eye/);
-  assert.match(js, /#ff8fab/); // Buddy blush
   assert.match(js, /handsSvg/);
 });
 
@@ -75,23 +74,23 @@ test('tap opens chat, show-hide works; only Nova/Atlas draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v81/);
+  assert.match(read('sw.js'), /couple-pwa-v82/);
 });
 
-test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () => {
+test('robot 2 Buddy: photocopy peek, cyan ring eyes, cropped, 5s beat', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   const html = read('index.html');
   assert.match(html, /<aside id="robot-peek-2" class="robot-peek-2" aria-label="Friendly peeking robot" data-robot-peek="2" hidden><\/aside>/);
   assert.match(js, /class="robot-peek-2__hit" aria-label="Say hi to robot"/);
-  assert.match(js, /viewBox="0 0 150 190" width="120" height="152"/);
-  for (const id of ['botShell', 'botCap', 'eyeRim', 'eyeWet', 'visorGlass', 'torso', 'collar'])
+  assert.match(js, /viewBox="0 0 150 172" width="96" height="110"/);
+  for (const id of ['botShell', 'botVisor', 'eyeWet', 'botDark', 'ao', 'glow', 'soft', 'headClip', 'visorClip'])
     assert.ok(js.includes(`id="${id}\${s}"`), `gradient ${id} with per-instance suffix`);
   assert.match(js, /robot2Svg\('Picker'\)/);
-  // Cream/yellow reference look, big glossy blue wet eyes
-  assert.match(js, /#fdf6e3/); assert.match(js, /#ffd93d/);
-  assert.match(js, /stop-color="#2fc7f2"/); // huge cyan iris
-  assert.match(js, /r="19\.5" fill="url\(#eyeRim/); // silver eye rims
+  // White glossy head, black visor band, huge glowing cyan ring eyes
+  assert.match(js, /class="bot-visor"/); assert.match(js, /stop-color="#19e8f5"/);
+  assert.match(js, /stroke="url\(#eyeWet\$\{s\}\)" stroke-width="6.4"/); // thick cyan rings
+  assert.match(js, /buddyRingEye\(47, 58, s\)/); assert.match(js, /buddyRingEye\(94, 64, s\)/);
   // Wrapper positioning: CSS animation transforms override transform=""
   // attributes (detached-eyes bug), so animated groups must not carry one.
   assert.doesNotMatch(js, /class="bot-eye"[^>]*transform=/);
@@ -99,20 +98,17 @@ test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () =
   assert.doesNotMatch(js, /class="bot-head"[^>]*transform=/);
   assert.doesNotMatch(js, /class="bot-lean"[^>]*transform=/);
   assert.doesNotMatch(js, /class="bot-mouth"[^>]*transform=/);
-  assert.match(js, /<g transform="translate\(40,58\)"><g class="bot-eye">/);
-  assert.match(js, /<g transform="translate\(86,58\)"><g class="bot-eye">/);
-  assert.match(js, /<g transform="translate\(18,104\)"><g class="bot-hand-right">/); // wave near cheek
+  assert.match(js, /translate\(\$\{cx\},\$\{cy\}\)"><g class="bot-eye">/);
+  
+  assert.match(js, /<g transform="translate\(20,126\)"><g class="bot-hand-right">/); // wave hand
   assert.match(js, /class="bot-hand-left"/); // grip hand high beside head
-  assert.match(js, /<rect x="101" y="25" width="29"/); // grip fingers straddle edge
+  assert.match(js, /buddyFinger\(107, 126, 37/); // grip fingers straddle edge
   assert.match(js, /class="bot-lean"/);
   assert.match(js, /class="bot-body"/); // little torso below head
-  assert.match(js, /url\(#collar/); // blue collar
-  assert.match(js, /cx="48" cy="144" r="8\.5"/); // chest button
-  assert.match(js, /class="bot-mouth" d="M57 92 Q63 97\.5 69 92"/);
-  assert.match(js, /#ff8fab" opacity="\.28"/);
+  assert.match(js, /class="bot-body"/);
+  assert.match(js, /class="bot-mouth" d="M52 98 Q68 112 88 100"/); // smile below visor
   // Realistic shading: radial shell, AO/specular, metallic rim, filters
-  for (const id of ['pupil', 'hand', 'ao', 'glow', 'soft', 'headClip'])
-    assert.ok(js.includes(`id="${id}\${s}"`), `realism def ${id} with suffix`);
+
   assert.match(js, /feGaussianBlur/);
   assert.doesNotMatch(js, /<image|data:image|\.jpg|\.png/); // stock photo not embedded
   // Default + one-time migration to Pearl; picker choice respected after
@@ -126,9 +122,9 @@ test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () =
   assert.match(read('js/app.js'), /closest\('#robot-peek-2'\)/);
   // Geometry: right:0, 30px crop, just above nav, z-31 (nav 30 < robot < chat 32 < sheets 60+)
   assert.match(css, /--bottom-nav-height: 64px/);
-  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: 0;[\s\S]*?bottom: calc\(var\(--bottom-nav-height, 64px\) \+ env\(safe-area-inset-bottom, 0px\) - 4px\);[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?transform: translate3d\(34px, 0, 0\);[\s\S]*?animation: botPeekIdle 5s ease-in-out infinite;/);
+  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: 0;[\s\S]*?bottom: calc\(var\(--bottom-nav-height, 64px\) \+ env\(safe-area-inset-bottom, 0px\) - 4px\);[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?transform: translate3d\(18px, 0, 0\);[\s\S]*?animation: botPeekIdle 5s ease-in-out infinite;/);
   assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;/);
-  assert.match(css, /@keyframes botPeekIdle \{[\s\S]*?translate3d\(34px, 0, 0\)[\s\S]*?translate3d\(20px, -2px, 0\)/);
+  assert.match(css, /@keyframes botPeekIdle \{[\s\S]*?translate3d\(18px, 0, 0\)[\s\S]*?translate3d\(8px, -2px, 0\)/);
   for (const kf of ['botPeekIdle', 'botLean', 'botHeadTilt', 'botWaveRight', 'botBlink', 'botSmile'])
     assert.match(css, new RegExp(`@keyframes ${kf} \\{`), `missing ${kf}`);
   assert.match(css, /animation: botWaveRight 5s ease-in-out infinite/);
@@ -137,7 +133,7 @@ test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () =
   assert.match(css, /@keyframes botBlink \{[\s\S]*?11%\s+\{ transform: scaleY\(0\.08\); \}/);
   assert.match(css, /\.bot-paused \.robot-peek-2,[\s\S]*?animation-play-state: paused;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2,[\s\S]*?animation: none;/);
-  assert.match(css, /\.bot-picker \.robot-peek-2__svg \{ width: 56px/);
+  assert.match(css, /\.bot-picker \.robot-peek-2__svg \{ width: 52px/);
 });
 
 test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', () => {
@@ -173,7 +169,7 @@ test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', ()
   assert.match(css, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.pearl-eye/);
 });
 
-test('nova 30% smaller + atlas head-only + 2s long-press edge drag', () => {
+test('nova 30% smaller + atlas chibi full-body + 2s long-press edge drag', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   // Nova 72x92 -> 50x64, touch-action none for drag
@@ -181,22 +177,22 @@ test('nova 30% smaller + atlas head-only + 2s long-press edge drag', () => {
   // Atlas artwork + placement
   assert.match(js, /sunny: \{ name: 'Atlas', hands: '#e8eef4' \}/);
   assert.match(js, /function robot4Svg\(suffix = ''\)/);
-  assert.match(js, /viewBox="0 0 160 174"/);
-  for (const id of ['atlasShell', 'atlasVisor', 'atlasDark', 'atlasAO', 'atlasGlow', 'atlasSoft', 'atlasHeadClip', 'atlasVisorClip', 'atlasEye'])
+  assert.match(js, /viewBox="0 0 140 196"/);
+  for (const id of ['atlasShell', 'atlasFace', 'atlasDark', 'atlasAO', 'atlasGlow', 'atlasSoft', 'atlasHeadClip', 'atlasFaceClip', 'atlasRedEye'])
     assert.ok(js.includes(`id="${id}\${s}"`), `atlas def ${id}`);
   assert.match(js, /robot4Svg\('Picker'\)/); assert.match(js, /robot4Svg\(''\)/);
-  assert.match(js, /class="atlas-head"/); assert.match(js, /class="atlas-visor-glow"/);
-  assert.match(js, /class="atlas-grip"/); assert.match(js, /atlasFinger\(116, 97, 44, s\)/);
-  assert.match(js, /class="atlas-wave"/); assert.match(js, /class="atlas-eye"/); assert.match(js, /class="atlas-mouth"/);
-  assert.match(js, /class="atlas-chin"/); assert.match(js, /class="atlas-neck"/);
-  assert.doesNotMatch(js, /atlas-body|atlas-arm|atlasTorsoClip/); // head-only, no torso
+  assert.match(js, /class="atlas-head"/); assert.match(js, /class="atlas-face"/); assert.match(js, /class="atlas-ear"/); assert.match(js, /class="atlas-legs"/); assert.match(js, /atlasRedEye\(45, 63, s\)/);
+  assert.match(js, /class="atlas-grip"/); assert.match(js, /atlasGripHand\(104, 92, s\)/); assert.match(js, /atlasGripHand\(100, 124, s\)/);
+  assert.match(js, /class="atlas-eye"/); assert.match(js, /class="atlas-mouth"/); assert.match(js, /#ff5a00/);
+  assert.match(js, /class="atlas-body"/);
+  
   assert.doesNotMatch(js, /class="atlas-head"[^>]*transform=/);
   assert.doesNotMatch(js, /class="atlas-visor-glow"[^>]*transform=/);
   assert.doesNotMatch(js, /class="atlas-eye"[^>]*transform=/);
-  assert.doesNotMatch(js, /class="atlas-wave"[^>]*transform=/);
+  
   assert.doesNotMatch(js, /class="atlas-mouth"[^>]*transform=/);
-  assert.match(css, /\.is-robot4-atlas \.ai-widget-launcher \{[\s\S]*?right: -16px;[\s\S]*?width: 96px; height: 104px[\s\S]*?touch-action: none/);
-  assert.match(css, /@keyframes atlasTilt/); assert.match(css, /@keyframes atlasGlow/); assert.match(css, /@keyframes atlasWave/);
+  assert.match(css, /\.is-robot4-atlas \.ai-widget-launcher \{[\s\S]*?right: -14px;[\s\S]*?width: 84px; height: 118px[\s\S]*?touch-action: none/);
+  assert.match(css, /@keyframes atlasTilt/); assert.match(css, /@keyframes atlasGlow/); assert.match(css, /@keyframes atlasBob/);
   assert.match(css, /\.is-dragging \.ai-widget-launcher-icon/);
   // Drag behaviour wiring
   assert.match(js, /const HOLD_MS = 2000;/);

@@ -271,7 +271,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) - 4px);
   z-index: 31; /* Above bottom nav (30) + content, below chat panel (32), sheets (60+) and modals (10000+) */
   pointer-events: none;
-  transform: translate3d(34px, 0, 0);
+  transform: translate3d(18px, 0, 0);
   animation: botPeekIdle 5s ease-in-out infinite;
 }
 
@@ -295,13 +295,13 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 .bot-lean {
   transform-box: view-box;
-  transform-origin: 118px 186px;
+  transform-origin: 110px 168px;
   animation: botLean 5s ease-in-out infinite;
 }
 
 .bot-head {
   transform-box: view-box;
-  transform-origin: 62px 70px;
+  transform-origin: 70px 112px;
   animation: botHeadTilt 5s ease-in-out infinite;
 }
 
@@ -325,9 +325,9 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 /* 5-second synchronized beat: active reaction between ~0% and ~28% of cycle */
 @keyframes botPeekIdle {
-  0%, 100% { transform: translate3d(34px, 0, 0); }
-  12%      { transform: translate3d(20px, -2px, 0); }
-  26%      { transform: translate3d(34px, 0, 0); }
+  0%, 100% { transform: translate3d(18px, 0, 0); }
+  12%      { transform: translate3d(8px, -2px, 0); }
+  26%      { transform: translate3d(18px, 0, 0); }
 }
 
 @keyframes botLean {
@@ -381,7 +381,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-widget-root.bot-paused .bot-hand-right,
 .ai-widget-root.bot-paused .bot-eye,
 .ai-widget-root.bot-paused .bot-mouth { animation-play-state: paused; }
-.bot-picker .robot-peek-2__svg { width: 56px; height: auto; filter: none; }
+.bot-picker .robot-peek-2__svg { width: 52px; height: auto; filter: none; }
 .bot-picker .robot-peek-2__svg .bot-lean,
 .bot-picker .robot-peek-2__svg .bot-head,
 .bot-picker .robot-peek-2__svg .bot-hand-right,
@@ -442,25 +442,27 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
    slides Atlas top-to-bottom along the right edge only; persists. */
 .ai-widget-root.is-robot4-atlas .ai-widget-launcher {
   z-index: 31;
-  right: -16px;
-  bottom: calc(var(--bot-nav-top) - 2px);
-  width: 96px; height: 104px; min-width: 96px; min-height: 104px;
+  right: -14px;
+  bottom: calc(var(--bot-nav-top) + 2px);
+  width: 84px; height: 118px; min-width: 84px; min-height: 118px;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 .ai-widget-root.is-robot4-atlas .bot-hands { display: none; }
 .ai-bot-sunny { display: block; width: 100%; height: 100%; overflow: visible;
   filter: drop-shadow(-4px 8px 14px rgba(15, 23, 42, .4)); }
-.bot-picker .ai-bot-sunny { width: 58px; height: auto; filter: none; }
+.bot-picker .ai-bot-sunny { width: 52px; height: auto; filter: none; }
 .ai-widget-launcher .ai-bot-sunny .atlas-head {
-  transform-box: view-box; transform-origin: 94px 124px;
+  transform-box: view-box; transform-origin: 64px 104px;
   animation: atlasTilt 5s ease-in-out infinite;
 }
 @keyframes atlasTilt {
-  0%, 100% { transform: rotate(-6deg) translateY(0); }
-  12% { transform: rotate(-3deg) translateY(1.5px); }
-  26% { transform: rotate(-6deg) translateY(0); }
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  12% { transform: rotate(0deg) translateY(1.5px); }
+  26% { transform: rotate(-3deg) translateY(0); }
 }
+.ai-widget-root.is-robot4-atlas .ai-widget-launcher-icon { animation: atlasBob 3s ease-in-out infinite; }
+@keyframes atlasBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 .ai-widget-launcher .ai-bot-sunny .atlas-eye {
   transform-box: fill-box; transform-origin: center;
   animation: botBlink 5s ease-in-out infinite;
@@ -468,17 +470,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-widget-launcher .ai-bot-sunny .atlas-mouth {
   transform-box: fill-box; transform-origin: center;
   animation: botSmile 5s ease-in-out infinite;
-}
-.ai-widget-launcher .ai-bot-sunny .atlas-wave {
-  transform-box: fill-box; transform-origin: 20% 90%;
-  animation: atlasWave 5s ease-in-out infinite;
-}
-@keyframes atlasWave {
-  0%, 100% { transform: rotate(0deg); }
-  6% { transform: rotate(-16deg); }
-  12% { transform: rotate(10deg); }
-  18% { transform: rotate(-14deg); }
-  26% { transform: rotate(0deg); }
 }
 .ai-widget-launcher .ai-bot-sunny .atlas-visor-glow {
   animation: atlasGlow 5s ease-in-out infinite;
@@ -491,14 +482,17 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-widget-root.bot-paused .atlas-head,
 .ai-widget-root.bot-paused .atlas-visor-glow,
 .ai-widget-root.bot-paused .atlas-eye,
-.ai-widget-root.bot-paused .atlas-mouth,
-.ai-widget-root.bot-paused .atlas-wave { animation-play-state: paused; }
+.ai-widget-root.bot-paused .atlas-mouth { animation-play-state: paused; }
 .bot-picker .ai-bot-sunny .atlas-head,
 .bot-picker .ai-bot-sunny .atlas-visor-glow,
 .bot-picker .ai-bot-sunny .atlas-eye,
 .bot-picker .ai-bot-sunny .atlas-mouth,
-.bot-picker .ai-bot-sunny .atlas-wave { animation: none; }
 
+
+.ai-widget-root.bot-paused.is-robot4-atlas .ai-widget-launcher-icon { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-widget-root.is-robot4-atlas .ai-widget-launcher-icon { animation: none !important; }
+}
 /* Long-press drag lift (Nova + Atlas only). */
 .ai-widget-root .ai-widget-launcher.is-dragging { z-index: 33; cursor: grabbing; }
 .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon {
@@ -511,6 +505,5 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher .ai-bot-sunny .atlas-visor-glow,
   .ai-widget-launcher .ai-bot-sunny .atlas-eye,
   .ai-widget-launcher .ai-bot-sunny .atlas-mouth,
-  .ai-widget-launcher .ai-bot-sunny .atlas-wave { animation: none !important; }
   .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon { transform: none; }
 }
