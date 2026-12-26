@@ -27,16 +27,14 @@ supabase migration list --linked
 Send Muse `couple-pwa-baseline.sql` plus the migration-list output. Do not
 apply the dump anywhere yourself.
 
-## 3. Decide: AI rate-limit hardening (needs your go-ahead)
-The existing AI quota functions are live, but they accept caller-supplied
-limit/window parameters, so a signed-in user could call the RPC directly with
-a tiny window and reset their own quota early. The fix is a small migration
-that hard-codes the limits server-side (same function signatures, so the
-deployed AI function keeps working) plus a rollback. It was intentionally
-left unapplied because its SQL was never reviewed against live schema.
-Say the word and Muse will write it for your review; you would apply it via
-SQL Editor, verify AI chat still works, then record it with
-`supabase migration repair --linked --status applied <version>`.
+## 3. Apply the AI rate-limit fix (ready, ~5 minutes)
+Migration `20261226055000_harden_ai_rate_limits.sql` is written and pushed.
+It hard-codes the AI limits (15/minute, 6 plans/hour) in the database so a
+signed-in user can't reset their own quota. Same function signatures, so
+the deployed AI function keeps working; no Edge Function deploy needed.
+Follow the beginner guide: **`docs/APPLY_AI_RATE_LIMIT_FIX.md`** — paste the
+file into the SQL Editor, run it, run the small check query (should say
+`true`), test the AI in the app, then tell Muse.
 
 ## 4. Edge Functions not changed in the last release
 `weekly-briefing`, `owner-delete-user`, and `dynamic-processor` (the deployed
