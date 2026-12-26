@@ -180,19 +180,22 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 
 /* ---------- Robot 1 "Pearl": glossy claw robot, right corner ---------- */
-/* Bigger than the other peek robots so the glossy detail reads: launcher
-   126x110 (head+neck, z-29 behind nav), claw hands layer 126x43 (z-31,
-   pointer-events none) with black fingers curling over the bar's top edge
-   in front of it. Right corner; Alerts stays tappable through the hands. */
+/* Small right-corner peek (40% of the original 126px size): visual
+   50x44 (head+neck, z-29 behind nav) inside a 50x48 tap target, claw
+   hands layer 50x17 (z-31, pointer-events none) with black fingers
+   curling over the bar's top edge in front of it. Alerts stays clear. */
 .ai-widget-root.is-robot1-pearl .ai-widget-launcher {
   right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--bot-nav-top) - 8px);
-  width: 126px; height: 110px; min-width: 126px; min-height: 110px;
+  bottom: calc(var(--bot-nav-top) - 3px);
+  width: 50px; height: 48px; min-width: 50px; min-height: 48px;
+}
+.ai-widget-root.is-robot1-pearl .ai-widget-launcher-icon {
+  height: 44px; margin-top: 4px;
 }
 .ai-widget-root.is-robot1-pearl .bot-hands {
   right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--bot-nav-top) - 25px);
-  width: 126px; height: 43px;
+  bottom: calc(var(--bot-nav-top) - 10px);
+  width: 50px; height: 17px;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45));
 }
 @media (min-width: 760px) {

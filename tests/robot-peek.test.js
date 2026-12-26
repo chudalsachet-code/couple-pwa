@@ -78,7 +78,7 @@ test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', 
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v77/);
+  assert.match(read('sw.js'), /couple-pwa-v78/);
 });
 
 test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () => {
@@ -166,8 +166,8 @@ test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', ()
   assert.match(js, /pearlClawHand\(148, 'Hands'\)/);
   assert.match(js, /is-robot1-pearl/);
   // Bigger right-corner sizing, hands over bar top, pointer-events none
-  assert.match(css, /\.is-robot1-pearl \.ai-widget-launcher \{[\s\S]*?width: 126px; height: 110px/);
-  assert.match(css, /\.is-robot1-pearl \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 25px\);[\s\S]*?width: 126px; height: 43px/);
+  assert.match(css, /\.is-robot1-pearl \.ai-widget-launcher \{[\s\S]*?width: 50px; height: 48px/);
+  assert.match(css, /\.is-robot1-pearl \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 10px\);[\s\S]*?width: 50px; height: 17px/);
   assert.match(css, /\.bot-hands \{[^}]*z-index: 31; pointer-events: none/);
   // Blink + mouth on 5s beat, pause + reduced-motion
   assert.match(css, /\.ai-bot-classic \.pearl-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite/);
