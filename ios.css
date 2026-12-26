@@ -470,3 +470,22 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .transfer-item[data-state=error] .transfer-status { color:var(--danger); }
 .transfer-item[data-state=busy] .transfer-status { border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:ui-spin .8s linear infinite; }
 @media (prefers-reduced-motion:reduce) { .transfer-item[data-state=busy] .transfer-status { animation:none; } }
+
+/* Admin and household management: status badges, one card per person, destructive actions set apart. */
+.badge { display:inline-flex; align-items:center; justify-self:start; padding:2px 8px; border-radius:var(--r-pill); border:1px solid var(--line); background:var(--fill); color:var(--text-2); font-size:11px; font-weight:700; line-height:1.4; white-space:nowrap; }
+.badge.is-ok { border-color:transparent; background:color-mix(in srgb, #34c759 18%, var(--surface)); color:var(--text); }
+.badge.is-warn { border-color:transparent; background:color-mix(in srgb, var(--warn) 18%, var(--surface)); color:var(--text); }
+.badge.is-bad { border-color:transparent; background:color-mix(in srgb, var(--danger) 14%, var(--surface)); color:var(--danger); }
+.badge.is-accent { border-color:transparent; background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); }
+.admin-title { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+#view-admin .account-body { display:grid; gap:10px; }
+#view-admin .account-body h4 { margin:8px 0 0; }
+.admin-person { gap:4px !important; }
+.admin-danger { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; margin-top:8px; padding-top:10px; border-top:1px solid var(--line); }
+.admin-danger > small { margin-right:auto; }
+.admin-tabs button { min-height:44px; }
+.admin-house summary { min-height:44px; }
+.ui-sheet-backdrop.is-typed { align-items:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 12px); }
+.ui-confirm label { font-size:13px; color:var(--text-2); text-align:center; overflow-wrap:anywhere; }
+.ui-confirm input { width:100%; box-sizing:border-box; padding:0 12px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); color:var(--text); }
+.ui-confirm button[data-ok]:disabled { opacity:.45; cursor:not-allowed; }

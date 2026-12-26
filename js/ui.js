@@ -41,6 +41,29 @@
     });
   }
 
+  // For actions that can't be undone: the button stays off until the exact name or email is typed.
+  // Resolves to what was typed, or null if the person backs out.
+  function confirmTyped(message, expected, action, { ignoreCase = false } = {}) {
+    return new Promise((resolve) => {
+      const back = document.createElement('div');
+      back.className = 'ui-sheet-backdrop is-typed';
+      back.innerHTML = '<form class="ui-confirm" role="alertdialog" aria-modal="true" aria-labelledby="ui-typed-message"><p id="ui-typed-message"></p><label for="ui-typed-input"></label><input id="ui-typed-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" /><button type="submit" data-ok disabled></button><button type="button" data-cancel>Cancel</button></form>';
+      back.querySelector('p').textContent = message;
+      back.querySelector('label').textContent = `Type ${expected} to confirm`;
+      const input = back.querySelector('input'), ok = back.querySelector('[data-ok]');
+      ok.textContent = action;
+      const normal = (value) => { const text = String(value).trim(); return ignoreCase ? text.toLowerCase() : text; };
+      const done = (answer) => { document.removeEventListener('keydown', key, true); back.remove(); resolve(answer); };
+      const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+      input.addEventListener('input', () => { ok.disabled = normal(input.value) !== normal(expected); });
+      back.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); if (!ok.disabled) done(input.value.trim()); });
+      back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-cancel]')) done(null); });
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(back);
+      input.focus({ preventScroll: true });
+    });
+  }
+
   // Message pop-up that replaces the browser's alert box. With `code` it also offers a Copy button.
   function notify(message, { code = '' } = {}) {
     const back = document.createElement('div');
@@ -150,7 +173,7 @@
 
   const isOpen = (id) => openSheets.has(id);
 
-  window.UI = { applyTheme, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
+  window.UI = { applyTheme, confirmTyped, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
 })();
 
 // Shared form behaviour: messages under the field instead of browser bubbles, and a working "next" key.
