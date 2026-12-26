@@ -66,64 +66,80 @@
   // Robot 2 — Buddy: head-only right-edge peek (aside.robot-peek-2),
   // inspired by the user's reference: cream shell, yellow trim, big glossy
   // blue wet eyes. Geometry is shifted left inside the viewBox so that,
-  // at 120px wide + translateX(30px), the viewport edge crops the head's
+  // at 112px wide + translateX(30px), the viewport edge crops the head's
   // right side and the gripping hand, while both eyes/mouth stay visible.
   function robot2Svg(suffix = '') {
     const s = suffix;
-    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="120" height="104" role="img" aria-hidden="true">
+    const eye = cx => `<g transform="translate(${cx}, 58)"><g class="bot-eye">
+            <circle cx="0" cy="0" r="19" fill="url(#eyeRim${s})" />
+            <circle cx="0" cy="0" r="16.5" fill="#5b6b7c" />
+            <circle cx="0" cy="0" r="15" fill="url(#eyeWet${s})" />
+            <circle cx="0" cy="1" r="7.5" fill="#0b1c2c" />
+            <path d="M-10 9 Q0 15 10 9" fill="none" stroke="#c9f2ff" stroke-width="2.6" stroke-linecap="round" opacity="0.85" />
+            <ellipse cx="-6" cy="-7" rx="5.5" ry="4.2" fill="#ffffff" transform="rotate(-24 -6 -7)" />
+            <circle cx="5.5" cy="4.5" r="2.3" fill="#e8fbff" />
+          </g></g>`;
+    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="112" height="97" role="img" aria-hidden="true">
       <defs>
         <linearGradient id="botShell${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#fffdf5" />
-          <stop offset="65%" stop-color="#fff3d6" />
-          <stop offset="100%" stop-color="#ffe3a3" />
+          <stop offset="0%" stop-color="#fffef9" />
+          <stop offset="60%" stop-color="#fdf3dd" />
+          <stop offset="100%" stop-color="#f3dfae" />
         </linearGradient>
-        <radialGradient id="eyeWet${s}" cx="35%" cy="28%" r="75%">
-          <stop offset="0%" stop-color="#7cc4ff" />
-          <stop offset="45%" stop-color="#2f8fe8" />
-          <stop offset="100%" stop-color="#155a9e" />
+        <linearGradient id="botCap${s}" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffe066" />
+          <stop offset="100%" stop-color="#f5b921" />
+        </linearGradient>
+        <linearGradient id="eyeRim${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f4f7fa" />
+          <stop offset="55%" stop-color="#aebccb" />
+          <stop offset="100%" stop-color="#e6edf3" />
+        </linearGradient>
+        <radialGradient id="eyeWet${s}" cx="38%" cy="30%" r="78%">
+          <stop offset="0%" stop-color="#a5ecff" />
+          <stop offset="42%" stop-color="#22b8e6" />
+          <stop offset="100%" stop-color="#0b6fa8" />
         </radialGradient>
         <linearGradient id="visorGlass${s}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#fffaf0" />
-          <stop offset="100%" stop-color="#ffeecb" />
+          <stop offset="0%" stop-color="#e3eef4" />
+          <stop offset="100%" stop-color="#c3d6e2" />
         </linearGradient>
       </defs>
       <g class="bot-head">
-        <line x1="64" y1="20" x2="64" y2="8" stroke="#d9a441" stroke-width="4" stroke-linecap="round" />
-        <circle cx="64" cy="7" r="6" fill="#ffd93d" stroke="#d9a441" stroke-width="2" />
-        <rect x="2" y="48" width="14" height="32" rx="7" fill="#ffd93d" stroke="#d9a441" stroke-width="2" />
-        <rect x="112" y="48" width="16" height="32" rx="7" fill="#ffd93d" stroke="#d9a441" stroke-width="2" />
-        <rect x="10" y="18" width="108" height="94" rx="44" fill="url(#botShell${s})" stroke="#e8c476" stroke-width="2.5" />
-        <path d="M14 46a44 40 0 0 1 100 0q-50-16-100 0z" fill="#ffd93d" opacity="0.85" />
-        <rect x="22" y="34" width="84" height="64" rx="30" fill="url(#visorGlass${s})" />
-        <ellipse cx="38" cy="80" rx="9" ry="5" fill="#ff8fab" opacity="0.6" />
-        <ellipse cx="92" cy="80" rx="9" ry="5" fill="#ff8fab" opacity="0.6" />
-        <g class="bot-eyes">
-          <g class="bot-eye bot-eye--left" transform="translate(48, 62)">
-            <ellipse cx="0" cy="0" rx="13" ry="16" fill="url(#eyeWet${s})" />
-            <ellipse cx="0" cy="3" rx="6" ry="8" fill="#10233d" />
-            <path d="M-8 10 Q0 16 8 10" fill="none" stroke="#bfe3ff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
-            <circle cx="-4.5" cy="-6" r="4.8" fill="#ffffff" />
-            <circle cx="4.5" cy="3.5" r="2.2" fill="#e0f2fe" />
-          </g>
-          <g class="bot-eye bot-eye--right" transform="translate(82, 62)">
-            <ellipse cx="0" cy="0" rx="13" ry="16" fill="url(#eyeWet${s})" />
-            <ellipse cx="0" cy="3" rx="6" ry="8" fill="#10233d" />
-            <path d="M-8 10 Q0 16 8 10" fill="none" stroke="#bfe3ff" stroke-width="2.4" stroke-linecap="round" opacity="0.9" />
-            <circle cx="-4.5" cy="-6" r="4.8" fill="#ffffff" />
-            <circle cx="4.5" cy="3.5" r="2.2" fill="#e0f2fe" />
-          </g>
-        </g>
-        <path class="bot-mouth" d="M57 82 Q65 90 73 82" fill="none" stroke="#8a5a12" stroke-width="3.4" stroke-linecap="round" />
+        <!-- Silver ear discs -->
+        <ellipse cx="8" cy="64" rx="7" ry="16" fill="url(#eyeRim${s})" stroke="#8fa1b3" stroke-width="1.8" />
+        <ellipse cx="8" cy="64" rx="3.2" ry="9" fill="#7e93a8" />
+        <ellipse cx="116" cy="64" rx="7" ry="16" fill="url(#eyeRim${s})" stroke="#8fa1b3" stroke-width="1.8" />
+        <ellipse cx="116" cy="64" rx="3.2" ry="9" fill="#7e93a8" />
+        <!-- Wide cream head -->
+        <rect x="6" y="16" width="112" height="96" rx="46" fill="url(#botShell${s})" stroke="#e0c184" stroke-width="2.5" />
+        <!-- Yellow cap band across the top -->
+        <path d="M8 47 Q13 17 62 16 Q111 17 116 47 Q88 28 62 28 Q36 28 8 47 Z" fill="url(#botCap${s})" />
+        <path d="M8 47 Q36 28 62 28 Q88 28 116 47" fill="none" stroke="#d9a441" stroke-width="2" opacity="0.7" />
+        <!-- Light blue-grey muzzle / lower face -->
+        <path d="M21 79 Q62 65 103 79 Q101 105 62 109 Q23 105 21 79 Z" fill="url(#visorGlass${s})" opacity="0.95" />
+        <ellipse cx="20" cy="82" rx="7.5" ry="4.2" fill="#ff8fab" opacity="0.55" />
+        <ellipse cx="104" cy="82" rx="7.5" ry="4.2" fill="#ff8fab" opacity="0.55" />
+        <!-- HUGE glossy cyan eyes (wrapper positions, inner blinks) -->
+        ${eye(40)}
+        ${eye(84)}
+        <path class="bot-mouth" d="M55 90 Q62 96 69 90" fill="none" stroke="#46606f" stroke-width="3" stroke-linecap="round" />
       </g>
+      <!-- Right hand raised, waving clear of the face (wrapper positions,
+           inner group animates: CSS transforms override transform="") -->
+      <g transform="translate(12, 102)"><g class="bot-hand-right">
+        <rect x="-10" y="-24" width="5.5" height="15" rx="2.75" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" transform="rotate(-14 -7 -16)" />
+        <rect x="-3.5" y="-28" width="5.5" height="17" rx="2.75" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
+        <rect x="3" y="-27" width="5.5" height="16" rx="2.75" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" transform="rotate(10 6 -18)" />
+        <rect x="9" y="-21" width="5" height="13" rx="2.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" transform="rotate(28 11 -14)" />
+        <rect x="-11" y="-14" width="24" height="20" rx="9" fill="#ffe066" stroke="#d9a441" stroke-width="2" />
+      </g></g>
       <!-- Left hand gripping the screen's right edge (cropped by viewport) -->
-      <g class="bot-hand-left" transform="translate(108, 82)">
-        <rect x="0" y="0" width="30" height="26" rx="12" fill="#ffe9b8" stroke="#d9a441" stroke-width="2.5" />
-        <path d="M6 7 H20 M6 13 H21 M7 19 H19" stroke="#c98f2d" stroke-width="2.2" stroke-linecap="round" fill="none" />
-      </g>
-      <!-- Right hand raised, waving clear of the face -->
-      <g class="bot-hand-right" transform="translate(16, 96)">
-        <rect x="-14" y="-26" width="26" height="30" rx="12" fill="#ffe9b8" stroke="#d9a441" stroke-width="2.5" />
-        <path d="M-8 -20v8M-1 -22v9M6 -20v8" stroke="#c98f2d" stroke-width="2.2" stroke-linecap="round" fill="none" />
+      <g class="bot-hand-left" transform="translate(102, 82)">
+        <rect x="0" y="4" width="34" height="24" rx="11" fill="#ffe066" stroke="#d9a441" stroke-width="2.2" />
+        <rect x="4" y="0" width="7" height="20" rx="3.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
+        <rect x="13" y="-2" width="7" height="22" rx="3.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
+        <rect x="22" y="0" width="7" height="20" rx="3.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
       </g>
     </svg>`;
   }

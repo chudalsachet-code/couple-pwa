@@ -195,12 +195,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 /* ---------- Robot 2 "Buddy": user-supplied right-edge peek ---------- */
-/* Geometry (390px phone): aside 120px at right:0, translateX(30px) idle,
-   left edge 300px, 30px cropped by viewport. Head SVG x10-118 (scale .8)
-   spans 308-394px, right 4px cropped. Face x22-106 spans 318-385px, fully
-   visible; right-eye edge x95 -> 376px visible. Grip hand x108-138 spans
-   386-410px, fingers straddle the edge. Wave hand x2-28 spans 302-322px,
-   clear of face. Bottom = nav top (64px+safe) + 2px: just above the bar.
+/* Geometry (390px phone): aside 112px at right:0, translateX(30px) idle,
+   left edge 308px, 30px cropped by viewport. Head SVG x6-118 (scale .747)
+   spans 312-396px, right 6px cropped by the edge. Huge eyes at SVG x40/84
+   (r19) span 324-352px and 357-385px: both fully visible. Grip hand
+   x104-136 spans 386-410px, fingers straddle the edge. Wave hand x2-29
+   spans 309-330px, clear of face. Bottom = nav top (64px+safe) + 2px.
+   Animated SVG groups use wrapper positioning: CSS animation transforms
+   override transform="" attributes, which previously collapsed the eyes
+   to the SVG origin (detached blue ball above the head).
    Layering: nav z-30 < robot z-31 < chat z-32 < sheets z-60+ < modals.
    html/body overflow-x:hidden (theme.css) prevents horizontal scroll. */
 :root { --bottom-nav-height: 64px; }
@@ -240,12 +243,14 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 .bot-head {
-  transform-origin: 70px 75px;
+  transform-box: view-box;
+  transform-origin: 62px 70px;
   animation: botHeadTilt 5s ease-in-out infinite;
 }
 
 .bot-hand-right {
-  transform-origin: 2px 4px;
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
   animation: botWaveRight 5s ease-in-out infinite;
 }
 
@@ -276,11 +281,11 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 @keyframes botWaveRight {
-  0%, 100% { transform: translate(16px, 96px) rotate(10deg); }
-  6%       { transform: translate(12px, 88px) rotate(-26deg); }
-  12%      { transform: translate(12px, 88px) rotate(18deg); }
-  18%      { transform: translate(12px, 88px) rotate(-24deg); }
-  24%      { transform: translate(16px, 96px) rotate(8deg); }
+  0%, 100% { transform: translateY(0) rotate(8deg); }
+  6%       { transform: translateY(-5px) rotate(-24deg); }
+  12%      { transform: translateY(-5px) rotate(18deg); }
+  18%      { transform: translateY(-5px) rotate(-22deg); }
+  24%      { transform: translateY(0) rotate(6deg); }
 }
 
 @keyframes botBlink {
