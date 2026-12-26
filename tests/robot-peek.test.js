@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v88/);
+  assert.match(read('sw.js'), /couple-pwa-v89/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
@@ -231,6 +231,9 @@ test('AI robot picker: luxe 2x2 cards, gold selected ring, hint', () => {
   assert.match(css, /\.bot-picker \.bot-card\[aria-checked="true"\] \.bot-card-check \{ display: flex; \}/);
   assert.match(css, /\.bot-card-art \{[\s\S]*?radial-gradient/);
   assert.match(css, /\.bot-picker \.bot-card:active \{ transform: scale\(\.97\); \}/);
-  for (const cls of ['classic', 'violet', 'mint', 'sunny'])
+  for (const cls of ['violet', 'mint'])
     assert.match(css, new RegExp(`\\.bot-picker \\.bot-card \\.ai-bot-${cls} \\{ width: \\d+px; height: auto; max-height: 64px;`));
+  // Pearl + Onyx previews 40% smaller (preview only, live robots unchanged)
+  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-classic \{ width: 34px; height: auto; max-height: 38px; align-self: center; \}/);
+  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-sunny \{ width: 36px; height: auto; max-height: 38px; align-self: center; \}/);
 });

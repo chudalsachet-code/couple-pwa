@@ -496,10 +496,10 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   overflow: hidden;
 }
 .bot-card-art .ai-bot { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .28)); }
-.bot-picker .bot-card .ai-bot-classic { width: 56px; height: auto; max-height: 64px; }
+.bot-picker .bot-card .ai-bot-classic { width: 34px; height: auto; max-height: 38px; align-self: center; }
 .bot-picker .bot-card .ai-bot-violet { width: 50px; height: auto; max-height: 64px; }
 .bot-picker .bot-card .ai-bot-mint { width: 46px; height: auto; max-height: 64px; }
-.bot-picker .bot-card .ai-bot-sunny { width: 60px; height: auto; max-height: 64px; }
+.bot-picker .bot-card .ai-bot-sunny { width: 36px; height: auto; max-height: 38px; align-self: center; }
 .bot-card-name { font-size: 13px; font-weight: 650; line-height: 1.1; text-align: center; }
 .bot-card-check {
   position: absolute;
