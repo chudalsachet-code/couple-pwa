@@ -4,12 +4,12 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v65';
+const CACHE_NAME = 'couple-pwa-v66';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css',
   './manifest.json', './icon.svg',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './js/vendor/supabase-js-2.95.0.js',
   './js/config.js', './js/ui.js', './js/icons.js', './js/region.js', './js/offline-queue.js',
   './js/db.js',
@@ -19,8 +19,29 @@ const APP_SHELL = [
   './js/settle.js', './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/app.js'
 ];
 
+const CORE_SHELL = ['./index.html', './styles.css', './manifest.json', './js/config.js', './js/db.js', './js/app.js'];
+const RUNTIME_CACHE_LIMIT = 90;
+
+async function precacheShell() {
+  const cache = await caches.open(CACHE_NAME);
+  // Best-effort per asset: one missing optional file must not block the whole
+  // install (the old all-or-nothing precache could). Core assets are verified after.
+  await Promise.all(APP_SHELL.map(async (asset) => {
+    try {
+      const response = await fetch(asset, { cache: 'reload' });
+      if (response && response.ok) await cache.put(asset, response);
+    } catch (_) { /* offline/optional asset: keep installing */ }
+  }));
+  const core = await Promise.all(CORE_SHELL.map((asset) => cache.match(asset)));
+  return core.every(Boolean);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil(precacheShell().then((coreReady) => {
+    // Only take over immediately when the new shell is complete; otherwise the
+    // previous worker keeps serving its known-good shell until the app prompts.
+    if (coreReady) return self.skipWaiting();
+  }));
 });
 
 self.addEventListener('message', (event) => {
@@ -30,10 +51,29 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('couple-pwa-') && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
+
+const CACHEABLE = /\.(?:html|css|js|json|svg|png|ico|woff2?)$/i;
+
+async function trimRuntimeCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length <= RUNTIME_CACHE_LIMIT) return;
+  const shellPaths = new Set(APP_SHELL.map((asset) => new URL(asset, self.registration.scope).pathname));
+  for (const request of keys) {
+    if ((await cache.keys()).length <= RUNTIME_CACHE_LIMIT) break;
+    if (!shellPaths.has(new URL(request.url).pathname)) await cache.delete(request);
+  }
+}
+
+function fetchWithTimeout(request, ms) {
+  return Promise.race([
+    fetch(request),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('network timeout')), ms))
+  ]);
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -41,22 +81,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // leave all cross-origin traffic alone
 
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request, { ignoreSearch: true });
-        if (cached) return cached;
-        if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
-        return Response.error();
-      })
-  );
+  event.respondWith((async () => {
+    try {
+      // Navigations fall back to the cached shell on slow/captive networks
+      // instead of hanging until the fetch eventually rejects.
+      const response = request.mode === 'navigate'
+        ? await fetchWithTimeout(request, 3500)
+        : await fetch(request);
+      if (response && response.ok && (request.mode === 'navigate' || CACHEABLE.test(url.pathname))) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(async (cache) => { await cache.put(request, copy); await trimRuntimeCache(cache); }).catch(() => {});
+      }
+      return response;
+    } catch (_) {
+      const cached = await caches.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
+      return Response.error();
+    }
+  })());
 });
 
 // Resolve a notification target inside this app's scope. The server may send "/?tab=reminders";

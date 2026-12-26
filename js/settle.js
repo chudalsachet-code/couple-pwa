@@ -12,9 +12,15 @@
       const split = Array.isArray(row.split_between) ? [...new Set(row.split_between)].sort() : [];
       const payer = byName.get(key(row.paid_by));
       if (!split.length || !payer) continue;
-      const cents = Math.round(Number(row.amount) * 100);
+      const amount = Number(row.amount);
+      // Skip (don't silently mis-split) rows with invalid amounts or split
+      // members who are no longer in the household.
+      if (!Number.isFinite(amount) || amount < 0) continue;
+      if (split.some(id => !total.has(id))) continue;
+      const cents = Math.round(amount * 100);
       const share = Math.floor(cents / split.length);
-      split.forEach((id, i) => total.set(id, (total.get(id) || 0) - share - (i < cents - share * split.length ? 1 : 0)));
+      const remainder = cents - share * split.length;
+      split.forEach((id, i) => total.set(id, total.get(id) - share - (i < remainder ? 1 : 0)));
       total.set(payer, total.get(payer) + cents);
     }
     return total;
@@ -66,8 +72,9 @@
     const endDate = end.toISOString().slice(0, 10);
     const upcoming = (items || []).filter(x => x.is_active !== false && x.next_due <= endDate)
       .sort((a,b) => a.next_due.localeCompare(b.next_due));
-    const total = upcoming.reduce((n,x) => n + Math.round(Number(x.amount || 0) * 100), 0);
-    const covered = upcoming.reduce((n,x) => n + Math.min(Math.round(Number(x.amount || 0) * 100), Math.round(Number(x.covered_amount || 0) * 100)), 0);
+    const centsOf = v => { const n = Number(v || 0); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
+    const total = upcoming.reduce((n,x) => n + centsOf(x.amount), 0);
+    const covered = upcoming.reduce((n,x) => n + Math.min(centsOf(x.amount), centsOf(x.covered_amount)), 0);
     return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 0, endDate };
   }
 

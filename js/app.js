@@ -240,7 +240,9 @@
     });
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === safeTab);
+      const active = btn.dataset.tab === safeTab;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
     });
 
     if ($('header-title')) {
@@ -679,7 +681,7 @@
     if (confirmation) {
       const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const callbackError = callbackParams.get('error_description') || callbackParams.get('error') || new URLSearchParams(window.location.search).get('error_description');
-      try { await window.DB.getSession(); await window.supabaseClient?.auth.signOut(); } catch (error) { console.warn('Email confirmation cleanup:', error); }
+      try { await window.DB.getSession(); await window.supabaseClient?.auth.signOut({ scope: 'local' }); } catch (error) { console.warn('Email confirmation cleanup:', error); }
       setLoggedIn(false);
       const confirmationCard = $('email-confirmed-card');
       if (callbackError && confirmationCard) {

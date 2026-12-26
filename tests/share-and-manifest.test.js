@@ -19,9 +19,9 @@ test('shared text goes to shopping unless it mentions a time', () => {
   assert.equal(parse('tab=roster'), null);
 });
 
-test('manifest offers shortcuts, a share target and screenshot slots', () => {
+test('manifest offers shortcuts and a share target (no broken screenshot refs)', () => {
   const manifest = JSON.parse(read('manifest.json'));
   assert.deepEqual(manifest.shortcuts.map(s => s.url), ['./?tab=roster&action=add', './?tab=shopping', './?tab=reminders', './?ai=open']);
   assert.equal(manifest.share_target.params.text, 'share');
-  assert.equal(manifest.screenshots.length, 2);
+  assert.equal(manifest.screenshots, undefined);
 });

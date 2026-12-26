@@ -248,7 +248,7 @@
     root.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
       const rows = filtered().map(s => ({ ...s, company: title(s) }));
       if (b.dataset.export === 'ics') return window.PayUtils.exportICS(rows);
-      const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const quote = v => '"' + String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"'; // neutralise spreadsheet formulas
       const lines = [['Date','Person','Type','Company / label','Start','End','Hours'], ...rows.map(s => [s.shift_date, s.person, s.entry_type || 'Shift', s.company, s.start_time, s.end_time, hours(s).toFixed(2)])];
       const url = URL.createObjectURL(new Blob([lines.map(r => r.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = 'our-roster.csv'; document.body.appendChild(a); a.click(); a.remove();

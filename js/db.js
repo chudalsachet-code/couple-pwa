@@ -217,7 +217,7 @@
       const redirectTo=`${window.location.origin}${window.location.pathname}?email-confirmed=1`;
       const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo,data:{name:displayName,household_name:householdName,household_invite_code:cleanInviteCode}}});
       if(error) throw error;
-      if(data.session) await client.auth.signOut();
+      if(data.session) await client.auth.signOut({ scope: 'local' });
       this.currentUser=null; this.currentHouseholdId=null;
       return {needsEmailConfirmation:!data.session,needsApproval:!cleanInviteCode,joinedViaInvite:Boolean(cleanInviteCode)};
     },
@@ -365,7 +365,7 @@
         throw new Error('Admin approval setup is required before new accounts can sign in. Run supabase/setup/ADMIN_ACCOUNT_APPROVAL.sql in Supabase.');
       }
       if(status==='pending' || status==='rejected') {
-        await window.supabaseClient.auth.signOut();
+        await window.supabaseClient.auth.signOut({ scope: 'local' });
         this.currentUser=null; this.currentHouseholdId=null;
         throw new Error(status==='pending'?'Your account is awaiting admin approval. You will be able to sign in after it is approved.':'Your account request was not approved. Please contact the app administrator.');
       }
@@ -399,7 +399,7 @@
       try { await this.offlineQueue()?.clear(); } catch (_) {}
       const client = window.supabaseClient;
       if (client) {
-        try { await client.auth.signOut(); } catch (_) {}
+        try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
       this.unsubscribeRealtime();
       this.unsubscribeHouseholdChat();
@@ -486,6 +486,10 @@
     },
 
     async sendQueued({ kind, op, id, data }) {
+      // Fail closed on corrupt/future queue entries: an unknown kind/op must
+      // never fall through to a delete on the wrong table.
+      const ALLOWED = { expenses: ['add', 'update'], categories: ['remember'], recurring: ['add', 'cover', 'pay'], shopping: ['add', 'toggle', 'delete'], reminders: ['add', 'toggle', 'delete'] };
+      if (!ALLOWED[kind]?.includes(op)) throw new Error(`Unsupported queued write: ${kind}/${op}`);
       if (kind === 'expenses') {
         const rows = window.supabaseClient.from('household_expenses');
         if (op === 'add') {
@@ -529,11 +533,18 @@
       }
       const table = kind === 'shopping' ? 'shopping_items' : 'reminders';
       const rows = window.supabaseClient.from(table);
-      let error;
-      if (op === 'add') ({ error } = await rows.insert(data));
-      else if (op === 'toggle') ({ error } = await rows.update({ checked: data.checked }).eq('id', id).eq('household_id', this.currentHouseholdId));
-      else ({ error } = await rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId));
-      if (error && !(op === 'add' && error.code === '23505')) throw new Error(error.message);
+      if (op === 'add') {
+        const { error } = await rows.insert(data);
+        if (error && error.code !== '23505') throw new Error(error.message);
+        return;
+      }
+      // Check affected rows: an RLS-denied zero-row write is not "sent".
+      const query = op === 'toggle'
+        ? rows.update({ checked: data.checked }).eq('id', id).eq('household_id', this.currentHouseholdId)
+        : rows.delete().eq('id', id).eq('household_id', this.currentHouseholdId);
+      const { data: affected, error } = await query.select('id');
+      if (error) throw new Error(error.message);
+      if (!affected?.length) throw new Error('Queued change no longer applies (record missing or not permitted).');
     },
 
     async flushQueue() {
