@@ -148,14 +148,14 @@
     if (cls) pill.classList.add(cls);
   }
 
-  // #sync-status reads Synced, Syncing or Offline (N pending).
+  // #sync-status reads Synced, Syncing · N queued, or Offline · N queued.
   let liveDown = false;
   let pendingWrites = 0;
   function showSyncState() {
     if (!window.DB?.isConfigured) return setSyncPill('Local mode');
-    const waiting = pendingWrites ? ` (${pendingWrites} pending)` : '';
+    const waiting = pendingWrites ? ` · ${pendingWrites} queued` : '';
     if (navigator.onLine === false || liveDown) return setSyncPill(`Offline${waiting}`, 'is-error');
-    setSyncPill(pendingWrites ? `Syncing…${waiting}` : 'Synced', pendingWrites ? 'is-busy' : '');
+    setSyncPill(pendingWrites ? `Syncing${waiting}` : 'Synced', pendingWrites ? 'is-busy' : '');
   }
   let onHouseholdChange = null;
   window.addEventListener('household:changed', (e) => onHouseholdChange?.(e.detail.table));

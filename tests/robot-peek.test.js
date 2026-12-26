@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v93/);
+  assert.match(read('sw.js'), /couple-pwa-v94/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
@@ -119,7 +119,7 @@ test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edg
   assert.match(css, /@keyframes bubblesBob/);
   assert.match(css, /\.bot-paused \.robot-peek-2/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2,[\s\S]*?animation: none !important;/);
-  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-violet \{ width: 50px/);
+  assert.match(read('sunlit.css'), /\.bot-picker \.bot-card \.ai-bot-violet \{ width: 34px/);
 });
 
 test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', () => {
@@ -215,26 +215,29 @@ test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag'
   assert.equal(clampBarX(100, 50, 54), 4); // narrow screen stays in bounds
 });
 
-test('AI robot picker: luxe 2x2 cards, gold selected ring, hint', () => {
+test('AI robot picker: end of More menu, one systematic row, selected ring, hint', () => {
   const js = read('js/widget.js');
-  const css = read('mobile.css');
+  const css = read('sunlit.css');
   const html = read('index.html');
   assert.match(html, /class="bot-settings-title">AI robot</);
   assert.match(html, /class="bot-hint">Hold robot 2s to move</);
   assert.match(html, /data-bot-toggle[^>]*aria-label="Show AI robot"/);
+  // Picker is the last block in the More menu popover (after Log out)
+  assert.ok(html.indexOf('bot-settings') > html.indexOf('logout-btn'), 'picker at end of More menu');
   assert.match(js, /class="bot-card" role="radio"/);
   assert.match(js, /class="bot-card-art"/);
   assert.match(js, /class="bot-card-name"/);
   assert.match(js, /class="bot-card-check"/);
-  assert.match(css, /\.bot-picker \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[\s\S]*?gap: 10px;/);
-  assert.match(css, /\.bot-picker \.bot-card \{[\s\S]*?min-height: 108px;/);
-  assert.match(css, /\.bot-picker \.bot-card\[aria-checked="true"\] \{[\s\S]*?border-color: var\(--luxe-gold/);
+  // One row of four equal cells, small systematic previews, >=44px targets
+  assert.match(css, /\.bot-picker \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);[\s\S]*?gap: 6px;/);
+  assert.match(css, /\.bot-picker \.bot-card \{[\s\S]*?min-height: 76px;/);
+  assert.match(css, /\.bot-card-art \{[\s\S]*?align-items: flex-end;[\s\S]*?height: 44px;/);
+  assert.match(css, /\.bot-picker \.bot-card\[aria-checked="true"\] \{[\s\S]*?border-color: var\(--sun-mustard\);/);
   assert.match(css, /\.bot-picker \.bot-card\[aria-checked="true"\] \.bot-card-check \{ display: flex; \}/);
-  assert.match(css, /\.bot-card-art \{[\s\S]*?radial-gradient/);
-  assert.match(css, /\.bot-picker \.bot-card:active \{ transform: scale\(\.97\); \}/);
+  assert.match(css, /\.bot-picker \.bot-card:active \{ transform: scale\(\.94\); \}/);
   for (const cls of ['violet', 'mint'])
-    assert.match(css, new RegExp(`\\.bot-picker \\.bot-card \\.ai-bot-${cls} \\{ width: \\d+px; height: auto; max-height: 64px;`));
-  // Pearl + Onyx previews 40% smaller (preview only, live robots unchanged)
-  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-classic \{ width: 34px; height: auto; max-height: 38px; align-self: center; \}/);
-  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-sunny \{ width: 36px; height: auto; max-height: 38px; align-self: center; \}/);
+    assert.match(css, new RegExp(`\\.bot-picker \\.bot-card \\.ai-bot-${cls} \\{ width: \\d+px; height: auto; max-height: 44px;`));
+  // Pearl + Onyx previews stay proportionally smaller (preview only)
+  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-classic \{ width: 26px; height: auto; max-height: 30px; align-self: center; \}/);
+  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-sunny \{ width: 28px; height: auto; max-height: 30px; align-self: center; \}/);
 });
