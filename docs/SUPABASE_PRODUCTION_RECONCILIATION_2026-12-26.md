@@ -98,3 +98,8 @@ The remaining local-only migration `20261223090000_secure_household_invites` has
 - Later activity-capture and suspended-account triggers on `household_invites` are additional live changes and are not part of the original migration.
 
 This is strong evidence that the invite migration's DDL is already present. The remaining difference is migration-ledger bookkeeping only. Do not execute the migration SQL again. The safe reconciliation is a one-version metadata-only repair to mark `20261223090000` applied after owner approval; its rollback is to remove only that migration-ledger row (not to execute the destructive SQL down path or drop invite objects). This repair has not been performed.
+
+
+## Final active-directory status after adding push retry
+
+Correction to the earlier directory-count note above: after adding the new push-retry migration, the active `supabase/migrations` directory now contains 37 SQL files: all 35 versions already recorded remotely, the existing secure-household-invites migration `20261223090000` whose live DDL is present but whose ledger row is absent, and the new `20261226060000_push_retry_backoff` migration awaiting production release. The matching retry rollback is stored under `supabase/rollback/`, not in the active migration directory. There are no remaining remote-only migration versions. Do not run `supabase db push` until the invite metadata-only repair and the push-retry production release are separately approved and sequenced.
