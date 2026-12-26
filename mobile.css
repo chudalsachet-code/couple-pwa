@@ -541,3 +541,18 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .bot-picker .bot-card { transition: none; }
   .bot-picker .bot-card:active { transform: none; }
 }
+
+/* Family map (owner only) + share toggle */
+.location-settings { padding: 4px 2px; }
+.location-settings .bot-switch { min-height: 48px; }
+.location-settings .bot-hint { display: block; padding: 2px 2px 0; font-size: 12px; color: var(--text-2, var(--text)); }
+.loc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px 10px; }
+.loc-head h3 { margin: 0; font-size: 18px; }
+.loc-map { height: min(58vh, 520px); min-height: 320px; border-radius: 18px; overflow: hidden; border: 1px solid var(--border, rgba(128,128,128,.3)); z-index: 0; }
+.loc-pin { background: none; border: none; }
+.loc-pin span, .loc-avatar { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--luxe-emerald, #0b5c46); color: #fff; font-weight: 800; font-size: 16px; border: 2px solid var(--luxe-gold, #b08a3c); box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+.loc-list { display: grid; gap: 8px; padding-top: 12px; }
+.loc-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border, rgba(128,128,128,.3)); background: var(--surface); color: var(--text); text-align: left; font-size: 15px; }
+.loc-row .loc-avatar { width: 36px; height: 36px; flex: none; }
+.loc-row-name { flex: 1; font-weight: 650; }
+.loc-row small { color: var(--text-2, var(--text)); }

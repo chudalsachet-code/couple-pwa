@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders', 'admin'];
+  const TABS = ['home', 'roster', 'pay', 'shopping', 'expenses', 'history', 'reminders', 'admin', 'location'];
   let currentTab = 'home';
   const AI_WIDGET_STORAGE = 'couple_pwa_ai_widget_state';
   let savedWidgetState = {};
@@ -119,6 +119,7 @@
 
   const TAB_TITLES = {
     admin: 'Admin',
+    location: 'Family map',
     home: 'Home',
     roster: 'Roster',
     pay: 'Pay',
@@ -273,6 +274,8 @@
   async function renderTab(safeTab) {
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
+    if (safeTab === 'location' && window.LocationView) await window.LocationView.render();
+    if (safeTab !== 'location') window.LocationView?.stopPolling?.();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
     if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
@@ -520,6 +523,13 @@
       const menu = e.target.closest('.header-more-menu');
       if (menu) menu.open = false;
       await switchTab('admin');
+      return;
+    }
+    if (e.target.closest('[data-open-location]')) {
+      e.preventDefault();
+      const menu = e.target.closest('.header-more-menu');
+      if (menu) menu.open = false;
+      await switchTab('location');
       return;
     }
     if (e.target.closest('[data-open-labels]')) {

@@ -106,6 +106,12 @@
               <div class="bot-picker" role="radiogroup" aria-label="Robot style" data-bot-picker></div>
               <small class="bot-hint">Hold robot 2s to move</small>
             </div>
+            <div class="location-settings">
+              <label class="bot-switch"><span class="bot-settings-title">Share my location</span><input type="checkbox" role="switch" data-location-toggle aria-label="Share my location" /></label>
+              <small class="bot-hint" data-location-status>Off</small>
+              <small class="bot-hint">Only household owner can see. While app is open.</small>
+            </div>
+            <button type="button" class="header-menu-item" data-open-location hidden><span data-icon="users"></span><span>Family map</span></button>
             <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
             <button type="button" class="header-menu-item" data-open-owner hidden><span data-icon="shield"></span><span>Admin dashboard</span></button>
@@ -124,6 +130,7 @@
     <section id="view-expenses" aria-label="Bills" class="tab-view hidden"></section>
     <section id="view-history" aria-label="History" class="tab-view hidden"></section>
     <section id="view-reminders" aria-label="Reminders" class="tab-view hidden"></section>
+    <section id="view-location" aria-label="Family map" class="tab-view hidden"></section>
     <section id="view-admin" aria-label="Admin" class="tab-view hidden"></section>
 
     <nav class="bottom-nav bottom-nav-6" aria-label="Main navigation">
@@ -185,6 +192,7 @@
   <script src="./js/household-admin.js"></script>
   <script src="./js/account.js"></script>
   <script src="./js/admin.js"></script>
+  <script src="./js/location.js"></script>
   <script src="./js/share-route.js"></script>
   <script src="./js/app.js"></script>
 </body>
