@@ -63,7 +63,10 @@
   };
 
 
-  // Robot 2 — Buddy: head-only right-edge peek (aside.robot-peek-2).
+  // Robot 2 — Buddy: door-peek right-edge lean-in (aside.robot-peek-2).
+  // Like a person peeking around a door: tilted head, a little torso
+  // below (collar, chest buttons), one hand gripping the screen edge
+  // high beside the head, the other raised waving near his cheek.
   // Original detailed SVG in the spirit of the user's reference photo:
   // glossy shaded shell, yellow cap stripe, domed cyan eyes with metallic
   // rims and window reflections, blue-grey muzzle, segmented yellow hands.
@@ -75,7 +78,7 @@
   // animates) because CSS transforms override transform attributes.
   function robot2Svg(suffix = '') {
     const s = suffix;
-    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="112" height="97" role="img" aria-hidden="true">
+    return `<svg class="robot-peek-2__svg" viewBox="0 0 150 190" width="120" height="152" role="img" aria-hidden="true">
 <defs>
 <radialGradient id="botShell${s}" cx="34%" cy="22%" r="95%">
 <stop offset="0%" stop-color="#ffffff"/><stop offset="38%" stop-color="#fdf6e3"/>
@@ -112,6 +115,14 @@
 <stop offset="0%" stop-color="#ffec8a"/><stop offset="50%" stop-color="#ffd93d"/>
 <stop offset="100%" stop-color="#e8a812"/>
 </linearGradient>
+<linearGradient id="torso${s}" x1="0%" y1="0%" x2="90%" y2="100%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#f6ecd2"/>
+<stop offset="80%" stop-color="#d9c69c"/><stop offset="100%" stop-color="#b39b6e"/>
+</linearGradient>
+<linearGradient id="collar${s}" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" stop-color="#39b6e8"/><stop offset="55%" stop-color="#1288bd"/>
+<stop offset="100%" stop-color="#0a5d86"/>
+</linearGradient>
 <radialGradient id="ao${s}" cx="50%" cy="50%" r="50%">
 <stop offset="0%" stop-color="#4a5a68" stop-opacity=".38"/>
 <stop offset="70%" stop-color="#4a5a68" stop-opacity=".16"/>
@@ -126,6 +137,32 @@
 </filter>
 <clipPath id="headClip${s}"><path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z"/></clipPath>
 </defs>
+<g class="bot-lean">
+<g class="bot-body">
+<path d="M36 118 Q62 108 94 114 Q120 120 126 148 L128 190 L28 190 Q24 138 36 118Z" fill="url(#torso${s})" stroke="#bfa071" stroke-width="1.6"/>
+<path d="M36 118 Q62 108 94 114 Q116 119 124 138 Q92 126 62 128 Q40 129 29 138 Q30 124 36 118Z" fill="url(#botCap${s})"/>
+<path d="M34 123 Q62 113 96 119" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+<ellipse cx="98" cy="176" rx="34" ry="26" fill="url(#ao${s})"/>
+<ellipse cx="48" cy="144" rx="26" ry="18" fill="url(#glow${s})" opacity=".55"/>
+<path d="M48 104 L82 104 L86 122 Q63 132 44 122Z" fill="#42566b"/><path d="M40 110 Q63 122 90 109 L94 121 Q63 135 36 122Z" fill="url(#collar${s})"/>
+<path d="M42 113 Q63 124 88 112" fill="none" stroke="#aee9ff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+<ellipse cx="63" cy="128" rx="34" ry="7" fill="url(#ao${s})" opacity=".7"/>
+<g><circle cx="48" cy="144" r="8.5" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.3"/>
+<circle cx="48" cy="144" r="5" fill="#42566b"/><circle cx="48" cy="144" r="2.2" fill="#9fdcf5"/>
+<path d="M42 138 A8.5 8.5 0 0 1 52 136.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></g>
+<g><circle cx="84" cy="142" r="8.5" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.3"/>
+<circle cx="84" cy="142" r="5" fill="#dfe9f1"/><circle cx="84" cy="142" r="2.2" fill="#7e93a8"/>
+<path d="M78 136 A8.5 8.5 0 0 1 88 134.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></g>
+<ellipse cx="31" cy="140" rx="9" ry="15" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.4"/>
+<ellipse cx="31" cy="140" rx="4.5" ry="10" fill="#42566b"/>
+<path d="M27 130 Q25 140 28 150" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+<path d="M38 158 Q63 168 96 156 Q104 176 92 190 L44 190 Q32 174 38 158Z" fill="#ffffff" opacity=".35"/><path d="M38 158 Q63 168 96 156" fill="none" stroke="#c9b183" stroke-width="1.6" opacity=".8"/><path d="M58 184 Q63 188 68 184 L67 190 L59 190Z" fill="#1288bd"/>
+</g>
+<g class="bot-arm-wave">
+<path d="M34 138 Q18 128 15 110 L27 104 Q32 120 42 128Z" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.4"/>
+<path d="M22 124 Q30 120 36 126 M19 114 Q27 110 33 116" fill="none" stroke="#54687c" stroke-width="2" opacity=".8"/>
+<path d="M24 132 Q16 122 15 112" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+</g>
 <g class="bot-head">
 <g>
 <ellipse cx="9" cy="64" rx="8" ry="17" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.6"/>
@@ -206,7 +243,7 @@
 <path class="bot-mouth" d="M57 92 Q63 97.5 69 92" fill="none" stroke="#3d5566" stroke-width="2.8" stroke-linecap="round"/>
 <path d="M57.5 94.8 Q63 99 68.5 94.8" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
 </g>
-<g transform="translate(14,102)"><g class="bot-hand-right">
+<g transform="translate(18,104)"><g class="bot-hand-right">
 <g transform="rotate(-42 -11 -2)">
 <rect x="-14.0" y="-14" width="6" height="12" rx="3.0" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
 <path d="M-13.4 -8.600000000000001 H-8.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
@@ -233,23 +270,18 @@
 <path d="M6 -13 Q15 -8 12 2 Q9 8 2 8 Q8 0 6 -13Z" fill="#d9930d" opacity=".45"/>
 <path d="M-6 -3 Q1 0 8 -3" fill="none" stroke="#c07f0a" stroke-width="1.6" opacity=".7"/>
 </g></g>
-<g class="bot-hand-left" transform="translate(104,84)">
-<rect x="-2" y="2" width="38" height="26" rx="12" fill="url(#hand${s})" stroke="#b97e14" stroke-width="2"/>
-<g transform="rotate(-4 6 12)">
-<rect x="2.3" y="-12" width="7.4" height="24" rx="3.7" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M2.9 -1.200000000000001 H9.1" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M4.6 -9.5 V9" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-</g><g transform="rotate(0 15 13)">
-<rect x="11.3" y="-14" width="7.4" height="27" rx="3.7" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M11.9 -1.8500000000000014 H18.099999999999998" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M13.6 -11.5 V10" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-</g><g transform="rotate(4 24 12)">
-<rect x="20.3" y="-12" width="7.4" height="24" rx="3.7" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
-<path d="M20.900000000000002 -1.200000000000001 H27.099999999999998" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
-<path d="M22.6 -9.5 V9" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+<g class="bot-hand-left">
+<ellipse cx="132" cy="38" rx="14" ry="24" fill="url(#hand${s})" stroke="#b97e14" stroke-width="1.8"/>
+<path d="M124 18 Q136 28 134 44 Q132 58 122 62 Q130 40 124 18Z" fill="#d9930d" opacity=".4"/>
+<g stroke="#c98f1a" stroke-width="1.1" fill="url(#hand${s})">
+<rect x="103" y="12" width="27" height="9.5" rx="4.7" transform="rotate(-8 116 17)"/>
+<rect x="101" y="25" width="29" height="10" rx="5" transform="rotate(-3 115 30)"/>
+<rect x="102" y="39" width="28" height="10" rx="5" transform="rotate(2 116 44)"/>
+<rect x="105" y="53" width="24" height="9" rx="4.5" transform="rotate(8 117 57)"/>
 </g>
-<path d="M24 3 Q36 8 34 20 Q30 27 20 27 Q28 16 24 3Z" fill="#d9930d" opacity=".4"/>
-<path d="M2 22 Q14 27 28 22" fill="none" stroke="#fff3b0" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+<g stroke="#a86e0e" stroke-width="1.6" opacity=".8"><path d="M113 12v10M121 13v10M112 25v10M121 25v10M113 39v10M122 39v10M115 53v9"/></g>
+<g stroke="#fff3b0" stroke-width="2" stroke-linecap="round" opacity=".95"><path d="M106 16h18M104 29h20M105 43h19M108 57h15"/></g>
+</g>
 </g>
 </svg>`;
   }

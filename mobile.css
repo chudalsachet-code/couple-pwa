@@ -194,13 +194,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher-icon { transition: none; }
 }
 
-/* ---------- Robot 2 "Buddy": user-supplied right-edge peek ---------- */
-/* Geometry (390px phone): aside 112px at right:0, translateX(30px) idle,
-   left edge 308px, 30px cropped by viewport. Head SVG x6-118 (scale .747)
-   spans 312-396px, right 6px cropped by the edge. Huge eyes at SVG x40/84
-   (r19) span 324-352px and 357-385px: both fully visible. Grip hand
-   x104-136 spans 386-410px, fingers straddle the edge. Wave hand x2-29
-   spans 309-330px, clear of face. Bottom = nav top (64px+safe) + 2px.
+/* ---------- Robot 2 "Buddy": door-peek lean-in from right edge ---------- */
+/* Geometry (390px phone): aside 120x152 at right:0, translateX(34px) idle,
+   SVG left edge 304px, scale .8, visible SVG x<108, rest cropped by the
+   viewport edge like a door frame. Head x5-121: right side cropped, eyes
+   at x40/86 (r19.5) span 320-352px and 357-388px, both visible. Grip
+   fingers x95-127 straddle the edge line (x108) high beside the head.
+   Torso x24-128 below the head, cropped by edge and cut by the nav top.
+   Wave hand x2-34 raised near the left cheek. Whole character leans
+   (botLean rotate) and leans in further on the 5s beat (botPeekIdle).
    Animated SVG groups use wrapper positioning: CSS animation transforms
    override transform="" attributes, which previously collapsed the eyes
    to the SVG origin (detached blue ball above the head).
@@ -217,10 +219,10 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   display: block;
   position: fixed;
   right: 0;
-  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 2px);
+  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) - 4px);
   z-index: 31; /* Above bottom nav (30) + content, below chat panel (32), sheets (60+) and modals (10000+) */
   pointer-events: none;
-  transform: translate3d(30px, 0, 0);
+  transform: translate3d(34px, 0, 0);
   animation: botPeekIdle 5s ease-in-out infinite;
 }
 
@@ -240,6 +242,12 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   display: block;
   overflow: visible;
   filter: drop-shadow(-4px 8px 16px rgba(15, 23, 42, 0.22));
+}
+
+.bot-lean {
+  transform-box: view-box;
+  transform-origin: 118px 186px;
+  animation: botLean 5s ease-in-out infinite;
 }
 
 .bot-head {
@@ -268,9 +276,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 /* 5-second synchronized beat: active reaction between ~0% and ~28% of cycle */
 @keyframes botPeekIdle {
-  0%, 100% { transform: translate3d(30px, 0, 0); }
-  12%      { transform: translate3d(18px, -2px, 0); }
-  26%      { transform: translate3d(30px, 0, 0); }
+  0%, 100% { transform: translate3d(34px, 0, 0); }
+  12%      { transform: translate3d(20px, -2px, 0); }
+  26%      { transform: translate3d(34px, 0, 0); }
+}
+
+@keyframes botLean {
+  0%, 100% { transform: rotate(-3deg); }
+  12%      { transform: rotate(-6deg); }
+  26%      { transform: rotate(-3deg); }
 }
 
 @keyframes botHeadTilt {
@@ -301,6 +315,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 @media (prefers-reduced-motion: reduce) {
   .robot-peek-2,
+  .bot-lean,
   .bot-head,
   .bot-hand-right,
   .bot-eye,
@@ -312,11 +327,13 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 /* Adaptations: pause the whole beat while the app is backgrounded, and
    show a static scaled preview in the style picker. */
 .ai-widget-root.bot-paused .robot-peek-2,
+.ai-widget-root.bot-paused .bot-lean,
 .ai-widget-root.bot-paused .bot-head,
 .ai-widget-root.bot-paused .bot-hand-right,
 .ai-widget-root.bot-paused .bot-eye,
 .ai-widget-root.bot-paused .bot-mouth { animation-play-state: paused; }
-.bot-picker .robot-peek-2__svg { width: 64px; height: auto; filter: none; }
+.bot-picker .robot-peek-2__svg { width: 56px; height: auto; filter: none; }
+.bot-picker .robot-peek-2__svg .bot-lean,
 .bot-picker .robot-peek-2__svg .bot-head,
 .bot-picker .robot-peek-2__svg .bot-hand-right,
 .bot-picker .robot-peek-2__svg .bot-eye,
