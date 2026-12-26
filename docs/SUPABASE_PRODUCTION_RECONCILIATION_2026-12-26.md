@@ -41,3 +41,29 @@ The matching down migration first restores the previous claim function definitio
 - A complete `pg_dump --schema-only` (or equivalent full schema export) and exact CLI `supabase migration list --linked` output are still needed to certify every table, constraint, grant, policy, trigger, index, and function.
 - Recover the missing source for production-only migration versions, including `20261225073320`, `20261225111136`, `20261225115814`, `20261225223504`, `20261225224551`, `20261225224555`, and `20261226033531`, from backups, SQL editor history, or migration history statements where available.
 - Do not create `20261226050000_harden_ai_rate_limits` until the requested hardening behaviour is specified and tested against the existing quota functions and ACLs.
+
+
+## Recovered migration-history source (read-only)
+
+The 16 remote-only migration source statements were recovered verbatim from `supabase_migrations.schema_migrations.statements` into `supabase/recovered-migrations/`. These are provenance archives only; Supabase CLI does not treat this directory as the active migration directory. Each file is explicitly marked not to replay against production.
+
+The eight current repository migration files absent by exact version in the remote ledger reconcile as follows:
+
+| Current repository file | Matching remote ledger version | Source comparison |
+|---|---|---|
+| `20261223090000_secure_household_invites` | No matching ledger row | Live invite table, policies, indexes and signup-related objects exist; original application path is not proven by migration history. Keep as unresolved provenance. |
+| `20261224090000_reserve_all_member_name` | `20261225114838` | Exact SQL after whitespace normalization. |
+| `20261225060000_expense_settle_up_recurring` | `20261225091602` | Exact SQL after whitespace normalization. |
+| `20261225070000_weekly_briefing` | `20261225114847` | DDL and cron SQL are identical; only explanatory comments differ. |
+| `20261225120000_household_owner_member_management` | `20261225114915` | Exact SQL after whitespace normalization. |
+| `20261225140000_recurring_dues_target` | `20261225091606` | Exact SQL after whitespace normalization. |
+| `20261225160000_expense_categories_and_daily_cadence` | `20261225091610` | Exact SQL after whitespace normalization. |
+| `20261225180000_owner_activity_and_deletion_controls` | `20261225115004` | Exact SQL after whitespace normalization. |
+
+The nine other remote-only versions are archived without renaming or inserting duplicate files into the active migration directory: `20261225073320`, `20261225091725`, `20261225092015`, `20261225111136`, `20261225115814`, `20261225223504`, `20261225224551`, `20261225224555`, and `20261226033531`.
+
+This establishes the original SQL for all 16 remote-only ledger rows. It does not by itself certify all later manual Dashboard DDL, grants, policies, or data-dependent behaviour. The secure-household-invites file remains the one local-only migration without a corresponding remote ledger row; do not mark it applied based solely on table existence.
+
+## AI rate-limit reconciliation
+
+The live ledger records `20261223050128_durable_ai_proxy_rate_limit` and `20261225111136_off_day_planner_rate_limit`. Both private quota tables and both private caller-bound quota functions exist. Their corresponding public RPC wrappers are `SECURITY INVOKER`. The main Gemini proxy calls the shared 15-per-60-second quota. Thus the base AI rate-limiting feature and intent-specific rate limiting are live; the proposed `20261226050000_harden_ai_rate_limits` has no repository SQL or remote ledger row, and no additional requirement was supplied to define its intended delta. It is deliberately not fabricated or applied.
