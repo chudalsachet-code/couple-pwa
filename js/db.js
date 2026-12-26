@@ -1130,7 +1130,8 @@
         split_between: item.split_between?.length ? item.split_between : null,
         day_of_month: Number(String(item.anchor_date || item.next_due).slice(8, 10)),
         anchor_date: item.anchor_date || item.next_due, next_due: item.next_due, billing_cycle: frequency, is_active: true,
-        owner_id: item.owner_id || null, covered_amount: Math.max(0, Number(item.covered_amount) || 0)
+        owner_id: item.owner_id || null, covered_amount: Math.max(0, Number(item.covered_amount) || 0),
+        amount_type: item.amount_type === 'variable' ? 'variable' : 'fixed'
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
@@ -1151,6 +1152,32 @@
       if (!item.conversion_id && !queued && record.next_due > localToday()) await this.remindDue(record, record.next_due);
       if (!item.conversion_id) await this.addHistorySafe(`${this.currentPersonName} added a recurring bill: ${record.description}`);
       return { ...record, pending: queued };
+    },
+
+    async updateRecurring(id, item) {
+      const household_id = await this.requireHousehold();
+      const record = {
+        description: String(item.description || '').trim(),
+        category: String(item.category || '').trim(),
+        amount: Math.round(Number(item.amount) * 100) / 100,
+        amount_type: item.amount_type === 'variable' ? 'variable' : 'fixed',
+        paid_by: await this.validateHouseholdPersonName(item.paid_by),
+        split_between: item.split_between?.length ? item.split_between : null,
+        billing_cycle: ['daily','weekly','fortnightly','monthly','quarterly','yearly'].includes(item.billing_cycle) ? item.billing_cycle : 'monthly',
+        next_due: item.next_due
+      };
+      if (!record.description || record.description.length > 180) throw new Error('Enter a name (up to 180 characters).');
+      if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
+      if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(record.next_due || '')) throw new Error('Choose the next due date.');
+      // Only a new due date moves the day of the month the bill repeats on.
+      if (record.next_due !== item.old_next_due) Object.assign(record, { anchor_date: record.next_due, day_of_month: Number(record.next_due.slice(8, 10)) });
+      record.covered_amount = Math.min(record.amount, Math.max(0, Number(item.covered_amount) || 0));
+      const { data, error } = await window.supabaseClient.from('recurring_expenses').update(record)
+        .eq('id', id).eq('household_id', household_id).select('id');
+      if (error) throw new Error(`Could not update the bill: ${error.message}`);
+      if (!data?.length) throw new Error('The bill was not updated. Refresh and try again.');
+      await this.rememberExpenseCategory(record.category);
     },
 
     async setRecurringActive(id, active) {
