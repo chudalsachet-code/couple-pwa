@@ -1,6 +1,6 @@
-// The peek robot: a cute static face gripping the top edge of the bottom
-// menu bar, on the right side. Pure inline SVG + CSS — no 3D, no GLB.
-// It never moves: no drag, no float, no bounce. Only the eyes blink (5s).
+// The peek robots: Pearl/Buddy static at the menu bar / right edge;
+// Nova + Atlas move only via 2s long-press edge drag. Pure inline
+// SVG + CSS — no 3D, no GLB, no embedded photos.
 // Layering (mobile.css): robot z-29 < bottom nav z-30 < hands z-31 <
 // chat panel z-32, so the bar covers the body's bottom edge while the
 // little hands rest on top of the bar's top border.
@@ -11,37 +11,8 @@
     classic: { name: 'Pearl', hands: '#11161c' },
     violet: { name: 'Buddy', hands: '#f7c948' },
     mint: { name: 'Nova', hands: '#a8c8f0' },
-    sunny: { name: 'Sunny', hands: '#f2c14e' }
+    sunny: { name: 'Atlas', hands: '#e8eef4' }
   };
-
-  const blush = '<ellipse class="bot-blush" cx="27" cy="63" rx="7" ry="4.5" fill="#ff9eb0" opacity=".55"/>' +
-    '<ellipse class="bot-blush" cx="73" cy="63" rx="7" ry="4.5" fill="#ff9eb0" opacity=".55"/>';
-  const eyes = (pupil = '#26303a') => `<g class="bot-eyes">
-      <ellipse cx="38" cy="52" rx="7.5" ry="9.5" fill="#ffffff"/>
-      <ellipse cx="62" cy="52" rx="7.5" ry="9.5" fill="#ffffff"/>
-      <circle cx="38" cy="53" r="4" fill="${pupil}"/><circle cx="62" cy="53" r="4" fill="${pupil}"/>
-      <circle cx="39.6" cy="50.6" r="1.5" fill="#ffffff"/><circle cx="63.6" cy="50.6" r="1.5" fill="#ffffff"/>
-    </g>`;
-  const smile = (color = '#26303a') =>
-    `<path d="M41 66q9 8 18 0" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`;
-
-  const SHAPES = {
-    // Robot 4 — Sunny: butter-yellow bear ears, cheeky open grin.
-    sunny: `<g class="bot-face">
-        <circle cx="24" cy="26" r="12" fill="#f2c14e"/>
-        <circle cx="76" cy="26" r="12" fill="#f2c14e"/>
-        <circle cx="24" cy="26" r="6" fill="#ffe3a3"/>
-        <circle cx="76" cy="26" r="6" fill="#ffe3a3"/>
-        <circle cx="50" cy="58" r="37" fill="#fff3cf" stroke="#f2c14e" stroke-width="4"/>
-        ${eyes('#3a2f14')}
-        <path d="M30 42q5-4 10-1" fill="none" stroke="#3a2f14" stroke-width="3" stroke-linecap="round"/>
-        ${blush}
-        <path d="M40 65q10 10 20 0q-2 9-10 9t-10-9z" fill="#3a2f14"/>
-        <path d="M45 72q5 3 10 0q-1 3-5 3t-5-3z" fill="#ff9eb0"/>
-        <path d="M31 93q19 6 38 0l-2 7H33z" fill="#f2c14e"/>
-      </g>`
-  };
-
 
   // Robot 1 — Pearl: glossy white egg head with huge black domed eyes,
   // cyan crescent glow, orange reflections, black ear discs, ribbed neck
@@ -272,6 +243,127 @@ ${eye(62)}${eye(98)}
   }
 
 
+
+  // Robot 4 — Atlas: glossy white humanoid peeking from the right edge,
+  // mirrored from the user's reference: helmet head with huge black
+  // wraparound visor, black top patch + seams, ear disc with cyan ring,
+  // black ribbed neck, white chest armour with black centre stripe and
+  // cyan ring button, segmented white fingers gripping the screen edge.
+  // Original detailed SVG; the photo/watermark is not embedded. Visible
+  // region is cropped by the viewport (launcher right:-14px), so the
+  // head/torso/grip palm run off the right edge like behind a wall.
+  function atlasFinger(x, y, len, s) {
+    return `<g class="atlas-finger">
+      <rect x="${x}" y="${y}" width="${len}" height="9" rx="4.5" fill="url(#atlasShell${s})" stroke="#7e93a8" stroke-width="1.2"/>
+      <path d="M${x + 13} ${y + .6} V${y + 9.9} M${x + 25} ${y + .6} V${y + 9.9}" stroke="#11161c" stroke-width="3.4"/>
+      <path d="M${x + 4} ${y + 3} H${x + len - 5}" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+      <circle cx="${x + 19}" cy="${y + 5.2}" r="2.1" fill="#0b1220" stroke="#22d3ee" stroke-width="1.1"/>
+    </g>`;
+  }
+  function robot4Svg(suffix = '') {
+    const s = suffix;
+    return `<svg class="ai-bot ai-bot-sunny" viewBox="0 0 140 214" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="atlasShell${s}" cx="32%" cy="14%" r="105%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="36%" stop-color="#f4f8fb"/>
+<stop offset="66%" stop-color="#dde7ee"/><stop offset="88%" stop-color="#b4c5d3"/><stop offset="100%" stop-color="#8ba1b4"/>
+</radialGradient>
+<linearGradient id="atlasVisor${s}" x1="0%" y1="0%" x2="55%" y2="100%">
+<stop offset="0%" stop-color="#3a4a5c"/><stop offset="30%" stop-color="#0d141d"/>
+<stop offset="72%" stop-color="#02050a"/><stop offset="100%" stop-color="#1b2836"/>
+</linearGradient>
+<linearGradient id="atlasDark${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#4b5a6a"/><stop offset="42%" stop-color="#121a24"/>
+<stop offset="78%" stop-color="#04070c"/><stop offset="100%" stop-color="#2c3a48"/>
+</linearGradient>
+<radialGradient id="atlasAO${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#3d5266" stop-opacity=".42"/>
+<stop offset="70%" stop-color="#3d5266" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#3d5266" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="atlasGlow${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<filter id="atlasSoft${s}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
+<clipPath id="atlasHeadClip${s}"><path d="M74 4 C104 4 124 28 124 60 C124 92 104 116 74 117 C44 116 26 92 26 60 C26 28 44 4 74 4Z"/></clipPath>
+<clipPath id="atlasTorsoClip${s}"><path d="M48 122 Q88 110 120 128 L134 214 L40 214 Q34 152 48 122Z"/></clipPath>
+</defs>
+<g class="atlas-body">
+<path d="M48 122 Q88 110 120 128 L134 214 L40 214 Q34 152 48 122Z" fill="url(#atlasShell${s})"/>
+<g clip-path="url(#atlasTorsoClip${s})">
+<ellipse cx="118" cy="196" rx="44" ry="42" fill="url(#atlasAO${s})"/>
+<ellipse cx="58" cy="134" rx="40" ry="24" fill="url(#atlasGlow${s})" opacity=".85"/>
+<path d="M80 118 L96 214 L80 214 L68 130Z" fill="url(#atlasDark${s})"/>
+<path d="M76 118 L98 214" stroke="#22d3ee" stroke-width="1.6" opacity=".55"/>
+<path d="M48 130 Q44 172 54 210" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity=".7"/>
+<path d="M112 140 Q122 176 120 210" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
+<path d="M52 126 Q86 116 116 130" fill="none" stroke="#8ba1b4" stroke-width="1.6" opacity=".8"/>
+</g>
+<path d="M48 122 Q88 110 120 128 L134 214 L40 214 Q34 152 48 122Z" fill="none" stroke="#8ba1b4" stroke-width="1.5"/>
+<circle cx="68" cy="152" r="8" fill="#0b1220" stroke="#22d3ee" stroke-width="2.6"/>
+<circle cx="68" cy="152" r="3" fill="#164e63"/>
+<g fill="#43576a"><circle cx="56" cy="138" r="1.8"/><circle cx="104" cy="140" r="1.8"/><circle cx="58" cy="196" r="1.8"/><circle cx="108" cy="198" r="1.8"/></g>
+<path d="M58 176 Q72 184 88 178" fill="none" stroke="#8ba1b4" stroke-width="1.6" opacity=".8"/>
+</g>
+<g class="atlas-arm">
+<circle cx="42" cy="144" r="14" fill="url(#atlasShell${s})" stroke="#8ba1b4" stroke-width="1.5"/>
+<path d="M33 135 A14 14 0 0 1 48 133" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+<circle cx="42" cy="144" r="6" fill="url(#atlasDark${s})"/>
+<circle cx="42" cy="144" r="6" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity=".8"/>
+<path d="M26 156 Q20 188 30 214 L56 214 Q50 182 54 160 Q40 168 26 156Z" fill="url(#atlasShell${s})" stroke="#8ba1b4" stroke-width="1.5"/>
+<path d="M30 164 Q27 190 34 208" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+<path d="M28 184 Q42 190 54 184" fill="none" stroke="#11161c" stroke-width="3.4" opacity=".85"/>
+</g>
+<g class="atlas-neck">
+<path d="M58 104 L94 104 L100 134 L52 134Z" fill="url(#atlasDark${s})"/>
+<g fill="none" stroke="#04070c" stroke-width="4.4"><path d="M56 114 Q76 121 97 114"/><path d="M54 124 Q76 131 99 124"/></g>
+<g fill="none" stroke="#b9cbd9" stroke-width="1.8" opacity=".9"><path d="M58 111 Q76 118 95 111"/><path d="M56 121 Q76 128 97 121"/></g>
+<path d="M66 106 Q62 120 64 132 M86 106 Q90 120 88 132" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity=".5"/>
+</g>
+<g class="atlas-head">
+<ellipse cx="27" cy="60" rx="11" ry="19" fill="url(#atlasDark${s})" stroke="#04070c" stroke-width="1.5"/>
+<ellipse cx="27" cy="60" rx="7" ry="13.5" fill="#05090f"/>
+<ellipse cx="27" cy="60" rx="7" ry="13.5" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<ellipse cx="27" cy="60" rx="3.4" ry="7.5" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity=".8"/>
+<circle cx="27" cy="60" r="2.2" fill="#22d3ee"/>
+<path d="M20 46 Q17 60 20 74" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+<path d="M74 4 C104 4 124 28 124 60 C124 92 104 116 74 117 C44 116 26 92 26 60 C26 28 44 4 74 4Z" fill="url(#atlasShell${s})"/>
+<g clip-path="url(#atlasHeadClip${s})">
+<ellipse cx="116" cy="102" rx="40" ry="36" fill="url(#atlasAO${s})"/>
+<ellipse cx="48" cy="22" rx="52" ry="28" fill="url(#atlasGlow${s})" opacity=".9"/>
+<path d="M60 5 Q88 1 106 15 Q88 23 64 18 Q54 12 60 5Z" fill="#11161c"/>
+<path d="M66 9 Q86 6 100 14" fill="none" stroke="#5b7186" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+<path d="M34 34 Q58 18 92 20 M30 52 Q36 28 62 16" fill="none" stroke="#7e93a8" stroke-width="1.4" opacity=".85"/>
+<ellipse cx="30" cy="72" rx="11" ry="38" fill="url(#atlasAO${s})" opacity=".7"/>
+<ellipse cx="122" cy="72" rx="11" ry="38" fill="url(#atlasAO${s})" opacity=".9"/>
+<path d="M38 40 Q48 20 72 15 Q54 28 45 48 Q38 48 38 40Z" fill="#ffffff" opacity=".65" filter="url(#atlasSoft${s})"/>
+<path d="M120 36 Q128 68 116 100" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+<ellipse cx="74" cy="114" rx="42" ry="9" fill="url(#atlasAO${s})"/>
+</g>
+<path d="M74 4 C104 4 124 28 124 60 C124 92 104 116 74 117 C44 116 26 92 26 60 C26 28 44 4 74 4Z" fill="none" stroke="#8ba1b4" stroke-width="1.5"/>
+<g fill="#43576a"><circle cx="44" cy="30" r="1.6"/><circle cx="106" cy="30" r="1.6"/><circle cx="112" cy="88" r="1.6"/><circle cx="38" cy="92" r="1.6"/></g>
+<g class="atlas-visor">
+<path d="M40 42 Q74 29 110 42 Q115 79 96 101 Q74 115 52 101 Q35 79 40 42Z" fill="url(#atlasVisor${s})"/>
+<path d="M40 42 Q74 29 110 42 Q115 79 96 101 Q74 115 52 101 Q35 79 40 42Z" fill="none" stroke="#2c3a48" stroke-width="1.8"/>
+<ellipse class="atlas-visor-glow" cx="74" cy="66" rx="30" ry="24" fill="#22d3ee" opacity=".14" filter="url(#atlasSoft${s})"/>
+<path d="M46 48 Q62 38 88 39 Q68 46 54 62 Q45 58 46 48Z" fill="#ffffff" opacity=".4" filter="url(#atlasSoft${s})"/>
+<path d="M50 94 Q74 106 98 94" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+<path d="M104 52 Q108 76 98 94" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+</g>
+<rect x="63" y="107" width="22" height="5.5" rx="2.7" fill="#11161c" transform="rotate(-4 74 110)"/>
+<path d="M66 109.4 H82" stroke="#5b7186" stroke-width="1.4" stroke-linecap="round"/>
+</g>
+<g class="atlas-grip">
+<ellipse cx="138" cy="152" rx="13" ry="24" fill="url(#atlasDark${s})" stroke="#7e93a8" stroke-width="1.5"/>
+<path d="M124 132 Q132 150 128 172" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+${atlasFinger(100, 132, 38, s)}${atlasFinger(97, 144, 41, s)}${atlasFinger(99, 156, 39, s)}${atlasFinger(104, 168, 34, s)}
+<g transform="rotate(-16 122 108)">${atlasFinger(108, 101, 32, s)}</g>
+<g transform="rotate(-8 124 120)">${atlasFinger(109, 114, 32, s)}</g>
+</g>
+</svg>`;
+  }
+
   // Robot 2 — Buddy: door-peek right-edge lean-in (aside.robot-peek-2).
   // Like a person peeking around a door: tilted head, a little torso
   // below (collar, chest buttons), one hand gripping the screen edge
@@ -498,8 +590,8 @@ ${eye(62)}${eye(98)}
     if (key === 'violet') return robot2Svg('Picker');
     if (key === 'classic') return robot1Svg('Picker', true);
     if (key === 'mint') return robot3Svg('Picker');
-    const id = SHAPES[key] ? key : 'classic';
-    return `<svg class="ai-bot ai-bot-${id}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${SHAPES[id]}</svg>`;
+    if (key === 'sunny') return robot4Svg('Picker');
+    return robot1Svg('Picker', true);
   }
 
   // Two rounded hands with finger lines, resting on the bar's top edge.
@@ -524,8 +616,7 @@ ${eye(62)}${eye(98)}
   }
 
   // Preferences are per account on this device (same keys as before).
-  // Any old dragged position (pos_v1) is intentionally ignored: the robot
-  // is static at the peek spot on the right of the bottom menu bar.
+  // Nova/Atlas long-press drag positions persist as pos_<id>_v1.
   const key = name => `couple_pwa_ai_widget_${name}_${window.DB?.currentUser?.id || 'guest'}`;
   const read = name => { try { return localStorage.getItem(key(name)); } catch (_) { return null; } };
   const write = (name, value) => { try { localStorage.setItem(key(name), value); } catch (_) {} };
@@ -545,11 +636,11 @@ ${eye(62)}${eye(98)}
 
   function draw() {
     const el = launcher();
-    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${style() === 'classic' ? robot1Svg('') : style() === 'mint' ? robot3Svg('') : svg(style())}</span>`;
+    if (el) el.innerHTML = `<span class="ai-widget-launcher-icon">${style() === 'classic' ? robot1Svg('') : style() === 'mint' ? robot3Svg('') : style() === 'sunny' ? robot4Svg('') : svg(style())}</span>`;
     const h = hands();
     if (h) {
       h.innerHTML = handsSvg(style());
-      h.hidden = isHidden() || style() === 'violet' || style() === 'mint'; // Buddy own hands; Nova flies, no grip hands
+      h.hidden = isHidden() || style() !== 'classic'; // only Pearl uses the hands layer
     }
     const peek2 = document.getElementById('robot-peek-2');
     if (peek2) {
@@ -568,14 +659,132 @@ ${eye(62)}${eye(98)}
       root.classList.toggle('is-robot2-edge', style() === 'violet');
       root.classList.toggle('is-robot1-pearl', style() === 'classic');
       root.classList.toggle('is-robot3-nova', style() === 'mint');
+      root.classList.toggle('is-robot4-atlas', style() === 'sunny');
       root.classList.toggle('bot-paused', document.hidden);
     }
+    applyPos();
     const picker = document.querySelector('[data-bot-picker]');
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
       `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}">${svg(id)}<span>${s.name}</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
+  }
+
+
+  // ---- Long-press drag (Nova + Atlas only; Pearl/Buddy stay put) ----
+  // Hold 2s (moving >10px first cancels) to pick the robot up, drag,
+  // release to snap. Nova snaps to any screen edge; Atlas slides along
+  // the right edge only. Positions persist per robot + account.
+  /* drag-helpers:start */
+  const HOLD_MS = 2000;
+  const clampNum = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  function clampPos(x, y, w, h, vw, navTop) {
+    return {
+      x: clampNum(x, 4, vw - w - 4),
+      y: clampNum(y, 8, navTop - h - 4)
+    };
+  }
+  function snapEdge(x, y, w, h, vw, navTop) {
+    const c = clampPos(x, y, w, h, vw, navTop);
+    const d = {
+      left: c.x - 4,
+      right: (vw - w - 4) - c.x,
+      top: c.y - 8,
+      bottom: (navTop - h - 4) - c.y
+    };
+    const edge = Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a), 'left');
+    if (edge === 'left') c.x = 4;
+    if (edge === 'right') c.x = vw - w - 4;
+    if (edge === 'top') c.y = 8;
+    if (edge === 'bottom') c.y = navTop - h - 4;
+    return { edge, x: c.x, y: c.y };
+  }
+  function clampRightY(y, h, navTop) {
+    return clampNum(y, 8, navTop - h - 4);
+  }
+  /* drag-helpers:end */
+  const DRAGGABLE = { mint: 'any', sunny: 'right' };
+  let suppressClickUntil = 0;
+  const navTopPx = () => {
+    const nav = document.querySelector('.bottom-nav');
+    const top = nav ? nav.getBoundingClientRect().top : window.innerHeight - 64;
+    return top > 0 ? top : window.innerHeight - 64;
+  };
+  const savedPos = id => {
+    try { const p = JSON.parse(read(`pos_${id}_v1`) || 'null'); return p && isFinite(p.x) && isFinite(p.y) ? p : null; }
+    catch (_) { return null; }
+  };
+  function applyPos() {
+    const el = launcher(); if (!el) return;
+    const id = style();
+    el.style.left = el.style.top = el.style.right = el.style.bottom = '';
+    if (!DRAGGABLE[id]) return;
+    const p = savedPos(id); if (!p) return;
+    const w = el.offsetWidth || 72, h = el.offsetHeight || 92;
+    if (id === 'sunny') {
+      el.style.top = `${clampRightY(p.y, h, navTopPx())}px`;
+      el.style.bottom = 'auto'; // right stays from CSS (edge crop)
+    } else {
+      const c = clampPos(p.x, p.y, w, h, window.innerWidth, navTopPx());
+      el.style.left = `${c.x}px`; el.style.top = `${c.y}px`;
+      el.style.right = 'auto'; el.style.bottom = 'auto';
+    }
+  }
+  function bindDrag(el) {
+    let timer = 0, startX = 0, startY = 0, offX = 0, offY = 0, holding = false, dragging = false, pid = null;
+    const cancelHold = () => { clearTimeout(timer); timer = 0; holding = false; };
+    el.addEventListener('pointerdown', e => {
+      const id = style();
+      if (!DRAGGABLE[id] || e.button > 0) return;
+      pid = e.pointerId; startX = e.clientX; startY = e.clientY; holding = true; dragging = false;
+      const r = el.getBoundingClientRect();
+      offX = e.clientX - r.left; offY = e.clientY - r.top;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!holding) return;
+        dragging = true;
+        try { el.setPointerCapture(pid); } catch (_) {}
+        el.classList.add('is-dragging');
+        document.getElementById('ai-widget-root')?.classList.add('is-bot-dragging');
+        try { navigator.vibrate?.(30); } catch (_) {}
+      }, HOLD_MS);
+    });
+    el.addEventListener('pointermove', e => {
+      if (e.pointerId !== pid) return;
+      if (holding && !dragging && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancelHold();
+      if (!dragging) return;
+      e.preventDefault();
+      const id = style(), w = el.offsetWidth, h = el.offsetHeight;
+      const y = clampRightY(e.clientY - offY, h, navTopPx());
+      el.style.top = `${y}px`; el.style.bottom = 'auto';
+      if (id === 'mint') {
+        const c = clampPos(e.clientX - offX, y, w, h, window.innerWidth, navTopPx());
+        el.style.left = `${c.x}px`; el.style.top = `${c.y}px`; el.style.right = 'auto';
+      }
+    });
+    const finish = e => {
+      if (e.pointerId !== pid) return;
+      cancelHold();
+      if (dragging) {
+        const id = style(), w = el.offsetWidth, h = el.offsetHeight;
+        const r = el.getBoundingClientRect();
+        if (id === 'mint') {
+          const s = snapEdge(r.left, r.top, w, h, window.innerWidth, navTopPx());
+          write('pos_mint_v1', JSON.stringify(s));
+        } else if (id === 'sunny') {
+          write('pos_sunny_v1', JSON.stringify({ x: r.left, y: clampRightY(r.top, h, navTopPx()) }));
+        }
+        suppressClickUntil = Date.now() + 400;
+        el.classList.remove('is-dragging');
+        document.getElementById('ai-widget-root')?.classList.remove('is-bot-dragging');
+        applyPos();
+      }
+      dragging = false; pid = null;
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+    el.addEventListener('contextmenu', e => { if (DRAGGABLE[style()]) e.preventDefault(); });
   }
 
   document.addEventListener('click', e => {
@@ -592,6 +801,7 @@ ${eye(62)}${eye(98)}
     draw();
     window.AIWidget?.sync?.();
   });
+  window.addEventListener('resize', applyPos);
   // Pause the blink while the tab/app is in the background.
   document.addEventListener('visibilitychange', () => {
     document.getElementById('ai-widget-root')?.classList.toggle('bot-paused', document.hidden);
@@ -601,14 +811,15 @@ ${eye(62)}${eye(98)}
     const el = launcher(); if (!el) return;
     if (!el.dataset.bound) {
       el.dataset.bound = '1';
-      el.addEventListener('click', () => window.AIWidget?.open?.());
+      el.addEventListener('click', () => { if (Date.now() < suppressClickUntil) return; window.AIWidget?.open?.(); });
+      bindDrag(el);
     }
     draw();
     window.AIWidget?.sync?.();
   }
 
-  // place() stays as a no-op: app.js calls it, but the robot is static now,
-  // so opening chat / the keyboard can never move it.
-  window.AIBot = { init, place: () => {}, isHidden };
+  // place() re-applies any saved Nova/Atlas drag position (clamped);
+  // opening chat / the keyboard never moves the robot on its own.
+  window.AIBot = { init, place: applyPos, isHidden, _drag: { HOLD_MS, clampPos, snapEdge, clampRightY }, _art: { robot3Svg, robot4Svg } };
   init();
 })();

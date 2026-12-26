@@ -10,7 +10,7 @@ test('four robots: different names, structures and colours, same saved ids', () 
   const js = read('js/widget.js');
   for (const id of ['classic', 'violet', 'mint', 'sunny'])
     assert.match(js, new RegExp(`${id}: \\{ name:`), `missing style ${id}`);
-  for (const name of ['Pearl', 'Buddy', 'Nova', 'Sunny'])
+  for (const name of ['Pearl', 'Buddy', 'Nova', 'Atlas'])
     assert.ok(js.includes(`name: '${name}'`), `missing name ${name}`);
   // Distinct structures
   assert.match(js, /robot1Svg/);                        // Pearl glossy claw robot
@@ -18,16 +18,12 @@ test('four robots: different names, structures and colours, same saved ids', () 
   assert.match(js, /robot-peek-2/);                     // Buddy user-supplied peek
   assert.match(js, /eyeWet/);                           // Buddy big wet eyes
   assert.match(js, /nova-visor/); assert.match(js, /nova-antennae/); assert.match(js, /nova-ears/); assert.match(js, /is-robot3-nova/); // Nova flying robot
-  assert.match(js, /bear ears|cx="24" cy="26" r="12"/); // Sunny bear ears
+  assert.match(js, /atlas-visor/); assert.match(js, /atlas-grip/); assert.match(js, /is-robot4-atlas/); // Atlas humanoid
   // Distinct colour families + matching hands
-  for (const hex of ['#11161c', '#f7c948', '#a8c8f0', '#f2c14e'])
+  for (const hex of ['#11161c', '#f7c948', '#a8c8f0', '#e8eef4'])
     assert.ok(js.includes(hex), `missing colour ${hex}`);
-  // Every robot: blush both cheeks + smile + eyes
-  assert.match(js, /bot-blush[^>]*opacity="\.55"/);
-  assert.ok((js.match(/\$\{blush\}/g) || []).length >= 1, 'Sunny blush'); assert.match(js, /nova-eye/);
-  assert.ok((js.match(/bot-blush/g) || []).length >= 2, 'robots 3/4 blush');
+  assert.match(js, /nova-eye/);
   assert.match(js, /#ff8fab/); // Buddy blush
-  assert.ok((js.match(/bot-eyes/g) || []).length >= 1);
   assert.match(js, /handsSvg/);
 });
 
@@ -60,10 +56,11 @@ test('blink every 5s, pauses when hidden, reduced-motion respected', () => {
   assert.match(js, /bot-paused/);
 });
 
-test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', () => {
+test('tap opens chat, show-hide works; only Nova/Atlas draggable', () => {
   const js = read('js/widget.js');
-  assert.doesNotMatch(js, /bot-float|bindHold|pointermove|is-dragging|HOLD_MS/);
-  assert.match(js, /place: \(\) => \{\}/);
+  assert.doesNotMatch(js, /bot-float/);
+  assert.match(js, /const DRAGGABLE = \{ mint: 'any', sunny: 'right' \}/);
+  assert.match(js, /place: applyPos/);
   assert.match(js, /addEventListener\('click', \(\) => window\.AIWidget\?\.open\?\.\(\)\)/);
   assert.match(js, /data-bot-toggle/);
   assert.match(js, /hidden_v1/);
@@ -78,7 +75,7 @@ test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', 
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v79/);
+  assert.match(read('sw.js'), /couple-pwa-v80/);
 });
 
 test('robot 2 Buddy: door-peek lean-in with little body, cropped, 5s beat', () => {
@@ -174,4 +171,47 @@ test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', ()
   assert.match(css, /@keyframes pearlMouth/);
   assert.match(css, /\.bot-paused \.pearl-eye/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.pearl-eye/);
+});
+
+test('nova 30% smaller + atlas humanoid + 2s long-press edge drag', () => {
+  const js = read('js/widget.js');
+  const css = read('mobile.css');
+  // Nova 72x92 -> 50x64, touch-action none for drag
+  assert.match(css, /\.is-robot3-nova \.ai-widget-launcher \{[\s\S]*?width: 50px; height: 64px[\s\S]*?touch-action: none/);
+  // Atlas artwork + placement
+  assert.match(js, /sunny: \{ name: 'Atlas', hands: '#e8eef4' \}/);
+  assert.match(js, /function robot4Svg\(suffix = ''\)/);
+  assert.match(js, /viewBox="0 0 140 214"/);
+  for (const id of ['atlasShell', 'atlasVisor', 'atlasDark', 'atlasAO', 'atlasGlow', 'atlasSoft', 'atlasHeadClip', 'atlasTorsoClip'])
+    assert.ok(js.includes(`id="${id}\${s}"`), `atlas def ${id}`);
+  assert.match(js, /robot4Svg\('Picker'\)/); assert.match(js, /robot4Svg\(''\)/);
+  assert.match(js, /class="atlas-head"/); assert.match(js, /class="atlas-visor-glow"/);
+  assert.match(js, /class="atlas-grip"/); assert.match(js, /atlasFinger\(97, 144, 41, s\)/);
+  assert.doesNotMatch(js, /class="atlas-head"[^>]*transform=/);
+  assert.doesNotMatch(js, /class="atlas-visor-glow"[^>]*transform=/);
+  assert.match(css, /\.is-robot4-atlas \.ai-widget-launcher \{[\s\S]*?right: -14px;[\s\S]*?width: 84px; height: 128px[\s\S]*?touch-action: none/);
+  assert.match(css, /@keyframes atlasTilt/); assert.match(css, /@keyframes atlasGlow/);
+  assert.match(css, /\.is-dragging \.ai-widget-launcher-icon/);
+  // Drag behaviour wiring
+  assert.match(js, /const HOLD_MS = 2000;/);
+  assert.match(js, /Math\.hypot\(e\.clientX - startX, e\.clientY - startY\) > 10/);
+  assert.match(js, /navigator\.vibrate\?\.\(30\)/);
+  assert.match(js, /setPointerCapture/);
+  assert.match(js, /suppressClickUntil = Date\.now\(\) \+ 400/);
+  assert.match(js, /write\('pos_mint_v1'/); assert.match(js, /write\('pos_sunny_v1'/);
+  assert.match(js, /contextmenu/);
+  // Pure helpers, actually executed
+  const m = js.match(/\/\* drag-helpers:start \*\/([\s\S]*?)\/\* drag-helpers:end \*\//);
+  assert.ok(m, 'drag helpers block');
+  const { HOLD_MS, clampPos, snapEdge, clampRightY } =
+    new Function(`${m[1]}; return { HOLD_MS, clampPos, snapEdge, clampRightY };`)();
+  assert.equal(HOLD_MS, 2000);
+  assert.deepEqual(clampPos(-50, 9999, 50, 64, 390, 746), { x: 4, y: 678 });
+  assert.deepEqual(snapEdge(10, 400, 50, 64, 390, 746), { edge: 'left', x: 4, y: 400 });
+  assert.deepEqual(snapEdge(200, 20, 50, 64, 390, 746), { edge: 'top', x: 200, y: 8 });
+  assert.deepEqual(snapEdge(330, 400, 50, 64, 390, 746), { edge: 'right', x: 336, y: 400 });
+  assert.deepEqual(snapEdge(200, 700, 50, 64, 390, 746), { edge: 'bottom', x: 200, y: 678 });
+  assert.equal(clampRightY(-100, 128, 746), 8);
+  assert.equal(clampRightY(9999, 128, 746), 614);
+  assert.equal(clampRightY(300, 128, 746), 300);
 });
