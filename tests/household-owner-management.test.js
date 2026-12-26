@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
-const migration = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261225120000_household_owner_member_management.sql'), 'utf8');
-const rollback = fs.readFileSync(path.join(__dirname, '../supabase/rollback/20261225120000_household_owner_member_management.down.sql'), 'utf8');
+const migration = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261225114915_household_owner_member_management.sql'), 'utf8');
+const rollback = fs.readFileSync(path.join(__dirname, '../supabase/rollback/20261225114915_household_owner_member_management.down.sql'), 'utf8');
 const edge = fs.readFileSync(path.join(__dirname, '../supabase/functions/delete-account/index.ts'), 'utf8');
 const ui = fs.readFileSync(path.join(__dirname, '../js/household-admin.js'), 'utf8');
 
