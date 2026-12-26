@@ -21,7 +21,6 @@
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
-    calendarView: 'monthly',
     selectedDate: (() => { const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; })(),
     selectedShiftId: null,
     editingShiftId: null,
@@ -30,9 +29,8 @@
     shifts: [],
     colorInitialized: false,
     weather: {},
-    weatherPlace: '',
     weatherStatus: 'off',
-    weatherEnabled: true,
+    weatherEnabled: (() => { try { return localStorage.getItem('roster_calendar_weather') !== '0'; } catch (_) { return true; } })(),
     legacyMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })(),
     saving: false
   };
@@ -203,8 +201,8 @@
   async function loadWeather({ manual = false } = {}) {
     state.weatherStatus = 'loading';
     try {
-      const { days, at, place } = await window.Weather.load({ manual });
-      state.weather = days; state.weatherAt = at; state.weatherPlace = place || ''; state.weatherStatus = 'ready';
+      const { days, at } = await window.Weather.load({ manual });
+      state.weather = days; state.weatherAt = at; state.weatherStatus = 'ready';
     } catch (error) {
       state.weather = {}; state.weatherStatus = error?.denied ? 'denied' : 'error';
       if (manual) window.UI.notify(error?.message || 'Could not load weather forecast.');
@@ -213,10 +211,11 @@
 
   // One weather card above the calendar: the selected day in detail plus the days ahead.
   function renderWeatherCard(dateStr, todayStr) {
+    if (!state.weatherEnabled) return '';
     const days = Object.keys(state.weather).filter(d => d >= todayStr).sort();
     if (state.weatherStatus !== 'ready' || !days.length) {
       const loading = state.weatherStatus === 'loading';
-      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location access is needed for local weather' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : state.weatherStatus === 'denied' ? 'Tap Try again and allow location. If blocked, enable it in browser or device settings.' : 'Check your connection, then try again.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
+      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
     }
     const shown = state.weather[dateStr] ? dateStr : days[0];
     const wx = state.weather[shown];
@@ -225,12 +224,10 @@
     const at = d => new Date(d + 'T12:00:00');
     const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
     return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
-      
-      <div class="wx-now"><div><small>${escapeHtml(label)}</small><div class="wx-temp-line"><strong>${n(wx.temp, '°C')}</strong><span class="wx-inline-place">📍 ${escapeHtml(state.weatherPlace || 'Location name unavailable')}</span></div><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°C')} · feels ${n(wx.feels, '°C')}</span></div><i>${wx.icon}</i></div>
+      <div class="wx-now"><div><small>${escapeHtml(label)}</small><strong>${n(wx.temp, '°')}</strong><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
-      <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°C')}</b><em>${n(w.min, '°C')}</em></button>`; }).join('')}</div>
-      ${state.weatherPlace ? '<p class="wx-note">Place name © OpenStreetMap contributors</p>' : ''}
+      <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
     </section>`;
   }
 
@@ -285,13 +282,8 @@
       state.selectedDate = dateStr; state.selectedShiftId = null; state.editingShiftId = null;
       closeDatePopover(); paint();
     });
-    popover.querySelector('.roster-date-popover-add')?.addEventListener('click', () => {
-      closeDatePopover();
-      state.selectedDate = dateStr;
-      state.year = Number(dateStr.slice(0, 4));
-      state.month = Number(dateStr.slice(5, 7)) - 1;
-      window.UI.setOpen('shift');
-      addSheet?.open();
+    popover.querySelector('.roster-date-popover-add')?.addEventListener('click', async () => {
+      closeDatePopover(); window.RosterView.openAdd(dateStr); await render();
     });
     popover.querySelectorAll('[data-popover-edit]').forEach(button => button.addEventListener('click', async () => {
       const id = button.dataset.popoverEdit;
@@ -355,11 +347,11 @@
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar">
-          <div class="cal-month-title"><button type="button" data-calendar-month aria-label="Change calendar view"><span></span></button><button type="button" data-calendar-year aria-label="Show yearly calendar"><small></small></button></div>
+          <div class="cal-month-title"><span></span><small></small></div>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-
+<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle"></button>
             <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
               <div class="cal-menu-list">
                 <button type="button" data-ics-export>Export calendar (.ics)</button>
@@ -383,22 +375,7 @@
   async function hydrateState() {
     state.shifts = await window.DB.listShifts();
     if (state.weatherStatus === 'ready' && Date.now() - state.weatherAt >= window.Weather.TTL) state.weatherStatus = 'off';
-    // Weather is optional: never hold the roster render on geolocation or forecast network calls.
-    // Paint the usable roster first, then refresh the weather card when the background request settles.
-    if (state.weatherStatus === 'off') {
-      void loadWeather().then(() => {
-        const container = document.getElementById('view-roster');
-        // Refresh only the weather slot; don't rebuild the calendar or disturb an open form.
-        if (container) renderWeather(container, buildModel());
-      });
-    }
-  }
-
-  // Replays a short zoom on the calendar after a month, week, day or year change.
-  function zoomCalendar() {
-    const calendar = document.querySelector('#view-roster .roster-calendar-main');
-    if (!calendar) return;
-    calendar.classList.remove('cal-zoom'); void calendar.offsetWidth; calendar.classList.add('cal-zoom');
+    if (state.weatherEnabled && state.weatherStatus === 'off') await loadWeather();
   }
 
   // Everything the parts need, worked out once per paint from the loaded data.
@@ -568,33 +545,21 @@
 
   function renderCalendar(container, model) {
     const title = container.querySelector('.cal-month-title');
-    const monthButton=title.querySelector('[data-calendar-month]');
-    const yearButton=title.querySelector('[data-calendar-year]');
-    monthButton.querySelector('span').textContent=model.first.toLocaleString('en-AU',{month:'long'});
-    yearButton.querySelector('small').textContent=state.year;
-    monthButton.dataset.view=state.calendarView;
-    monthButton.setAttribute('aria-label','Calendar view: '+state.calendarView+'. Tap to change');
-    yearButton.setAttribute('aria-pressed',String(state.calendarView==='yearly'));
+    title.querySelector('span').textContent = model.first.toLocaleString('en-AU', { month: 'long' });
+    title.querySelector('small').textContent = state.year;
+
+    const toggle = container.querySelector('#weather-toggle');
+    toggle.classList.toggle('is-on', state.weatherEnabled);
+    toggle.setAttribute('aria-pressed', String(state.weatherEnabled));
+    toggle.setAttribute('aria-label', state.weatherEnabled ? 'Calendar weather on. Tap to turn off' : 'Calendar weather off. Tap to turn on');
+    toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
+    toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? '◌' : state.weatherEnabled ? '☀️' : '🌙';
 
     const legendItems = companyList(model.companyLegend).slice(0, 8)
       .map(item => `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`)
       .join('');
-    let calendarHtml=model.cells;
-    if(state.calendarView==='yearly'){
-      calendarHtml='<div class="cal-year-grid">'+Array.from({length:12},(_,month)=>`<button type="button" data-year-month="${month}" class="${month===state.month?'is-selected':''}">${new Date(state.year,month,1).toLocaleString('en-AU',{month:'long'})}</button>`).join('')+'</div>';
-    } else if(state.calendarView==='daily'||state.calendarView==='weekly'){
-      const selected=new Date(state.selectedDate+'T12:00:00');
-      const monday=new Date(selected);monday.setDate(selected.getDate()-((selected.getDay()+6)%7));
-      const dates=state.calendarView==='daily'?[state.selectedDate]:Array.from({length:7},(_,i)=>fmtDate(monday.getFullYear(),monday.getMonth(),monday.getDate()+i));
-      const cells=dates.map(date=>{
-        const d=new Date(date+'T12:00:00'), entries=(model.filteredByDate[date]||[]).filter(isWorkShift);
-        const cls=['cal-day',date===model.todayStr?'is-today':'',date===state.selectedDate?'is-selected':'',d.getDay()===0||d.getDay()===6?'is-weekend':'',entries.length?'has-people':''].filter(Boolean).join(' ');
-        return `<button type="button" class="${cls}" data-date="${date}"><span class="day-top"><span>${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}</span></span><span class="cal-dots-lanes"><span class="dot-lane mid">${entries.slice(0,5).map(entry=>`<span class="dot" style="background:${escapeHtml(window.DB.entryColor(entry))}"></span>`).join('')}</span></span><small>${entries.length?entries.length+' shift'+(entries.length===1?'':'s'):'No shifts'}</small></button>`;
-      });
-      calendarHtml=state.calendarView==='weekly'?'<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="cal-grid cal-week-view">'+cells.join('')+'</div>':'<div class="cal-grid cal-day-view">'+cells.join('')+'</div>';
-    }
     const slot = slotOf(container, 'calendar');
-    setSlot(slot, state.calendarView==='monthly'?renderCalendarMonth(calendarHtml,legendItems):calendarHtml+(legendItems?'<div class="legend-row">'+legendItems+'</div>':''));
+    setSlot(slot, renderCalendarMonth(model.cells, legendItems));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
   }
 
@@ -951,17 +916,6 @@
     paint();
   }
 
-  function navigateCalendar(direction) {
-    if(state.calendarView==='yearly'){state.year+=direction;paint();return;}
-    if(state.calendarView==='daily'||state.calendarView==='weekly'){
-      const date=new Date(state.selectedDate+'T12:00:00');
-      date.setDate(date.getDate()+direction*(state.calendarView==='weekly'?7:1));
-      state.selectedDate=fmtDate(date.getFullYear(),date.getMonth(),date.getDate());
-      showMonth(date);return;
-    }
-    showMonth(new Date(state.year,state.month+direction,1));
-  }
-
   function selectToday() {
     const n = new Date();
     state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
@@ -1236,7 +1190,7 @@
     on('touchend', e => {
       const t = e.changedTouches?.[0]; if (!t || !swipe) return;
       const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y; swipe = null;
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) navigateCalendar(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) showMonth(new Date(state.year, state.month + (dx < 0 ? 1 : -1), 1));
     }, { passive: true });
 
     on('click', async e => {
@@ -1249,18 +1203,14 @@
         state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
         state.selectedShiftId = null; state.editingShiftId = null;
         paint();
-      } else if (hit(e, '[data-calendar-month]')) {
-        // Each tap zooms in one level: month, week, day, then back to the month.
-        state.calendarView=state.calendarView==='monthly'?'weekly':state.calendarView==='weekly'?'daily':'monthly';
-        paint(); zoomCalendar();
-      } else if (hit(e, '[data-calendar-year]')) {
-        state.calendarView=state.calendarView==='yearly'?'monthly':'yearly'; paint(); zoomCalendar();
-      } else if ((el=hit(e,'[data-year-month]'))) {
-        state.month=Number(el.dataset.yearMonth);state.selectedDate=fmtDate(state.year,state.month,1);state.calendarView='monthly';paint();
-      } else if (hit(e, '#cal-prev')) navigateCalendar(-1);
-      else if (hit(e, '#cal-next')) navigateCalendar(1);
+      } else if (hit(e, '#cal-prev')) showMonth(new Date(state.year, state.month - 1, 1));
+      else if (hit(e, '#cal-next')) showMonth(new Date(state.year, state.month + 1, 1));
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
-      else if ((el = hit(e, '[data-wx-date]'))) {
+      else if (hit(e, '#weather-toggle')) {
+        state.weatherEnabled = !state.weatherEnabled;
+        if (state.weatherEnabled && state.weatherStatus !== 'ready') { state.weatherStatus = 'loading'; paint(); await loadWeather({ manual: true }); }
+        paint();
+      } else if ((el = hit(e, '[data-wx-date]'))) {
         const d = el.dataset.wxDate;
         state.selectedDate = d;
         showMonth(new Date(d + 'T12:00:00'));

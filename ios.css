@@ -94,7 +94,7 @@ button:disabled { opacity:.55; }
 
 /* Touch targets */
 #view-roster .calendar-filter-tools button { min-height:44px; min-width:44px; background:var(--fill); border:0; color:var(--text); }
-
+#view-roster .calendar-filter-tools .weather-icon-toggle { width:44px; }
 .shop-delete, .expense-row-end button, .time-modal-close, .roster-date-popover-close { min-width:44px; min-height:44px; }
 .shop-row, .expense-row, .shift-row, .reminder-row { border-color:var(--line); }
 
@@ -463,75 +463,3 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 .ai-payslip-table { width:100%; margin-top:8px; border-collapse:collapse; font-size:13px; }
 .ai-payslip-table th, .ai-payslip-table td { padding:6px 4px; border-bottom:1px solid var(--line); text-align:right; }
 .ai-payslip-table tbody th { text-align:left; }
-
-/* Lightweight page transitions layered after the iOS reset above. */
-@keyframes roster-tab-glide-in { from { opacity:.94; transform:translate3d(0,5px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
-.tab-view:not(.hidden) { animation:roster-tab-glide-in .18s ease-out backwards; }
-#view-roster .summary-strip .stat-card { animation:roster-tab-glide-in .22s ease-out backwards; }
-#view-roster .summary-strip .stat-card:nth-child(2) { animation-delay:25ms; }
-#view-roster .summary-strip .stat-card:nth-child(3) { animation-delay:45ms; }
-#view-roster .summary-strip .stat-card:nth-child(4) { animation-delay:65ms; }
-@media (prefers-reduced-motion:reduce) {
-  .tab-view:not(.hidden), #view-roster .summary-strip .stat-card { animation:none !important; }
-}
-
-#sync-failed-banner { position:fixed; z-index:90; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); max-width:560px; margin-inline:auto; display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--danger); border-radius:14px; background:var(--surface); color:var(--text); font-size:12px; }
-#sync-failed-banner span { flex:1; min-width:0; overflow-wrap:anywhere; }
-#sync-failed-banner button { min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--fill); color:var(--text); font:inherit; font-weight:700; }
-
-/* Desktop override: this file is loaded after ui-refresh.css, so restore a
-   spacious workspace after the mobile-first 720px iOS shell constraint. */
-@media (min-width: 900px) {
-  .app-shell {
-    width: 100%;
-    max-width: 1600px;
-    margin-inline: auto;
-  }
-  .app-header {
-    width: 100%;
-    padding-inline: clamp(24px, 3vw, 48px);
-  }
-  .tab-view,
-  .tab-view:not(.hidden) {
-    width: 100%;
-    max-width: 1480px;
-    margin-inline: auto;
-    padding-inline: clamp(24px, 3vw, 48px);
-  }
-  #view-home .home-page {
-    width: 100%;
-    max-width: 1360px;
-    margin-inline: auto;
-  }
-  #view-admin {
-    max-width: 1100px;
-    margin-inline: auto;
-  }
-}
-@media (min-width: 1500px) {
-  .app-shell { max-width: 1760px; }
-  .tab-view, .tab-view:not(.hidden) { max-width: 1640px; }
-}
-
-/* Full-screen blur is costly to animate on phones. */
-@media (max-width:759px) {
-  .time-modal-backdrop, .roster-toast-backdrop, .ui-sheet-backdrop, .sheet-scrim, .bot-scrim { -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
-}
-
-/* The header's nowrap made the export list wider than the More menu. */
-.header-data-tools, .header-data-tools-body { min-width:0; white-space:normal; }
-/* White on the light blue used in dark mode is hard to read for today's date. */
-:root[data-theme=dark] #view-roster .cal-day.is-today .day-top > span:first-child { color:#0b1220; }
-
-/* Import / Export pop-up. */
-.data-tools { width:min(420px, calc(100vw - 24px)); max-height:min(86dvh, 640px); padding:16px; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--line); border-radius:var(--r-xl); background:var(--surface); color:var(--text); }
-.data-tools::backdrop { background:var(--scrim); }
-.data-tools-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.data-tools-head h2 { margin:0; font-size:18px; }
-.data-tools-head button { min-width:44px; min-height:44px; border:0; background:none; color:inherit; font-size:24px; }
-.data-tools .header-data-tools-body { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.data-tools .header-data-tools-body > :not(label) { grid-column:1 / -1; }
-.data-tools .header-data-tools-body > [hidden] { display:none; }
-.data-tools label { display:flex; align-items:center; gap:8px; min-height:36px; margin:0; font-size:13px; }
-.data-tools label input { width:18px; height:18px; flex:0 0 auto; }
-.data-tools .header-menu-item { justify-content:center; min-height:44px; border:1px solid var(--line); }

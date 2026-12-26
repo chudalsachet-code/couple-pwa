@@ -23,37 +23,14 @@
     [/^(update_|mark_)/, /\b(update|change|edit|replace|fix|move|mark|tick)\b/i],
     [/^(add_|create_)/, /\b(add|import|save|put|enter|create|log|record|remind|set)\b/i]
   ];
-  // The typed words must name the kind of record, not just a verb: "add these
-  // shifts" must not authorise adding an expense read from the photo.
-  const NOUNS = [
-    [/shift/, /\b(shifts?|roster|work)\b/i],
-    [/calendar_event/, /\b(events?|calendar|appointments?)\b/i],
-    [/expense/, /\b(expenses?|spending|receipts?|purchases?|costs?)\b/i],
-    [/shopping/, /\b(shopping|grocer\w*|items?|list)\b/i],
-    [/reminder/, /\b(reminders?|remind)\b/i]
-  ];
-  // "don't add these, just read them" / "only summarise" authorises no writes,
-  // however many write verbs the sentence happens to contain.
-  const NEGATED = /\b(?:don'?t|do not|never|not|no|without)\b[^.!?]{0,40}?\b(?:add|import|save|put|enter|create|log|record|delete|remove|clear|cancel|update|change|edit|replace|mark|set)\b/i;
-  const READ_ONLY_REQUEST = /\b(?:just|only)\s+(?:read|summar\w*|show|tell|look|check|describe)\b/i;
-
-  // Tools that destroy or rewrite money records always need the person's own
-  // tap on a confirmation sheet, whatever the model or a photo asked for.
-  const NEEDS_CONFIRMATION = /^(delete_|remove_|update_expense$)/;
-  const needsConfirmation = tool => NEEDS_CONFIRMATION.test(String(tool || ''));
 
   // For a turn with a photo: a change runs only if the person's own typed words ask for that kind.
   // Returns why the tool is blocked, or ''.
   function blockedForImage(tool, typedText) {
     if (READ_ONLY.test(tool)) return '';
-    const typed = String(typedText || '');
-    const blocked = 'Nothing was changed. A photo cannot ask for changes; type what you want done, for example "add these shifts".';
-    if (NEGATED.test(typed) || READ_ONLY_REQUEST.test(typed)) return blocked;
     const rule = INTENT.find(([names]) => names.test(tool));
-    if (!rule || !rule[1].test(typed)) return blocked;
-    const noun = NOUNS.find(([names]) => names.test(tool));
-    if (noun && !noun[1].test(typed)) return blocked;
-    return '';
+    if (rule && rule[1].test(String(typedText || ''))) return '';
+    return 'Nothing was changed. A photo cannot ask for changes; type what you want done, for example "add these shifts".';
   }
 
   function limitMessage(retryAfter) {
@@ -61,5 +38,5 @@
     return seconds > 0 ? `AI request limit reached. Please try again in ${seconds} seconds.` : '';
   }
 
-  window.AIGuard = Object.freeze({ MAX_IMAGE_BYTES, IMAGE_TYPES, checkImage, wrapImage, blockedForImage, needsConfirmation, limitMessage });
+  window.AIGuard = Object.freeze({ MAX_IMAGE_BYTES, IMAGE_TYPES, checkImage, wrapImage, blockedForImage, limitMessage });
 })();

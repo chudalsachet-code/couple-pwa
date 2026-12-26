@@ -210,26 +210,3 @@
 #view-roster .roster-insights-track { height:9px; background:var(--fill-2); }
 #view-roster .roster-insights-track span { box-shadow:0 1px 3px rgba(20,30,50,.12); }
 #view-roster .roster-insights-note { margin-top:10px; }
-
-/* Calendar header drill-down views. */
-.cal-month-title { display:flex; align-items:baseline; gap:7px; }
-.cal-month-title button { padding:0; border:0; background:transparent; color:inherit; cursor:pointer; }
-.cal-month-title [data-calendar-month] span { font:inherit; font-weight:750; }
-.cal-month-title [data-calendar-year] small { font:inherit; color:var(--text-2); text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--text-2) 35%,transparent); text-underline-offset:3px; }
-.cal-year-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; padding:8px 0; }
-.cal-year-grid button { min-height:76px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); color:var(--text); font-weight:700; }
-.cal-year-grid button.is-selected { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,var(--surface)); color:var(--accent); }
-.cal-grid.cal-week-view { grid-template-rows:auto; }
-.cal-grid.cal-week-view .cal-day { min-height:104px; }
-.cal-grid.cal-day-view { grid-template-columns:minmax(0,1fr); }
-.cal-grid.cal-day-view .cal-day { min-height:130px; display:grid; grid-template-columns:1fr auto; align-items:center; }
-.cal-grid.cal-day-view .cal-day .cal-dots-lanes { justify-content:end; }
-.cal-grid.cal-day-view .cal-day>small { grid-column:1/-1; color:var(--text-2); text-align:left; }
-.wx-temp-line { display:flex; align-items:baseline; flex-wrap:wrap; gap:9px; }
-.wx-inline-place { color:inherit; opacity:.82; font-size:11px; font-weight:650; overflow-wrap:anywhere; }
-.wx-temp-line>strong { font-size:34px; line-height:1.05; }
-@media(max-width:520px) {
-  .cal-year-grid { gap:6px; }
-  .cal-year-grid button { min-height:62px; font-size:12px; }
-  .cal-grid.cal-week-view .cal-day { min-height:88px; }
-}

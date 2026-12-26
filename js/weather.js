@@ -40,48 +40,18 @@
   }
 
   function position() {
-    if (!navigator.geolocation) return Promise.reject(Object.assign(new Error('This browser does not support location. Enable location in device settings or use a supported browser.'), { denied: true }));
+    if (!navigator.geolocation) return Promise.reject(new Error('Weather needs location access, which this browser does not support.'));
     return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 12000, maximumAge: 3600000 }));
-  }
-
-  // Convert the forecast coordinates into a human-readable place name.
-  // This runs only when a position is first seen (or an older cache has no name).
-  async function reverseGeocode(lat, lon) {
-    try {
-      const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '14', addressdetails: '1' });
-      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, { headers: { 'Accept-Language': 'en-AU', Accept: 'application/json' } });
-      if (!response.ok) return '';
-      const address = (await response.json()).address || {};
-      const locality = address.suburb || address.neighbourhood || address.locality || address.city_district || address.town || address.village || address.city || address.municipality || address.county;
-      return [locality, address.city && locality !== address.city ? address.city : '', address.state, address.country]
-        .filter((part, index, all) => part && all.indexOf(part) === index)
-        .join(', ');
-    } catch (_) {
-      // A geocoding outage must never prevent the weather forecast from loading.
-      return '';
-    }
   }
 
   // `manual` means the person tapped for weather, the only time a blocked permission is tried again.
   // Returns { days, at }. Throws with .denied set when location is blocked.
   async function load({ manual = false, now = Date.now() } = {}) {
     if (manual) write(DENIED_KEY, null);
+    else if (read(DENIED_KEY)) throw Object.assign(new Error('Location is blocked.'), { denied: true });
+
     const saved = cached();
-    if (!manual && read(DENIED_KEY)) {
-      if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
-      throw Object.assign(new Error('Location is blocked.'), { denied: true });
-    }
-    if (saved && !manual && now - saved.at < TTL) {
-      let place = saved.place || '';
-      if ((!place || saved.placePrecision !== 'suburb-v1') && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
-        const detailedPlace = await reverseGeocode(saved.lat, saved.lon);
-        if (detailedPlace) {
-          place = detailedPlace;
-          write(CACHE_KEY, JSON.stringify({ ...saved, place, placePrecision: 'suburb-v1' }));
-        }
-      }
-      return { days: saved.days, at: saved.at, place };
-    }
+    if (saved && !manual && now - saved.at < TTL) return { days: saved.days, at: saved.at };
 
     let lat = saved?.lat, lon = saved?.lon, positionedAt = saved?.positionedAt;
     const needPosition = manual || lat === undefined || (now - positionedAt >= POSITION_TTL && await locationGranted());
@@ -90,36 +60,17 @@
         const { coords } = await position();
         lat = round(coords.latitude); lon = round(coords.longitude); positionedAt = now;
       } catch (error) {
-        if (error?.code === 1) {
-          write(DENIED_KEY, '1');
-          if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
-          throw Object.assign(new Error('Allow location access to show your local forecast.'), { denied: true });
-        }
-        if (error?.code === 3 || error?.name === 'TimeoutError') {
-          if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
-          throw new Error('Location is taking too long. Check your connection and try again.');
-        }
-        if (saved?.days) return { days: saved.days, at: saved.at, place: saved.place || '' };
-        throw error;
+        if (error?.code !== 1) throw error;
+        write(DENIED_KEY, '1'); write(CACHE_KEY, null);
+        throw Object.assign(new Error('Allow location access to show your local forecast.'), { denied: true });
       }
     }
     // A fresh forecast for the same spot is still good, even after reading the position again.
     const reuse = saved && saved.key === keyOf(lat, lon) && now - saved.at < TTL;
-    let days, at;
-    try {
-      days = reuse ? saved.days : await fetchForecast(lat, lon);
-      at = reuse ? saved.at : now;
-    } catch (error) {
-      if (!saved?.days) throw error;
-      return { days: saved.days, at: saved.at, place: saved.place || '' };
-    }
-    const samePosition = saved && saved.key === keyOf(lat, lon);
-    let place = samePosition && saved.place && saved.placePrecision === 'suburb-v1'
-      ? saved.place
-      : await reverseGeocode(lat, lon);
-    if (!place && samePosition) place = saved.place || '';
-    write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days, place, placePrecision: 'suburb-v1' }));
-    return { days, at, place };
+    const days = reuse ? saved.days : await fetchForecast(lat, lon);
+    const at = reuse ? saved.at : now;
+    write(CACHE_KEY, JSON.stringify({ key: keyOf(lat, lon), lat, lon, positionedAt, at, days }));
+    return { days, at };
   }
 
   window.Weather = Object.freeze({ load, TTL });

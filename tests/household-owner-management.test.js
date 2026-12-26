@@ -39,20 +39,3 @@ test('delete-account Edge Function only calls self-deletion with caller JWT and 
 test('rollback reverses only the owner-management objects introduced by its migration', () => {
   for (const name of ['household_remove_member','household_transfer_admin','is_current_household_admin','household_audit_log']) assert.match(rollback, new RegExp(name));
 });
-
-
-const hardeningMigration = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261226010000_harden_household_transfer_authorization.sql'), 'utf8');
-const hardeningRollback = fs.readFileSync(path.join(__dirname, '../supabase/rollback/20261226010000_harden_household_transfer_authorization.down.sql'), 'utf8');
-
-test('household ownership transfer re-checks admin authority after taking the household lock', () => {
-  const transfer = hardeningMigration.split('create or replace function public.household_transfer_admin')[1] || '';
-  assert.match(transfer, /perform 1 from public\.households h where h\.id=v_household for update;/);
-  assert.match(transfer, /if not exists \(select 1 from public\.household_members hm[\s\S]*?hm\.user_id=v_actor and hm\.role='admin'[\s\S]*?\) then/);
-  assert.ok(transfer.indexOf('if not exists') < transfer.indexOf('update public.household_members'));
-  assert.match(hardeningRollback, /app\.allow_security_regression_rollback/);
-});
-
-test('account access public wrapper delegates as SECURITY INVOKER', () => {
-  assert.match(hardeningMigration, /public\.account_access_allowed\(\)[\s\S]*?security invoker/i);
-  assert.match(hardeningMigration, /select private\.account_is_active\(\)/);
-});

@@ -21,27 +21,16 @@
     applyTheme();
   });
 
-  // Keeps Tab inside a pop-up.
-  function trapFocus(box, e) {
-    if (e.key !== 'Tab') return;
-    const items = [...box.querySelectorAll('button:not([hidden])')];
-    if (!items.length) return;
-    const at = items.indexOf(document.activeElement);
-    e.preventDefault();
-    items[(at + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus();
-  }
-
   // Bottom-sheet replacement for window.confirm. Resolves true only when the action button is tapped.
   function confirmSheet(message, action = 'Delete') {
     return new Promise((resolve) => {
       const back = document.createElement('div');
       back.className = 'ui-sheet-backdrop';
-      back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true" aria-labelledby="ui-confirm-text"><p id="ui-confirm-text"></p><button type="button" data-ok></button><button type="button" data-cancel>Cancel</button></div>';
+      back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true"><p></p><button type="button" data-ok></button><button type="button" data-cancel>Cancel</button></div>';
       back.querySelector('p').textContent = message;
       back.querySelector('[data-ok]').textContent = action;
-      const opener = document.activeElement;
-      const done = (answer) => { document.removeEventListener('keydown', key, true); back.remove(); opener?.focus?.({ preventScroll: true }); resolve(answer); };
-      const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } else trapFocus(back, e); };
+      const done = (answer) => { document.removeEventListener('keydown', key, true); back.remove(); resolve(answer); };
+      const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
       back.addEventListener('click', (e) => {
         if (e.target.closest('[data-ok]')) done(true);
         else if (e.target === back || e.target.closest('[data-cancel]')) done(false);
@@ -56,15 +45,14 @@
   function notify(message, { code = '' } = {}) {
     const back = document.createElement('div');
     back.className = 'ui-sheet-backdrop';
-    back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true" aria-labelledby="ui-notice-text"><p id="ui-notice-text"></p><output class="ui-code"></output><button type="button" data-copy>Copy code</button><button type="button" data-close></button></div>';
+    back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true"><p></p><output class="ui-code"></output><button type="button" data-copy>Copy code</button><button type="button" data-close></button></div>';
     back.querySelector('p').textContent = message;
     const out = back.querySelector('output'), copy = back.querySelector('[data-copy]'), close = back.querySelector('[data-close]');
     close.textContent = code ? 'Done' : 'OK';
     out.textContent = code;
     out.hidden = copy.hidden = !code;
-    const opener = document.activeElement;
-    const done = () => { document.removeEventListener('keydown', key, true); back.remove(); opener?.focus?.({ preventScroll: true }); };
-    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } else trapFocus(back, e); };
+    const done = () => { document.removeEventListener('keydown', key, true); back.remove(); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
     back.addEventListener('click', async (e) => {
       if (e.target.closest('[data-copy]')) {
         // Copy from a direct tap: iPhone only allows clipboard access that way.
@@ -109,14 +97,11 @@
     bar.className = 'sheet-bar';
     bar.innerHTML = '<strong></strong><button type="button" class="sheet-close" aria-label="Close">×</button>';
     bar.querySelector('strong').textContent = title;
-    bar.querySelector('strong').id = `sheet-title-${id}`;
     card.prepend(bar);
     card.before(trigger, scrim);
     const show = (on) => {
       if (on) openSheets.add(id); else openSheets.delete(id);
       card.classList.toggle('is-open', on);
-      if (on) { card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', `sheet-title-${id}`); }
-      else ['role', 'aria-modal', 'aria-labelledby'].forEach(name => card.removeAttribute(name));
       scrim.hidden = !on;
       syncLock();
     };
@@ -127,11 +112,6 @@
     show(openSheets.has(id));
     return { open: () => show(true), close };
   }
-  // Escape closes the open form sheet, unless a pop-up sits on top of it.
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || document.querySelector('.ui-sheet-backdrop, .time-modal-backdrop')) return;
-    document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open .sheet-close')?.click();
-  });
   const setOpen = (id, on = true) => { if (on) openSheets.add(id); else openSheets.delete(id); };
 
   // Every pop-up attached to the page freezes the background, and releases it when removed.

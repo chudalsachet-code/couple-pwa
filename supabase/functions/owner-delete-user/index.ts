@@ -53,18 +53,12 @@ Deno.serve(async (req: Request) => {
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
   if (deleteError) return reply(500, { error: "The account could not be deleted. No account deletion was completed." });
-  const { error: auditError } = await admin.from("app_activity_log").insert({
+  await admin.from("app_activity_log").insert({
     actor_user_id: userData.user.id,
     target_user_id: targetId,
     entity: "auth.users",
     action: "account_deleted",
     record_id: targetId
   });
-  if (auditError) {
-    // The account is already deleted; say so plainly instead of hiding the
-    // missing audit record behind a clean success.
-    console.error("Account deleted but audit log insert failed:", auditError.message);
-    return reply(200, { deleted: true, auditRecorded: false, warning: "Account deleted, but the audit log entry could not be written. Please note this deletion manually." });
-  }
-  return reply(200, { deleted: true, auditRecorded: true });
+  return reply(200, { deleted: true });
 });

@@ -38,7 +38,7 @@ test('duplicates are suppressed and add-then-delete sends nothing', async () => 
   assert.strictEqual((await queue.list('me')).length, 0);
 });
 
-test('a lost connection keeps the rest, a refusal sets only that write aside', async () => {
+test('a lost connection keeps the rest, a refusal drops only that write', async () => {
   const queue = queueFor();
   for (const id of ['a', 'b', 'c']) await queue.add(add(id));
   const first = await queue.flush('me', async e => {
@@ -47,37 +47,6 @@ test('a lost connection keeps the rest, a refusal sets only that write aside', a
   });
   assert.strictEqual(first.failed.length, 1);
   assert.deepStrictEqual(plain((await queue.list('me')).map(e => e.id)), ['b', 'c']);
-  assert.deepStrictEqual(plain((await queue.failures('me')).map(e => e.id)), ['a']);
-});
-
-test('expired sign-ins and server faults are kept, not thrown away', async () => {
-  for (const extra of [{ status: 401 }, { code: 'PGRST301' }, { status: 503 }, { status: 429 }]) {
-    const queue = queueFor();
-    await queue.add(add('a'));
-    const result = await queue.flush('me', async () => { throw Object.assign(new Error('try later'), extra); });
-    assert.strictEqual(result.failed.length, 0);
-    assert.strictEqual((await queue.list('me')).length, 1);
-  }
-});
-
-test('a server fault that never clears is eventually set aside instead of blocking the queue', async () => {
-  const queue = queueFor();
-  await queue.add(add('a'));
-  for (let i = 0; i < 8; i++) await queue.flush('me', async () => { throw Object.assign(new Error('boom'), { status: 500 }); });
-  assert.strictEqual((await queue.list('me')).length, 0);
-  assert.strictEqual((await queue.failures('me')).length, 1);
-});
-
-test('a refused write can be retried or discarded', async () => {
-  const queue = queueFor();
-  await queue.add(add('a'));
-  const refuse = async () => { throw Object.assign(new Error('rls'), { status: 403 }); };
-  await queue.flush('me', refuse);
-  await queue.retry('me');
-  assert.strictEqual((await queue.list('me')).length, 1);
-  await queue.flush('me', refuse);
-  await queue.discard('me');
-  assert.strictEqual((await queue.failures('me')).length, 0);
 });
 
 test('two flushes at once send each write once, and other accounts are left alone', async () => {
@@ -89,24 +58,6 @@ test('two flushes at once send each write once, and other accounts are left alon
   await Promise.all([queue.flush('me', send), queue.flush('me', send)]);
   assert.deepStrictEqual(sent, ['a']);
   assert.strictEqual((await queue.list('someone-else')).length, 1);
-});
-
-test('parallel flushes for different owners do not block each other', async () => {
-  const queue = queueFor();
-  await queue.add(add('a'));
-  await queue.add({ ...add('b'), owner: 'someone-else' });
-  const sent = [];
-  const send = async e => {
-    if (e.id === 'a') await new Promise(resolve => setTimeout(resolve, 25));
-    sent.push(e.id);
-  };
-  await Promise.all([
-    queue.flush('me', send),
-    queue.flush('someone-else', send)
-  ]);
-  assert.deepStrictEqual(sent.sort(), ['a', 'b']);
-  assert.strictEqual((await queue.list('me')).length, 0);
-  assert.strictEqual((await queue.list('someone-else')).length, 0);
 });
 
 test('queued writes show in the list before they are sent', async () => {

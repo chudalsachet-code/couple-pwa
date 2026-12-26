@@ -136,8 +136,7 @@
 
   function exportCSV(rows, filename = 'our-pay.csv') {
     const fields = ['Date','Person','Company','Start','End','Hours','Hourly rate','Estimated pay'];
-    // Prefix formula-looking text so a name like "=SUM(...)" cannot execute in a spreadsheet.
-    const cell = value => '"' + (typeof value === 'number' ? String(value) : String(value ?? '').replace(/^[\t\r ]*([=+\-@])/, "'$1")).replace(/"/g, '""') + '"';
+    const cell = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
     const lines = [fields, ...(rows || []).map(s => [s.shift_date,s.person,s.company,s.start_time,s.end_time,Number(s._hours ?? durationHours(s.start_time,s.end_time)).toFixed(2),Number(s._rate || 0).toFixed(2),Number(s._gross ?? (durationHours(s.start_time,s.end_time) * Number(s._rate || 0))).toFixed(2)])];
     downloadFile(filename, 'text/csv;charset=utf-8', lines.map(row => row.map(cell).join(',')).join('\r\n'));
   }

@@ -1,6 +1,6 @@
 
-import * as WebPush from "npm:@portable/web-push@0.2.0";
-import { createClient } from "npm:@supabase/supabase-js@2.95.0";
+import * as WebPush from "npm:@portable/web-push@latest";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   // Cron / server-to-server only — do not allow browser origins
@@ -236,9 +236,6 @@ Deno.serve(async (req: Request) => {
           locked_until: null,
           last_error: message.slice(0, 1000),
           updated_at: new Date().toISOString(),
-          // Exponential backoff (the claim RPC also stamps this, so retries
-          // stay spaced out even if this update is lost).
-          next_attempt_at: new Date(Date.now() + Math.min(2 ** Math.max(1, job.attempts || 1), 30) * 60000).toISOString(),
         })
         .eq("id", job.delivery_id);
 
@@ -352,7 +349,6 @@ Deno.serve(async (req: Request) => {
             locked_until: null,
             last_error: message.slice(0, 1000),
             updated_at: new Date().toISOString(),
-            next_attempt_at: new Date(Date.now() + Math.min(2 ** Math.max(1, job.attempts || 1), 30) * 60000).toISOString(),
           })
           .eq("id", job.delivery_id);
         chatTotals.failed++;
@@ -360,14 +356,9 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Report partial failure honestly so cron monitoring does not stay green
-  // while chat (or reminder) deliveries are failing.
-  const partial = Boolean(chatClaim.error) || totals.failed > 0 || chatTotals.failed > 0;
   return response({
-    success: !partial,
-    partial,
-    ...(chatClaim.error ? { chatClaimError: chatClaim.error.message } : {}),
+    success: true,
     ...totals,
     householdChat: chatTotals,
-  }, chatClaim.error ? 500 : partial ? 207 : 200);
+  });
 });

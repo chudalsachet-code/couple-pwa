@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   // The household-wide roster overview stays hidden until the person asks to see it.
-  const state = { rows: [], reminders: [], shopping: [], recurring: null, expenses: [], loans: null, dueHorizonDays: 14, recentFilter: 'all', from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
+  const state = { rows: [], reminders: [], shopping: [], recurring: null, expenses: [], from: '', to: '', person: 'all', type: 'all', search: '', open: stored('couple_pwa_home_overview_open') === 'true', moreUpcoming: false };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const iso = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
   const plusDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
@@ -63,32 +63,25 @@
     </section>`;
   }
 
-  const nextSevenDays = today => Array.from({ length: 7 }, (_, i) => plusDays(today, i));
-
-  function weekHtml(mine, today, now) {
-    const week = nextSevenDays(today);
+  function weekHtml(mine, today) {
+    const monday = plusDays(today, -((new Date(today + 'T12:00:00').getDay() + 6) % 7));
+    const week = Array.from({ length: 7 }, (_, i) => plusDays(monday, i));
     const shifts = mine.filter(s => isShift(s) && s.shift_date >= week[0] && s.shift_date <= week[6]);
     const total = shifts.reduce((n, s) => n + hours(s), 0);
     const pay = shifts.reduce((n, s) => n + hours(s) * (window.DB.getRateForCompany(s.company, window.PayUtils.getDayType(s.shift_date)) || 0), 0);
     const toBuy = state.shopping.filter(i => !i.checked).length;
     const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
-    return `<section class="hm-stats" aria-label="Next 7 days">
-        ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
+    return `<section class="hm-stats" aria-label="This week">
+        ${stat('roster', 'My hours this week', total.toFixed(1) + 'h')}
         ${stat('pay', 'Est. gross pay', pay > 0 ? '$' + pay.toFixed(0) : 'Set rates')}
         ${stat('shopping', 'To buy', toBuy)}
       </section>
       <section class="hm-card">
-        <div class="hm-card-head"><h2>Next 7 days</h2><span>${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span></div>
+        <div class="hm-card-head"><h2>My week</h2><span>${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span></div>
         <div class="hm-week">${week.map(date => {
           const day = shifts.filter(s => s.shift_date === date).sort(byStart);
-          const shiftIsFuture = s => {
-            if (date > today) return true;
-            const timing = span(s);
-            return Boolean(timing && timing.from > now);
-          };
-          const future = day.some(shiftIsFuture);
           const d = new Date(date + 'T12:00:00');
-          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${future ? ' is-working' : ''}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
+          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ''}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
             <small>${d.toLocaleDateString('en-AU', { weekday: 'narrow' })}</small><b>${d.getDate()}</b>
             <i>${day.length ? esc(clock(day[0].start_time)) : 'off'}</i></button>`;
         }).join('')}</div>
@@ -135,55 +128,32 @@
     </section>`;
   }
 
-  function dueInLabel(date, today) {
-    const days=Math.round((new Date(date+'T00:00:00Z')-new Date(today+'T00:00:00Z'))/86400000);
-    return days<0?`Overdue ${Math.abs(days)}d`:days===0?'Due today':days===1?'Due tomorrow':`Due in ${days}d`;
-  }
-
   function duesHtml(today) {
     if (!Array.isArray(state.recurring)) return '';
-    const horizon=state.dueHorizonDays||14;
-    const summary = window.Settle.dueSummary(state.recurring, today, horizon);
+    const summary = window.Settle.dueSummary(state.recurring, today, 30);
     const money = value => window.Region.money(value);
+    const dateText = date => date === today ? 'Today' : new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
     const gap = summary.neededCents / 100;
-    const pace = gap / horizon;
+    const pace = gap / 30;
     const names = summary.upcoming.slice(0,3).map(x=>x.description).join(', ');
     return `<section class="hm-card hm-dues-card">
-      <div class="hm-card-head"><h2>Upcoming Bills</h2><button type="button" class="hm-add" data-go="expenses" data-add="recurring">+ Add bill</button></div>
-      <div class="hm-horizon-tabs" role="group" aria-label="Upcoming bill period">${[7,14,30].map(days=>`<button type="button" data-due-horizon="${days}" class="${horizon===days?'active':''}">${days} days</button>`).join('')}</div>
-      <div class="hm-dues-totals"><div><small>Due in next ${horizon} days</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Funding gap</small><strong>${money(gap)}</strong></div></div>
+      <div class="hm-card-head"><h2>Next Dues &amp; Target Needed</h2><button type="button" class="hm-add" data-go="expenses" data-add="recurring">+ Add bill</button></div>
+      <div class="hm-dues-totals"><div><small>Total due (overdue + next 30 days)</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Amount still needed</small><strong>${money(gap)}</strong></div></div>
       <div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
-      <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% funded · ${gap ? `${money(gap)} still needed for ${esc(names || 'upcoming bills')} (about ${money(pace)} per day).` : 'Your upcoming bills are fully funded.'}` : `No active bills due in the next ${horizon} days.`}</div>
+      <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day over 30 days).` : 'Your upcoming bills are covered.'}` : 'No active bills due in the next 30 days.'}</div>
       ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
-        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dueInLabel(item.next_due,today))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
-        <strong class="hm-due-amount">${money(item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Mark Paid</button>
-      </div>`).join('') : '<p class="hm-empty">No active bills in this period.</p>'}
-      <small class="hm-dues-note">Bills are listed by due date. Mark Paid records the expense and advances its next due date.</small>
+        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
+        <strong class="hm-due-amount">${money(item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button>
+      </div>`).join('') : '<p class="hm-empty">No active bills due in the next 30 days.</p>'}
+      <small class="hm-dues-note">Upcoming active bills · next 30 days. Set-aside amounts are managed in Expenses.</small>
     </section>`;
   }
 
   function recentExpensesHtml() {
-    const all=(state.expenses||[]).filter(row=>window.Settle.isSpending(row));
-    const isFixed=row=>row.expense_type==='fixed'||Boolean(row.recurring_id);
-    const rows=all.filter(row=>state.recentFilter==='all'||(state.recentFilter==='fixed'&&isFixed(row))||(state.recentFilter==='variable'&&!isFixed(row))||(state.recentFilter==='pending'&&row.pending)).slice(0,4);
-    const totals=Object.entries(all.reduce((map,row)=>{const key=row.category||'General';map[key]=(map[key]||0)+Number(row.amount||0);return map;},{})).sort((a,b)=>b[1]-a[1]).slice(0,4);
+    const rows=(state.expenses||[]).filter(row=>window.Settle.isSpending(row) && !row.recurring_id).slice(0,4);
     return `<section class="hm-card hm-recent-expenses">
-      <div class="hm-card-head"><h2>Recent Expenses</h2><button type="button" class="hm-add" data-go="expenses">View all</button></div>
-      <div class="hm-recent-filters" role="group" aria-label="Filter recent expenses">${[['all','All'],['fixed','Fixed'],['variable','Variable'],['pending','Pending Sync']].map(([value,label])=>`<button type="button" data-recent-filter="${value}" class="${state.recentFilter===value?'active':''}">${label}</button>`).join('')}</div>
-      <div class="hm-category-totals">${totals.map(([name,value])=>`<span><small>${esc(name)}</small><strong>${window.Region.money(value)}</strong></span>`).join('')}</div>
-      ${rows.length ? rows.map(row=>`<div class="hm-recent-row"><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}${row.pending?' · Pending sync':''}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong></div>`).join('') : '<p class="hm-empty">No expenses match this filter.</p>'}
-    </section>`;
-  }
-
-  function loansHtml() {
-    if (!Array.isArray(state.loans)) return '';
-    const loans=state.loans;
-    const total=loans.reduce((sum,loan)=>sum+window.Settle.loanRecovery(loan).outstandingCents,0)/100;
-    return `<section class="hm-card hm-loans-card">
-      <div class="hm-card-head"><h2>Loans Given</h2><button type="button" class="hm-add" data-go="expenses">Manage</button></div>
-      <div class="hm-loans-total"><small>Still owed to you</small><strong>${window.Region.money(total)}</strong></div>
-      ${loans.length?loans.slice(0,3).map(loan=>{const balance=window.Settle.loanRecovery(loan);return `<div class="hm-loan-row"><span><strong>${esc(loan.borrower_name)}</strong><small>${loan.relationship==='family'?'Family':'Friend'} · ${loan.due_on?'Due '+new Date(loan.due_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'}):'No due date'}</small></span><strong>${window.Region.money(balance.outstandingCents/100)}</strong></div>`;}).join(''):'<p class="hm-empty">No loans recorded.</p>'}
-      <small class="hm-dues-note">Loans are tracked separately and never included in expense totals.</small>
+      <div class="hm-card-head"><h2>Recent spending</h2><button type="button" class="hm-add" data-go="expenses">View all</button></div>
+      ${rows.length ? rows.map(row=>`<div class="hm-recent-row"><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong></div>`).join('') : '<p class="hm-empty">Your one-time expenses will appear here.</p>'}
     </section>`;
   }
   function filtered() {
@@ -237,45 +207,11 @@
     else bridge.remove();
   }
 
-  // Always-on local weather. The forecast and position are cached by weather.js.
-  let weather = { status: 'idle' };
-  function weatherHtml(today) {
-    const wx = weather.days?.[today];
-    if (weather.status === 'ready' && wx) {
-      const n = v => Number.isFinite(Number(v)) && v !== null ? Math.round(v) + '°C' : '–';
-      const place = String(weather.place || '').split(',')[0].trim();
-      return `<div class="hm-wx-now"><i aria-hidden="true">${esc(wx.icon)}</i><div><p><strong>${n(wx.temp)}</strong><span>${esc(place || 'Your area')}</span></p>
-        <small>${esc(wx.description)} · low ${n(wx.min)}${Number.isFinite(Number(wx.rain)) ? ' · ' + Math.round(wx.rain) + '% rain' : ''}</small></div></div>
-        ${place ? '<small class="hm-wx-credit">Place name © OpenStreetMap contributors</small>' : ''}`;
-    }
-    if (weather.status === 'denied') return '<p class="hm-empty">Location is off. Turn it on to see your local weather.</p><button type="button" class="hm-add" data-wx-on>Turn on location</button>';
-    if (weather.status === 'error') return '<p class="hm-empty">Weather is not available right now.</p><button type="button" class="hm-add" data-wx-on>Try again</button>';
-    return '<p class="hm-empty">Getting your local weather…</p>';
-  }
-  function paintWeather() {
-    const slot = $('home-weather'); if (!slot) return;
-    slot.innerHTML = weatherHtml(iso(new Date()));
-    slot.querySelector('[data-wx-on]')?.addEventListener('click', () => loadWeather({ manual: true }));
-  }
-  async function loadWeather({ manual = false } = {}) {
-    if (!window.Weather || weather.status === 'loading') return;
-    if (!manual && weather.status === 'ready' && Date.now() - weather.at < window.Weather.TTL) return;
-    const first = weather.status !== 'ready';
-    if (manual || first) { weather = { status: 'loading' }; paintWeather(); }
-    try { weather = { status: 'ready', ...await window.Weather.load({ manual }) }; }
-    catch (error) { weather = { status: error?.denied ? 'denied' : 'error' }; }
-    paintWeather();
-    // Nearby places and weather chips depend on the forecast that has just arrived.
-    if (first && weather.status === 'ready') window.OffDaysPlans?.refresh?.(state.rows, { force: true });
-  }
-
   function render() {
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}<section id="home-weather" class="hm-card hm-weather" aria-label="Local weather" aria-live="polite"></section>${weekHtml(mine, today, now)}<section id="off-days-plans" class="hm-card off-days-plans" aria-live="polite"></section>${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${loansHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
-    paintWeather();
-    window.OffDaysPlans?.refresh?.(state.rows);
+    root.innerHTML = `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;
@@ -295,14 +231,11 @@
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;
+      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${item.next_due}?`,'Mark paid'))return;
       button.disabled=true;
-      const due=new Date(item.next_due+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
-      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${due}?`,'Mark paid')){button.disabled=false;return;}
       try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
       catch(err) { window.UI.notify(err.message); button.disabled=false; }
     }));
-    root.querySelectorAll('[data-due-horizon]').forEach(button=>button.addEventListener('click',()=>{state.dueHorizonDays=Number(button.dataset.dueHorizon);render();}));
-    root.querySelectorAll('[data-recent-filter]').forEach(button=>button.addEventListener('click',()=>{state.recentFilter=button.dataset.recentFilter;render();}));
     root.querySelector('[data-more]')?.addEventListener('click', () => { state.moreUpcoming = !state.moreUpcoming; render(); });
     root.querySelector('[data-overview]')?.addEventListener('click', () => {
       state.open = !state.open;
@@ -315,8 +248,7 @@
     root.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
       const rows = filtered().map(s => ({ ...s, company: title(s) }));
       if (b.dataset.export === 'ics') return window.PayUtils.exportICS(rows);
-      // Prefix formula-looking text so a name like "=SUM(...)" cannot execute in a spreadsheet.
-      const quote = v => '"' + (typeof v === 'number' ? String(v) : String(v ?? '').replace(/^[\t\r ]*([=+\-@])/, "'$1")).replace(/"/g, '""') + '"';
+      const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const lines = [['Date','Person','Type','Company / label','Start','End','Hours'], ...rows.map(s => [s.shift_date, s.person, s.entry_type || 'Shift', s.company, s.start_time, s.end_time, hours(s).toFixed(2)])];
       const url = URL.createObjectURL(new Blob([lines.map(r => r.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = 'our-roster.csv'; document.body.appendChild(a); a.click(); a.remove();
@@ -328,20 +260,18 @@
     const root = $('view-home'); if (!root) return;
     if (!root.querySelector('.home-page')) root.innerHTML = '<div class="hm-empty">Loading your day…</div>';
     try {
-      const [rows, reminders, shopping, recurring, expenses, loans] = await Promise.all([
+      const [rows, reminders, shopping, recurring, expenses] = await Promise.all([
         window.DB.listShifts(),
         window.DB.listReminders().catch(() => []),
         window.DB.listShopping().catch(() => []),
         window.DB.listRecurring().catch(() => null),
-        window.DB.listExpenses().catch(() => []),
-        window.DB.listLoans().catch(() => null)
+        window.DB.listExpenses().catch(() => [])
       ]);
-      Object.assign(state, { rows, reminders, shopping, recurring, expenses, loans });
+      Object.assign(state, { rows, reminders, shopping, recurring, expenses });
       render();
-      loadWeather();
     } catch (err) {
       root.innerHTML = '<div class="hm-empty"><strong>Could not load your roster</strong><br>' + esc(err?.message || 'Please refresh and try again.') + '</div>';
     }
   }
-  window.HomeView = { render: refresh, refresh, weekDates: nextSevenDays };
+  window.HomeView = { render: refresh, refresh };
 })();

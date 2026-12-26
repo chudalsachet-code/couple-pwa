@@ -4,8 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+  <meta name="theme-color" content="#f2f2f7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,11 +20,9 @@
   <link rel="stylesheet" href="./ui-refresh.css" />
   <link rel="stylesheet" href="./roster-refresh.css" />
   <link rel="stylesheet" href="./home.css" />
-  <link rel="stylesheet" href="./off-days-plans.css" />
   <link rel="stylesheet" href="./theme.css" />
   <link rel="stylesheet" href="./ios.css" />
-  <link rel="stylesheet" href="./expense-polish.css" />
-  <script src="./js/ui.js" defer></script>
+  <script src="./js/ui.js"></script>
 </head>
 
 <body>
@@ -43,11 +40,11 @@
       <form id="login-form" class="auth-form" autocomplete="on">
         <div class="field">
           <label for="login-email">Email</label>
-          <input id="login-email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
+          <input id="login-email" type="email" inputmode="email" placeholder="you@example.com" required />
         </div>
         <div class="field">
           <label for="login-password">Password</label>
-          <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <input id="login-password" type="password" placeholder="Enter your password" required />
         </div>
         <p id="auth-error" class="auth-error hidden" role="alert"></p>
         <button id="login-btn" type="submit" class="btn-primary">Sign in</button>
@@ -60,10 +57,10 @@
         <p class="auth-signup-note">Without an invite code, your household gets its own shifts, pay, shopping list and reminders. With an invite code, you’ll join that household instead.</p>
         <form id="signup-form" class="auth-form" autocomplete="on">
           <div class="field"><label for="signup-display-name">Your name</label><input id="signup-display-name"
-              type="text" maxlength="40" autocomplete="name" required placeholder="Your name" /></div>
+              type="text" maxlength="40" required placeholder="Your name" /></div>
           <div class="field"><label for="signup-name">Household name</label><input id="signup-name" type="text" required
               placeholder="e.g. The Smith Household" /></div>
-          <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" autocomplete="email" required
+          <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" required
               placeholder="you@example.com" /></div>
           <div class="field"><label for="signup-password">Password</label><div class="password-input-wrap"><input id="signup-password" type="password"
               minlength="8" required autocomplete="new-password" placeholder="At least 8 characters" /><button class="password-visibility-toggle" type="button" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">👁</span></button></div></div>
@@ -104,40 +101,17 @@
             <div class="bot-settings">
               <label class="bot-switch"><span>AI widget</span><input type="checkbox" role="switch" data-bot-toggle checked /></label>
               <div class="bot-picker" role="radiogroup" aria-label="Robot style" data-bot-picker></div>
-              <small>Hold the robot for 2 seconds to move it.</small>
+              <small>Hold the robot for 3 seconds to move it.</small>
             </div>
             <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
             <button type="button" class="header-menu-item" data-open-owner hidden><span data-icon="shield"></span><span>Admin dashboard</span></button>
-            <button type="button" class="header-menu-item" data-open-data-tools>Import / Export</button>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
                 data-icon="logout"></span><span>Log out</span></button>
           </div>
         </details>
       </div>
     </header>
-
-    <dialog id="data-tools" class="data-tools" aria-labelledby="data-tools-title">
-      <div class="data-tools-head"><h2 id="data-tools-title">Import / Export</h2><button type="button" data-close-data-tools aria-label="Close">×</button></div>
-      <div class="header-data-tools-body">
-                <strong>Choose what to export or import</strong>
-                <label><input type="checkbox" data-export-category="shifts" checked> Shifts and events</label>
-                <label><input type="checkbox" data-export-category="expenses" checked> Expenses</label>
-                <label><input type="checkbox" data-export-category="settlements"> Settlements</label>
-                <label><input type="checkbox" data-export-category="recurring_expenses" checked> Recurring bills</label>
-                <label><input type="checkbox" data-export-category="loans" checked> Loans and repayments</label>
-                <label><input type="checkbox" data-export-category="shopping" checked> Shopping</label>
-                <label><input type="checkbox" data-export-category="reminders" checked> Reminders</label>
-                <label><input type="checkbox" data-export-category="calendar_ics"> Calendar (.ics) in bundle</label>
-                <button type="button" class="header-menu-item" data-export-bundle>Export selected as one JSON file</button>
-                <button type="button" class="header-menu-item" data-import-bundle>Import ticked items from JSON</button>
-                <input type="file" accept=".json,application/json" data-more-bundle-file hidden>
-                <strong>Import calendar</strong>
-                <button type="button" class="header-menu-item" data-import-calendar>Import .ics file</button>
-                <input type="file" accept=".ics,text/calendar" data-more-ics-file hidden>
-                <small>Imports add missing records only. Only your own shifts are imported from JSON.</small>
-      </div>
-    </dialog>
 
     <div id="app-announcement"></div>
     <section id="view-home" class="tab-view"></section>
@@ -181,37 +155,33 @@
     </div>
   </div>
 
-  <script src="./js/vendor/supabase-js-2.95.0.js" defer></script>
-  <script src="./js/config.js" defer></script>
-  <script src="./js/icons.js" defer></script>
-  <script src="./js/region.js" defer></script>
-  <script src="./js/offline-queue.js" defer></script>
-  <script src="./js/db.js" defer></script>
-  <script src="./js/suspension-guard.js" defer></script>
-  <script src="./js/ics.js" defer></script>
-  <script src="./js/data-import.js" defer></script>
-  <script src="./js/weather.js" defer></script>
-  <script src="./js/roster.js" defer></script>
-  <script src="./js/home.js" defer></script>
-  <script src="./js/pay-utils.js" defer></script>
-  <script src="./js/pay.js" defer></script>
-  <script src="./js/ai-guard.js" defer></script>
-  <script src="./js/ai-actions.js" defer></script>
-  <script src="./js/ai.js" defer></script>
-  <script src="./js/off-days-plans.js" defer></script>
-  <script src="./js/shopping.js" defer></script>
-  <script src="./js/settle.js" defer></script>
-  <script src="./js/expenses.js" defer></script>
-  <script src="./js/expense-enhance.js" defer></script>
-  <script src="./js/history.js" defer></script>
-  <script src="./js/reminders.js" defer></script>
-  <script src="./js/push.js" defer></script>
-  <script src="./js/widget.js" defer></script>
-  <script src="./js/household-admin.js" defer></script>
-  <script src="./js/account.js" defer></script>
-  <script src="./js/admin.js" defer></script>
-  <script src="./js/share-route.js" defer></script>
-  <script src="./js/app.js" defer></script>
+  <script src="./js/vendor/supabase-js-2.95.0.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/icons.js"></script>
+  <script src="./js/region.js"></script>
+  <script src="./js/offline-queue.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/ics.js"></script>
+  <script src="./js/weather.js"></script>
+  <script src="./js/roster.js"></script>
+  <script src="./js/home.js"></script>
+  <script src="./js/pay-utils.js"></script>
+  <script src="./js/pay.js"></script>
+  <script src="./js/ai-guard.js"></script>
+  <script src="./js/ai-actions.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/shopping.js"></script>
+  <script src="./js/settle.js"></script>
+  <script src="./js/expenses.js"></script>
+  <script src="./js/history.js"></script>
+  <script src="./js/reminders.js"></script>
+  <script src="./js/push.js"></script>
+  <script src="./js/widget.js"></script>
+  <script src="./js/household-admin.js"></script>
+  <script src="./js/account.js"></script>
+  <script src="./js/admin.js"></script>
+  <script src="./js/share-route.js"></script>
+  <script src="./js/app.js"></script>
 </body>
 
 </html>

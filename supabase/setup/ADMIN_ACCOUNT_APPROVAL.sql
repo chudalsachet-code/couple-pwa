@@ -1,16 +1,3 @@
--- Historical bootstrap only. The timestamped migrations supersede this script.
--- Refuse to rerun after function hardening or secure household invitations: this older
--- script would restore a legacy SECURITY DEFINER approver RPC and replace the invite-aware
--- auth signup trigger.
-DO $guard$
-BEGIN
-  IF to_regprocedure('private.is_account_approver()') IS NOT NULL
-     OR to_regclass('public.household_invites') IS NOT NULL THEN
-    RAISE EXCEPTION 'This bootstrap script is superseded. Use the timestamped migrations; do not rerun it.';
-  END IF;
-END;
-$guard$;
-
 -- Admin approval for new independent household accounts.
 -- Existing accounts are unaffected. Admins present when this migration runs are the global approvers.
 

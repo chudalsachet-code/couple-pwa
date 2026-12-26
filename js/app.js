@@ -151,25 +151,7 @@
   }
   let onHouseholdChange = null;
   window.addEventListener('household:changed', (e) => onHouseholdChange?.(e.detail.table));
-  window.addEventListener('sync:pending', (e) => { pendingWrites = e.detail.count; showSyncState(); showFailedWrites(e.detail); });
-
-  // Writes the server refused stay on this device until the person decides what to do with them.
-  function showFailedWrites({ failed = 0, reason = '' }) {
-    let banner = $('sync-failed-banner');
-    if (!failed) { banner?.remove(); return; }
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'sync-failed-banner';
-      banner.setAttribute('role', 'alert');
-      banner.innerHTML = '<span></span><button type="button" data-retry>Retry</button><button type="button" data-discard>Discard</button>';
-      banner.querySelector('[data-retry]').addEventListener('click', () => window.DB.retryFailedWrites().catch(err => console.warn('Retry failed:', err)));
-      banner.querySelector('[data-discard]').addEventListener('click', async () => {
-        if (await window.UI.confirm('Discard the changes that could not be saved? This cannot be undone.', 'Discard')) await window.DB.discardFailedWrites();
-      });
-      document.body.appendChild(banner);
-    }
-    banner.querySelector('span').textContent = `${failed} change${failed === 1 ? '' : 's'} not saved. ${reason}`.trim();
-  }
+  window.addEventListener('sync:pending', (e) => { pendingWrites = e.detail.count; showSyncState(); });
 
   async function refreshCurrent({ silent = false } = {}) {
     if (refreshing) return;
@@ -183,9 +165,7 @@
     const active = currentTab || 'roster';
     try {
       await window.DB.pullSettings();
-      if (active === 'roster' && window.UI?.isOpen?.('shift')) { /* preserve the open shift editor */ }
-      else if (active === 'expenses' && window.UI?.isOpen?.('expense')) { /* preserve the open expense form */ }
-      else if (active === 'roster' && window.RosterView?.refresh) {
+      if (active === 'roster' && window.RosterView?.refresh) {
         await window.RosterView.refresh();
         await renderAdminApprovals();
       } else {
@@ -246,12 +226,6 @@
     try { await switchTabInner(tab); } catch (err) {
       console.error('Could not open tab:', err);
       showToast(err?.message || 'Could not load this page.', true);
-      globalThis.reportError?.(err); // reaches the signed-in error log in account.js
-      const view = $(`view-${tab}`);
-      if (view && !view.textContent.trim()) {
-        view.innerHTML = '<div class="hm-empty"><strong>This page could not load.</strong><br><button type="button" class="hm-add">Try again</button></div>';
-        view.querySelector('button').addEventListener('click', () => { view.innerHTML = ''; switchTab(tab); });
-      }
     }
   }
 
@@ -290,10 +264,10 @@
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
-    if (safeTab === 'roster' && window.RosterView && (!window.UI?.isOpen?.('shift') || !$('view-roster')?.querySelector('#add-sheet.is-open'))) { await window.RosterView.render(); await renderAdminApprovals(); }
+    if (safeTab === 'roster' && window.RosterView) { await window.RosterView.render(); await renderAdminApprovals(); }
     if (safeTab === 'pay' && window.PayView) await window.PayView.render();
     if (safeTab === 'shopping' && window.ShoppingView) await window.ShoppingView.render();
-    if (safeTab === 'expenses' && window.ExpensesView && (!window.UI?.isOpen?.('expense') || !$('view-expenses')?.querySelector('#expense-form-card.is-open'))) await window.ExpensesView.render();
+    if (safeTab === 'expenses' && window.ExpensesView) await window.ExpensesView.render();
     if (safeTab === 'history' && window.HistoryView) await window.HistoryView.render();
     if (safeTab === 'reminders' && window.RemindersView) await window.RemindersView.render();
   }
@@ -326,21 +300,10 @@
   async function bootApp() {
     hydrateIcons();
     if ('serviceWorker' in navigator) {
-      // Registration and precaching must never delay the first usable screen.
-      void (async () => {
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
       let reloadAfterUpdate = false;
-      let updateFallbackTimer = 0;
-      const reloadForUpdate = () => {
-        if (!reloadAfterUpdate) return;
-        reloadAfterUpdate = false;
-        window.clearTimeout(updateFallbackTimer);
-        window.location.reload();
-      };
-      // False on the very first visit, when taking control is not an update.
-      let hadController = Boolean(navigator.serviceWorker.controller);
-      const showPwaUpdate = (registration, alreadyActive = false) => {
-        if (!alreadyActive && (!registration?.waiting || !navigator.serviceWorker.controller)) return;
+      const showPwaUpdate = registration => {
+        if (!registration?.waiting || !navigator.serviceWorker.controller) return;
         let banner = $('pwa-update-banner');
         if (!banner) {
           banner = document.createElement('div');
@@ -349,31 +312,15 @@
           banner.innerHTML = '<span>A new version of Our Roster is ready.</span><button type="button">Update now</button>';
           document.body.appendChild(banner);
           banner.querySelector('button').addEventListener('click', () => {
-            const button = banner.querySelector('button');
-            const waitingWorker = registration?.waiting;
-            if (!waitingWorker) {
-              window.location.reload();
-              return;
-            }
             reloadAfterUpdate = true;
-            button.disabled = true;
-            button.textContent = 'Applying update…';
-            waitingWorker.addEventListener('statechange', () => {
-              if (waitingWorker.state === 'activated') reloadForUpdate();
-            });
-            navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate, { once: true });
-            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-            // Some installed browsers do not deliver controllerchange reliably.
-            // Never leave the button spinning forever; reload after a bounded wait.
-            updateFallbackTimer = window.setTimeout(reloadForUpdate, 10000);
+            banner.querySelector('button').disabled = true;
+            banner.querySelector('button').textContent = 'Updating…';
+            registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
           });
         }
       };
-      navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
-      // The worker activates on its own, so offer a reload to pages still running the old code.
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (hadController && !reloadAfterUpdate) showPwaUpdate(null, true);
-        hadController = true;
+        if (reloadAfterUpdate) window.location.reload();
       });
       try {
         const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
@@ -386,23 +333,17 @@
           });
         });
         registration.update().catch(err => console.warn('PWA update check failed:', err));
-        // An installed app can stay open for days, so look again whenever it comes back.
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) registration.update().catch(() => {});
-        });
       } catch (err) {
         console.warn('Service worker registration failed:', err);
       }
-      })();
     }
-    // Use locally cached settings for the first paint; refresh shared values in the background.
-    const settingsSync = Promise.resolve()
-      .then(() => window.DB?.pullSettings?.())
-      .catch(err => console.warn('Settings sync failed:', err));
+    try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
     syncHouseholdLayout();
     setLoggedIn(true);
-    // Push status waits for service-worker readiness; keep that work off the render path.
+    await window.PushNotifications?.init?.();
     window.AIView?.renderWidget?.();
+    window.AIBot?.init?.();
+    window.AIView?.startReminderChecks?.();
     showSyncState();
     setHeaderDate();
     const TAB_TABLES = {
@@ -419,7 +360,7 @@
     const userIsEditing = () => {
       const a = document.activeElement;
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('.tab-view')) return true;
-      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover, dialog[open]'));
+      return hasUnsavedInput() || Boolean(document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop'));
     };
     const flushRealtime = async () => {
       realtimeTimer = null;
@@ -498,20 +439,6 @@
 
     if (shared) startTab = shared.target;
     await switchTab(startTab);
-    const runWhenIdle = callback => {
-      if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 2500 });
-      else window.setTimeout(callback, 900);
-    };
-    runWhenIdle(() => {
-      void Promise.resolve().then(() => window.PushNotifications?.init?.())
-        .catch(error => console.warn('Push notification setup failed:', error));
-      window.AIBot?.init?.();
-      window.AIView?.startReminderChecks?.();
-    });
-    void settingsSync.then(() => {
-      // Repaint once settings arrive, but never overwrite a form or active edit.
-      if (safeToAutoRefresh()) return renderTab(currentTab);
-    }).catch(error => console.warn('Could not refresh after settings sync:', error));
     if (shared) await prefillShared(shared);
     else if (addFromRoute && startTab === 'roster') { window.RosterView?.openAdd?.(); await window.RosterView?.render?.(); }
     document.dispatchEvent(new Event('roster:ready'));
@@ -539,98 +466,7 @@
     window.AIWidget?.close?.();
   }, true);
 
-  document.addEventListener('change', async (event) => {
-    if (!event.target.matches('[data-more-ics-file]') || !event.target.files?.[0]) return;
-    const file = event.target.files[0];
-    try {
-      const parsed = window.ICS.parse(await file.text());
-      const result = await window.DB.importShifts(parsed.entries);
-      window.UI.notify(`Calendar import complete: ${result.added} added, ${result.duplicates} duplicates, ${result.skipped.length} skipped.`);
-    } catch (error) { window.UI.notify(error.message || 'Could not import this calendar.'); }
-    finally { event.target.value = ''; }
-  });
-  document.addEventListener('change', async event => {
-    if (!event.target.matches('[data-more-bundle-file]')) return;
-    const file = event.target.files?.[0]; if (!file) return;
-    try {
-      const selected = [...document.querySelectorAll('[data-export-category]:checked')].map(input => input.dataset.exportCategory);
-      if (file.size > 5 * 1024 * 1024) throw new Error('That file is too large to import.');
-      const plan = window.DataImport.plan(await file.text(), selected);
-      if (!plan.total) throw new Error('Nothing in that file matches the ticked categories.');
-      if (!await window.UI.confirm(`Import ${window.DataImport.describe(plan)}? Records you already have are left as they are.`, 'Import')) return;
-      const result = await window.DataImport.run(plan);
-      window.UI.notify(`Import finished: ${result.added} added, ${result.duplicates} already there, ${result.skipped.length} skipped.${result.skipped[0] ? ' First skipped: ' + result.skipped[0] : ''}`);
-      await refreshCurrent({ silent: true });
-    } catch (error) { window.UI.notify(error.message || 'Could not import that file.'); }
-    finally { event.target.value = ''; }
-  });
-  // Backdrop dismissal is a tap, not a drag or a text-selection gesture.
-  let backdropStart = null;
-  document.addEventListener('pointerdown', event => {
-    const target=event.target;
-    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,.roster-toast-backdrop,#account-panel')) { backdropStart=null; return; }
-    backdropStart={target,x:event.clientX,y:event.clientY,id:event.pointerId};
-  }, true);
-  document.addEventListener('click', event => {
-    const target=event.target;
-    if (!(target instanceof Element) || !target.matches('.ui-sheet-backdrop,.time-modal-backdrop,.sheet-scrim,.roster-date-scrim,.roster-toast-backdrop,#account-panel')) return;
-    if (!backdropStart) return; // retain keyboard-generated clicks
-    const start=backdropStart; backdropStart=null;
-    const moved=Math.hypot(event.clientX-start.x,event.clientY-start.y)>10;
-    const selected=String(window.getSelection?.()||'').length>0;
-    if (start.target!==target || moved || selected) {
-      event.stopImmediatePropagation(); event.preventDefault();
-    }
-  }, true);
-  document.addEventListener('click', event => {
-    if (event.target instanceof Element && !event.target.closest('.header-more-menu')) {
-      document.querySelectorAll('.header-more-menu[open]').forEach(menu => { menu.open=false; });
-    }
-  }, true);
   document.addEventListener('click', async (e) => {
-    const tools = $('data-tools');
-    if (e.target.closest('[data-open-data-tools]')) {
-      const menu = e.target.closest('.header-more-menu'); if (menu) menu.open = false;
-      tools.showModal(); return;
-    }
-    // A tap on the backdrop lands on the dialog itself. Actions close it first so their pop-ups are not hidden behind it.
-    if (tools?.open && (e.target === tools || e.target.closest('[data-close-data-tools], [data-export-bundle], [data-import-bundle], [data-import-calendar]'))) tools.close();
-    if (e.target.closest('[data-export-bundle]')) {
-      e.preventDefault();
-      const menu=e.target.closest('.header-more-menu');
-      const selected=[...document.querySelectorAll('[data-export-category]:checked')].map(input=>input.dataset.exportCategory);
-      if (!selected.length) { window.UI.notify('Select at least one category to export.'); return; }
-      const button=e.target.closest('[data-export-bundle]'); button.disabled=true;
-      try {
-        const full=await window.DB.exportHousehold();
-        const bundle={format:'the-roster-export',version:1,exported_at:full.exported_at};
-        for (const key of selected) {
-          if (key==='calendar_ics') bundle.calendar_ics=window.ICS.build(full.shifts||[],{timeZone:window.Region.timeZone()});
-          else if (key==='expenses') bundle.expenses=(full.expenses||[]).filter(row=>!row.is_settlement);
-          else if (key==='settlements') bundle.settlements=(full.expenses||[]).filter(row=>Boolean(row.is_settlement));
-          else if (key==='loans') { bundle.loans=full.loans; bundle.loan_repayments=full.loan_repayments; }
-          else bundle[key]=full[key];
-        }
-        const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'});
-        const url=URL.createObjectURL(blob), link=document.createElement('a');
-        link.href=url; link.download='the-roster-export-'+new Date().toISOString().slice(0,10)+'.json';
-        document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-        if(menu)menu.open=false;
-        window.UI.notify('Selected data exported into one JSON bundle.');
-      } catch(error) { window.UI.notify(error.message||'Export failed.'); }
-      finally { button.disabled=false; }
-      return;
-    }
-    if (e.target.closest('[data-import-bundle]')) {
-      e.preventDefault(); const menu=e.target.closest('.header-more-menu');
-      if(menu)menu.open=false;
-      document.querySelector('[data-more-bundle-file]')?.click(); return;
-    }
-    if (e.target.closest('[data-import-calendar]')) {
-      e.preventDefault(); const menu=e.target.closest('.header-more-menu');
-      if(menu)menu.open=false;
-      document.querySelector('[data-more-ics-file]')?.click(); return;
-    }
     if (e.target.closest('[data-open-ai]')) {
       e.preventDefault();
       const menu = e.target.closest('.header-more-menu');
@@ -704,7 +540,7 @@
   let hiddenAt = 0;
   function safeToAutoRefresh() {
     if ($('app-screen')?.classList.contains('hidden')) return false;
-    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop, .roster-date-popover, dialog[open]')) return false;
+    if (document.querySelector('.time-modal-backdrop, .roster-toast-backdrop, .header-more-menu[open], .form-sheet.is-open, .edit-shift-form, .ui-sheet-backdrop')) return false;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
     return !hasUnsavedInput();
@@ -712,7 +548,6 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    flushOfflineWrites();
     if (hiddenAt && Date.now() - hiddenAt > 30000 && safeToAutoRefresh()) refreshCurrent({ silent: true });
   });
   window.addEventListener('online', async () => {
@@ -844,7 +679,7 @@
     if (confirmation) {
       const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const callbackError = callbackParams.get('error_description') || callbackParams.get('error') || new URLSearchParams(window.location.search).get('error_description');
-      try { await window.DB.getSession(); await window.supabaseClient?.auth.signOut({ scope: 'local' }); } catch (error) { console.warn('Email confirmation cleanup:', error); }
+      try { await window.DB.getSession(); await window.supabaseClient?.auth.signOut(); } catch (error) { console.warn('Email confirmation cleanup:', error); }
       setLoggedIn(false);
       const confirmationCard = $('email-confirmed-card');
       if (callbackError && confirmationCard) {

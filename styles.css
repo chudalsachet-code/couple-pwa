@@ -447,6 +447,24 @@ select:focus {
   letter-spacing: -0.02em;
 }
 
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 11px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: var(--r-s);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
 /* ---------- Calendar Grid ---------- */
 .cal-weekdays {
   display: grid;
@@ -653,6 +671,35 @@ select:focus {
 }
 
 /* iPhone-friendly Up/Down Time Stepper + Vertical AM/PM Column */
+
+.ampm-toggle {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background: var(--fill);
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.ampm-btn {
+  flex: 1 1 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 8px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.ampm-btn.is-active {
+  background: var(--primary);
+  color: #ffffff;
+}
 
 /* ---------- Color Swatches ---------- */
 .color-picker-row {
@@ -891,7 +938,10 @@ select:focus {
     gap: 8px;
   }
 
-  
+  .ampm-btn {
+    padding: 5px 6px;
+    font-size: 0.68rem;
+  }
 }
 
 /* Public Holiday Override: black text on light orange background */

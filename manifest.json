@@ -1,13 +1,11 @@
 {
   "name": "Our Home Roster",
   "short_name": "Our Roster",
-  "lang": "en-AU",
-  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f2f7",
-  "theme_color": "#f2f2f7",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -35,11 +33,8 @@
     }
   ],
   "description": "Shared household roster, shifts, pay, shopping and reminders.",
-  "categories": [
-    "productivity",
-    "lifestyle"
-  ],
   "id": "./",
+  "orientation": "portrait-primary",
   "shortcuts": [
     {
       "name": "Add shift",
@@ -94,5 +89,21 @@
       "text": "share",
       "url": "share_url"
     }
-  }
+  },
+  "screenshots": [
+    {
+      "src": "./screenshots/desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Roster on a computer"
+    },
+    {
+      "src": "./screenshots/mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Roster on a phone"
+    }
+  ]
 }
