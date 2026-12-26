@@ -1,5 +1,6 @@
 // Deletes the signed-in person's own account. It runs with the caller's token (no service_role key):
-// public.delete_my_account checks the password, removes only that person's data and their login,
+// public.delete_my_account checks the password (rate-limited in the database),
+// removes only that person's data and their login,
 // and leaves other household members untouched.
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
@@ -52,11 +53,23 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { error } = await supabase.rpc("delete_my_account", { p_password: body.password });
+  const { data, error } = await supabase.rpc("delete_my_account", { p_password: body.password });
   if (error) {
     const known = KNOWN_ERRORS.find((message) => (error.message || "").includes(message));
     if (!known) console.error("delete_my_account failed:", error.message);
     return reply(known ? 400 : 500, { error: known || "Your account could not be deleted. Please try again." });
+  }
+  // The rate-limit migration makes the RPC return a status instead of
+  // raising for a wrong password (raising would roll back the recorded
+  // attempt). Before that migration it returns null on success and raises
+  // on a wrong password, which the branch above already handled.
+  if (data === "bad_password") return reply(400, { error: "That password is not correct." });
+  if (data === "rate_limited") {
+    return reply(429, { error: "Too many password attempts. Wait 15 minutes, then try again." });
+  }
+  if (data !== null && data !== "deleted") {
+    console.error("delete_my_account returned an unexpected status:", data);
+    return reply(500, { error: "Your account could not be deleted. Please try again." });
   }
   return reply(200, { deleted: true });
 });

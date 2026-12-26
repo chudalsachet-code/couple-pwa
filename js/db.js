@@ -141,7 +141,13 @@
       let { error } = await client.functions.invoke('delete-account', { body: { password, confirm: confirmation } });
       if (error?.context?.status === 404) {
         // The function is not deployed yet: the database routine does the same job.
-        ({ error } = await client.rpc('delete_my_account', { p_password: password }));
+        // With the rate-limit migration it returns a status instead of raising
+        // for a wrong password; before it, success is null data with no error.
+        const result = await client.rpc('delete_my_account', { p_password: password });
+        error = result.error
+          || (result.data === 'bad_password' ? new Error('That password is not correct.') : null)
+          || (result.data === 'rate_limited' ? new Error('Too many password attempts. Wait 15 minutes, then try again.') : null)
+          || (result.data !== null && result.data !== 'deleted' ? new Error('Your account could not be deleted.') : null);
       } else if (error) {
         const detail = await error.context?.json?.().catch(() => null);
         if (detail?.error) error = new Error(detail.error);
@@ -160,7 +166,7 @@
           const { data, error } = await window.supabaseClient.from(table).select('*')
             .eq('household_id', household_id).order('id', { ascending: true }).range(from, from + 999);
           if (error) throw new Error(`Could not export ${table}: ${error.message}`);
-          rows.push(...(data || []).map(({ household_id: _h, owner_id: _o, created_by: _c, ...row }) => row));
+          rows.push(...(data || []).map(({ household_id: _h, owner_id: _o, created_by: _c, paid_by_id: _p, ...row }) => row));
           if (!data || data.length < 1000) return rows;
         }
       };
@@ -511,14 +517,11 @@
       if (!ALLOWED[kind]?.includes(op)) throw new Error(`Unsupported queued write: ${kind}/${op}`);
       if (kind === 'expenses') {
         const rows = window.supabaseClient.from('household_expenses');
-        if (op === 'add') {
-          const { error } = await rows.insert(data);
-          if (error && error.code !== '23505') throw new Error(error.message);
-        } else if (op === 'update') {
-          const { error } = await rows.update({ ...data, updated_at: new Date().toISOString() })
-            .eq('id', id).eq('household_id', this.currentHouseholdId);
-          if (error) throw new Error(error.message);
-        }
+        const { error } = await this.writeWithPayerId(data, (values) => op === 'add'
+          ? rows.insert(values)
+          : rows.update({ ...values, updated_at: new Date().toISOString() })
+            .eq('id', id).eq('household_id', this.currentHouseholdId));
+        if (error && !(op === 'add' && error.code === '23505')) throw new Error(error.message);
         return;
       }
       if (kind === 'categories') {
@@ -530,12 +533,15 @@
       if (kind === 'recurring') {
         const rows = window.supabaseClient.from('recurring_expenses');
         if (op === 'add') {
-          let { error } = await rows.insert(data);
-          // Older databases may not have amount_type yet; the bill still saves without it.
-          if (error && data.amount_type && ['PGRST204', '42703'].includes(error.code)) {
-            const { amount_type, ...withoutType } = data;
-            ({ error } = await rows.insert(withoutType));
-          }
+          const { error } = await this.writeWithPayerId(data, async (values) => {
+            let result = await rows.insert(values);
+            // Older databases may not have amount_type yet; the bill still saves without it.
+            if (result.error && values.amount_type && ['PGRST204', '42703'].includes(result.error.code)) {
+              const { amount_type, ...withoutType } = values;
+              result = await rows.insert(withoutType);
+            }
+            return result;
+          });
           if (error && error.code !== '23505') throw new Error(error.message);
         } else if (op === 'cover') {
           const { error } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
@@ -543,7 +549,8 @@
         } else if (op === 'pay') {
           const { old_due, next_due, ...expense } = data;
           const billId = data.recurring_id || id;
-          const { error: insertError } = await window.supabaseClient.from('household_expenses').insert(expense);
+          const { error: insertError } = await this.writeWithPayerId(expense,
+            (values) => window.supabaseClient.from('household_expenses').insert(values));
           if (insertError && insertError.code !== '23505') throw new Error(insertError.message);
           const { data: updated, error } = await rows.update({ next_due, covered_amount: 0, last_paid_on: old_due })
             .eq('id', billId).eq('household_id', this.currentHouseholdId).eq('next_due', old_due).select('id');
@@ -640,6 +647,34 @@
       const canonical = allowed.get(clean.toLowerCase());
       if (!canonical) throw new Error('Choose a name belonging to this household.');
       return canonical;
+    },
+
+    // Member id for a payer, or null when the name is unknown or shared by
+    // two members. paid_by_id is authoritative when present; the paid_by
+    // name stays for display and as fallback for older rows.
+    async resolvePayerId(name, explicitId) {
+      const key = String(name || '').trim().toLowerCase();
+      const members = this.members.length ? this.members : await this.listHouseholdMembers().catch(() => []);
+      if (!members.length) {
+        if (explicitId) return explicitId;
+        return key && key === String(this.currentPersonName || '').trim().toLowerCase()
+          ? this.currentUser?.id || null : null;
+      }
+      if (explicitId && members.some(m => String(m.user_id) === String(explicitId))) return explicitId;
+      const matches = members.filter(m => String(m.display_name || '').trim().toLowerCase() === key);
+      return matches.length === 1 ? matches[0].user_id : null;
+    },
+
+    // A write carrying paid_by_id retries once without it when the
+    // paid_by_id migration has not been applied yet (or that member is
+    // gone), so the row still saves with the payer name.
+    async writeWithPayerId(record, write) {
+      let result = await write(record);
+      if (result?.error && 'paid_by_id' in record && ['PGRST204', '42703', '23503'].includes(result.error.code)) {
+        const { paid_by_id, ...withoutId } = record;
+        result = await write(withoutId);
+      }
+      return result;
     },
 
     async listHouseholdChatMembers() {
@@ -1043,6 +1078,7 @@
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
         paid_by: String(expense.paid_by || '').trim(),
+        paid_by_id: expense.paid_by_id || null,
         spent_on: expense.spent_on || localToday(),
         notes: String(expense.notes || '').trim()
       };
@@ -1051,6 +1087,7 @@
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
       if (!record.paid_by || record.paid_by.length > 40) throw new Error('Choose a household member name (up to 40 characters) for who paid.');
       record.paid_by = await this.validateHouseholdPersonName(record.paid_by);
+      record.paid_by_id = await this.resolvePayerId(record.paid_by, record.paid_by_id);
       if (!isRealDate(record.spent_on)) throw new Error('Choose a valid expense date.');
       if (record.notes.length > 1000) throw new Error('Keep the note under 1,000 characters.');
       if (expense.split_between) {
@@ -1063,14 +1100,11 @@
       const data = { ...record };
       if (update) delete data.created_by;
       const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, data }, async () => {
-        if (update) {
-          const { error } = await client.from('household_expenses').update({ ...data, updated_at: new Date().toISOString() })
-            .eq('id', record.id).eq('household_id', household_id);
-          if (error) throw new Error(`Could not update expense: ${error.message}`);
-        } else {
-          const { error } = await client.from('household_expenses').insert(record);
-          if (error) throw new Error(`Could not save expense: ${error.message}`);
-        }
+        const { error } = await this.writeWithPayerId(data, (values) => update
+          ? client.from('household_expenses').update({ ...values, updated_at: new Date().toISOString() })
+            .eq('id', record.id).eq('household_id', household_id)
+          : client.from('household_expenses').insert(values));
+        if (error) throw new Error(`Could not ${update ? 'update' : 'save'} expense: ${error.message}`);
       });
       await this.rememberExpenseCategory(record.category);
       if (!update) await this.addHistorySafe(`${this.currentPersonName} added household expense: ${record.description}`);
@@ -1116,6 +1150,7 @@
         category: String(item.category || 'Rent & bills').trim(),
         amount: Math.round(Number(item.amount) * 100) / 100,
         paid_by: await this.validateHouseholdPersonName(item.paid_by),
+        paid_by_id: await this.resolvePayerId(item.paid_by, item.paid_by_id),
         split_between: item.split_between?.length ? item.split_between : null,
         day_of_month: Number(String(item.anchor_date || item.next_due).slice(8, 10)),
         anchor_date: item.anchor_date || item.next_due, next_due: item.next_due, billing_cycle: frequency, is_active: true,
@@ -1128,12 +1163,15 @@
       if (!isRealDate(record.next_due) || !isRealDate(record.anchor_date)) throw new Error('Choose a valid next due date.');
       if (record.covered_amount > record.amount) throw new Error('The amount set aside cannot exceed the bill amount.');
       const queued = await this.sendOrQueue({ kind: 'recurring', op: 'add', id: record.id, data: record }, async () => {
-        let { error } = await window.supabaseClient.from('recurring_expenses').insert(record);
-        // Older databases may not have amount_type yet; retry once without it.
-        if (error && ['PGRST204', '42703'].includes(error.code)) {
-          const { amount_type, ...withoutType } = record;
-          ({ error } = await window.supabaseClient.from('recurring_expenses').insert(withoutType));
-        }
+        const { error } = await this.writeWithPayerId(record, async (values) => {
+          let result = await window.supabaseClient.from('recurring_expenses').insert(values);
+          // Older databases may not have amount_type yet; retry once without it.
+          if (result.error && ['PGRST204', '42703'].includes(result.error.code)) {
+            const { amount_type, ...withoutType } = values;
+            result = await window.supabaseClient.from('recurring_expenses').insert(withoutType);
+          }
+          return result;
+        });
         if (error) throw new Error(`Could not save the regular bill: ${error.message}`);
       });
       await this.rememberExpenseCategory(record.category);
@@ -1180,6 +1218,7 @@
       const data = {
         household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
         amount: paidAmount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
+        paid_by_id: await this.resolvePayerId(item.paid_by, item.paid_by_id),
         split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
         notes: 'Regular bill marked paid', recurring_id: item.id, old_due: item.next_due, next_due
       };
@@ -1213,7 +1252,10 @@
         patch.anchor_date = item.anchor_date || item.next_due;
         patch.day_of_month = Number(String(patch.anchor_date).slice(8, 10));
       }
-      if (item.paid_by !== undefined) patch.paid_by = await this.validateHouseholdPersonName(item.paid_by);
+      if (item.paid_by !== undefined) {
+        patch.paid_by = await this.validateHouseholdPersonName(item.paid_by);
+        patch.paid_by_id = await this.resolvePayerId(patch.paid_by, item.paid_by_id);
+      } else if (item.paid_by_id !== undefined) patch.paid_by_id = item.paid_by_id || null;
       if (item.split_between !== undefined) patch.split_between = item.split_between?.length ? item.split_between : null;
       if (patch.description !== undefined && (!patch.description || patch.description.length > 180)) throw new Error('Enter a description (up to 180 characters).');
       if (patch.category !== undefined && (!patch.category || patch.category.length > 40)) throw new Error('Enter a category (up to 40 characters).');
@@ -1222,11 +1264,14 @@
       if (!Object.keys(patch).length) return { id };
       const apply = async (values) => window.supabaseClient.from('recurring_expenses')
         .update(values).eq('id', id).eq('household_id', household_id).select('id');
-      let { data, error } = await apply(patch);
-      if (error && patch.amount_type && ['PGRST204', '42703'].includes(error.code)) {
-        const { amount_type, ...withoutType } = patch;
-        ({ data, error } = await apply(withoutType));
-      }
+      const { data, error } = await this.writeWithPayerId(patch, async (values) => {
+        let result = await apply(values);
+        if (result.error && values.amount_type && ['PGRST204', '42703'].includes(result.error.code)) {
+          const { amount_type, ...withoutType } = values;
+          result = await apply(withoutType);
+        }
+        return result;
+      });
       if (error) {
         if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw new Error('Regular bills are not set up in the database yet.');
         throw new Error(`Could not update the regular bill: ${error.message}`);
@@ -1333,6 +1378,20 @@
       const household_id = await this.requireHousehold();
       const loanId = typeof loan === 'string' ? loan : loan?.id;
       if (!loanId) throw new Error('That loan could not be found. Refresh and try again.');
+      // One transaction in the database, so a failed loan delete can never
+      // leave the loan behind with its repayments already gone. Only a
+      // missing function (migration not applied yet) falls back to the old
+      // two-step path; any other error fails closed.
+      const { data: deleted, error: rpcError } = await window.supabaseClient
+        .rpc('delete_loan_atomic', { p_loan_id: loanId, p_household_id: household_id });
+      if (!rpcError) {
+        if (!deleted) throw new Error('Only the person who recorded this loan can delete it.');
+        return { id: loanId, deleted: true };
+      }
+      const rpcMissing = ['PGRST202', '42883'].includes(rpcError.code)
+        || (/delete_loan_atomic/.test(rpcError.message || '')
+          && /(does not exist|schema cache|could not find)/i.test(rpcError.message || ''));
+      if (!rpcMissing) throw new Error(`Could not delete that loan: ${rpcError.message}`);
       // Repayments first (FK may not cascade), then the loan itself.
       const { error: repayError } = await window.supabaseClient.from('household_loan_repayments')
         .delete().eq('loan_id', loanId).eq('household_id', household_id);
@@ -1408,10 +1467,10 @@
       const name = id => String(this.members.find(m => m.user_id === id)?.display_name || '').trim();
       if (!name(from) || !name(to) || from === to || !Number.isInteger(cents) || cents <= 0) throw new Error('That balance has changed. Refresh and try again.');
       const client = window.supabaseClient;
-      const { error } = await client.from('household_expenses').insert({
+      const { error } = await this.writeWithPayerId({
         household_id, created_by: this.currentUser.id, description: `${name(from)} paid ${name(to)}`, category: 'Settlement',
-        amount: cents / 100, paid_by: name(from), split_between: [to], is_settlement: true, spent_on: localToday(), notes: ''
-      });
+        amount: cents / 100, paid_by: name(from), paid_by_id: from, split_between: [to], is_settlement: true, spent_on: localToday(), notes: ''
+      }, (values) => client.from('household_expenses').insert(values));
       if (error) throw new Error(`Could not record the payment: ${error.message}`);
       const rows = await this.listExpenses();
       if (!window.Settle.transfers(window.Settle.balances(rows, this.members)).length) {

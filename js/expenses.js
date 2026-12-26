@@ -86,8 +86,9 @@
       : 'Everyone is square';
     let rosterPeople=[]; try { rosterPeople=(await window.DB.listShifts()).map(s=>String(s.person||'').trim()).filter(Boolean); } catch (_) {}
     let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for expenses:',err); }
-    const people=[...new Set([window.DB.currentPersonName,...memberNames,...rosterPeople,...allRows.map(r=>String(r.paid_by||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
-    const payerTotals=Object.fromEntries(people.map(person=>[person,spending.filter(r=>r.paid_by===person).reduce((total,r)=>total+Number(r.amount),0)]));
+    const payerName=r=>(r.paid_by_id&&(window.DB.members||[]).find(m=>m.user_id===r.paid_by_id)?.display_name)||String(r.paid_by||'').trim();
+    const people=[...new Set([window.DB.currentPersonName,...memberNames,...rosterPeople,...allRows.map(payerName).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+    const payerTotals=Object.fromEntries(people.map(person=>[person,spending.filter(r=>payerName(r)===person).reduce((total,r)=>total+Number(r.amount),0)]));
     const regularAvailable = Array.isArray(recurring);
     if (!regularAvailable && formKind === 'regular' && !editingBillId) formKind = 'everyday';
     const editing = Boolean(editingId || editingBillId);

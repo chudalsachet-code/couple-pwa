@@ -35,7 +35,7 @@ test('layering: robot behind nav, hands on top edge, panel above all', () => {
   // Nav itself is z-30 (styles.css / ios.css)
   assert.match(read('ios.css'), /\.bottom-nav[^{]*\{[^}]*z-index:30/);
   // Safe-area aware nav-top alignment, hands straddling the top edge
-  assert.match(css, /--bot-nav-top: calc\(64px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(css, /--bot-nav-top: calc\(69px \+ env\(safe-area-inset-bottom, 0px\)\)/);
   assert.match(css, /\.bot-hands \{[^}]*bottom: calc\(var\(--bot-nav-top\) - 8px\)/);
   assert.match(css, /\.ai-widget-launcher \{[^}]*bottom: calc\(var\(--bot-nav-top\) - 16px\)/);
   assert.match(css, /right: max\(12px, env\(safe-area-inset-right, 0px\)\)/);
@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v98/);
+  assert.match(read('sw.js'), /couple-pwa-v99/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
@@ -109,7 +109,7 @@ test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edg
   assert.match(read('js/app.js'), /closest\('#robot-peek-2'\)/);
   // Geometry: same size/spot as Nova — 50x64 box, right:8px,
   // bottom nav+8px flying above bar, bob + blink/smile 5s
-  assert.match(css, /--bottom-nav-height: 64px/);
+  assert.match(css, /--bottom-nav-height: var\(--bot-nav-top\)/);
   assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(8px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bot-nav-top\) \+ 8px\);[\s\S]*?width: 50px; height: 64px;[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
   assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;[\s\S]*?width: 50px; height: 64px;[\s\S]*?touch-action: none;/);
   assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 50px;[\s\S]*?height: 64px;/);

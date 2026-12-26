@@ -52,7 +52,7 @@ test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
   assert.match(js, /onyx-eye/); assert.match(js, /nova-visor/);
   assert.match(js, /bot-hands/);
   const css = read('mobile.css');
-  assert.match(css, /--bot-nav-top: calc\(64px \+ env\(safe-area-inset-bottom/);
+  assert.match(css, /--bot-nav-top: calc\(69px \+ env\(safe-area-inset-bottom/);
   assert.match(css, /\.ai-widget-root \.ai-widget-launcher \{[^}]*z-index: 29/);
   assert.match(css, /\.ai-widget-launcher \.ai-bot \.bot-eyes \{[^}]*animation: bot-blink-5 5s infinite/);
   assert.match(css, /@keyframes bot-blink-5/);
@@ -60,7 +60,7 @@ test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
 });
 
 test('mobile layer precached, cache bumped', () => {
-  assert.match(read('sw.js'), /couple-pwa-v98/);
+  assert.match(read('sw.js'), /couple-pwa-v99/);
   assert.match(read('sw.js'), /\.\/mobile\.css/);
   assert.ok(read('index.html').indexOf('mobile.css') > read('index.html').indexOf('luxe.css'));
 });

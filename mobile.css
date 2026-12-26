@@ -120,12 +120,21 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
    The root must generate no box (display:contents): a position:fixed root
    is always a stacking context, even with z-index:auto, which trapped the
    chat behind the header and nav. --bot-nav-top is
-   the distance from the viewport bottom to the nav's top edge:
-   mobile nav is 64px + safe-area tall sitting at bottom:0. */
-:root { --bot-nav-top: calc(64px + env(safe-area-inset-bottom, 0px)); }
+   the distance from the viewport bottom to the nav's top edge.
+   Actual cascade (ios.css nav, sunlit.css item height, themes.css Patro):
+   mobile, bottom:0, 1px top border + 6px top padding + row +
+   6px + safe-area bottom padding. Row is 56px (sunlit min-height), or
+   52px + 4px top/bottom margin = 60px under the default Patro palette.
+   So 69px + safe-area, or 73px + safe-area for Patro. (The old 64px
+   assumed a 52px row with no border/margin and buried the claws.) */
+:root { --bot-nav-top: calc(69px + env(safe-area-inset-bottom, 0px)); }
+:root[data-palette="patro"] { --bot-nav-top: calc(73px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 760px) {
-  /* Desktop nav floats: bottom:12px, 64px tall, 560px wide, centred. */
-  :root { --bot-nav-top: 76px; }
+  /* Desktop nav floats: bottom:12px, padding:6px, 1px border, 560px wide,
+     centred, no safe-area padding. Height 70px (82px to its top edge),
+     or 74px under Patro (86px). */
+  :root { --bot-nav-top: 82px; }
+  :root[data-palette="patro"] { --bot-nav-top: 86px; }
 }
 .ai-widget-root {
   display: contents; z-index: auto; pointer-events: none;
@@ -251,7 +260,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
    z-31 above nav and below chat/sheets. Hold 2s to drag anywhere;
    snaps to the nearest screen edge (widget.js 'any' drag, like Nova).
    Gentle bob; cyan-ring eyes blink + smile widens on the 5s beat. */
-:root { --bottom-nav-height: 64px; }
+/* Distance to the nav's top edge (see --bot-nav-top above); kept as an alias. */
+:root { --bottom-nav-height: var(--bot-nav-top); }
 .ai-widget-root.is-robot2-edge .bot-hands { display: none; }
 .ai-widget-root.is-robot2-edge .ai-widget-launcher { display: none !important; }
 .ai-widget-root.is-open .robot-peek-2,

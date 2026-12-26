@@ -46,8 +46,17 @@
   }
 
   // Destructive or money-changing tools always need a human tap, photo or not.
-  const CONFIRM_TOOLS = /^(delete_|remove_|update_expense$)/;
-  const needsConfirmation = tool => CONFIRM_TOOLS.test(String(tool || ''));
+  // Money mutations are matched by subject, not just today's tool list, so a
+  // future settle/loan/payment tool is gated the day it is added. Read-only
+  // tools stay free even when they mention money (get_expense_report,
+  // list_expenses, compare_payslip, plan_income_goal), and suggest_actions
+  // only shows buttons — the tap on a button is itself the confirmation.
+  const MONEY_MUTATION = /(expense|settle|settlement|loan|payment|repay|refund|_paid$|pay_bill|bill_pay)/;
+  const needsConfirmation = tool => {
+    const name = String(tool || '');
+    if (READ_ONLY.test(name) || name === 'suggest_actions') return false;
+    return /^(delete_|remove_)/.test(name) || MONEY_MUTATION.test(name);
+  };
 
   function limitMessage(retryAfter) {
     const seconds = Math.ceil(Number(retryAfter));

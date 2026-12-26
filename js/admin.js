@@ -127,6 +127,33 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
+  // Password re-auth sheet for account deletion (masked input, unlike
+  // window.prompt). Resolves the password, or null when cancelled.
+  function askPassword(message) {
+    return new Promise((resolve) => {
+      const back = document.createElement('div');
+      back.className = 'ui-sheet-backdrop';
+      back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true"><p></p>'
+        + '<input type="password" autocomplete="current-password" aria-label="Your password" placeholder="Your password" '
+        + 'style="min-height:50px;border:1px solid var(--line);border-radius:var(--r-pill);padding:0 16px;font-size:16px;background:var(--fill);color:var(--text)" />'
+        + '<button type="button" data-ok>Delete account</button><button type="button" data-cancel>Cancel</button></div>';
+      back.querySelector('p').textContent = message;
+      const input = back.querySelector('input');
+      const done = (value) => { document.removeEventListener('keydown', key, true); back.remove(); resolve(value); };
+      const key = (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); done(null); }
+        else if (e.key === 'Enter' && document.activeElement === input) { e.preventDefault(); done(input.value || null); }
+      };
+      back.addEventListener('click', (e) => {
+        if (e.target.closest('[data-ok]')) done(input.value || null);
+        else if (e.target === back || e.target.closest('[data-cancel]')) done(null);
+      });
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(back);
+      input.focus({ preventScroll: true });
+    });
+  }
+
   async function act(button) {
     const { section, suspend, on, name, revoke, review, user, deleteHousehold, deleteUser, email } = button.dataset;
     const sure = (message, action) => window.UI.confirm(message, action);
@@ -144,9 +171,11 @@
       const typed = window.prompt('This permanently deletes the sign-in account for ' + name + '. Their household ownership must be transferred first. Type their exact email address to continue: ' + email);
       if (typed === null) return;
       if (typed.trim().toLowerCase() !== String(email || '').trim().toLowerCase()) { window.UI.notify('Email confirmation did not match.'); return; }
+      const password = await askPassword('Enter your password to confirm deleting ' + name + "'s account.");
+      if (!password) return;
       button.disabled = true;
       try {
-        const { error } = await window.supabaseClient.functions.invoke('owner-delete-user', { body: { user_id: deleteUser, confirm_email: typed } });
+        const { error } = await window.supabaseClient.functions.invoke('owner-delete-user', { body: { user_id: deleteUser, confirm_email: typed, password } });
         if (error) { const detail = await error.context?.json?.().catch(() => null); throw new Error(detail?.error || error.message || 'Account deletion failed.'); }
         await load();
       } catch (err) { button.disabled = false; window.UI.notify(err.message); }

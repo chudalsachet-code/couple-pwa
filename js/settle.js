@@ -10,7 +10,10 @@
     const byName = new Map(members.map(m => [key(m.display_name), m.user_id]));
     for (const row of rows) {
       const split = Array.isArray(row.split_between) ? [...new Set(row.split_between)].sort() : [];
-      const payer = byName.get(key(row.paid_by));
+      // paid_by_id is authoritative when present (renames and shared names
+      // cannot mis-attribute it); older rows fall back to the payer name.
+      const payer = (row.paid_by_id && total.has(row.paid_by_id))
+        ? row.paid_by_id : byName.get(key(row.paid_by));
       if (!split.length || !payer) continue;
       const amount = Number(row.amount);
       // Skip (don't silently mis-split) rows with invalid amounts or split

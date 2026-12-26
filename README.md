@@ -20,7 +20,8 @@ household-scoped data, realtime sync and push reminders.
 | `sw.js`, `manifest.json`, `icons/` | PWA service worker, manifest and PNG icons |
 | `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; also `send-reminder-push`, `weekly-briefing`, `owner-delete-user`, `delete-account`) |
 | `supabase/migrations/` | Database changes in order — merged does not always mean applied; see production status below |
-| `supabase/rollback/` | A `.down.sql` reversing a migration (most have one; 10 migrations currently have no rollback file) |
+| `supabase/rollback/` | A `.down.sql` reversing each migration (best-effort, marked in-file; run in reverse order) |
+| `supabase/config.toml` | Documents the production Edge Function JWT settings (only `weekly-briefing` has JWT off) |
 | `supabase/setup/` | Original one-off setup scripts (kept for reference / rebuilding a project) |
 | `docs/` | Setup guides (`PUSH_SETUP.md`, `AI_PROXY_SETUP.md`), the audit, and archived old notes |
 
@@ -30,6 +31,18 @@ household-scoped data, realtime sync and push reminders.
 2. `js/config.js` holds only the Supabase URL, the publishable (anon) key and the VAPID **public** key.
    Never put a service-role key, Gemini key or VAPID private key in the repository.
 3. Secrets (`GEMINI_API_KEY`, `VAPID_PRIVATE_KEY`, …) live in Supabase → Edge Functions → Secrets.
+
+## Repo cleanup: untrack `supabase/.temp/`
+`.gitignore` already covers `supabase/.temp/` (Supabase CLI local state), but
+files committed before that rule stay tracked until removed from the index.
+Someone with push access should run once, then commit the result:
+
+```sh
+git rm -r --cached supabase/.temp
+git commit -m "Stop tracking supabase/.temp CLI state"
+```
+
+`--cached` keeps the local files on disk; only Git stops tracking them.
 
 ## Database changes
 Add a new file to `supabase/migrations/` (timestamp prefix), apply it, and add a matching `.down.sql` to

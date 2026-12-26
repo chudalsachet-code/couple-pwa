@@ -39,7 +39,7 @@ test('service worker precache is best-effort, core-verified and cache-scoped', (
   assert.match(sw, /key\.startsWith\('couple-pwa-'\) && key !== CACHE_NAME/);
   assert.match(sw, /fetchWithTimeout\(request, 3500\)/);
   assert.match(sw, /RUNTIME_CACHE_LIMIT/);
-  assert.match(sw, /couple-pwa-v98/);
+  assert.match(sw, /couple-pwa-v99/);
 });
 
 const guardSandbox = { window: {} };
@@ -57,7 +57,7 @@ test('destructive and money tools need confirmation; voice never auto-sends', ()
   for (const tool of ['delete_shift', 'delete_expense', 'remove_shopping_item', 'update_expense']) {
     assert.equal(guard.needsConfirmation(tool), true, tool);
   }
-  for (const tool of ['add_expense', 'add_shift', 'get_roster', 'update_shift']) {
+  for (const tool of ['add_shift', 'get_roster', 'update_shift']) {
     assert.equal(guard.needsConfirmation(tool), false, tool);
   }
   const ai = read('js/ai.js');

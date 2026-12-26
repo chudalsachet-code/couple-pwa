@@ -1,0 +1,46 @@
+# Supabase CLI configuration — DOCUMENTATION of the production settings.
+#
+# This file records the intended Edge Function JWT settings so they are not
+# lost or guessed at deploy time. It does NOT change production by itself:
+# the Dashboard toggle on each deployed function is authoritative until a
+# function is redeployed. Before any deploy, check the toggle matches this
+# file (see docs/NEXT_SUPABASE_STEPS.md for the deploy table).
+#
+# Deliberately minimal: no [api], [auth], [db] or [storage] sections, so
+# adding this file cannot silently change local or production behaviour —
+# the CLI fills in its own defaults for anything omitted. Do not add
+# sections copied from a fresh `supabase init` without checking each value
+# against production first.
+#
+# project_id is only the local CLI project name; it is not the production
+# project ref (that lives in the linked project, never commit it here).
+
+project_id = "couple-pwa"
+
+# AI proxy. NOTE: this source folder is deployed as the slug
+# `dynamic-processor` in production — never deploy it under the folder
+# name `gemini-proxy`, or a stray second function is created. JWT must be
+# ON: the function also checks the caller's Authorization header itself.
+[functions.gemini-proxy]
+verify_jwt = true
+
+# Reminder push. JWT ON in production; the cron caller additionally sends
+# the x-push-cron-secret header, which the function checks itself.
+[functions.send-reminder-push]
+verify_jwt = true
+
+# Weekly briefing. The ONLY function with JWT OFF: its cron caller sends
+# only the x-push-cron-secret header (no user JWT exists), and the function
+# rejects any request whose secret does not match. Deploy with
+# --no-verify-jwt, or turn the Dashboard JWT toggle off after deploying.
+[functions.weekly-briefing]
+verify_jwt = false
+
+# Account deletion (signed-in user deleting their own account). JWT ON.
+[functions.delete-account]
+verify_jwt = true
+
+# Owner deleting another user. JWT ON; the function additionally checks
+# the caller is the app owner.
+[functions.owner-delete-user]
+verify_jwt = true
