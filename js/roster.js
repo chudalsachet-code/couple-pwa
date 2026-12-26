@@ -18,6 +18,28 @@
   let addSheet = null;
   let lastCalendarTap = { date: '', at: 0 };
 
+  // AD is the calendar. BS dates are an optional muted shadow, toggled only from the
+  // header More menu ("Show BS dates", default off, persisted per device).
+  // One-time migration: a legacy roster_cal_mode of BS (any case) turns the toggle on;
+  // the new key is written and the legacy key removed so it can never re-migrate.
+  function resolveShowBs(stored, legacyMode) {
+    if (stored === '1') return true;
+    if (stored === '0') return false;
+    return String(legacyMode || '').toLowerCase() === 'bs';
+  }
+  function initialShowBs() {
+    try {
+      const stored = localStorage.getItem('roster_show_bs');
+      const legacy = localStorage.getItem('roster_cal_mode');
+      const on = resolveShowBs(stored, legacy);
+      if (stored !== '1' && stored !== '0' && legacy !== null) {
+        localStorage.setItem('roster_show_bs', on ? '1' : '0');
+        localStorage.removeItem('roster_cal_mode');
+      }
+      return on;
+    } catch (_) { return false; }
+  }
+
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
@@ -27,8 +49,7 @@
     selectedColor: '#2563eb',
     filterPerson: 'All', // 'All' or a member name
     view: 'month', // 'month' | 'year'
-    calMode: (() => { try { return localStorage.getItem('roster_cal_mode') === 'ad' ? 'ad' : 'bs'; } catch (_) { return 'bs'; } })(),
-    bsYear: 2083, bsMonth: 8,
+    showBs: initialShowBs(),
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -111,6 +132,7 @@
     return { year: y, month: mo, day: days + 1 };
   }
   const bsLabel = dateStr => { const b = adToBs(dateStr); return b ? `${BS_MONTHS[b.month]} ${b.day}` : ''; };
+  const bsFullLabel = dateStr => { const b = adToBs(dateStr); return b ? `${BS_MONTHS[b.month]} ${b.day}, ${b.year}` : ''; };
   function relativeShort(dateStr, todayStr) {
     const n = dayDiff(todayStr, dateStr);
     if (!Number.isFinite(n)) return '';
@@ -375,15 +397,8 @@
     document.querySelector('#view-roster .edit-shift-form')?.scrollIntoView({ block:'nearest', behavior:'smooth' });
   }
 
-  function ensureBs() {
-    const b = adToBs(state.selectedDate);
-    if (b && !state.__bsInit) { state.bsYear = b.year; state.bsMonth = b.month; state.__bsInit = true; }
-  }
   function renderCalendarMonth(cells, legendItems) {
-    if (state.calMode === 'bs') {
-      return '<div class="cal-weekdays patro-wd"><span class="wknd">Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span class="wknd">Sa</span></div><div class="cal-grid">' + cells.join("") + '</div><div class="legend-row">' + legendItems + '</div>';
-    }
-    return '<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd">Sat</span><span class="wknd">Sun</span></div><div class="cal-grid">' + cells.join("") + '</div><div class="legend-row">' + legendItems + '</div>';
+    return '<div class="cal-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd wknd-sat">Sat</span><span class="wknd wknd-sun">Sun</span></div><div class="cal-grid">' + cells.join("") + '</div>' + (legendItems ? '<div class="legend-row">' + legendItems + '</div>' : '');
   }
 
   // ---------- Rendering ----------
@@ -414,23 +429,13 @@
       <div class="r-slot" data-slot="weather"></div>
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
-        <div class="cal-view-bar">
-          <div class="cal-segmented bsad-toggle" role="tablist" aria-label="Calendar system">
-            <button type="button" role="tab" data-cal-mode="bs">BS</button>
-            <button type="button" role="tab" data-cal-mode="ad">AD</button>
-          </div>
-          <div class="cal-segmented" role="tablist" aria-label="Calendar view">
-            <button type="button" role="tab" data-cal-view="month">Monthly</button>
-            <button type="button" role="tab" data-cal-view="year">Yearly</button>
-          </div>
-          <label class="cal-jump"><span class="sr-only">Jump to date</span><input type="date" id="cal-jump-date" aria-label="Jump to date"></label>
-        </div>
-        <div class="filter-bar">
-          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span></span><small></small><span class="cal-title-chev" aria-hidden="true">⌄</span></button>
+        <div class="filter-bar cal-topbar">
+          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span><small class="cal-title-sub"></small><span class="cal-title-chev" aria-hidden="true">⌄</span></button>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="btn-ghost cal-nav-btn" aria-label="Previous month">‹</button>
-            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button><button type="button" id="cal-today" class="cal-today-btn">Today</button>
-<button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle" aria-pressed="false" aria-label="Calendar weather"></button>
+            <button type="button" id="cal-next" class="btn-ghost cal-nav-btn" aria-label="Next month">›</button>
+            <button type="button" id="cal-today" class="cal-today-btn">Today</button>
+            <button type="button" id="weather-toggle" class="weather-enable weather-icon-toggle" aria-pressed="false" aria-label="Calendar weather"></button>
             <details class="cal-menu"><summary class="btn-ghost cal-nav-btn" aria-label="Calendar file options">⋯</summary>
               <div class="cal-menu-list">
                 <button type="button" data-ics-export>Export calendar (.ics)</button>
@@ -439,6 +444,13 @@
               </div>
             </details>
           </div>
+        </div>
+        <div class="cal-view-bar">
+          <div class="cal-segmented" role="tablist" aria-label="Calendar view">
+            <button type="button" role="tab" data-cal-view="month">Monthly</button>
+            <button type="button" role="tab" data-cal-view="year">Yearly</button>
+          </div>
+          <label class="cal-jump"><span class="sr-only">Jump to date</span><input type="date" id="cal-jump-date" aria-label="Jump to date"></label>
         </div>
         <div class="r-slot" data-slot="calendar"></div>
       </div>
@@ -463,12 +475,9 @@
     const personNames = [...new Set([myName, ...window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean), ...state.shifts.map(x => String(x.person || '').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if (state.filterPerson !== 'All' && !personNames.includes(state.filterPerson)) state.filterPerson = 'All';
     const personDayCounts = Object.fromEntries(personNames.map(name => [name, 0]));
-    ensureBs();
-    const bsMode = state.calMode === 'bs';
-    const first = bsMode ? new Date(bsToAdStr(state.bsYear, state.bsMonth, 1) + 'T12:00:00') : new Date(state.year, state.month, 1);
-    const startOffset = bsMode ? first.getDay() : (first.getDay() + 6) % 7; // BS: Sunday-first like reference
-    const daysInMonth = bsMode ? bsDaysInMonth(state.bsYear, state.bsMonth) : new Date(state.year, state.month + 1, 0).getDate();
-    const monthLabel = first.toLocaleString('en-AU', { month: 'long', year: 'numeric' });
+    const first = new Date(state.year, state.month, 1);
+    const startOffset = (first.getDay() + 6) % 7; // Monday-first
+    const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
     const nowLocal = new Date();
     const todayStr = fmtDate(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate());
 
@@ -479,12 +488,10 @@
     for (const s of state.shifts) {
       if (!allByDate[s.shift_date]) allByDate[s.shift_date] = [];
       allByDate[s.shift_date].push(s);
-          if (isWorkShift(s)) {
-      const key = (s.company || '').trim();
-      if (key && !companyLegend.has(key)) {
-        companyLegend.set(key, window.DB.entryColor(s));
+      if (isWorkShift(s)) {
+        const key = (s.company || '').trim();
+        if (key && !companyLegend.has(key)) companyLegend.set(key, window.DB.entryColor(s));
       }
-    }
       if (window.PayUtils.matchesPerson(s, state.filterPerson)) {
         if (!filteredByDate[s.shift_date]) filteredByDate[s.shift_date] = [];
         filteredByDate[s.shift_date].push(s);
@@ -493,85 +500,62 @@
 
     let bothOffDays = 0;
 
-    const cells = [];
-    for (let i = 0; i < startOffset; i++) {
-      if (bsMode) {
-        const prev = new Date(first); prev.setDate(prev.getDate() - (startOffset - i));
-        const ds = fmtDate(prev.getFullYear(), prev.getMonth(), prev.getDate());
-        const b = adToBs(ds);
-        cells.push(`<button type="button" class="cal-day is-other" data-date="${ds}"><span class="day-top"><span class="bs-day">${b ? b.day : ''}</span><span class="ad-day">${prev.getDate()}</span></span></button>`);
-      } else cells.push('<div class="cal-empty"></div>');
-    }
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dateStr = bsMode ? bsToAdStr(state.bsYear, state.bsMonth, d) : fmtDate(state.year, state.month, d);
-      const colIndex = (startOffset + d - 1) % 7;
-      const isWeekend = bsMode ? (colIndex === 0 || colIndex === 6) : (colIndex === 5 || colIndex === 6);
+    // One AD day cell. The BS day is only a small muted shadow under the AD number,
+    // and only when "Show BS dates" is on; otherwise no BS appears anywhere here.
+    const cellHtml = (dateStr, other) => {
+      const date = new Date(dateStr + 'T12:00:00');
+      const dow = date.getDay();
       const holidayName = window.Region.holidayName(dateStr);
-
       const allDayEntries = allByDate[dateStr] || [];
-      const workingPeople = personNames.filter(person => allDayEntries.some(s => s.person === person && isWorkShift(s)));
-      if (workingPeople.length) workingPeople.forEach(person => { personDayCounts[person] = (personDayCounts[person] || 0) + 1; });
-      else bothOffDays++;
-
-      const visibleEntries = (filteredByDate[dateStr] || []).sort(bySortTime);
+      const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
       const specialEntry = visibleEntries.find(e => !isWorkShift(e));
-
-      const earlyBucket = [];
-      const dayBucket = [];
-      const lateBucket = [];
-
-      for (const s of visibleEntries) {
-        const mins = parseToMinutes(s.start_time);
-        const c = window.DB.entryColor(s);
-        const dotHtml = `<span class="dot" style="background:${c}" title="${escapeHtml(s.person)}: ${escapeHtml(s.company || s.label)}"></span>`;
-        if (!String(s.start_time || '').trim()) {
-          dayBucket.push(dotHtml);
-        } else if (mins < 12 * 60) {
-          earlyBucket.push(dotHtml);
-        } else if (mins < 17 * 60) {
-          dayBucket.push(dotHtml);
-        } else {
-          lateBucket.push(dotHtml);
-        }
-      }
-
-      const earlyDots = earlyBucket.slice(0, 3).join('');
-      const dayDots = dayBucket.slice(0, 3).join('');
-      const lateDots = lateBucket.slice(0, 3).join('');
-
-      const shown = workingPeople.filter(person => state.filterPerson === 'All' || state.filterPerson === person);
-      // Tint the day with one band per person working.
-      const stops = shown.map((person, i) => `color-mix(in srgb, ${window.DB.memberColor(person)} 20%, var(--surface)) ${(i / shown.length * 100).toFixed(1)}% ${((i + 1) / shown.length * 100).toFixed(1)}%`);
-
+      const shown = personNames.filter(person =>
+        (state.filterPerson === 'All' || state.filterPerson === person) &&
+        allDayEntries.some(s => s.person === person && isWorkShift(s)));
+      const stops = shown.map((person, i) => `color-mix(in srgb, ${window.DB.memberColor(person)} 16%, var(--surface)) ${(i / shown.length * 100).toFixed(1)}% ${((i + 1) / shown.length * 100).toFixed(1)}%`);
+      const dots = visibleEntries.slice(0, 3)
+        .map(s => `<span class="dot" style="background:${window.DB.entryColor(s)}"></span>`).join('')
+        + (visibleEntries.length > 3 ? '<span class="dot dot-more" aria-hidden="true"></span>' : '');
+      const lead = visibleEntries[0];
+      const leadLabel = lead ? String(lead.company || lead.label || lead.entry_type || '').trim() : '';
+      const bs = state.showBs ? adToBs(dateStr) : null;
       const cls = [
         'cal-day',
-        isWeekend ? 'is-weekend' : '',
+        other ? 'is-other' : '',
+        dow === 6 ? 'is-sat' : dow === 0 ? 'is-sun is-weekend' : '',
+        dow === 6 ? 'is-weekend' : '',
         holidayName ? 'is-holiday' : '',
         shown.length ? 'has-people' : '',
-        dateStr === todayStr ? 'is-today' : ''
+        dateStr === todayStr ? 'is-today' : '',
+        dateStr === state.selectedDate ? 'is-selected' : ''
       ].filter(Boolean).join(' ');
+      const aria = date.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        + (bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}, ${bs.year}` : '')
+        + (visibleEntries.length ? `, ${visibleEntries.length} ${visibleEntries.length === 1 ? 'entry' : 'entries'}` : '');
+      return `<button type="button" class="${cls}" data-date="${dateStr}" aria-label="${escapeHtml(aria)}"${stops.length ? ` style="--day-tint:linear-gradient(145deg, ${stops.join(', ')})"` : ''}>
+          <span class="day-top"><span class="ad-num">${date.getDate()}</span>${allDayEntries.some(entry => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-hidden="true">♧</span>' : ''}${specialEntry ? `<span class="calendar-mark" title="${escapeHtml(typeMeta(specialEntry.entry_type).value)}: ${escapeHtml(specialEntry.company || '')}" aria-hidden="true">${escapeHtml(typeMeta(specialEntry.entry_type).icon)}</span>` : ''}</span>
+          ${bs ? `<span class="bs-shadow" aria-hidden="true">${bs.day}</span>` : ''}
+          ${leadLabel ? `<span class="cal-shift-label" style="--entry-color:${escapeHtml(window.DB.entryColor(lead))}">${escapeHtml(leadLabel)}</span>` : ''}
+          <span class="cal-dots" aria-hidden="true">${dots}</span>
+        </button>`;
+    };
 
-      cells.push(`
-        <button type="button" class="${cls}" data-date="${dateStr}"${stops.length ? ` style="--day-tint:linear-gradient(145deg, ${stops.join(', ')})"` : ''}>
-          <span class="day-top">${bsMode ? `<span class="bs-day">${d}</span><span class="ad-day">${Number(dateStr.slice(8, 10))}</span>` : `<span>${d}</span>`}${allDayEntries.some((entry) => String(entry.label || entry.notes || '').trim()) ? '<span class="note-indicator" title="Has shift notes" aria-label="Has shift notes">♧</span>' : ''}${specialEntry ? `<span class="calendar-mark" title="${escapeHtml(typeMeta(specialEntry.entry_type).value)}: ${escapeHtml(specialEntry.company || '')}">${escapeHtml(typeMeta(specialEntry.entry_type).icon)}</span>` : ''}</span>
-          <span class="cal-dots-lanes">
-            <span class="dot-lane start">${earlyDots}</span>
-            <span class="dot-lane mid">${dayDots}</span>
-            <span class="dot-lane end">${lateDots}</span>
-          </span>
-        </button>
-      `);
+    const cells = [];
+    for (let i = startOffset; i > 0; i--) {
+      const prev = new Date(state.year, state.month, 1 - i);
+      cells.push(cellHtml(fmtDate(prev.getFullYear(), prev.getMonth(), prev.getDate()), true));
     }
-
-    if (bsMode) {
-      const total = Math.ceil((startOffset + daysInMonth) / 7) * 7;
-      for (let i = startOffset + daysInMonth; i < total; i++) {
-        const next = new Date(first); next.setDate(next.getDate() + i);
-        const ds = fmtDate(next.getFullYear(), next.getMonth(), next.getDate());
-        const b = adToBs(ds);
-        cells.push(`<button type="button" class="cal-day is-other" data-date="${ds}"><span class="day-top"><span class="bs-day">${b ? b.day : ''}</span><span class="ad-day">${next.getDate()}</span></span></button>`);
-      }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = fmtDate(state.year, state.month, d);
+      const workingPeople = personNames.filter(person => (allByDate[dateStr] || []).some(s => s.person === person && isWorkShift(s)));
+      if (workingPeople.length) workingPeople.forEach(person => { personDayCounts[person] = (personDayCounts[person] || 0) + 1; });
+      else bothOffDays++;
+      cells.push(cellHtml(dateStr, false));
+    }
+    const trailing = (7 - (cells.length % 7)) % 7;
+    for (let d = 1; d <= trailing; d++) {
+      const next = new Date(state.year, state.month + 1, d);
+      cells.push(cellHtml(fmtDate(next.getFullYear(), next.getMonth(), next.getDate()), true));
     }
     return { myName, personNames, personDayCounts, filteredByDate, companyLegend, bothOffDays, cells, first, todayStr };
   }
@@ -639,23 +623,6 @@
   }
 
   function renderYearGrid(model) {
-    if (state.calMode === 'bs') {
-      ensureBs();
-      const months = BS_MONTHS.map((name, m) => {
-        const firstAd = bsToAdStr(state.bsYear, m, 1);
-        const offset = new Date(firstAd + 'T12:00:00').getDay();
-        const days = bsDaysInMonth(state.bsYear, m);
-        let cells = '<span class="yr-empty"></span>'.repeat(offset);
-        for (let d = 1; d <= days; d++) {
-          const ds = bsToAdStr(state.bsYear, m, d);
-          const count = (model.filteredByDate[ds] || []).length;
-          const cls = ['yr-day', count ? 'has-entries' : '', count > 1 ? 'is-dense' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-          cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${name} ${d}, ${state.bsYear}">${d}</button>`;
-        }
-        return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${name}</button><div class="yr-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="yr-grid">${cells}</div></section>`;
-      }).join('');
-      return `<div class="yr-year">${months}</div>`;
-    }
     const months = Array.from({ length: 12 }, (_, m) => {
       const first = new Date(state.year, m, 1);
       const offset = (first.getDay() + 6) % 7;
@@ -664,10 +631,12 @@
       for (let d = 1; d <= days; d++) {
         const ds = fmtDate(state.year, m, d);
         const count = (model.filteredByDate[ds] || []).length;
-        const cls = ['yr-day', count ? 'has-entries' : '', count > 1 ? 'is-dense' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}">${d}</button>`;
+        const dow = new Date(state.year, m, d).getDay();
+        const bs = state.showBs ? adToBs(ds) : null;
+        const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun' : dow === 6 ? 'is-sat' : '', count ? 'has-entries' : '', count > 1 ? 'is-dense' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
+        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
       }
-      return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="yr-grid">${cells}</div></section>`;
+      return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="wknd-sat">S</span><span class="wknd-sun">S</span></div><div class="yr-grid">${cells}</div></section>`;
     }).join('');
     return `<div class="yr-year">${months}</div>`;
   }
@@ -675,24 +644,8 @@
   function renderCalendar(container, model) {
     const title = container.querySelector('.cal-month-title');
     const yearly = state.view === 'year';
-    ensureBs();
-    if (state.calMode === 'bs') {
-      const startAd = new Date(bsToAdStr(state.bsYear, state.bsMonth, 1) + 'T12:00:00');
-      const endAd = new Date(bsToAdStr(state.bsYear, state.bsMonth, bsDaysInMonth(state.bsYear, state.bsMonth)) + 'T12:00:00');
-      const mon = d => d.toLocaleString('en-AU', { month: 'short' });
-      const span = mon(startAd) === mon(endAd) ? `${mon(startAd)}, ${startAd.getFullYear()}`
-        : startAd.getFullYear() === endAd.getFullYear() ? `${mon(startAd)}/${mon(endAd)}, ${startAd.getFullYear()}`
-        : `${mon(startAd)}/${mon(endAd)}, ${startAd.getFullYear()}/${String(endAd.getFullYear()).slice(2)}`;
-      title.querySelector('span').textContent = yearly ? String(state.bsYear) : `${BS_MONTHS[state.bsMonth]} ${state.bsYear}`;
-      title.querySelector('small').textContent = yearly ? 'BS Year' : span;
-    } else {
-      title.querySelector('span').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' });
-      title.querySelector('small').textContent = yearly ? 'Year' : state.year;
-    }
-    container.querySelectorAll('[data-cal-mode]').forEach(b => {
-      const on = b.dataset.calMode === state.calMode;
-      b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
-    });
+    title.querySelector('.cal-title-main').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' });
+    title.querySelector('.cal-title-sub').textContent = yearly ? 'Year' : String(state.year);
     container.querySelectorAll('[data-cal-view]').forEach(b => {
       const on = b.dataset.calView === state.view;
       b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
@@ -726,9 +679,12 @@
     const activeShift = selectedShifts.find((s) => s.id === state.selectedShiftId) || null;
 
     const changed = setSlot(slotOf(container, 'day'), `
-        <div class="day-head patro-day-head">
-          <div>${state.calMode === 'bs' && adToBs(state.selectedDate) ? `<small class="patro-rel">${escapeHtml(relativeShort(state.selectedDate, model.todayStr))}</small><h3 class="patro-bs-date">${escapeHtml(bsLabel(state.selectedDate))}</h3><p class="patro-ad-sub">${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' }))}, ${adToBs(state.selectedDate).year} · ${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { month: 'short', day: 'numeric', year: 'numeric' }))}</p>` : `<h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))} <span class="rel-day-pill">${escapeHtml(relativeDayLabel(state.selectedDate, model.todayStr))}</span></h3>`}
-            <p>${state.filterPerson === 'All' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p></div>
+        <div class="day-head cal-day-head">
+          <div>
+            <h3>${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }))} <span class="rel-day-pill ${state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'}">${escapeHtml(relativeDayLabel(state.selectedDate, model.todayStr))}</span></h3>
+            ${state.showBs && bsFullLabel(state.selectedDate) ? `<p class="bs-sub">BS · ${escapeHtml(bsFullLabel(state.selectedDate))}</p>` : ''}
+            <p>${state.filterPerson === 'All' ? 'All Shifts &amp; Events' : `${escapeHtml(state.filterPerson)}'s Shifts`}</p>
+          </div>
           <button type="button" id="selected-day-today" class="today-jump">Today</button>
         </div>
         ${selectedHoliday ? `<div class="holiday-banner">Public holiday: ${escapeHtml(selectedHoliday)}</div>` : ''}
@@ -1072,18 +1028,11 @@
 
   function syncFromSelected() {
     state.year = Number(state.selectedDate.slice(0, 4)); state.month = Number(state.selectedDate.slice(5, 7)) - 1;
-    const b = adToBs(state.selectedDate);
-    if (b) { state.bsYear = b.year; state.bsMonth = b.month; state.__bsInit = true; }
   }
   function stepView(dir) {
     state.selectedShiftId = null; state.editingShiftId = null;
-    if (state.view === 'year') {
-      if (state.calMode === 'bs') state.bsYear += dir; else state.year += dir;
-    } else if (state.calMode === 'bs') {
-      state.bsMonth += dir;
-      if (state.bsMonth < 0) { state.bsMonth = 11; state.bsYear--; }
-      if (state.bsMonth > 11) { state.bsMonth = 0; state.bsYear++; }
-    } else {
+    if (state.view === 'year') state.year += dir;
+    else {
       const d = new Date(state.year, state.month + dir, 1);
       state.year = d.getFullYear(); state.month = d.getMonth();
     }
@@ -1106,6 +1055,7 @@
       openDatePopover(button, date); return;
     }
     lastCalendarTap = { date, at: now };
+    syncFromSelected(); // tapping a faded other-month day moves to that month
     paint();
   }
 
@@ -1324,75 +1274,66 @@
   }
 
 
-  // Frosted wheel date-picker sheet (BS | AD, Year / Month / Day), like the reference.
+  // Frosted wheel date-picker sheet: AD Year / Month / Day wheels. When "Show BS
+  // dates" is on, the BS equivalent shows as one muted line under the wheels;
+  // when off, the picker contains no BS at all.
   function openDatePickerSheet() {
-    document.querySelector('.patro-picker-backdrop')?.remove();
-    let mode = state.calMode;
-    const selBs = adToBs(state.selectedDate) || { year: 2083, month: 8, day: 11 };
-    let cur = mode === 'bs'
-      ? { y: selBs.year, m: selBs.month, d: selBs.day }
-      : { y: Number(state.selectedDate.slice(0, 4)), m: Number(state.selectedDate.slice(5, 7)) - 1, d: Number(state.selectedDate.slice(8, 10)) };
+    document.querySelector('.cal-picker-backdrop')?.remove();
+    let cur = { y: Number(state.selectedDate.slice(0, 4)), m: Number(state.selectedDate.slice(5, 7)) - 1, d: Number(state.selectedDate.slice(8, 10)) };
     const AD_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const years = () => mode === 'bs'
-      ? Array.from({ length: 40 }, (_, i) => 2060 + i)
-      : Array.from({ length: 36 }, (_, i) => 2010 + i);
-    const monthNames = () => mode === 'bs' ? BS_MONTHS : AD_MONTHS;
-    const daysIn = () => mode === 'bs' ? bsDaysInMonth(cur.y, cur.m) : new Date(cur.y, cur.m + 1, 0).getDate();
+    const years = Array.from({ length: 66 }, (_, i) => 1995 + i);
+    const daysIn = () => new Date(cur.y, cur.m + 1, 0).getDate();
     const back = document.createElement('div');
-    back.className = 'patro-picker-backdrop';
-    back.innerHTML = `<div class="patro-picker" role="dialog" aria-modal="true" aria-label="Choose date">
-      <div class="patro-picker-top">
-        <div class="cal-segmented bsad-toggle" role="tablist" aria-label="Calendar system">
-          <button type="button" role="tab" data-pick-mode="bs">BS</button>
-          <button type="button" role="tab" data-pick-mode="ad">AD</button>
-        </div>
-        <button type="button" class="patro-picker-today">Today</button>
+    back.className = 'cal-picker-backdrop patro-picker-backdrop'; // patro- kept for ui.js overlay detection
+    back.innerHTML = `<div class="cal-picker patro-picker" role="dialog" aria-modal="true" aria-label="Choose date">
+      <div class="cal-picker-top">
+        <strong class="cal-picker-title">Choose date</strong>
+        <button type="button" class="cal-picker-today">Today</button>
       </div>
-      <div class="patro-wheels">
-        <div class="patro-wheel-col"><span>Year</span><div class="patro-wheel" data-wheel="y" tabindex="0" aria-label="Year"></div></div>
-        <div class="patro-wheel-col"><span>Month</span><div class="patro-wheel" data-wheel="m" tabindex="0" aria-label="Month"></div></div>
-        <div class="patro-wheel-col"><span>Day</span><div class="patro-wheel" data-wheel="d" tabindex="0" aria-label="Day"></div></div>
+      <div class="cal-wheels">
+        <div class="cal-wheel-col"><span>Year</span><div class="cal-wheel" data-wheel="y" tabindex="0" aria-label="Year"></div></div>
+        <div class="cal-wheel-col"><span>Month</span><div class="cal-wheel" data-wheel="m" tabindex="0" aria-label="Month"></div></div>
+        <div class="cal-wheel-col"><span>Day</span><div class="cal-wheel" data-wheel="d" tabindex="0" aria-label="Day"></div></div>
       </div>
-      <label class="patro-picker-native"><span>Or pick a date</span><input type="date" class="patro-native-date" value="${state.selectedDate}"></label>
-      <div class="patro-picker-foot">
-        <button type="button" class="patro-picker-cancel">Cancel</button>
-        <button type="button" class="patro-picker-select">Select</button>
+      ${state.showBs ? '<p class="cal-picker-bs" aria-live="polite"></p>' : ''}
+      <label class="cal-picker-native"><span>Or pick a date</span><input type="date" class="cal-native-date" value="${state.selectedDate}"></label>
+      <div class="cal-picker-foot">
+        <button type="button" class="cal-picker-cancel">Cancel</button>
+        <button type="button" class="cal-picker-select">Select</button>
       </div></div>`;
     document.body.appendChild(back);
     const ITEM = 44;
     const wheelEl = k => back.querySelector(`[data-wheel="${k}"]`);
     function fill(k, items, selectedIdx) {
       const el = wheelEl(k);
-      el.innerHTML = '<div class="patro-wheel-pad"></div>' +
-        items.map((label, i) => `<button type="button" class="patro-wheel-item${i === selectedIdx ? ' is-sel' : ''}" data-idx="${i}">${escapeHtml(String(label))}</button>`).join('') +
-        '<div class="patro-wheel-pad"></div>';
+      el.innerHTML = '<div class="cal-wheel-pad"></div>' +
+        items.map((label, i) => `<button type="button" class="cal-wheel-item${i === selectedIdx ? ' is-sel' : ''}" data-idx="${i}">${escapeHtml(String(label))}</button>`).join('') +
+        '<div class="cal-wheel-pad"></div>';
       el.scrollTop = selectedIdx * ITEM;
     }
     function fillAll() {
       cur.d = Math.min(cur.d, daysIn());
-      back.querySelectorAll('[data-pick-mode]').forEach(b => {
-        const on = b.dataset.pickMode === mode;
-        b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
-      });
-      fill('y', years(), Math.max(0, years().indexOf(cur.y)));
-      fill('m', monthNames(), cur.m);
+      fill('y', years, Math.max(0, years.indexOf(cur.y)));
+      fill('m', AD_MONTHS, cur.m);
       fill('d', Array.from({ length: daysIn() }, (_, i) => i + 1), cur.d - 1);
+      const bsLine = back.querySelector('.cal-picker-bs');
+      if (bsLine) bsLine.textContent = 'BS · ' + bsFullLabel(fmtDate(cur.y, cur.m, cur.d));
     }
     let scrollTimer = null;
-    back.querySelectorAll('.patro-wheel').forEach(el => {
+    back.querySelectorAll('.cal-wheel').forEach(el => {
       el.addEventListener('scroll', () => {
         clearTimeout(scrollTimer);
         scrollTimer = setTimeout(() => {
           const idx = Math.max(0, Math.round(el.scrollTop / ITEM));
           const k = el.dataset.wheel;
-          if (k === 'y') cur.y = years()[Math.min(idx, years().length - 1)];
+          if (k === 'y') cur.y = years[Math.min(idx, years.length - 1)];
           else if (k === 'm') cur.m = Math.min(idx, 11);
           else cur.d = Math.min(idx + 1, daysIn());
           fillAll();
         }, 90);
       }, { passive: true });
       el.addEventListener('click', e => {
-        const item = e.target.closest('.patro-wheel-item');
+        const item = e.target.closest('.cal-wheel-item');
         if (item) el.scrollTo({ top: Number(item.dataset.idx) * ITEM, behavior: 'smooth' });
       });
     });
@@ -1400,32 +1341,18 @@
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     document.addEventListener('keydown', key, true);
     back.addEventListener('click', e => {
-      const modeBtn = e.target.closest('[data-pick-mode]');
-      if (modeBtn && modeBtn.dataset.pickMode !== mode) {
-        // Convert current selection to the other system.
-        const adStr = mode === 'bs' ? bsToAdStr(cur.y, cur.m, cur.d) : fmtDate(cur.y, cur.m, cur.d);
-        mode = modeBtn.dataset.pickMode;
-        if (mode === 'bs') { const b = adToBs(adStr); if (b) cur = { y: b.year, m: b.month, d: b.day }; }
-        else cur = { y: Number(adStr.slice(0, 4)), m: Number(adStr.slice(5, 7)) - 1, d: Number(adStr.slice(8, 10)) };
-        fillAll();
-      } else if (e.target.closest('.patro-picker-today')) {
+      if (e.target.closest('.cal-picker-today')) {
         const n = new Date();
-        const adStr = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
-        if (mode === 'bs') { const b = adToBs(adStr); if (b) cur = { y: b.year, m: b.month, d: b.day }; }
-        else cur = { y: n.getFullYear(), m: n.getMonth(), d: n.getDate() };
+        cur = { y: n.getFullYear(), m: n.getMonth(), d: n.getDate() };
         fillAll();
-      } else if (e.target.closest('.patro-picker-cancel') || e.target === back) close();
-      else if (e.target.closest('.patro-picker-select')) {
-        const native = back.querySelector('.patro-native-date');
-        const adStr = mode === 'bs' ? bsToAdStr(cur.y, cur.m, cur.d) : fmtDate(cur.y, cur.m, cur.d);
-        state.calMode = mode;
-        try { localStorage.setItem('roster_cal_mode', mode); } catch (_) {}
+      } else if (e.target.closest('.cal-picker-cancel') || e.target === back) close();
+      else if (e.target.closest('.cal-picker-select')) {
+        const adStr = fmtDate(cur.y, cur.m, cur.d);
         close();
         goTo(adStr); state.view = 'month'; paint();
-        if (native) native.value = adStr;
       }
     });
-    back.querySelector('.patro-native-date').addEventListener('change', e => {
+    back.querySelector('.cal-native-date').addEventListener('change', e => {
       if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { close(); goTo(e.target.value); state.view = 'month'; paint(); }
     });
     fillAll();
@@ -1491,14 +1418,10 @@
         state.filterPerson = state.filterPerson === picked && picked !== 'All' ? 'All' : picked;
         state.selectedShiftId = null; state.editingShiftId = null;
         paint();
-      } else if ((el = hit(e, '[data-cal-mode]'))) {
-        state.calMode = el.dataset.calMode;
-        try { localStorage.setItem('roster_cal_mode', state.calMode); } catch (_) {}
-        syncFromSelected(); paint();
       } else if (hit(e, '[data-open-date-picker]')) openDatePickerSheet();
       else if ((el = hit(e, '[data-cal-view]'))) { state.view = el.dataset.calView; paint(); }
       else if ((el = hit(e, '[data-year-month]'))) {
-        if (state.calMode === 'bs') state.bsMonth = Number(el.dataset.yearMonth); else state.month = Number(el.dataset.yearMonth);
+        state.month = Number(el.dataset.yearMonth);
         state.view = 'month'; state.selectedShiftId = null; state.editingShiftId = null; paint();
       }
       else if ((el = hit(e, '[data-year-date]'))) { goTo(el.dataset.yearDate); state.view = 'month'; paint(); }
@@ -1633,5 +1556,21 @@
 
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
 
-  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  // "Show BS dates" lives only in the header More menu (index.html), never in Roster.
+  function setShowBs(on) {
+    state.showBs = Boolean(on);
+    try { localStorage.setItem('roster_show_bs', state.showBs ? '1' : '0'); } catch (_) {}
+    const toggle = typeof document !== 'undefined' ? document.querySelector('[data-bs-toggle]') : null;
+    if (toggle) toggle.checked = state.showBs;
+    if (typeof document !== 'undefined' && document.querySelector('#view-roster [data-slot="calendar"]')) paint();
+  }
+  if (typeof document !== 'undefined') {
+    const bsToggle = document.querySelector('[data-bs-toggle]');
+    if (bsToggle) {
+      bsToggle.checked = state.showBs;
+      bsToggle.addEventListener('change', () => setShowBs(bsToggle.checked));
+    }
+  }
+
+  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

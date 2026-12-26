@@ -50,6 +50,6 @@ test('reminders for the whole household accept All and keep the stored value', a
 
 test('the roster and pay filters use All and no personal names remain in app code', () => {
   for (const file of ['js/roster.js', 'js/pay.js']) assert.match(read(file), /filterPerson: 'All'/);
-  const app = ['index.html', 'styles.css', 'ios.css', 'roster-refresh.css', 'home.css', ...fs.readdirSync(path.join(__dirname, '../js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
+  const app = ['index.html', 'styles.css', 'ios.css', 'ui-refresh.css', ...fs.readdirSync(path.join(__dirname, '../js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   for (const file of app) assert.doesNotMatch(read(file), /sachet|sandhya|--p2\b|'Both'/, file);
 });

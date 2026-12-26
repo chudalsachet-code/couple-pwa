@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v99'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v100'; // keep in step with CACHE_NAME in sw.js
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
   const day = (v) => { const d = v ? new Date(v + 'T12:00:00') : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : ''; };

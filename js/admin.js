@@ -149,8 +149,7 @@
         else if (e.target === back || e.target.closest('[data-cancel]')) done(null);
       });
       document.addEventListener('keydown', key, true);
-      document.body.appendChild(back);
-      input.focus({ preventScroll: true });
+      document.body.appendChild(back); // no auto-focus: keyboard opens only on a tap into the field
     });
   }
 

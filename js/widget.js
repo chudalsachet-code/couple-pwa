@@ -420,7 +420,6 @@ ${picker ? `<g transform="translate(0,126)">${onyxClawHand(42, s)}${onyxClawHand
 <filter id="bubblesSoft${s}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2"/></filter>
 <clipPath id="bubblesHeadClip${s}"><path d="M88 20 C126 20 158 43 160 76 C162 112 132 138 88 138 C44 138 14 112 16 76 C18 43 50 20 88 20Z"/></clipPath>
 </defs>
-<ellipse cx="88" cy="203" rx="58" ry="6" fill="#000000" opacity=".28" filter="url(#bubblesSoft${s})"/>
 <g class="bubbles-antennae" stroke-linecap="round" fill="none">
 <path d="M58 26 L49 3" stroke="#111827" stroke-width="5"/>
 <path d="M118 26 L127 3" stroke="#111827" stroke-width="5"/>

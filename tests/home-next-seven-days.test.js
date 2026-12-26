@@ -18,7 +18,7 @@ test("Home schedule summary labels the rolling seven-day period", async () => {
 });
 
 test("Home schedule has responsive premium styling and reduced-motion support", async () => {
-  const css = await readFile(new URL("../home.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../ui-refresh.css", import.meta.url), "utf8");
   assert.match(css, /\.hm-next7-card/);
   assert.match(css, /\.hm-next7-card \.hm-day\.is-today/);
   assert.match(css, /@media\(max-width:380px\)/);

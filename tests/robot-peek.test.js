@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v99/);
+  assert.match(read('sw.js'), /couple-pwa-v100/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
@@ -107,18 +107,31 @@ test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edg
   assert.match(css, /\.ai-widget-root\.is-open \.robot-peek-2/);
   assert.match(css, /\.is-robot2-edge \.ai-widget-launcher \{ display: none !important; \}/);
   assert.match(read('js/app.js'), /closest\('#robot-peek-2'\)/);
-  // Geometry: same size/spot as Nova — 50x64 box, right:8px,
-  // bottom nav+8px flying above bar, bob + blink/smile 5s
+  // Geometry: same size/spot as Nova — 50x64 box, right:8px — but
+  // standing flush on the bar: bottom is exactly --bot-nav-top (no
+  // +8px gap), no bob lifting her feet, blink/smile still 5s
   assert.match(css, /--bottom-nav-height: var\(--bot-nav-top\)/);
-  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(8px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bot-nav-top\) \+ 8px\);[\s\S]*?width: 50px; height: 64px;[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
-  assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;[\s\S]*?width: 50px; height: 64px;[\s\S]*?touch-action: none;/);
-  assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 50px;[\s\S]*?height: 64px;/);
+  assert.match(css, /\.robot-peek-2 \{[^}]*right: max\(8px, env\(safe-area-inset-right, 0px\)\);[^}]*bottom: var\(--bot-nav-top\);[^}]*width: 50px; height: 64px;[^}]*z-index: 31;[^}]*pointer-events: none;[^}]*\}/);
+  assert.doesNotMatch(css, /\.robot-peek-2 \{[^}]*animation:/); // no bob: feet stay on the bar
+  assert.doesNotMatch(css, /bubblesBob/);
+  // Soles flush: art height follows the viewBox (no letterbox gap
+  // under the feet) anchored to the box bottom, and no shadow below
+  // her legs — no ground-shadow ellipse in the SVG, no downward
+  // drop-shadow offset in CSS
+  assert.match(css, /\.robot-peek-2__hit \{[^}]*pointer-events: auto;[^}]*align-items: flex-end;[^}]*width: 50px; height: 64px;[^}]*touch-action: none;/);
+  assert.match(css, /\.ai-bot-violet \{[^}]*width: 50px;[^}]*height: auto;[^}]*filter: drop-shadow\(-3px 0 8px/);
+  assert.doesNotMatch(js, /cx="88" cy="203"/); // removed black shadow ellipse under her feet
+  // Other robots checked: Nova's cyan hover shadow is intentional
+  // (she flies); Pearl/Onyx have no ground-shadow ellipse at all
+  assert.match(js, /class="nova-shadow" cx="80" cy="200"[^>]*fill="#22d3ee"/);
+  assert.equal((js.match(/-shadow"/g) || []).length, 1);
+  // Saved drag position still wins over the flush default
+  assert.match(js, /if \(peek2 && isFinite\(p\.y\)\) \{[\s\S]*?peek2\.style\.left = `\$\{c\.x\}px`; peek2\.style\.top = `\$\{c\.y\}px`;/);
   assert.match(css, /\.robot-peek-2\.is-dragging/);
   assert.match(css, /\.robot-peek-2 \.bubbles-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite;/);
   assert.match(css, /\.robot-peek-2 \.bubbles-mouth \{[\s\S]*?animation: botSmile 5s ease-in-out infinite;/);
-  assert.match(css, /@keyframes bubblesBob/);
-  assert.match(css, /\.bot-paused \.robot-peek-2/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2,[\s\S]*?animation: none !important;/);
+  assert.match(css, /\.bot-paused \.bubbles-eye/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2 \.bubbles-eye,[\s\S]*?animation: none !important;/);
   assert.match(read('sunlit.css'), /\.bot-picker \.bot-card \.ai-bot-violet \{ width: 34px/);
 });
 

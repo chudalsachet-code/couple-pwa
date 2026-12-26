@@ -8,9 +8,9 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('mobile theme is loaded last and precached with a bumped cache', () => {
   const html = read('index.html');
-  assert.ok(html.indexOf('mobile.css') > html.indexOf('luxe.css'), 'mobile.css must load after luxe.css');
+  assert.ok(html.indexOf('mobile.css') > html.indexOf('ios.css'), 'mobile.css must load after ios.css (incl. merged luxe layer)');
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v99/);
+  assert.match(sw, /couple-pwa-v100/);
   assert.match(sw, /\.\/mobile\.css/);
   assert.ok(fs.existsSync(path.join(root, 'mobile.css')));
 });
@@ -36,7 +36,7 @@ test('sheet dismiss: Escape, scrim, dialog semantics, scrollable sheet CSS', () 
   assert.match(ui, /Escape/);
   assert.match(ui, /aria-modal/);
   assert.match(ui, /scrim\.addEventListener\('click'/);
-  const css = read('luxe.css');
+  const css = read('ios.css');
   assert.match(css, /\.form-sheet\.is-open[^}]*overflow-y:\s*auto/);
   assert.match(css, /touch-action:\s*pan-y/);
   assert.match(css, /overscroll-behavior:\s*contain/);
@@ -49,7 +49,7 @@ test('widget is static so chat/keyboard can never move it', () => {
 });
 
 test('export panel is contained and undo button is a compact pill', () => {
-  const css = read('luxe.css');
+  const css = read('ios.css');
   assert.match(css, /\.hm-export\s*>\s*div[^}]*position:\s*absolute/);
   assert.match(css, /\.ai-undo-btn[^}]*min-height:\s*40px/);
   assert.match(read('js/home.js'), /hm-export/);

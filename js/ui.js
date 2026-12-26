@@ -103,6 +103,27 @@
     applyTheme();
   });
 
+  // Publish the visual viewport so bottom sheets can ride above the iOS
+  // keyboard (fixed elements stay on the layout viewport there). Pinch-zoom
+  // also shrinks visualViewport.height, so ignore it for the keyboard inset.
+  // app.js publishes the same numbers as --ai-* for the chat panel; sheets
+  // use these generic names so they work even before app.js runs.
+  function syncVisualViewport() {
+    const viewport = window.visualViewport;
+    const height = viewport?.height || window.innerHeight || root.clientHeight;
+    const top = viewport?.offsetTop || 0;
+    const zoomed = (viewport?.scale || 1) > 1.01;
+    const keyboard = viewport && !zoomed ? Math.max(0, window.innerHeight - height - top) : 0;
+    root.style.setProperty('--vv-height', `${Math.round(height)}px`);
+    root.style.setProperty('--vv-top', `${Math.round(zoomed ? 0 : top)}px`);
+    root.style.setProperty('--kb-inset', `${Math.round(keyboard)}px`);
+  }
+  syncVisualViewport();
+  window.visualViewport?.addEventListener('resize', syncVisualViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncVisualViewport, { passive: true });
+  window.addEventListener('resize', syncVisualViewport, { passive: true });
+  window.addEventListener('orientationchange', syncVisualViewport, { passive: true });
+
   // Bottom-sheet replacement for window.confirm. Resolves true only when the action button is tapped.
   function confirmSheet(message, action = 'Delete') {
     return new Promise((resolve) => {
@@ -150,7 +171,7 @@
   // Turns an add/edit card into a bottom sheet. `ids` remembers which sheets are open across redraws.
   const openSheets = new Set();
   const sheetStack = []; // open sheet closers, topmost last, for Escape
-  const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet';
+  const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet, .theme-sheet-backdrop, .patro-picker-backdrop';
   let lockedScrollY = 0;
   let scrollIsLocked = false;
   const syncLock = () => {
@@ -168,12 +189,33 @@
   };
   // Escape closes only the topmost sheet (confirm/notify handle their own, earlier in capture).
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !sheetStack.length) return;
-    if (document.querySelector('.ui-sheet-backdrop')) return;
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('.ui-sheet-backdrop, .theme-sheet-backdrop, .patro-picker-backdrop')) return;
+    const orphan = document.querySelector('#time-picker-overlay, .roster-toast-backdrop');
+    if (orphan) { e.preventDefault(); orphan.remove(); syncLock(); return; }
+    // Account/label sheets and the date popover close themselves; don't also
+    // close the form sheet underneath them on the same Escape.
+    if (document.querySelector('.time-modal-backdrop, .roster-date-popover')) return;
+    if (!sheetStack.length) {
+      const cancelEdit = document.querySelector('.tab-view:not(.hidden) .edit-shift-form .cancel-edit-shift');
+      if (cancelEdit) { e.preventDefault(); cancelEdit.click(); }
+      return;
+    }
     e.preventDefault();
     while (sheetStack.length && !sheetStack[sheetStack.length - 1].card.isConnected) sheetStack.pop();
     sheetStack[sheetStack.length - 1]?.close();
   });
+  // The edit-shift sheet has no scrim element: a tap outside it dismisses it
+  // (via its own Cancel, so roster state stays consistent) instead of
+  // falling through to the frozen page behind it.
+  document.addEventListener('click', (e) => {
+    const form = document.querySelector('.tab-view:not(.hidden) .edit-shift-form');
+    if (!form || form.contains(e.target)) return;
+    if (document.querySelector('.ui-sheet-backdrop, .time-modal-backdrop, .theme-sheet-backdrop, .patro-picker-backdrop, .roster-toast-backdrop, .roster-date-popover')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    form.querySelector('.cancel-edit-shift')?.click();
+  }, true);
   function sheet(card, { id, title, button, onClose }) {
     if (!card) return null;
     card.classList.add('form-sheet');
@@ -208,12 +250,10 @@
       syncLock();
       if (!focus || on === wasOpen) return;
       if (on) {
+        // Never focus a field on open: that pops the keyboard and jumps the
+        // sheet before the person has chosen what to type. Focus returns to
+        // the opener on close (a button, so no keyboard there either).
         returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : trigger;
-        // Fine pointers only: focusing a field on touch pops the keyboard and jumps the sheet.
-        if (window.matchMedia?.('(pointer: fine)').matches) {
-          card.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
-            ?.focus({ preventScroll: true });
-        }
       } else if (returnFocusTo?.isConnected) {
         returnFocusTo.focus({ preventScroll: true });
         returnFocusTo = null;

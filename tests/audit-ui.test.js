@@ -9,8 +9,8 @@ const path = require('node:path');
 const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const CSS = ['styles.css', 'pay.css', 'ai.css', 'ui-refresh.css', 'roster-refresh.css',
-  'home.css', 'theme.css', 'ios.css', 'luxe.css', 'mobile.css', 'sunlit.css', 'themes.css'];
+const CSS = ['styles.css', 'pay.css', 'ai.css', 'ui-refresh.css',
+  'theme.css', 'ios.css', 'mobile.css', 'sunlit.css', 'themes.css']; // roster-refresh/home merged into ui-refresh; luxe into ios
 const allCss = () => CSS.map(read).join('\n');
 
 test('audit: cascade order preserved, Patro default, robot picker one row at end of More', () => {
@@ -91,7 +91,7 @@ test('audit: contrast — placeholder, accent text and white-on-accent in every 
     ['sunlit dark', tokens(sun, /:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/)]
   ];
   for (const id of ['terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios', 'patro']) {
-    blocks.push([`${id} light`, tokens(th, new RegExp(`data-palette="${id}"\\][^{]*\\{([\\s\\S]*?)\\n\\}`))]);
+    blocks.push([`${id} light`, tokens(th, new RegExp(`:root\\[data-palette="${id}"\\](?:, :root\\[data-palette="${id}"\\]\\[data-theme="dark"\\])? \\{([\\s\\S]*?)\\n\\}`))]);
     if (id !== 'midnight')
       blocks.push([`${id} dark`, tokens(th, new RegExp(`data-palette="${id}"\\]\\[data-theme="dark"\\] \\{([\\s\\S]*?)\\n\\}`))]);
   }
@@ -100,15 +100,16 @@ test('audit: contrast — placeholder, accent text and white-on-accent in every 
     assert.ok(ratio(t['ink-2'], t.recess) >= 4.5, `${name} placeholder ink-2/recess ${ratio(t['ink-2'], t.recess).toFixed(2)}`);
     assert.ok(ratio(t.ink, t.recess) >= 4.5, `${name} field text ink/recess ${ratio(t.ink, t.recess).toFixed(2)}`);
     assert.ok(ratio(t.ink, t.paper) >= 4.5, `${name} ink/paper ${ratio(t.ink, t.paper).toFixed(2)}`);
-    // Accent (terra) is small text: links, ghost buttons, amounts, active nav.
-    assert.ok(ratio(t.terra, t.card) >= 4.5, `${name} accent text terra/card ${ratio(t.terra, t.card).toFixed(2)}`);
+    // Accent small text (links, ghost buttons, amounts, active nav) uses
+    // the contrast-corrected --sun-terra-text; bright --sun-terra is fill/dot only.
+    assert.ok(ratio(t['terra-text'], t.card) >= 4.5, `${name} accent text terra-text/card ${ratio(t['terra-text'], t.card).toFixed(2)}`);
     // White label on the lightest stop of the primary-button gradient.
     if (t['accent-start'])
       assert.ok(ratio('#FFFFFF', t['accent-start']) >= 4.5,
         `${name} white/accent-start ${ratio('#FFFFFF', t['accent-start']).toFixed(2)}`);
   }
-  // Patro active-nav label on its soft pill (light: deep red; dark: bright red).
-  assert.match(th, /data-palette="patro"\] \.bottom-nav \[aria-current="page"\] \{\s*background:var\(--patro-soft\); color:var\(--sun-terra-deep\);/);
+  // Patro active-nav label on its soft pill uses the text variant.
+  assert.match(th, /data-palette="patro"\] \.bottom-nav \[aria-current="page"\] \{\s*background:var\(--patro-soft\); color:var\(--sun-terra-text\);/);
 });
 
 test('audit: form attributes across screens (keyboard, autofill, labels)', () => {

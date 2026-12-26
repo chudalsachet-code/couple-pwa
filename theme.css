@@ -1,4 +1,4 @@
-/* Design layer for the whole app. Loaded last so it wins over older styles. */
+/* Design layer for the whole app (later sheets override it). */
 :root { --ink:var(--text); --soft:var(--text-2); --paper:var(--fill); --card:var(--surface); --brand:var(--accent); --brand-2:var(--accent);
   --brand-grad:linear-gradient(135deg,#4f46e5,#2563eb 55%,#0ea5e9); --lift:0 6px 22px rgba(23,32,51,.07);
   --nav-space:calc(88px + env(safe-area-inset-bottom,0px)); }
@@ -75,9 +75,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 /* Shopping, expenses, history */
 .shop-row { min-height:52px; }
 .shop-item-main { flex:1; min-height:44px; display:flex; align-items:center; gap:10px; font-size:15px; }
-.shop-delete, .expense-row-end button { min-width:40px; min-height:40px; }
+.shop-delete { min-width:40px; min-height:40px; }
 .shop-clear { width:100%; margin-top:12px; }
-.expense-month { margin-top:4px; font-size:13px; opacity:.85; }
 
 /* Robot: hold to move, and its settings in the header menu */
 .ai-widget-launcher { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }

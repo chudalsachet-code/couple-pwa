@@ -3,18 +3,57 @@
    Every palette only remaps the --sun-* tokens (shared tokens derive from
    them) plus a few motif rules. Midnight OLED is dark in both modes. */
 
-/* ---------- Visibility fixes (all palettes, light + dark) ---------- */
+/* ---------- Visibility fixes (all palettes, light + dark) ----------
+   Contrast-corrected: every text token (--sun-*-text, --sun-ink-2,
+   --danger, --warn) is >=4.5:1 on paper/card/recess/recess-2 and on its
+   own tint; bright --sun-terra/sage/mustard/night remain fills/dots only.
+   Solid fills carrying white text use --sun-terra-fill / --success-fill /
+   --accent-fill, each >=4.5:1 under #fff. See tests/themes-loan-edit. */
 input, select, textarea { color: var(--sun-ink); background-color: var(--sun-recess); }
 input::placeholder, textarea::placeholder { color: var(--sun-ink-2); opacity: 1; }
 .muted, .mini-main small, .mini-actions small, .bot-hint { color: var(--sun-ink-2); }
 .bill-badge, .mini-chip { color: var(--sun-ink); }
-button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opacity: .65; }
-:focus-visible { outline: 2px solid var(--sun-terra); outline-offset: 2px; }
-.cat-chip.is-selected, .type-option:has(input:checked) { color: #fff; background: var(--sun-terra-deep); }
+button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opacity: .85; }
+:focus-visible { outline: 2px solid var(--sun-terra-text); outline-offset: 2px; }
+a { color: var(--sun-terra-text); }
+.cat-chip.is-selected, .type-option:has(input:checked) { color: #fff; background: var(--sun-terra-fill); }
 .bottom-nav a, .bottom-nav button { color: var(--sun-ink-2); }
-.bottom-nav .is-active, .bottom-nav [aria-current="page"] { color: var(--sun-terra-deep); }
+.bottom-nav .is-active, .bottom-nav [aria-current="page"],
 :root[data-theme="dark"] .bottom-nav .is-active,
-:root[data-theme="dark"] .bottom-nav [aria-current="page"] { color: var(--sun-terra); }
+:root[data-theme="dark"] .bottom-nav [aria-current="page"] { color: var(--sun-terra-text); }
+/* Company / member names: the dot keeps the chosen bright colour, the
+   label is ink. The roster tag-pill and avatar initial sit ON the chosen
+   colour (inline background, any hex incl. yellow), so a translucent
+   overlay tints it pale with a darkened label in light mode and deep
+   with a lightened label in dark mode — >=4.5:1 for every colour. */
+.legend-item, .pay-comp-name, .company-chip, .pay-chart-legend span { color: var(--sun-ink); }
+.tag-pill, .account-avatar {
+  background-image: linear-gradient(rgba(255,255,255,.74), rgba(255,255,255,.74)) !important;
+  color: var(--sun-ink);
+}
+:root[data-theme="dark"] .tag-pill, :root[data-theme="dark"] .account-avatar,
+:root[data-palette="midnight"] .tag-pill, :root[data-palette="midnight"] .account-avatar {
+  background-image: linear-gradient(rgba(0,0,0,.60), rgba(0,0,0,.60)) !important;
+  color: #fff;
+}
+/* Solid accent/success fills with white text (dark-mode accents are
+   bright, so white on them failed): use the deep fill variants. */
+.mini-add, .ampm-btn.is-active, .patro-picker-select, .bsad-toggle button.is-on,
+#view-roster .cal-day.is-today .day-top > span:first-child,
+#view-roster .cal-day.is-today .bs-day, #view-roster .yr-day.is-selected {
+  background: var(--sun-terra-fill); color: #fff;
+}
+.email-confirmed-icon { background: var(--success-fill); color: #fff; }
+/* Hero small labels sit on the accent gradient, not on card. */
+.hm-hero .eyebrow, .hm-hero .hm-next-label, .expense-hero .expense-kicker,
+.money-hero .eyebrow, .pay-hero-card .pay-hero-label { color: #FFF6E8; }
+:root[data-palette="patro"] .hm-hero .eyebrow,
+:root[data-palette="patro"] .money-hero .eyebrow { color: var(--sun-ink-2); }
+/* Translucent white panels on the accent gradient washed white text out. */
+.wx-days button, .home-page .hm-next, .ai-widget-controls button {
+  background: rgba(0,0,0,.18); color: #fff;
+}
+.household-chat-message.is-mine .household-chat-meta { color: #FFF6E8; }
 
 /* ---------- Theme row + picker sheet ---------- */
 .theme-row { justify-content: space-between; }
@@ -47,7 +86,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 .theme-card strong { display: block; font-size: 12.5px; line-height: 1.25; }
 .theme-card .theme-check {
   position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--sun-terra-deep); color: #fff; font-size: 12px; line-height: 20px;
+  background: var(--sun-terra-fill); color: #fff; font-size: 12px; line-height: 20px;
   text-align: center; display: none;
 }
 .theme-card[aria-checked="true"] { border-color: var(--sun-terra); box-shadow: 0 0 0 2px var(--sun-terra); }
@@ -59,82 +98,171 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 /* ---------- 1 Terracotta Courtyard ---------- */
 :root[data-palette="terracotta"] {
   --sun-paper:#F6E8D8; --sun-card:#FFF6E9; --sun-recess:#EDDCC4; --sun-recess-2:#E0C9A6;
-  --sun-ink:#3E4028; --sun-ink-2:#655E42; --sun-terra:#B8502A; --sun-terra-deep:#8F3B1D;
+  --sun-ink:#3E4028; --sun-ink-2: #5A543B; --sun-terra:#B8502A; --sun-terra-deep:#8F3B1D;
   --sun-sage:#6B7A3F; --sun-sage-deep:#4F5E2C; --sun-mustard:#A97A24; --sun-mustard-soft:#E3C078;
   --sun-night:#44503A; --sun-line:rgba(100,72,40,.16); --sun-line-2:rgba(100,72,40,.32);
-  --accent-fill:linear-gradient(145deg,#B8502A,#8F3B1D 78%); --radius:26px;
+  --accent-fill:linear-gradient(145deg,#B64F2A,#8F3B1D 78%); --radius:26px;
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #8A3C20;
+  --sun-sage-text: #4D582D;
+  --sun-mustard-text: #6C4E17;
+  --sun-night-text: #44503A;
+  --sun-terra-fill: #8F3B1D;
+  --success-fill: #6A793E;
+  --warn: #6D4F0D;
+  --danger: #963127;
 }
+
 :root[data-palette="terracotta"][data-theme="dark"] {
   --sun-paper:#241A12; --sun-card:#33251A; --sun-recess:#3F2E20; --sun-recess-2:#4D3826;
-  --sun-ink:#F5E7D3; --sun-ink-2:#D8C2A6; --sun-terra:#E08A5F; --sun-terra-deep:#8F3B1D;
+  --sun-ink:#F5E7D3; --sun-ink-2: #D8C2A6; --sun-terra:#E08A5F; --sun-terra-deep:#8F3B1D;
   --sun-sage:#A9B87E; --sun-sage-deep:#BCCB92; --sun-mustard:#E3C078; --sun-night:#A9B87E;
   --sun-line:rgba(245,231,211,.15); --sun-line-2:rgba(245,231,211,.32);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #E7A381;
+  --sun-sage-text: #AFBD87;
+  --sun-mustard-text: #E3C078;
+  --sun-night-text: #AFBD87;
+  --sun-terra-fill: #8F3B1D;
+  --success-fill: #6E7852;
+  --warn: #EFDBA3;
+  --danger: #F0A196;
 }
+
 :root[data-palette="terracotta"] .card { border-radius: 28px 28px 14px 14px; }
 
 /* ---------- 2 Midnight OLED Quiet (always dark) ---------- */
 :root[data-palette="midnight"], :root[data-palette="midnight"][data-theme="dark"] {
   color-scheme: dark;
   --sun-paper:#000000; --sun-card:#141414; --sun-recess:#1E1E1E; --sun-recess-2:#2A2A2A;
-  --sun-ink:#F2EDE3; --sun-ink-2:#BDB6A6; --sun-terra:#E8B34B; --sun-terra-deep:#9A6E1E;
+  --sun-ink:#F2EDE3; --sun-ink-2: #BDB6A6; --sun-terra:#E8B34B; --sun-terra-deep:#9A6E1E;
   --sun-sage:#7FE3B0; --sun-sage-deep:#7FE3B0; --sun-mustard:#E8B34B; --sun-mustard-soft:#F2CE84;
   --sun-night:#8FB8FF; --sun-line:rgba(242,237,227,.13); --sun-line-2:rgba(242,237,227,.30);
   --sun-wash:rgba(232,179,75,.07); --sun-wash-2:rgba(127,227,176,.05);
-  --accent-fill:linear-gradient(145deg,#9A6E1E,#7A5514 78%);
-  --danger:#FF9D8F; --warn:#F2CE84;
+  --accent-fill:linear-gradient(145deg,#8F661C,#7A5514 78%);
   --luxe-hero:radial-gradient(120% 170% at 88% -25%,rgba(232,179,75,.22),transparent 55%),linear-gradient(145deg,#1C1C1C,#000 70%);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #E8B34B;
+  --sun-sage-text: #7FE3B0;
+  --sun-mustard-text: #E8B34B;
+  --sun-night-text: #8FB8FF;
+  --sun-terra-fill: #8F661C;
+  --success-fill: #467D61;
+  --warn: #F2CE84;
+  --danger: #FF9D8F;
 }
+
 :root[data-palette="midnight"] body::after { opacity: 0; }
 :root[data-palette="midnight"] .bill-badge.is-overdue,
-:root[data-palette="midnight"] .mini-owes strong { color: var(--sun-mustard); text-shadow: 0 0 12px rgba(232,179,75,.45); }
+:root[data-palette="midnight"] .mini-owes strong { color: var(--sun-mustard-text); text-shadow: 0 0 12px rgba(232,179,75,.45); }
 
 /* ---------- 3 Coastal Linen ---------- */
 :root[data-palette="coastal"] {
   --sun-paper:#EEF3F1; --sun-card:#FBFDFC; --sun-recess:#E0EAE5; --sun-recess-2:#CBDCD2;
-  --sun-ink:#22384A; --sun-ink-2:#4C6577; --sun-terra:#2E6E8E; --sun-terra-deep:#1F546E;
+  --sun-ink:#22384A; --sun-ink-2: #475E6F; --sun-terra:#2E6E8E; --sun-terra-deep:#1F546E;
   --sun-sage:#4E8A72; --sun-sage-deep:#356550; --sun-mustard:#9A7422; --sun-mustard-soft:#E0C98A;
   --sun-night:#2C4A6B; --sun-line:rgba(34,56,74,.13); --sun-line-2:rgba(34,56,74,.28);
   --sun-wash:rgba(127,196,180,.30); --sun-wash-2:rgba(46,110,142,.10);
   --accent-fill:linear-gradient(145deg,#2E6E8E,#1F546E 78%);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #28617D;
+  --sun-sage-text: #386352;
+  --sun-mustard-text: #74571A;
+  --sun-night-text: #2C4A6B;
+  --sun-terra-fill: #1F546E;
+  --success-fill: #477E68;
+  --warn: #77560E;
+  --danger: #A4352A;
 }
+
 :root[data-palette="coastal"][data-theme="dark"] {
   --sun-paper:#10202B; --sun-card:#182C3A; --sun-recess:#213A4C; --sun-recess-2:#2B4A5F;
-  --sun-ink:#EAF3F2; --sun-ink-2:#BCD0D4; --sun-terra:#7FC4DE; --sun-terra-deep:#2E6E8E;
+  --sun-ink:#EAF3F2; --sun-ink-2: #BCD0D4; --sun-terra:#7FC4DE; --sun-terra-deep:#2E6E8E;
   --sun-sage:#8FD0B4; --sun-sage-deep:#A5DCC2; --sun-mustard:#E0C98A; --sun-night:#9DB8DE;
   --sun-line:rgba(234,243,242,.14); --sun-line-2:rgba(234,243,242,.30);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #83C6DF;
+  --sun-sage-text: #8FD0B4;
+  --sun-mustard-text: #E0C98A;
+  --sun-night-text: #A4BDE0;
+  --sun-terra-fill: #2E6E8E;
+  --success-fill: #547B6A;
+  --warn: #EFDBA3;
+  --danger: #F1A69B;
 }
+
 
 /* ---------- 4 Botanical Conservatory ---------- */
 :root[data-palette="botanical"] {
   --sun-paper:#EFF2E6; --sun-card:#FBFCF4; --sun-recess:#E1E8CF; --sun-recess-2:#CBD8AE;
-  --sun-ink:#2F4034; --sun-ink-2:#526652; --sun-terra:#A85B38; --sun-terra-deep:#84431F;
+  --sun-ink:#2F4034; --sun-ink-2: #4B5D4B; --sun-terra:#A85B38; --sun-terra-deep:#84431F;
   --sun-sage:#5F7F5A; --sun-sage-deep:#425E3E; --sun-mustard:#97701F; --sun-mustard-soft:#DEC27E;
   --sun-night:#3E5648; --sun-line:rgba(47,64,52,.14); --sun-line-2:rgba(47,64,52,.30);
   --sun-wash:rgba(95,127,90,.24); --sun-wash-2:rgba(168,91,56,.10);
-  --accent-fill:linear-gradient(145deg,#A85B38,#84431F 78%);
+  --accent-fill:linear-gradient(145deg,#A65A37,#84431F 78%);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #85482C;
+  --sun-sage-text: #465E43;
+  --sun-mustard-text: #705317;
+  --sun-night-text: #3E5648;
+  --sun-terra-fill: #84431F;
+  --success-fill: #5C7B57;
+  --warn: #73530D;
+  --danger: #9D3328;
 }
+
 :root[data-palette="botanical"][data-theme="dark"] {
   --sun-paper:#16211A; --sun-card:#1F2E23; --sun-recess:#293B2E; --sun-recess-2:#354C3B;
-  --sun-ink:#EDF3E4; --sun-ink-2:#C2D2B6; --sun-terra:#E0A173; --sun-terra-deep:#84431F;
+  --sun-ink:#EDF3E4; --sun-ink-2: #C2D2B6; --sun-terra:#E0A173; --sun-terra-deep:#84431F;
   --sun-sage:#A5C49A; --sun-sage-deep:#B7D3AC; --sun-mustard:#DEC27E; --sun-night:#9DB8A8;
   --sun-line:rgba(237,243,228,.14); --sun-line-2:rgba(237,243,228,.30);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #E4AD85;
+  --sun-sage-text: #A8C69D;
+  --sun-mustard-text: #DEC27E;
+  --sun-night-text: #A8C0B2;
+  --sun-terra-fill: #84431F;
+  --success-fill: #65785E;
+  --warn: #EFDBA3;
+  --danger: #F1A69B;
 }
-:root[data-palette="botanical"] .mini-empty::before { content: "❧ "; color: var(--sun-sage); }
+
+:root[data-palette="botanical"] .mini-empty::before { content: "❧ "; color: var(--sun-sage-text); }
 
 /* ---------- 5 Tactile Scrapbook ---------- */
 :root[data-palette="scrapbook"] {
   --sun-paper:#FBF3DC; --sun-card:#FFFDF2; --sun-recess:#F3E5BC; --sun-recess-2:#E8D194;
-  --sun-ink:#43351F; --sun-ink-2:#6E5A36; --sun-terra:#C24E2E; --sun-terra-deep:#9A3A1F;
+  --sun-ink:#43351F; --sun-ink-2: #695633; --sun-terra:#C24E2E; --sun-terra-deep:#9A3A1F;
   --sun-sage:#6E8464; --sun-sage-deep:#4E6446; --sun-mustard:#B98514; --sun-mustard-soft:#EFC65E;
   --sun-night:#4A5A7A; --sun-line:rgba(90,64,32,.18); --sun-line-2:rgba(90,64,32,.36);
   --accent-fill:linear-gradient(145deg,#B84828,#9A3A1F 78%);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #953C23;
+  --sun-sage-text: #4D5C46;
+  --sun-mustard-text: #73520C;
+  --sun-night-text: #495878;
+  --sun-terra-fill: #9A3A1F;
+  --success-fill: #65795C;
+  --warn: #73530D;
+  --danger: #9D3328;
 }
+
 :root[data-palette="scrapbook"][data-theme="dark"] {
   --sun-paper:#2A2113; --sun-card:#372C19; --sun-recess:#443620; --sun-recess-2:#54432A;
-  --sun-ink:#F7ECD2; --sun-ink-2:#DCC69E; --sun-terra:#EE9A72; --sun-terra-deep:#9A3A1F;
+  --sun-ink:#F7ECD2; --sun-ink-2: #DCC69E; --sun-terra:#EE9A72; --sun-terra-deep:#9A3A1F;
   --sun-sage:#A9C29A; --sun-sage-deep:#BCCFA9; --sun-mustard:#EFC65E; --sun-night:#A9B8DE;
   --sun-line:rgba(247,236,210,.16); --sun-line-2:rgba(247,236,210,.34);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #F1AD8D;
+  --sun-sage-text: #B1C7A3;
+  --sun-mustard-text: #EFC65E;
+  --sun-night-text: #B2BFE1;
+  --sun-terra-fill: #9A3A1F;
+  --success-fill: #69785F;
+  --warn: #EFDBA3;
+  --danger: #F0A499;
 }
+
 :root[data-palette="scrapbook"] .card { border: 1.5px dashed var(--sun-line-2); }
 :root[data-palette="scrapbook"] .bill-badge,
 :root[data-palette="scrapbook"] .mini-chip {
@@ -147,55 +275,115 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 /* ---------- 6 Alpine Dusk ---------- */
 :root[data-palette="alpine"] {
   --sun-paper:#E9ECF4; --sun-card:#F7F8FC; --sun-recess:#DCE1EE; --sun-recess-2:#C4CCDF;
-  --sun-ink:#2C3550; --sun-ink-2:#525D7E; --sun-terra:#B2542E; --sun-terra-deep:#9A4A26;
+  --sun-ink:#2C3550; --sun-ink-2: #495370; --sun-terra:#B2542E; --sun-terra-deep:#9A4A26;
   --sun-sage:#66785C; --sun-sage-deep:#4A5A42; --sun-mustard:#9A7422; --sun-mustard-soft:#E3C078;
   --sun-night:#3E4A7A; --sun-line:rgba(44,53,80,.14); --sun-line-2:rgba(44,53,80,.30);
   --sun-wash:rgba(240,169,126,.32); --sun-wash-2:rgba(62,74,122,.14);
-  --accent-fill:linear-gradient(145deg,#B2542E,#9A4A26 78%);
+  --accent-fill:linear-gradient(145deg,#B0532E,#9A4A26 78%);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #863F23;
+  --sun-sage-text: #4A5843;
+  --sun-mustard-text: #694F17;
+  --sun-night-text: #3E4A7A;
+  --sun-terra-fill: #9A4A26;
+  --success-fill: #66785C;
+  --warn: #6D4F0D;
+  --danger: #963127;
 }
+
 :root[data-palette="alpine"][data-theme="dark"] {
   --sun-paper:#171D30; --sun-card:#212A44; --sun-recess:#2B3654; --sun-recess-2:#38466A;
-  --sun-ink:#EEF0FA; --sun-ink-2:#C2C9E0; --sun-terra:#F0A97E; --sun-terra-deep:#9A4A26;
+  --sun-ink:#EEF0FA; --sun-ink-2: #C2C9E0; --sun-terra:#F0A97E; --sun-terra-deep:#9A4A26;
   --sun-sage:#A9C29A; --sun-sage-deep:#BCCFA9; --sun-mustard:#E3C078; --sun-night:#A9B8DE;
   --sun-line:rgba(238,240,250,.14); --sun-line-2:rgba(238,240,250,.30);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #F0AC82;
+  --sun-sage-text: #ACC49E;
+  --sun-mustard-text: #E3C078;
+  --sun-night-text: #AFBDE0;
+  --sun-terra-fill: #9A4A26;
+  --success-fill: #69785F;
+  --warn: #EFDBA3;
+  --danger: #F1A69B;
 }
+
 
 /* ---------- 7 Kyoto Tea Room ---------- */
 :root[data-palette="kyoto"] {
   --sun-paper:#F4F0E6; --sun-card:#FCFAF3; --sun-recess:#EAE3D2; --sun-recess-2:#DCD0B6;
-  --sun-ink:#33302A; --sun-ink-2:#655E50; --sun-terra:#C73E2C; --sun-terra-deep:#9E2B1D;
+  --sun-ink:#33302A; --sun-ink-2: #5D564A; --sun-terra:#C73E2C; --sun-terra-deep:#9E2B1D;
   --sun-sage:#6E7A58; --sun-sage-deep:#505C3E; --sun-mustard:#8F6E24; --sun-mustard-soft:#DCC27E;
   --sun-night:#3E4A63; --sun-line:rgba(51,48,42,.13); --sun-line-2:rgba(51,48,42,.28);
   --sun-wash:rgba(220,194,126,.16); --sun-wash-2:rgba(199,62,44,.05);
   --sun-shadow:0 1px 2px rgba(51,48,42,.05); --sun-shadow-lift:0 4px 16px rgba(51,48,42,.08);
   --accent-fill:#C73E2C; --radius:8px;
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #9D3123;
+  --sun-sage-text: #515A41;
+  --sun-mustard-text: #6D541B;
+  --sun-night-text: #3E4A63;
+  --sun-terra-fill: #9E2B1D;
+  --success-fill: #6C7856;
+  --warn: #71520D;
+  --danger: #9B3228;
 }
+
 :root[data-palette="kyoto"][data-theme="dark"] {
   --sun-paper:#201E1A; --sun-card:#2B2822; --sun-recess:#37332A; --sun-recess-2:#454033;
-  --sun-ink:#F0EBDD; --sun-ink-2:#CBC2AA; --sun-terra:#E86A52; --sun-terra-deep:#9E2B1D;
+  --sun-ink:#F0EBDD; --sun-ink-2: #CBC2AA; --sun-terra:#E86A52; --sun-terra-deep:#9E2B1D;
   --sun-sage:#B0BE94; --sun-sage-deep:#C2CFA6; --sun-mustard:#DCC27E; --sun-night:#A9B8DE;
   --sun-line:rgba(240,235,221,.13); --sun-line-2:rgba(240,235,221,.28);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #EF9A89;
+  --sun-sage-text: #B2BF96;
+  --sun-mustard-text: #DCC27E;
+  --sun-night-text: #ABB9DF;
+  --sun-terra-fill: #9E2B1D;
+  --success-fill: #6D765C;
+  --warn: #EFDBA3;
+  --danger: #F0A196;
 }
+
 :root[data-palette="kyoto"] body::after { opacity: 0; }
 :root[data-palette="kyoto"] .card { border-radius: 8px; }
 
 /* ---------- 8 iOS Native Glass ---------- */
 :root[data-palette="ios"] {
   --sun-paper:#F2F2F7; --sun-card:#FFFFFF; --sun-recess:#E9E9EF; --sun-recess-2:#D8D8E0;
-  --sun-ink:#1C1C1E; --sun-ink-2:#55555C; --sun-terra:#0066D6; --sun-terra-deep:#0055B3;
+  --sun-ink:#1C1C1E; --sun-ink-2: #55555C; --sun-terra:#0066D6; --sun-terra-deep:#0055B3;
   --sun-sage:#248A3D; --sun-sage-deep:#1D7031; --sun-mustard:#9A5B00; --sun-mustard-soft:#FFD60A;
   --sun-night:#3636A8; --sun-line:rgba(60,60,67,.16); --sun-line-2:rgba(60,60,67,.34);
   --sun-wash:rgba(0,102,214,.08); --sun-wash-2:rgba(36,138,61,.06);
   --sun-serif:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
   --sun-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   --accent-fill:#0066D6; --radius:12px;
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #0059BA;
+  --sun-sage-text: #1B692E;
+  --sun-mustard-text: #864F00;
+  --sun-night-text: #3636A8;
+  --sun-terra-fill: #0055B3;
+  --success-fill: #23843B;
+  --warn: #77560E;
+  --danger: #A4352A;
 }
+
 :root[data-palette="ios"][data-theme="dark"] {
   --sun-paper:#000000; --sun-card:#1C1C1E; --sun-recess:#2C2C2E; --sun-recess-2:#3A3A3C;
-  --sun-ink:#F5F5F7; --sun-ink-2:#B4B4BA; --sun-terra:#409CFF; --sun-terra-deep:#0055B3;
+  --sun-ink:#F5F5F7; --sun-ink-2: #B4B4BA; --sun-terra:#409CFF; --sun-terra-deep:#0055B3;
   --sun-sage:#30D158; --sun-sage-deep:#30D158; --sun-mustard:#FFD60A; --sun-night:#8E8EFF;
   --sun-line:rgba(235,235,245,.16); --sun-line-2:rgba(235,235,245,.34);
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #5DABFF;
+  --sun-sage-text: #30D158;
+  --sun-mustard-text: #FFD60A;
+  --sun-night-text: #9E9EFF;
+  --sun-terra-fill: #0055B3;
+  --success-fill: #1E8437;
+  --warn: #EFDBA3;
+  --danger: #F0A196;
 }
+
 :root[data-palette="ios"] body::after { opacity: 0; }
 :root[data-palette="ios"] .card { border-radius: 12px; }
 :root[data-palette="ios"] .bottom-nav, :root[data-palette="ios"] .app-header,
@@ -207,7 +395,7 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 /* ---------- Patro Crimson (default) — Hamro-Patro-inspired, original art ---------- */
 :root[data-palette="patro"] {
   --sun-paper:#FBF0EE; --sun-card:#FFF9F7; --sun-recess:#F7E3DF; --sun-recess-2:#EFD0CB;
-  --sun-ink:#2B1A17; --sun-ink-2:#7A5A55; --sun-terra:#D92B2B; --sun-terra-deep:#B91F1F;
+  --sun-ink:#2B1A17; --sun-ink-2: #71544F; --sun-terra:#D92B2B; --sun-terra-deep:#B91F1F;
   --sun-sage:#2E7D4F; --sun-sage-deep:#22603C; --sun-mustard:#B26A00; --sun-mustard-soft:#F6C453;
   --sun-night:#4A3A8A; --sun-line:rgba(120,40,40,.13); --sun-line-2:rgba(120,40,40,.28);
   --sun-wash:rgba(217,43,43,.10); --sun-wash-2:rgba(246,196,83,.16);
@@ -215,22 +403,42 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   --sun-shadow-lift:0 2px 6px rgba(90,20,20,.07),0 20px 44px rgba(90,20,20,.14);
   --sun-serif:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
   --sun-sans:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
-  --accent-fill:linear-gradient(145deg,#D92B2B,#B91F1F 80%);
-  --danger:#B91F1F; --danger-fill:#B91F1F; --radius:22px;
+  --accent-fill:linear-gradient(145deg,#D22A2A,#B91F1F 80%);
+  --danger-fill:#B91F1F; --radius:22px;
   --patro-soft:#FBE3E0; --patro-art-1:#F6C9A8; --patro-art-2:#A8C6D8; --patro-art-3:#5E7A8A;
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #AE2222;
+  --sun-sage-text: #266741;
+  --sun-mustard-text: #844E00;
+  --sun-night-text: #4A3A8A;
+  --sun-terra-fill: #B91F1F;
+  --success-fill: #2E7D4F;
+  --warn: #75550E;
+  --danger: #B21E1E;
 }
+
 :root[data-palette="patro"][data-theme="dark"] {
   --sun-paper:#0D0D10; --sun-card:#1A1A1F; --sun-recess:#232329; --sun-recess-2:#2E2E36;
-  --sun-ink:#FFFFFF; --sun-ink-2:#B8B0B4; --sun-terra:#FF5A52; --sun-terra-deep:#C81E1E;
+  --sun-ink:#FFFFFF; --sun-ink-2: #B8B0B4; --sun-terra:#FF5A52; --sun-terra-deep:#C81E1E;
   --sun-sage:#5FD68B; --sun-sage-deep:#5FD68B; --sun-mustard:#F6C453; --sun-mustard-soft:#F6C453;
   --sun-night:#A79BFF; --sun-line:rgba(255,255,255,.10); --sun-line-2:rgba(255,255,255,.24);
   --sun-wash:rgba(255,90,82,.10); --sun-wash-2:rgba(246,196,83,.07);
   --sun-shadow:0 1px 2px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.5);
   --sun-shadow-lift:0 2px 8px rgba(0,0,0,.55),0 22px 52px rgba(0,0,0,.6);
-  --accent-fill:linear-gradient(145deg,#D92B2B,#C81E1E 80%);
-  --danger:#FF8A80; --danger-fill:#C81E1E; --scrim:rgba(0,0,0,.66);
+  --accent-fill:linear-gradient(145deg,#D22A2A,#C81E1E 80%);
+  --danger-fill:#C81E1E; --scrim:rgba(0,0,0,.66);
   --patro-soft:rgba(255,90,82,.16); --patro-art-1:#6B4A3A; --patro-art-2:#2E4454; --patro-art-3:#16222C;
+  /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
+  --sun-terra-text: #FF716A;
+  --sun-sage-text: #5FD68B;
+  --sun-mustard-text: #F6C453;
+  --sun-night-text: #A79BFF;
+  --sun-terra-fill: #C81E1E;
+  --success-fill: #398053;
+  --warn: #EFDBA3;
+  --danger: #FF8A80;
 }
+
 :root[data-palette="patro"] body::after { opacity:0; }
 :root[data-palette="patro"] body { font-family:var(--sun-sans); letter-spacing:-.01em; }
 :root[data-palette="patro"] h1,:root[data-palette="patro"] h2,:root[data-palette="patro"] h3,
@@ -245,12 +453,12 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 :root[data-palette="patro"] .mini-card { padding:6px 14px; }
 :root[data-palette="patro"] .mini-row { min-height:56px; }
 :root[data-palette="patro"] .mini-main strong { font-size:16px; font-weight:700; }
-:root[data-palette="patro"] .mini-end > strong { color:var(--sun-terra); font-size:17px; font-weight:800; }
+:root[data-palette="patro"] .mini-end > strong { color:var(--sun-terra-text); font-size:17px; font-weight:800; }
 :root[data-palette="patro"] .bill-badge,:root[data-palette="patro"] .mini-chip,:root[data-palette="patro"] .tag-pill {
-  border-radius:999px; padding:3px 10px; font-weight:700; background:var(--patro-soft); color:var(--sun-terra-deep);
+  border-radius:999px; padding:3px 10px; font-weight:700; background:var(--patro-soft); color:var(--sun-terra-text);
 }
 :root[data-palette="patro"][data-theme="dark"] .bill-badge,
-:root[data-palette="patro"][data-theme="dark"] .mini-chip { color:var(--sun-terra); }
+:root[data-palette="patro"][data-theme="dark"] .mini-chip { color:var(--sun-terra-text); }
 :root[data-palette="patro"] .btn-primary { border-radius:999px; min-height:50px; font-weight:700; background:var(--accent-fill); }
 :root[data-palette="patro"] .btn-ghost { border-radius:999px; min-height:44px; font-weight:600; }
 :root[data-palette="patro"] input,:root[data-palette="patro"] select,:root[data-palette="patro"] textarea {
@@ -267,9 +475,9 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
   border-radius:18px; margin:4px 2px; min-height:52px; color:var(--sun-ink-2);
 }
 :root[data-palette="patro"] .bottom-nav .is-active,:root[data-palette="patro"] .bottom-nav [aria-current="page"] {
-  background:var(--patro-soft); color:var(--sun-terra-deep);
+  background:var(--patro-soft); color:var(--sun-terra-text);
 }
-:root[data-palette="patro"][data-theme="dark"] .bottom-nav .is-active,:root[data-palette="patro"][data-theme="dark"] .bottom-nav [aria-current="page"] { color:var(--sun-terra); }
+:root[data-palette="patro"][data-theme="dark"] .bottom-nav .is-active,:root[data-palette="patro"][data-theme="dark"] .bottom-nav [aria-current="page"] { color:var(--sun-terra-text); }
 :root[data-palette="patro"] .app-header { background:transparent; border-bottom:0; }
 :root[data-palette="patro"] .app-header button { border-radius:50%; min-width:44px; min-height:44px; }
 /* Hero cards: original CSS mountain-lake art on the right, legibility fade to card colour. */
@@ -285,12 +493,12 @@ button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opac
 }
 :root[data-palette="patro"] .hm-hero h1 { font-size:30px; }
 :root[data-palette="patro"] .hm-next strong,:root[data-palette="patro"] .expense-total {
-  color:var(--sun-terra); font-weight:800; letter-spacing:-.02em;
+  color:var(--sun-terra-text); font-weight:800; letter-spacing:-.02em;
 }
 :root[data-palette="patro"] .expense-total { font-size:40px; }
 :root[data-palette="patro"] .hm-stat { border-radius:20px; border:1px solid var(--sun-line); background:var(--sun-card); min-height:72px; }
-:root[data-palette="patro"] .hm-stat strong { color:var(--sun-terra); font-size:20px; font-weight:800; }
-:root[data-palette="patro"] .hm-date-badge { border-radius:14px; background:var(--patro-soft); color:var(--sun-terra-deep); }
+:root[data-palette="patro"] .hm-stat strong { color:var(--sun-terra-text); font-size:20px; font-weight:800; }
+:root[data-palette="patro"] .hm-date-badge { border-radius:14px; background:var(--patro-soft); color:var(--sun-terra-text); }
 :root[data-palette="patro"] .hm-category-symbol,:root[data-palette="patro"] .mini-icon {
   border-radius:14px; background:var(--patro-soft);
 }
@@ -397,4 +605,167 @@ img, svg { max-width: 100%; }
 @media (forced-colors: active) {
   :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
   button, input, select, textarea, summary { border: 1px solid ButtonText; }
+}
+
+/* ---------- Forms/sheets: keyboard + scroll guards (layout only) ----------
+   themes.css loads last. No colours here: every sheet keeps its palette.
+   js/ui.js publishes --vv-height/--vv-top/--kb-inset from visualViewport
+   (app.js --ai-* are the same numbers for chat, used as fallback). */
+:root { --vv-height: 100dvh; --vv-top: 0px; --kb-inset: 0px; }
+
+/* Body scroll locked while any sheet/modal is open (ui.js syncLock). */
+body.has-sheet {
+  position: fixed; left: 0; right: 0; width: 100%; max-width: 100%;
+  overflow: hidden; overscroll-behavior: none;
+}
+
+/* Backdrops never widen the page; taps on them dismiss (handlers in JS). */
+.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop,
+.theme-sheet-backdrop, .patro-picker-backdrop, .sheet-scrim {
+  box-sizing: border-box; width: 100%; max-width: 100%;
+  overflow-x: hidden; overscroll-behavior: contain;
+}
+.sheet-scrim { touch-action: none; }
+
+/* Sheets: full width (capped), border-box, vertical scroll only inside.
+   No 100vw anywhere here, so no horizontal shift when a scrollbar or the
+   keyboard appears. */
+.form-sheet.is-open, .edit-shift-form, .ui-confirm, .time-modal,
+.theme-sheet, .patro-picker, .roster-date-popover, .roster-toast {
+  box-sizing: border-box; width: 100%; max-width: 100%;
+  overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.form-sheet.is-open, .edit-shift-form, .theme-sheet, .patro-picker { max-width: min(560px, 100%); }
+.ui-confirm { max-width: min(420px, 100%); }
+.time-modal { max-width: min(430px, 100%); }
+.roster-toast { max-width: min(370px, 100%); }
+.form-sheet.is-open, .edit-shift-form { left: 0; right: 0; margin-left: auto; margin-right: auto; }
+
+/* Fields inside sheets/forms shrink instead of pushing sideways, and stay
+   16px so iOS never auto-zooms (which also shifts the sheet sideways). */
+.form-sheet input, .form-sheet select, .form-sheet textarea,
+.edit-shift-form input, .edit-shift-form select, .edit-shift-form textarea,
+.time-modal input, .time-modal select, .time-modal textarea,
+.ui-confirm input, .patro-picker input, #loan-form input, #loan-form select {
+  box-sizing: border-box; min-width: 0; max-width: 100%;
+}
+.form-sheet input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+.form-sheet select, .form-sheet textarea,
+.edit-shift-form input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+.edit-shift-form select, .edit-shift-form textarea,
+.time-modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+.time-modal select, .time-modal textarea,
+.ui-confirm input, .patro-picker input,
+#loan-form input:not([type="checkbox"]):not([type="radio"]), #loan-form select {
+  font-size: 16px;
+}
+.expense-form-grid, .shift-form-grid, .reminder-datetime-row,
+.theme-grid, .patro-wheels { min-width: 0; max-width: 100%; }
+.theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.patro-wheels { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+.expense-field, .expense-money-input, .reminder-datetime-field { min-width: 0; }
+.expense-money-input input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.cat-chips, .expense-split-pick, .type-picker { max-width: 100%; }
+
+/* Sticky header: sheet bar (form sheets) and modal head (account/label/
+   time) stay put while the sheet body scrolls under them. */
+.sheet-bar { position: sticky; top: -10px; z-index: 5; min-width: 0; }
+.sheet-bar strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time-sheet .time-modal-head {
+  position: sticky; top: 0; z-index: 3;
+  margin: 0 -18px; padding: 6px 18px; background: inherit;
+}
+
+/* Sticky Save footer. The expense/reminder forms become flex columns in a
+   sheet: a grid item can only stick inside its own row, so the old grid
+   layout gave the footer nowhere to travel. */
+.form-sheet.is-open .expense-form, .form-sheet.is-open .reminder-form,
+#loan-form { display: flex; flex-direction: column; }
+#loan-form[hidden] { display: none; }
+.form-sheet [hidden], .edit-shift-form [hidden], #loan-form [hidden],
+.time-modal [hidden], .ui-confirm [hidden] { display: none !important; }
+.time-sheet {
+  padding-left: max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
+}
+.form-sheet.is-open .expense-form-actions, .form-sheet.is-open .form-actions,
+.edit-shift-form .form-actions {
+  position: sticky; z-index: 4;
+}
+.form-sheet.is-open #reminder-create-form > button[type="submit"] {
+  position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); z-index: 4; width: 100%;
+}
+.edit-shift-form > div:has(> .edit-save-btn) {
+  position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); z-index: 4;
+  margin: 0 -18px calc(-16px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: inherit;
+}
+.time-sheet .time-modal-apply {
+  position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); z-index: 4; width: 100%;
+}
+.patro-picker-foot {
+  position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); z-index: 4;
+  margin: 16px -18px calc(-18px - env(safe-area-inset-bottom, 0px));
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: inherit;
+}
+/* Loan form is inline (not a sheet): its Save row sticks above the keyboard. */
+#loan-form .expense-form-actions {
+  position: sticky; z-index: 4;
+  bottom: calc(var(--kb-inset, var(--ai-keyboard-inset, 0px)) + 12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 0; background: var(--surface);
+}
+
+/* Ride above the keyboard: bottom offset = keyboard inset, height capped
+   to the visual viewport (minus safe-area top), on phones and desktop. */
+@media (max-width: 759px) {
+  .form-sheet.is-open, .edit-shift-form {
+    bottom: var(--kb-inset, var(--ai-keyboard-inset, 0px));
+    max-height: min(92dvh, 780px, calc(var(--vv-height, var(--ai-visual-height, 100dvh)) - env(safe-area-inset-top, 0px) - 12px));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .ui-sheet-backdrop {
+    padding-bottom: calc(10px + var(--kb-inset, var(--ai-keyboard-inset, 0px)));
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+  /* Full-bleed bottom sheets: keyboard lifts them, sides stay flush. */
+  .time-modal-backdrop {
+    padding-left: 0; padding-right: 0;
+    padding-bottom: var(--kb-inset, var(--ai-keyboard-inset, 0px));
+  }
+  .roster-toast-backdrop {
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(10px + var(--kb-inset, var(--ai-keyboard-inset, 0px)));
+  }
+  .theme-sheet-backdrop, .patro-picker-backdrop { padding-left: 0; padding-right: 0; padding-bottom: var(--kb-inset, var(--ai-keyboard-inset, 0px)); }
+  .ui-confirm, .time-modal, .roster-toast {
+    max-height: calc(var(--vv-height, var(--ai-visual-height, 100dvh)) - env(safe-area-inset-top, 0px) - 20px);
+  }
+  .account-sheet {
+    height: min(92dvh, calc(var(--vv-height, var(--ai-visual-height, 92dvh)) - 12px));
+    max-height: min(92dvh, calc(var(--vv-height, var(--ai-visual-height, 92dvh)) - 12px));
+  }
+  .theme-sheet, .patro-picker {
+    max-height: min(92dvh, calc(var(--vv-height, var(--ai-visual-height, 100dvh)) - env(safe-area-inset-top, 0px) - 12px));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .roster-date-popover {
+    width: 100% !important; max-width: 100%;
+    bottom: var(--kb-inset, var(--ai-keyboard-inset, 0px));
+    max-height: min(78dvh, calc(var(--vv-height, var(--ai-visual-height, 100dvh)) - env(safe-area-inset-top, 0px) - 12px)) !important;
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 760px) {
+  .form-sheet.is-open, .edit-shift-form, .theme-sheet, .patro-picker,
+  .ui-confirm, .time-modal, .roster-date-popover {
+    max-height: calc(var(--vv-height, 100dvh) - 24px);
+  }
 }

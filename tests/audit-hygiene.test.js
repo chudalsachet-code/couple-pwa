@@ -35,13 +35,31 @@ test('index assets are all in the service-worker shell (offline parity)', () => 
   for (const ref of indexRefs) assert.ok(shellRefs.includes(ref), `${ref} not precached`);
 });
 
-test('no orphan stylesheets; unloaded scripts are comment-only stubs', () => {
-  for (const css of list('.', '.css')) assert.ok(indexRefs.includes(css), `${css} not loaded`);
+test('no orphan stylesheets; unloaded sheets/scripts are comment-only stubs', () => {
+  for (const css of list('.', '.css')) {
+    if (indexRefs.includes(css)) continue;
+    const code = read(css).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    assert.equal(code, '', `${css} has rules but is never loaded`);
+  }
   for (const js of list('js', '.js')) {
     if (indexRefs.includes(`js/${js}`)) continue;
     const code = read(`js/${js}`).replace(/\/\/[^\n]*/g, '').trim();
     assert.equal(code, '', `js/${js} has code but is never loaded`);
   }
+});
+
+test('merged stylesheets stay merged (cascade order preserved by concatenation)', () => {
+  // ui-refresh + roster-refresh + home were adjacent; ios + luxe were adjacent.
+  for (const gone of ['roster-refresh.css', 'home.css', 'luxe.css']) {
+    assert.ok(!indexRefs.includes(gone), `${gone} relinked`);
+    assert.ok(!shellRefs.includes(gone), `${gone} back in APP_SHELL`);
+  }
+  assert.match(read('ui-refresh.css'), /merged: roster-refresh\.css/);
+  assert.match(read('ui-refresh.css'), /merged: home\.css/);
+  assert.match(read('ios.css'), /merged: luxe\.css/);
+  const order = ['styles.css', 'pay.css', 'ai.css', 'ui-refresh.css', 'theme.css', 'ios.css', 'mobile.css', 'sunlit.css', 'themes.css']
+    .map(f => index.indexOf(`./${f}`));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
 test('removed dead helpers stay removed', () => {

@@ -198,20 +198,6 @@
     </section>`;
   }
 
-  function focusBridge() {
-    const input = document.createElement('input');
-    input.setAttribute('aria-hidden', 'true');
-    input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
-    document.body.appendChild(input); input.focus();
-    return input;
-  }
-  function focusWhenReady(selector, bridge, tries = 40) {
-    const target = document.querySelector(selector);
-    if (target && target.offsetParent) { target.focus(); bridge.remove(); }
-    else if (tries) setTimeout(() => focusWhenReady(selector, bridge, tries - 1), 100);
-    else bridge.remove();
-  }
-
   function render() {
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
@@ -228,11 +214,8 @@
       else if (add === 'recurring') window.ExpensesView?.openRecurring?.();
       else if (add === 'reminder') window.RemindersView?.openAdd?.();
       else if (date) window.RosterView?.goTo?.(date);
-      // Focused inside the tap so the iPhone keyboard can open.
-      const bridge = add === 'shopping' ? focusBridge() : null;
-      if (bridge) { const view = $('view-shopping'); if (view) view.innerHTML = ''; }
+      // No auto-focus: the keyboard opens only when they tap into a field.
       document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();
-      if (bridge) focusWhenReady('#shop-input', bridge);
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;

@@ -315,8 +315,7 @@
       const radio = $(kind === 'regular' ? '#expense-kind-regular' : '#expense-kind-everyday', root);
       if (radio && !radio.disabled) { radio.checked = true; applyKind(kind); }
       $('#expense-form-card .sheet-bar strong',root).textContent='Add';
-      sheet.open();
-      $('#expense-description',root)?.focus();
+      sheet.open(); // no auto-focus: keyboard opens only on a tap into a field
     };
     $('#recurring-add-toggle',root)?.addEventListener('click',()=>openForm('regular'));
     $('#everyday-add-toggle',root)?.addEventListener('click',()=>openForm('everyday'));
@@ -335,7 +334,7 @@
       const actualInput = root.querySelector(`[data-actual-amount="${CSS.escape(item.id)}"]`);
       const actual = actualInput ? actualInput.value : undefined;
       const shown = actual !== undefined && actual !== '' ? Number(actual) : Number(item.amount);
-      if(!Number.isFinite(shown) || shown <= 0){ window.UI.notify('Enter amount paid.'); actualInput?.focus(); return; }
+      if(!Number.isFinite(shown) || shown <= 0){ window.UI.notify('Enter amount paid.'); return; }
       if(!await window.UI.confirm(`Mark ${item.description} (${money(shown)}) as paid for ${dateLabel(item.next_due)}?`,'Mark paid'))return;
       btn.disabled=true; try { const result=await window.DB.markRecurringPaid(item, actual); if(result.queued) window.UI.notify('Queued. Will sync when online.'); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
@@ -419,7 +418,7 @@
       if(form) form.hidden=!loanFormOpen;
       event.currentTarget.textContent=loanFormOpen?'Hide form':'+ Lend money';
       event.currentTarget.setAttribute('aria-expanded',String(loanFormOpen));
-      if(loanFormOpen) $('#loan-borrower',root)?.focus();
+      // no auto-focus: keyboard opens only on a tap into a field
     });
     $('#loan-form',root)?.addEventListener('submit',async e=>{
       e.preventDefault(); if (e.currentTarget.dataset.saving === 'true') return; e.currentTarget.dataset.saving = 'true';
@@ -445,7 +444,7 @@
       const loan=(loans||[]).find(x=>x.id===btn.dataset.repay); if(!loan)return;
       const input=root.querySelector(`[data-repay-amount="${CSS.escape(loan.id)}"]`);
       const amount=Number(input?.value);
-      if(!Number.isFinite(amount) || amount<=0){ window.UI.notify('Enter repayment amount.'); input?.focus(); return; }
+      if(!Number.isFinite(amount) || amount<=0){ window.UI.notify('Enter repayment amount.'); return; }
       btn.disabled=true; try { await window.DB.addLoanRepayment(loan,amount); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
     root.querySelectorAll('[data-recover]').forEach(btn=>btn.addEventListener('click',async()=>{

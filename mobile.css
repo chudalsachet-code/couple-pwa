@@ -255,11 +255,13 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 /* ---------- Robot 2 "Bubbles": chibi pink/white robot, right corner ---------- */
-/* Facing the user, flying just above the menu bar.
-   Same size/spot as Nova: 50x64 box at right:8px, bottom nav+8px,
+/* Facing the user, standing flush on the menu bar: same 50x64 box and
+   right:8px spot as Nova, but bottom is exactly --bot-nav-top (the
+   nav's top edge) with no gap, and no bob, so her feet stay touching
+   the bar. A saved drag position (widget.js) overrides this default.
    z-31 above nav and below chat/sheets. Hold 2s to drag anywhere;
    snaps to the nearest screen edge (widget.js 'any' drag, like Nova).
-   Gentle bob; cyan-ring eyes blink + smile widens on the 5s beat. */
+   Cyan-ring eyes blink + smile widens on the 5s beat. */
 /* Distance to the nav's top edge (see --bot-nav-top above); kept as an alias. */
 :root { --bottom-nav-height: var(--bot-nav-top); }
 .ai-widget-root.is-robot2-edge .bot-hands { display: none; }
@@ -271,11 +273,10 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   display: block;
   position: fixed;
   right: max(8px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--bot-nav-top) + 8px);
+  bottom: var(--bot-nav-top);
   width: 50px; height: 64px;
   z-index: 31;
   pointer-events: none;
-  animation: bubblesBob 5s ease-in-out infinite;
 }
 @media (min-width: 760px) {
   .robot-peek-2 { right: calc(50% - 262px); }
@@ -299,9 +300,14 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   display: block;
   flex: none;
   width: 50px;
-  height: 64px;
+  /* Height follows the 176x208 viewBox (~59px) and the hit button's
+     align-items:flex-end anchors it to the box bottom, so the soles
+     (viewBox bottom) sit exactly on the bar — a fixed 64px height
+     letterboxed the art and left a gap under her feet. No downward
+     drop-shadow offset: nothing shadows below her legs. */
+  height: auto;
   overflow: visible;
-  filter: drop-shadow(-3px 7px 12px rgba(131, 24, 67, 0.35));
+  filter: drop-shadow(-3px 0 8px rgba(131, 24, 67, 0.28));
 }
 .robot-peek-2 .bubbles-eye {
   transform-box: fill-box; transform-origin: center;
@@ -310,11 +316,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .robot-peek-2 .bubbles-mouth {
   transform-box: fill-box; transform-origin: center;
   animation: botSmile 5s ease-in-out infinite;
-}
-@keyframes bubblesBob {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  12% { transform: translate3d(0, -3px, 0); }
-  26% { transform: translate3d(0, 0, 0); }
 }
 @keyframes botBlink {
   0%, 7%, 15%, 100% { transform: scaleY(1); }
@@ -326,11 +327,9 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   26%      { transform: scale(1) translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .robot-peek-2,
   .robot-peek-2 .bubbles-eye,
   .robot-peek-2 .bubbles-mouth { animation: none !important; }
 }
-.ai-widget-root.bot-paused .robot-peek-2,
 .ai-widget-root.bot-paused .bubbles-eye,
 .ai-widget-root.bot-paused .bubbles-mouth { animation-play-state: paused; }
 .bot-picker .ai-bot-violet { width: 52px; height: auto; filter: none; }

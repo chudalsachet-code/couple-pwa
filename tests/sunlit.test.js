@@ -17,7 +17,7 @@ test('sunlit: warm-paper tokens, fonts, accents, dark espresso', () => {
   assert.match(html, /family=Inter/);
   // sunlit.css loads last so it wins over luxe/mobile
   assert.ok(html.indexOf('sunlit.css') > html.indexOf('mobile.css'));
-  assert.ok(html.indexOf('mobile.css') > html.indexOf('luxe.css'));
+  assert.ok(html.indexOf('mobile.css') > html.indexOf('ios.css'));
   // paper grain + corner wash, pointer-events none
   assert.match(css, /feTurbulence/);
   assert.match(css, /body::before \{[\s\S]*?pointer-events: none;/);
@@ -58,7 +58,7 @@ test('sunlit automations: time-of-day, split preview, offline queued pill', () =
 
 test('sunlit: service worker shell + cache v97', () => {
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v99/);
+  assert.match(sw, /couple-pwa-v100/);
   assert.match(sw, /'\.\/sunlit\.css'/);
   assert.ok(fs.existsSync(path.join(root, 'sunlit.css')));
 });
