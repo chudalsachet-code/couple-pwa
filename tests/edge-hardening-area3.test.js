@@ -62,7 +62,10 @@ test('gemini proxy blocks suspended/unknown-status accounts and hides upstream e
 
 test('push workers only POST to known push services', async () => {
   for (const dir of ['send-reminder-push', 'weekly-briefing']) {
-    const { isAllowedPushEndpoint } = await import(`../supabase/functions/${dir}/endpoint.mjs`);
+    // endpoint.mjs is stubbed; helper is inlined in index.ts for single-file paste deploy.
+    const idx = read(`supabase/functions/${dir}/index.ts`);
+    const block = idx.match(/\/\/ --- inlined from endpoint\.mjs[^\n]*\n([\s\S]*?)\/\/ --- end inlined endpoint\.mjs ---/)[1];
+    const isAllowedPushEndpoint = new Function(`${block}; return isAllowedPushEndpoint;`)();
     assert.equal(isAllowedPushEndpoint('https://fcm.googleapis.com/fcm/send/abc'), true, dir);
     assert.equal(isAllowedPushEndpoint('https://web.push.apple.com/abc'), true, dir);
     assert.equal(isAllowedPushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/abc'), true, dir);
@@ -112,4 +115,11 @@ test('account deletion functions cap bodies and do not leak raw DB errors', () =
   const owner = read('supabase/functions/owner-delete-user/index.ts');
   assert.match(owner, /\[0-9a-f\]\{8\}/);
   assert.match(owner, /audit log failed/);
+});
+
+test('every edge function is a self-contained single file for Dashboard paste deploy', () => {
+  for (const dir of ['gemini-proxy','send-reminder-push','weekly-briefing','delete-account','owner-delete-user']) {
+    const src = read(`supabase/functions/${dir}/index.ts`);
+    assert.doesNotMatch(src, /from\s+["']\.\//, dir + ' must not import relative files');
+  }
 });

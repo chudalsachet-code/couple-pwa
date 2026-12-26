@@ -18,8 +18,8 @@ For **each** function in the table:
 2. Click the function name (the "Deploy as" name in the table).
 3. Deploy a new version: replace **all** the code with the file from
    GitHub: repo → `supabase/functions/<folder>/index.ts` (copy everything,
-   paste over the old code). If a folder has extra files (like
-   `endpoint.mjs`) and deploy fails because of that, stop and tell Muse.
+   paste over the old code). Paste the single `index.ts` only — every
+   function is self-contained, ignore any other files in the folder.
 4. Check the **JWT verification** toggle matches the table.
 5. Click **Deploy**. Success = green confirmation, version number goes up.
 
