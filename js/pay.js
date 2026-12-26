@@ -270,15 +270,15 @@
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" autocomplete="off" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekend
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" autocomplete="off" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Holiday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" autocomplete="off" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
                           </label>
                         </div>
                         <div class="company-pay-schedules">

@@ -18,13 +18,13 @@
         <div class="card reminder-card" id="reminder-sheet">
           <div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.bell?.(22) || ''}</span><div><h3>Shared reminders</h3><p class="muted">Create reminders for a household member or everyone.</p></div></div>
           <form id="reminder-create-form" class="reminder-form">
-            <label>Title<input name="title" maxlength="120" required placeholder="e.g. Pay electricity bill"></label>
+            <label>Remind us to<input name="title" enterkeyhint="next" autocomplete="off" maxlength="120" required placeholder="e.g. Pay electricity bill"></label>
             <label>Details<textarea name="description" rows="2" placeholder="Optional details"></textarea></label>
             <div class="reminder-datetime-row">
               <div class="reminder-datetime-field"><label for="reminder-date">Date</label><input id="reminder-date" name="remind_date" type="date" required value="${localDateValue(Date.now()+3600000)}"></div>
               <div class="reminder-datetime-field"><label for="reminder-time">Time</label><input id="reminder-time" name="remind_time" type="time" required value="${localTimeValue(Date.now()+3600000)}"></div>
             </div>
-            <label>For<select name="person"><option value="both">Everyone</option>${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
+            <label>Who is it for?<select name="person"><option value="both">Everyone</option>${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
             <button class="btn-primary" type="submit">Save reminder</button>
             <p id="reminder-form-message" role="status" aria-live="polite"></p>
           </form>
@@ -41,7 +41,7 @@
           await render();
         } catch(err) { msg.textContent=err.message || 'Could not save reminder.'; b.disabled=false; }
       });
-      root.querySelectorAll('.reminder-delete').forEach(btn=>btn.addEventListener('click',async()=>{ if(!await window.UI.confirm('Delete this reminder?')) return; btn.disabled=true; try{await window.DB.deleteReminder(btn.dataset.id); await render();}catch(e){alert(e.message);btn.disabled=false;} }));
+      root.querySelectorAll('.reminder-delete').forEach(btn=>btn.addEventListener('click',async()=>{ if(!await window.UI.confirm('Delete this reminder?')) return; btn.disabled=true; try{await window.DB.deleteReminder(btn.dataset.id); await render();}catch(e){window.UI.notify(e.message);btn.disabled=false;} }));
     } catch(err) { root.innerHTML=`<div class="card"><h3>Reminders unavailable</h3><p>${esc(err.message || 'Could not load reminders.')}</p><button class="btn-ghost" id="reminder-retry">Try again</button></div>`; $('reminder-retry')?.addEventListener('click',render); }
   }
   window.RemindersView = { render, openAdd: () => window.UI.setOpen('reminder') };

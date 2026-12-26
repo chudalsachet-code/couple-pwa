@@ -152,3 +152,65 @@
 
   window.UI = { applyTheme, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
 })();
+
+// Shared form behaviour: messages under the field instead of browser bubbles, and a working "next" key.
+(() => {
+  let errorId = 0, focusing = false;
+  const labelFor = (field) => {
+    const label = field.labels?.[0];
+    const text = label?.querySelector('span')?.textContent || label?.firstChild?.textContent || field.getAttribute('aria-label') || field.placeholder || '';
+    return text.replace(/\s*\(.*?\)\s*/g, ' ').replace(/[?:*]+\s*$/, '').trim().toLowerCase() || 'this field';
+  };
+  function messageFor(field) {
+    const v = field.validity;
+    if (v.badInput) return 'Enter a number.';
+    if (v.valueMissing) return field.tagName === 'SELECT' || field.type === 'date' || field.type === 'time' ? `Choose ${labelFor(field)}.` : `Enter ${labelFor(field)}.`;
+    if (v.typeMismatch && field.type === 'email') return 'Enter a valid email address.';
+    if (v.tooShort) return `Use at least ${field.minLength} characters.`;
+    if (v.rangeUnderflow) return `Must be ${field.min} or more.`;
+    if (v.rangeOverflow) return `Must be ${field.max} or less.`;
+    if (v.stepMismatch) return 'Use no more than 2 decimal places.';
+    return field.validationMessage;
+  }
+  function clear(field) {
+    if (!field.dataset?.errorId) return;
+    document.getElementById(field.dataset.errorId)?.remove();
+    delete field.dataset.errorId;
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+  document.addEventListener('invalid', (e) => {
+    const field = e.target;
+    e.preventDefault();
+    clear(field);
+    const note = document.createElement('small');
+    note.className = 'field-error';
+    note.id = `field-error-${++errorId}`;
+    note.setAttribute('role', 'alert');
+    note.textContent = messageFor(field);
+    // Keep the message out of rows that lay their children side by side.
+    const anchor = field.closest('.inline-form, .ai-input-bar, .household-chat-form') || field.closest('.expense-money-input, .password-input-wrap') || field;
+    anchor.after(note);
+    field.dataset.errorId = note.id;
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', note.id);
+    if (focusing) return;
+    focusing = true;
+    for (let d = field.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: 'nearest' });
+    setTimeout(() => { focusing = false; }, 0);
+  }, true);
+  document.addEventListener('input', (e) => clear(e.target), true);
+  document.addEventListener('change', (e) => clear(e.target), true);
+  document.addEventListener('reset', (e) => e.target.querySelectorAll('[data-error-id]').forEach(clear), true);
+
+  // enterkeyhint only renames the key; iOS still submits, so move to the next field ourselves.
+  document.addEventListener('keydown', (e) => {
+    const field = e.target;
+    if (e.key !== 'Enter' || e.isComposing || field.getAttribute?.('enterkeyhint') !== 'next' || !field.form) return;
+    const all = [...field.form.elements].filter((el) => el === field || (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !/^(hidden|checkbox|radio|color|file)$/.test(el.type) && !el.disabled && el.getClientRects().length));
+    const next = all[all.indexOf(field) + 1];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+})();

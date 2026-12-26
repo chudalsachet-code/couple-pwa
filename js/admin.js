@@ -89,7 +89,7 @@
     const el = root();
     if (!el || !state.data) return;
     const searchable = state.section === 'households' || state.section === 'accounts';
-    el.querySelector('[data-tools]').innerHTML = !searchable ? '' : `<input type="search" data-search placeholder="Search ${state.section}" aria-label="Search ${state.section}" value="${esc(state.search)}" />${state.section === 'accounts' ? `<select data-filter aria-label="Filter accounts">${[['all', 'All'], ['active', 'Active this week'], ['inactive', 'Away 30 days'], ['suspended', 'Suspended']].map(([v, l]) => `<option value="${v}" ${state.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}`;
+    el.querySelector('[data-tools]').innerHTML = !searchable ? '' : `<input type="search" enterkeyhint="search" data-search placeholder="Search ${state.section}" aria-label="Search ${state.section}" value="${esc(state.search)}" />${state.section === 'accounts' ? `<select data-filter aria-label="Filter accounts">${[['all', 'All'], ['active', 'Active this week'], ['inactive', 'Away 30 days'], ['suspended', 'Suspended']].map(([v, l]) => `<option value="${v}" ${state.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}`;
     el.querySelectorAll('[data-section]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.section === state.section)));
     paintBody();
     el.querySelector('[data-updated]').textContent = `Updated ${when(state.data.generated_at)}. Activity records metadata only; it does not expose message or expense contents.`;
@@ -189,9 +189,14 @@
       e.preventDefault();
       const message = new FormData(e.target).get('message').trim();
       if (message.length < 3) { window.UI.notify('Please write a short message first.'); return; }
-      if (!await window.UI.confirm('Show this message to every user?', 'Publish')) return;
-      try { await rpc('owner_announce', { p_message: message }); await load(); }
-      catch (err) { window.UI.notify(err.message); }
+      const button = e.target.querySelector('[type=submit]');
+      if (button.disabled) return;
+      button.disabled = true;
+      if (await window.UI.confirm('Show this message to every user?', 'Publish')) {
+        try { await rpc('owner_announce', { p_message: message }); await load(); }
+        catch (err) { window.UI.notify(err.message); }
+      }
+      button.disabled = false;
     });
   }
 

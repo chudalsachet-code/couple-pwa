@@ -64,7 +64,7 @@ test('the add form first asks regular bill vs everyday spending, in friendly wor
   assert.doesNotMatch(ui, />Cadence<|Recurring expense|>Settle<|Settle up/i);
   assert.match(ui, /mini-owes/);
   assert.match(ui, /data-settle/);
-  assert.match(ui, /<legend>Split<\/legend>/);
+  assert.match(ui, /<legend>Split evenly between<\/legend>/);
   assert.match(ui, /anchor_date:entry\.spent_on/);
   assert.doesNotMatch(ui.slice(ui.indexOf('<form id="expense-form"'), ui.indexOf('</form>')), /🛒|🏠|⚡|📱|🌐|categorySymbol/);
   assert.match(ui, /window\.Settle\.categorySymbol\(bill\.category\)/);
