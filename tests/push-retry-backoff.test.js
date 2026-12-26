@@ -10,7 +10,7 @@ import { retryDelaySeconds } from "../supabase/functions/send-reminder-push/retr
 });
 
 test("database claim functions only reclaim failed deliveries after next_attempt_at", async () => {
-  const sql = await readFile(new URL("../supabase/migrations/20261226060000_push_retry_backoff.sql", import.meta.url), "utf8");
+  const sql = await readFile(new URL("../supabase/migrations/20261226044407_push_retry_backoff.sql", import.meta.url), "utf8");
   assert.equal((sql.match(/next_attempt_at IS NULL OR d\.next_attempt_at <= statement_timestamp\(\)/g) || []).length, 2);
   assert.match(sql, /d\.attempts < 5/);
   assert.match(sql, /FOR UPDATE OF d SKIP LOCKED/);
