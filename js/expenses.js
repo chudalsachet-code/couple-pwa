@@ -18,6 +18,7 @@
   let formKind = 'everyday';   // 'everyday' | 'regular' — survives re-renders
   let loansOpen = false;       // Money lent Show/Hide — survives re-renders
   let loanFormOpen = false;
+  let editingLoanId = null;  // recorded loan being edited (Money lent)
   let memorizedCategories = [];
 
   function billStatus(bill, today) {
@@ -134,6 +135,8 @@
         <div class="loan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Repaid"><span style="width:${progress}%"></span></div>
         <div class="mini-actions" hidden>
           <small>Lent ${money(loan.amount)} · ${dateLabel(loan.lent_on)} · ${loan.relationship === 'family' ? 'Family' : 'Friend'} · ${loan.privacy_scope === 'private' ? 'Just me' : 'Household'}</small>
+          <div class="mini-btns"><button type="button" class="btn-ghost" data-edit-loan="${esc(loan.id)}">Edit</button>
+          <button type="button" class="btn-ghost danger" data-delete-loan="${esc(loan.id)}">Delete</button></div>
           ${recovered ? '' : `<div class="loan-repay">
             <label class="recurring-cover"><span>Repaid</span><input type="number" min="0.01" max="${remaining}" step="0.01" inputmode="decimal" placeholder="0.00" data-repay-amount="${esc(loan.id)}" aria-label="Repayment from ${esc(loan.borrower_name)}" /></label>
             <div class="mini-btns"><button type="button" class="btn-primary" data-repay="${esc(loan.id)}">Record repayment</button>
@@ -142,6 +145,7 @@
         </div>
       </article>`;
     };
+    const editingLoan = editingLoanId ? (loans || []).find(l => l.id === editingLoanId) : null;
     const loansOutstanding = Array.isArray(loans) ? loans.reduce((total, l) => total + cents(l.remaining_amount ?? l.amount), 0) / 100 : 0;
 
     root.innerHTML = `
@@ -214,15 +218,16 @@
           ${loans.length ? loans.map(loanCard).join('') : '<p class="mini-empty">Nothing lent.</p>'}
           <button type="button" class="btn-ghost" id="loan-add-toggle" aria-expanded="${loanFormOpen}" aria-controls="loan-form">${loanFormOpen ? 'Hide' : '+ Lend'}</button>
           <form id="loan-form" class="expense-form" ${loanFormOpen ? '' : 'hidden'}>
+            <p class="expense-feedback">${editingLoan ? `Edit loan · repaid ${money(editingLoan.repaid_amount || 0)} of ${money(editingLoan.amount)}` : ''}</p>
             <div class="expense-form-grid">
-              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" placeholder="Sam" required /></label>
-              <label class="expense-field"><span>Who</span><select id="loan-relationship"><option value="friend">Friend</option><option value="family">Family</option></select></label>
-              <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></label>
-              <label class="expense-field"><span>Date lent</span><input id="loan-lent-on" type="date" value="${today}" required /></label>
-              <label class="expense-field"><span>Due back</span><input id="loan-due-on" type="date" /></label>
-              <label class="expense-field"><span>Seen by</span><select id="loan-privacy"><option value="household">Household</option><option value="private">Just me</option></select></label>
+              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" placeholder="Sam" value="${editingLoan ? esc(editingLoan.borrower_name) : ''}" required /></label>
+              <label class="expense-field"><span>Who</span><select id="loan-relationship"><option value="friend" ${editingLoan?.relationship !== 'family' ? 'selected' : ''}>Friend</option><option value="family" ${editingLoan?.relationship === 'family' ? 'selected' : ''}>Family</option></select></label>
+              <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="${editingLoan ? Math.max(0.01, Number(editingLoan.repaid_amount || 0)) : 0.01}" step="0.01" inputmode="decimal" placeholder="0.00" value="${editingLoan ? Number(editingLoan.amount) : ''}" required /></div></label>
+              <label class="expense-field"><span>Date lent</span><input id="loan-lent-on" type="date" value="${editingLoan ? esc(editingLoan.lent_on) : today}" required /></label>
+              <label class="expense-field"><span>Due back</span><input id="loan-due-on" type="date" value="${editingLoan?.due_on ? esc(editingLoan.due_on) : ''}" /></label>
+              <label class="expense-field"><span>Seen by</span><select id="loan-privacy"><option value="household" ${editingLoan?.privacy_scope !== 'private' ? 'selected' : ''}>Household</option><option value="private" ${editingLoan?.privacy_scope === 'private' ? 'selected' : ''}>Just me</option></select></label>
             </div>
-            <div class="expense-form-actions"><button type="submit" class="btn-primary" id="loan-save">Save</button></div>
+            <div class="expense-form-actions"><button type="button" class="btn-ghost" id="loan-cancel" ${editingLoan ? '' : 'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="loan-save">${editingLoan ? 'Update' : 'Save'}</button></div>
             <p class="expense-feedback" id="loan-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
@@ -400,6 +405,7 @@
       event.currentTarget.setAttribute('aria-expanded',String(loansOpen));
     });
     $('#loan-add-toggle',root)?.addEventListener('click',event=>{
+      if (editingLoanId) { editingLoanId=null; loanFormOpen=false; render(); return; }
       loanFormOpen=!loanFormOpen;
       const form=$('#loan-form',root);
       if(form) form.hidden=!loanFormOpen;
@@ -410,10 +416,22 @@
     $('#loan-form',root)?.addEventListener('submit',async e=>{
       e.preventDefault(); const btn=$('#loan-save',root); btn.disabled=true; btn.textContent='Saving…';
       try {
-        await window.DB.addLoan({borrower_name:$('#loan-borrower',root).value,relationship:$('#loan-relationship',root).value,amount:$('#loan-amount',root).value,lent_on:$('#loan-lent-on',root).value,due_on:$('#loan-due-on',root).value || null,privacy_scope:$('#loan-privacy',root).value});
-        loanFormOpen=false; loansOpen=true; await render();
-      } catch(err) { $('#loan-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent='Save'; }
+        const fields={borrower_name:$('#loan-borrower',root).value,relationship:$('#loan-relationship',root).value,amount:$('#loan-amount',root).value,lent_on:$('#loan-lent-on',root).value,due_on:$('#loan-due-on',root).value || null,privacy_scope:$('#loan-privacy',root).value};
+        const existing=editingLoanId ? (loans||[]).find(x=>x.id===editingLoanId) : null;
+        if (existing) await window.DB.updateLoan(existing,fields); else await window.DB.addLoan(fields);
+        editingLoanId=null; loanFormOpen=false; loansOpen=true; await render();
+      } catch(err) { $('#loan-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editingLoanId?'Update':'Save'; }
     });
+    root.querySelectorAll('[data-edit-loan]').forEach(btn=>btn.addEventListener('click',()=>{
+      editingLoanId=btn.dataset.editLoan; loansOpen=true; loanFormOpen=true; render();
+    }));
+    root.querySelectorAll('[data-delete-loan]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const loan=(loans||[]).find(x=>x.id===btn.dataset.deleteLoan); if(!loan)return;
+      if(!await window.UI.confirm(`Delete the loan to ${loan.borrower_name}? Repayment records go too.`,'Delete'))return;
+      btn.disabled=true; try { await window.DB.deleteLoan(loan); if(editingLoanId===loan.id){editingLoanId=null;loanFormOpen=false;} await render(); }
+      catch(err) { window.UI.notify(err.message); btn.disabled=false; }
+    }));
+    $('#loan-cancel',root)?.addEventListener('click',()=>{ editingLoanId=null; loanFormOpen=false; render(); });
     root.querySelectorAll('[data-repay]').forEach(btn=>btn.addEventListener('click',async()=>{
       const loan=(loans||[]).find(x=>x.id===btn.dataset.repay); if(!loan)return;
       const input=root.querySelector(`[data-repay-amount="${CSS.escape(loan.id)}"]`);

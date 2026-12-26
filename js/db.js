@@ -1268,6 +1268,58 @@
       return { ...record, repayments: [], repaid_amount: 0, remaining_amount: record.amount };
     },
 
+    // Edit a recorded loan in place (same row, no duplicate). Amount may not
+    // drop below what has already been repaid.
+    async updateLoan(loan, item = {}) {
+      const household_id = await this.requireHousehold();
+      const loanId = typeof loan === 'string' ? loan : loan?.id;
+      if (!loanId) throw new Error('That loan could not be found. Refresh and try again.');
+      const repaid = Math.round((Number(loan?.repaid_amount) || 0) * 100) / 100;
+      const patch = {
+        borrower_name: String(item.borrower_name || '').trim(),
+        relationship: item.relationship === 'family' ? 'family' : 'friend',
+        amount: Math.round(Number(item.amount) * 100) / 100,
+        lent_on: item.lent_on || localToday(),
+        due_on: item.due_on || null,
+        privacy_scope: item.privacy_scope === 'private' ? 'private' : 'household',
+        updated_at: new Date().toISOString()
+      };
+      if (!patch.borrower_name || patch.borrower_name.length > 80) throw new Error('Enter who borrowed it (up to 80 characters).');
+      if (!Number.isFinite(patch.amount) || patch.amount <= 0) throw new Error('Enter an amount greater than zero.');
+      if (patch.amount < repaid) throw new Error(`Amount cannot be less than the ${repaid.toFixed(2)} already repaid.`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(patch.lent_on)) throw new Error('Choose the date you lent it.');
+      if (patch.due_on && (!/^\d{4}-\d{2}-\d{2}$/.test(patch.due_on) || patch.due_on < patch.lent_on)) {
+        throw new Error('The date it is due back cannot be before the date you lent it.');
+      }
+      // Raising the amount above what was repaid reopens a recovered loan.
+      if (patch.amount > repaid) patch.recovered_at = null;
+      const { data, error } = await window.supabaseClient.from('household_loans')
+        .update(patch).eq('id', loanId).eq('household_id', household_id).select('id');
+      if (error) {
+        if (['42P01', 'PGRST205', '42501', 'PGRST204', '42703'].includes(error.code)) throw new Error('Money lent is not set up in the database yet.');
+        throw new Error(`Could not update that loan: ${error.message}`);
+      }
+      if (!data?.length) throw new Error('Only the person who recorded this loan can edit it.');
+      return { id: loanId, ...patch };
+    },
+
+    async deleteLoan(loan) {
+      const household_id = await this.requireHousehold();
+      const loanId = typeof loan === 'string' ? loan : loan?.id;
+      if (!loanId) throw new Error('That loan could not be found. Refresh and try again.');
+      // Repayments first (FK may not cascade), then the loan itself.
+      const { error: repayError } = await window.supabaseClient.from('household_loan_repayments')
+        .delete().eq('loan_id', loanId).eq('household_id', household_id);
+      if (repayError && !['42P01', 'PGRST205'].includes(repayError.code)) {
+        throw new Error(`Could not delete that loan: ${repayError.message}`);
+      }
+      const { data, error } = await window.supabaseClient.from('household_loans')
+        .delete().eq('id', loanId).eq('household_id', household_id).select('id');
+      if (error) throw new Error(`Could not delete that loan: ${error.message}`);
+      if (!data?.length) throw new Error('Only the person who recorded this loan can delete it.');
+      return { id: loanId, deleted: true };
+    },
+
     async addLoanRepayment(loan, amount, paidOn) {
       const household_id = await this.requireHousehold();
       const loanId = typeof loan === 'string' ? loan : loan?.id;

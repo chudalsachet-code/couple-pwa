@@ -1,6 +1,66 @@
 // Shared iOS-style helpers: theme, confirmation sheet and add-form bottom sheets.
 (() => {
   const THEME_KEY = 'couple_pwa_theme';
+  const PALETTE_KEY = 'couple_pwa_palette';
+  // Palette themes (More menu > Theme). Mode (light/dark) stays separate.
+  const PALETTES = [
+    { id: 'sunlit', name: 'Sunlit Kitchen', sw: ['#F7F3EC', '#C0562F', '#C99A2C'], bg: ['#F7F3EC', '#241B16'] },
+    { id: 'terracotta', name: 'Terracotta Courtyard', sw: ['#F6E8D8', '#B8502A', '#6B7A3F'], bg: ['#F6E8D8', '#241A12'] },
+    { id: 'midnight', name: 'Midnight OLED Quiet', sw: ['#000000', '#E8B34B', '#7FE3B0'], bg: ['#000000', '#000000'] },
+    { id: 'coastal', name: 'Coastal Linen', sw: ['#EEF3F1', '#2E6E8E', '#7FC4B4'], bg: ['#EEF3F1', '#10202B'] },
+    { id: 'botanical', name: 'Botanical Conservatory', sw: ['#EFF2E6', '#5F7F5A', '#A85B38'], bg: ['#EFF2E6', '#16211A'] },
+    { id: 'scrapbook', name: 'Tactile Scrapbook', sw: ['#FBF3DC', '#EFC65E', '#C24E2E'], bg: ['#FBF3DC', '#2A2113'] },
+    { id: 'alpine', name: 'Alpine Dusk', sw: ['#E9ECF4', '#3E4A7A', '#F0A97E'], bg: ['#E9ECF4', '#171D30'] },
+    { id: 'kyoto', name: 'Kyoto Tea Room', sw: ['#F4F0E6', '#C73E2C', '#33302A'], bg: ['#F4F0E6', '#201E1A'] },
+    { id: 'ios', name: 'iOS Native Glass', sw: ['#F2F2F7', '#0066D6', '#30D158'], bg: ['#F2F2F7', '#000000'] }
+  ];
+  const palette = () => {
+    try { const v = localStorage.getItem(PALETTE_KEY); return PALETTES.find(t => t.id === v) || PALETTES[0]; }
+    catch (_) { return PALETTES[0]; }
+  };
+  function applyPalette() {
+    const t = palette();
+    root.dataset.palette = t.id;
+    const dark = root.dataset.theme === 'dark' || t.id === 'midnight';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? t.bg[1] : t.bg[0]));
+    document.querySelectorAll('[data-theme-name]').forEach(el => { el.textContent = t.name; });
+    return t;
+  }
+  function setPalette(id) {
+    if (!PALETTES.some(t => t.id === id)) return palette();
+    try { localStorage.setItem(PALETTE_KEY, id); } catch (_) {}
+    return applyPalette();
+  }
+  // Theme picker: bottom sheet of swatch cards, applies instantly.
+  function openThemeSheet() {
+    document.querySelector('.theme-sheet-backdrop')?.remove();
+    const back = document.createElement('div');
+    back.className = 'theme-sheet-backdrop';
+    const current = palette().id;
+    back.innerHTML = '<div class="theme-sheet" role="dialog" aria-modal="true" aria-label="Choose theme">' +
+      '<h3>Theme</h3><p class="theme-sub">Tap to apply. Dark mode still works with every theme.</p>' +
+      '<div class="theme-grid" role="radiogroup" aria-label="Theme">' +
+      PALETTES.map(t => `<button type="button" class="theme-card" role="radio" aria-checked="${t.id === current}" data-palette-pick="${t.id}">` +
+        `<span class="theme-swatches">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>` +
+        `<strong>${t.name}</strong><span class="theme-check" aria-hidden="true">✓</span></button>`).join('') +
+      '</div></div>';
+    const done = () => { document.removeEventListener('keydown', key, true); back.remove(); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
+    back.addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-palette-pick]');
+      if (pick) {
+        setPalette(pick.dataset.palettePick);
+        back.querySelectorAll('[data-palette-pick]').forEach(c => c.setAttribute('aria-checked', String(c === pick)));
+        setTimeout(done, 350);
+      } else if (e.target === back) done();
+    });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(back);
+    back.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-themes]')) openThemeSheet();
+  });
   const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
   const stored = () => { try { const v = localStorage.getItem(THEME_KEY); return v === 'dark' || v === 'light' ? v : null; } catch (_) { return null; } };
@@ -8,7 +68,7 @@
   function applyTheme() {
     const theme = stored() || (system.matches ? 'dark' : 'light');
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#241B16' : '#F7F3EC');
+    applyPalette();
     const toggle = document.querySelector('[data-theme-toggle]');
     if (toggle) toggle.checked = theme === 'dark';
   }
@@ -23,6 +83,7 @@
     root.classList.add(`sun-${part}`, `sun-${season}`);
     return part;
   }
+  applyPalette(); // before first paint: ui.js loads in <head>
   applySunlit();
   setInterval(applySunlit, 15 * 60 * 1000);
   applyTheme();
@@ -163,5 +224,5 @@
 
   const isOpen = (id) => openSheets.has(id);
 
-  window.UI = { applyTheme, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
+  window.UI = { applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
 })();
