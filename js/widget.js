@@ -9,7 +9,7 @@
   // previously saved choice still applies.
   const STYLES = {
     classic: { name: 'Mint', hands: '#8fd8bd' },
-    violet: { name: 'Peach', hands: '#ffb59d' },
+    violet: { name: 'Buddy', hands: '#f7c948' },
     mint: { name: 'Sky', hands: '#a8c8f0' },
     sunny: { name: 'Sunny', hands: '#f2c14e' }
   };
@@ -35,19 +35,47 @@
         ${eyes()}${blush}${smile()}
         <path d="M30 92q20 7 40 0l-2 8H32z" fill="#8fd8bd"/>
       </g>`,
-    // Robot 2 — Peach: coral cat ears, sleepy-cute lashes, tiny fang smile.
-    violet: `<g class="bot-face">
-        <path d="M24 34L18 12q14 2 20 14z" fill="#ff9d85"/>
-        <path d="M76 34l6-22q-14 2-20 14z" fill="#ff9d85"/>
-        <path d="M25 30l-3-12q8 1 12 8z" fill="#ffd3c2"/>
-        <path d="M75 30l3-12q-8 1-12 8z" fill="#ffd3c2"/>
-        <circle cx="50" cy="58" r="37" fill="#ffe9dd" stroke="#ffb59d" stroke-width="4"/>
-        ${eyes('#4a2c22')}
-        <path d="M29 44q4-3 8-1M63 43q4-2 8 1" fill="none" stroke="#4a2c22" stroke-width="3" stroke-linecap="round"/>
-        ${blush}
-        <path d="M42 67q8 7 16 0" fill="none" stroke="#4a2c22" stroke-width="3.5" stroke-linecap="round"/>
-        <path d="M47 71l2.5 5 2.5-5z" fill="#ffffff"/>
-        <path d="M31 93q19 6 38 0l-2 7H33z" fill="#ffb59d"/>
+    // Robot 2 — Buddy: HEAD ONLY. Cream wide rounded head, yellow cap trim,
+    // ear discs, huge glossy blue "wet" eyes, small smile, rosy blush.
+    // Peeks in from the right screen edge: its left hand (viewer's right)
+    // grips the edge, its right hand (viewer's left, toward screen centre)
+    // waves every 5s. Original SVG inspired by user's reference image.
+    violet: `<g class="bot-face bot2-face">
+        <circle cx="9" cy="54" r="9" fill="#f7c948"/>
+        <circle cx="9" cy="54" r="4.5" fill="#ffe3a3"/>
+        <circle cx="91" cy="54" r="9" fill="#f7c948"/>
+        <circle cx="91" cy="54" r="4.5" fill="#ffe3a3"/>
+        <rect x="12" y="16" width="76" height="70" rx="34" fill="#fffaf0" stroke="#f0d9a8" stroke-width="3"/>
+        <path d="M14 42a34 30 0 0 1 72 0q-36-14-72 0z" fill="#ffd93d"/>
+        <path d="M14 42q36-14 72 0" fill="none" stroke="#f7c948" stroke-width="3"/>
+        <circle cx="50" cy="24" r="4" fill="#fff3cf"/>
+        <g class="bot-eyes bot2-eyes">
+          <ellipse cx="36" cy="56" rx="10.5" ry="13" fill="#ffffff"/>
+          <ellipse cx="64" cy="56" rx="10.5" ry="13" fill="#ffffff"/>
+          <circle cx="36" cy="57" r="8" fill="#3aa0e8"/>
+          <circle cx="64" cy="57" r="8" fill="#3aa0e8"/>
+          <circle cx="36" cy="57" r="4.2" fill="#173a5e"/>
+          <circle cx="64" cy="57" r="4.2" fill="#173a5e"/>
+          <circle cx="33" cy="52" r="2.8" fill="#ffffff"/>
+          <circle cx="61" cy="52" r="2.8" fill="#ffffff"/>
+          <circle cx="39.5" cy="61" r="1.6" fill="#ffffff" opacity=".9"/>
+          <circle cx="67.5" cy="61" r="1.6" fill="#ffffff" opacity=".9"/>
+        </g>
+        <path d="M25 42q5-4 10-2M65 40q5-2 10 2" fill="none" stroke="#8a6d3b" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse class="bot-blush" cx="24" cy="70" rx="7" ry="4.5" fill="#ff9eb0" opacity=".55"/>
+        <ellipse class="bot-blush" cx="76" cy="70" rx="7" ry="4.5" fill="#ff9eb0" opacity=".55"/>
+        <g class="bot2-smile">
+          <path d="M43 72q7 6 14 0" fill="none" stroke="#5b4636" stroke-width="3.2" stroke-linecap="round"/>
+        </g>
+        <g class="bot2-wave-hand">
+          <path d="M17 74q-9-9-9-22" fill="none" stroke="#f7c948" stroke-width="7" stroke-linecap="round"/>
+          <ellipse cx="8" cy="46" rx="7.5" ry="9" fill="#ffd93d"/>
+          <path d="M4 40v-6M8 39v-7M12 40v-6" stroke="#f7c948" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+        </g>
+        <g class="bot2-hold-hand">
+          <ellipse cx="90" cy="74" rx="8" ry="10" fill="#ffd93d"/>
+          <path d="M85 67v9M90 66v10M95 67v9" stroke="#e0a81e" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        </g>
       </g>`,
     // Robot 3 — Sky: rounded-square lavender head, star antenna, side knobs.
     mint: `<g class="bot-face">
@@ -109,12 +137,13 @@
     const h = hands();
     if (h) {
       h.innerHTML = handsSvg(style());
-      h.hidden = isHidden();
+      h.hidden = isHidden() || style() === 'violet'; // Robot 2 has its own hands
     }
     const root = document.getElementById('ai-widget-root');
     if (root) {
       root.dataset.botStyle = style();
       root.classList.toggle('is-bot-hidden', isHidden());
+      root.classList.toggle('is-robot2-edge', style() === 'violet');
       root.classList.toggle('bot-paused', document.hidden);
     }
     const picker = document.querySelector('[data-bot-picker]');
