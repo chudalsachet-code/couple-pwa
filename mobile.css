@@ -246,12 +246,11 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 /* ---------- Robot 2 "Bubbles": chibi pink/white robot, right corner ---------- */
-/* Facing the user, feet standing/gripping on the menu bar's top edge.
-   Same size/spot as Pearl: 37x44 visual (proportional to 88x104)
-   centred in a 50x48 tap target at right:6px, bottom nav-3px, z-31
-   above nav and below chat/sheets. Hold 2s to slide left-right
-   above the bar (widget.js 'bar' drag). Gentle bob; cyan-ring eyes
-   blink + smile widens on the 5s beat (wrapper-positioned groups). */
+/* Facing the user, flying just above the menu bar.
+   Same size/spot as Nova: 50x64 box at right:8px, bottom nav+8px,
+   z-31 above nav and below chat/sheets. Hold 2s to drag anywhere;
+   snaps to the nearest screen edge (widget.js 'any' drag, like Nova).
+   Gentle bob; cyan-ring eyes blink + smile widens on the 5s beat. */
 :root { --bottom-nav-height: 64px; }
 .ai-widget-root.is-robot2-edge .bot-hands { display: none; }
 .ai-widget-root.is-robot2-edge .ai-widget-launcher { display: none !important; }
@@ -261,22 +260,22 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .robot-peek-2 {
   display: block;
   position: fixed;
-  right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--bot-nav-top) - 3px);
-  width: 50px; height: 48px;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bot-nav-top) + 8px);
+  width: 50px; height: 64px;
   z-index: 31;
   pointer-events: none;
   animation: bubblesBob 5s ease-in-out infinite;
 }
 @media (min-width: 760px) {
-  .robot-peek-2 { right: calc(50% - 274px); }
+  .robot-peek-2 { right: calc(50% - 262px); }
 }
 .robot-peek-2__hit {
   pointer-events: auto;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  width: 50px; height: 48px; min-width: 50px; min-height: 48px;
+  width: 50px; height: 64px; min-width: 50px; min-height: 64px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -289,8 +288,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .ai-bot-violet {
   display: block;
   flex: none;
-  width: 37px;
-  height: 44px;
+  width: 50px;
+  height: 64px;
   overflow: visible;
   filter: drop-shadow(-3px 7px 12px rgba(131, 24, 67, 0.35));
 }
@@ -438,4 +437,103 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher .ai-bot-sunny .onyx-eye,
   .ai-widget-launcher .ai-bot-sunny .onyx-eye-glow,
   .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon { transform: none; }
+}
+
+/* ---------- AI robot picker (More menu) ---------- */
+/* Luxe emerald/gold 2x2 card grid. mobile.css loads last, so these
+   rules win over the old 4-across strip in luxe.css/ios.css. */
+.bot-settings {
+  border: 1px solid var(--luxe-gold-line, var(--line));
+  border-radius: var(--r-xl, 20px);
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--luxe-gold, #b08a3c) 14%, transparent), transparent 55%),
+    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--luxe-emerald, #0b5c46) 12%, transparent), transparent 55%),
+    var(--fill);
+  padding: 6px 12px 12px;
+  margin: 6px 0;
+}
+.bot-settings .bot-switch { min-height: 48px; padding: 0 2px; }
+.bot-settings-title { font-size: 15px; font-weight: 700; letter-spacing: .01em; color: var(--text); }
+.bot-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 2px;
+}
+.bot-picker .bot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 108px;
+  padding: 12px 8px 10px;
+  border: 1.5px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--text-2, var(--text));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease;
+  opacity: .82;
+}
+.bot-picker .bot-card:active { transform: scale(.97); }
+.bot-picker .bot-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--luxe-gold, #b08a3c) 65%, transparent);
+  outline-offset: 2px;
+}
+.bot-card-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 66px;
+  border-radius: 14px;
+  background:
+    radial-gradient(70% 90% at 50% 88%, color-mix(in srgb, var(--luxe-gold, #b08a3c) 20%, transparent), transparent 70%),
+    radial-gradient(90% 90% at 50% 10%, color-mix(in srgb, var(--luxe-emerald, #0b5c46) 14%, transparent), transparent 70%);
+  overflow: hidden;
+}
+.bot-card-art .ai-bot { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .28)); }
+.bot-picker .bot-card .ai-bot-classic { width: 56px; height: auto; max-height: 64px; }
+.bot-picker .bot-card .ai-bot-violet { width: 50px; height: auto; max-height: 64px; }
+.bot-picker .bot-card .ai-bot-mint { width: 46px; height: auto; max-height: 64px; }
+.bot-picker .bot-card .ai-bot-sunny { width: 60px; height: auto; max-height: 64px; }
+.bot-card-name { font-size: 13px; font-weight: 650; line-height: 1.1; text-align: center; }
+.bot-card-check {
+  position: absolute;
+  top: 8px; right: 8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--luxe-gold-grad, var(--luxe-gold, #b08a3c));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .3);
+}
+.bot-picker .bot-card[aria-checked="true"] {
+  opacity: 1;
+  border-color: var(--luxe-gold, #b08a3c);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--luxe-gold, #b08a3c) 10%, var(--surface));
+  color: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--luxe-gold, #b08a3c) 45%, transparent),
+    0 10px 22px color-mix(in srgb, var(--luxe-emerald, #0b5c46) 22%, transparent);
+}
+.bot-picker .bot-card[aria-checked="true"] .bot-card-check { display: flex; }
+.bot-settings .bot-hint {
+  display: block;
+  padding: 10px 2px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-2, var(--text));
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-picker .bot-card { transition: none; }
+  .bot-picker .bot-card:active { transform: none; }
 }

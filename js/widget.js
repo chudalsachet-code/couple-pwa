@@ -1,5 +1,5 @@
-// The peek robots: Pearl/Bubbles slide along the menu bar (hold 2s);
-// Nova + Onyx move only via 2s long-press edge drag. Pure inline
+// The peek robots: Pearl slides along the menu bar (hold 2s);
+// Bubbles/Nova snap to any edge, Onyx slides the right edge. Pure inline
 // SVG + CSS — no 3D, no GLB, no embedded photos.
 // Layering (mobile.css): robot z-29 < bottom nav z-30 < hands z-31 <
 // chat panel z-32, so the bar covers the body's bottom edge while the
@@ -576,7 +576,7 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     applyPos();
     const picker = document.querySelector('[data-bot-picker]');
     if (picker && !picker.children.length) picker.innerHTML = Object.entries(STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${id === style()}" data-bot-style="${id}">${svg(id)}<span>${s.name}</span></button>`).join('');
+      `<button type="button" class="bot-card" role="radio" aria-checked="${id === style()}" aria-label="${s.name}" data-bot-style="${id}"><span class="bot-card-art">${svg(id)}</span><span class="bot-card-name">${s.name}</span><span class="bot-card-check" aria-hidden="true">✓</span></button>`).join('');
     picker?.querySelectorAll('[data-bot-style]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.botStyle === style())));
     const toggle = document.querySelector('[data-bot-toggle]');
     if (toggle) toggle.checked = !isHidden();
@@ -585,8 +585,8 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
 
   // ---- Long-press drag (all four robots) ----
   // Hold 2s (moving >10px first cancels) to pick the robot up, drag,
-  // release to settle. Pearl/Bubbles slide left-right above the menu
-  // bar (y locked, claws/feet stay on the bar); Nova snaps to any
+  // release to settle. Pearl slides left-right above the menu
+  // bar (y locked, claws stay on the bar); Bubbles/Nova snap to any
   // screen edge; Onyx slides along the right edge only. Positions
   // persist per robot + account; default is the right corner.
   /* drag-helpers:start */
@@ -620,7 +620,7 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     return clampNum(x, 4, vw - w - 4);
   }
   /* drag-helpers:end */
-  const DRAGGABLE = { classic: 'bar', violet: 'bar', mint: 'any', sunny: 'right' };
+  const DRAGGABLE = { classic: 'bar', violet: 'any', mint: 'any', sunny: 'right' };
   let suppressClickUntil = 0;
   const navTopPx = () => {
     const nav = document.querySelector('.bottom-nav');
@@ -652,14 +652,16 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     const id = style();
     const peek2 = document.getElementById('robot-peek-2');
     el.style.left = el.style.top = el.style.right = el.style.bottom = '';
-    if (peek2) peek2.style.left = peek2.style.right = '';
+    if (peek2) peek2.style.left = peek2.style.top = peek2.style.right = peek2.style.bottom = '';
     if (!DRAGGABLE[id]) { placeHands(); return; }
     const p = savedPos(id); if (!p) { placeHands(); return; }
     if (id === 'violet') {
-      // Bubbles: x only; CSS keeps her feet on the bar (y locked).
-      if (peek2) {
-        peek2.style.left = `${clampBarX(p.x, peek2.offsetWidth || 50, window.innerWidth)}px`;
-        peek2.style.right = 'auto';
+      // Bubbles moves like Nova (any edge). Old bar-mode saves were
+      // {x}-only with no y — ignore those, default corner applies.
+      if (peek2 && isFinite(p.y)) {
+        const c = clampPos(p.x, p.y, peek2.offsetWidth || 50, peek2.offsetHeight || 64, window.innerWidth, navTopPx());
+        peek2.style.left = `${c.x}px`; peek2.style.top = `${c.y}px`;
+        peek2.style.right = 'auto'; peek2.style.bottom = 'auto';
       }
       placeHands(); return;
     }
@@ -714,7 +716,7 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
       }
       const y = clampRightY(e.clientY - offY, h, navTopPx());
       moveEl.style.top = `${y}px`; moveEl.style.bottom = 'auto';
-      if (id === 'mint') {
+      if (DRAGGABLE[id] === 'any') {
         const c = clampPos(e.clientX - offX, y, w, h, window.innerWidth, navTopPx());
         moveEl.style.left = `${c.x}px`; moveEl.style.top = `${c.y}px`; moveEl.style.right = 'auto';
       } else if (id === 'sunny') {
@@ -730,9 +732,9 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
         const r = moveEl.getBoundingClientRect();
         if (DRAGGABLE[id] === 'bar') {
           write(`pos_${id}_v1`, JSON.stringify({ x: clampBarX(r.left, w, window.innerWidth) }));
-        } else if (id === 'mint') {
+        } else if (DRAGGABLE[id] === 'any') {
           const s = snapEdge(r.left, r.top, w, h, window.innerWidth, navTopPx());
-          write('pos_mint_v1', JSON.stringify(s));
+          write(`pos_${id}_v1`, JSON.stringify(s));
         } else if (id === 'sunny') {
           write('pos_sunny_v1', JSON.stringify({ x: r.left, y: clampRightY(r.top, h, navTopPx()) }));
         }

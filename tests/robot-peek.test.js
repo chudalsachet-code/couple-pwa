@@ -58,7 +58,7 @@ test('blink every 5s, pauses when hidden, reduced-motion respected', () => {
 test('tap opens chat, show-hide works; all four robots draggable', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /bot-float/);
-  assert.match(js, /const DRAGGABLE = \{ classic: 'bar', violet: 'bar', mint: 'any', sunny: 'right' \}/);
+  assert.match(js, /const DRAGGABLE = \{ classic: 'bar', violet: 'any', mint: 'any', sunny: 'right' \}/);
   assert.match(js, /place: applyPos/);
   assert.match(js, /addEventListener\('click', \(\) => \{ if \(Date\.now\(\) < suppressClickUntil\) return; window\.AIWidget\?\.open\?\.\(\); \}\)/);
   assert.match(js, /data-bot-toggle/);
@@ -74,10 +74,10 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v87/);
+  assert.match(read('sw.js'), /couple-pwa-v88/);
 });
 
-test('robot 2 Bubbles: chibi pink/white SVG facing user, feet on menu bar', () => {
+test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   const html = read('index.html');
@@ -107,19 +107,19 @@ test('robot 2 Bubbles: chibi pink/white SVG facing user, feet on menu bar', () =
   assert.match(css, /\.ai-widget-root\.is-open \.robot-peek-2/);
   assert.match(css, /\.is-robot2-edge \.ai-widget-launcher \{ display: none !important; \}/);
   assert.match(read('js/app.js'), /closest\('#robot-peek-2'\)/);
-  // Geometry: same size/spot as Pearl — 37x44 visual in 50x48 target,
-  // right:6px, bottom nav-3px, feet on bar top, bob + blink/smile 5s
+  // Geometry: same size/spot as Nova — 50x64 box, right:8px,
+  // bottom nav+8px flying above bar, bob + blink/smile 5s
   assert.match(css, /--bottom-nav-height: 64px/);
-  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(6px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 3px\);[\s\S]*?width: 50px; height: 48px;[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
-  assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;[\s\S]*?width: 50px; height: 48px;[\s\S]*?touch-action: none;/);
-  assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 37px;[\s\S]*?height: 44px;/);
+  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(8px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bot-nav-top\) \+ 8px\);[\s\S]*?width: 50px; height: 64px;[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
+  assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;[\s\S]*?width: 50px; height: 64px;[\s\S]*?touch-action: none;/);
+  assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 50px;[\s\S]*?height: 64px;/);
   assert.match(css, /\.robot-peek-2\.is-dragging/);
   assert.match(css, /\.robot-peek-2 \.bubbles-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite;/);
   assert.match(css, /\.robot-peek-2 \.bubbles-mouth \{[\s\S]*?animation: botSmile 5s ease-in-out infinite;/);
   assert.match(css, /@keyframes bubblesBob/);
   assert.match(css, /\.bot-paused \.robot-peek-2/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2,[\s\S]*?animation: none !important;/);
-  assert.match(css, /\.bot-picker \.ai-bot-violet \{ width: 52px/);
+  assert.match(css, /\.bot-picker \.bot-card \.ai-bot-violet \{ width: 50px/);
 });
 
 test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', () => {
@@ -188,7 +188,9 @@ test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag'
   assert.match(js, /navigator\.vibrate\?\.\(30\)/);
   assert.match(js, /setPointerCapture/);
   assert.match(js, /suppressClickUntil = Date\.now\(\) \+ 400/);
-  assert.match(js, /write\('pos_mint_v1'/); assert.match(js, /write\('pos_sunny_v1'/);
+  assert.match(js, /write\(`pos_\$\{id\}_v1`, JSON\.stringify\(s\)\)/); // Bubbles/Nova any-edge snap
+  assert.match(js, /write\('pos_sunny_v1'/);
+  assert.match(js, /isFinite\(p\.y\)/); // old Bubbles bar-mode {x}-only save ignored
   assert.match(js, /write\(`pos_\$\{id\}_v1`, JSON\.stringify\(\{ x: clampBarX/); // Pearl/Bubbles bar positions
   assert.match(js, /contextmenu/);
   // Pure helpers, actually executed
@@ -205,9 +207,30 @@ test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag'
   assert.equal(clampRightY(-100, 128, 746), 8);
   assert.equal(clampRightY(9999, 128, 746), 614);
   assert.equal(clampRightY(300, 128, 746), 300);
-  // Bar drag (Pearl/Bubbles): x clamped within screen margins
+  // Bar drag (Pearl): x clamped within screen margins
   assert.equal(clampBarX(-50, 50, 390), 4);
   assert.equal(clampBarX(170, 50, 390), 170);
   assert.equal(clampBarX(9999, 50, 390), 336);
   assert.equal(clampBarX(100, 50, 54), 4); // narrow screen stays in bounds
+});
+
+test('AI robot picker: luxe 2x2 cards, gold selected ring, hint', () => {
+  const js = read('js/widget.js');
+  const css = read('mobile.css');
+  const html = read('index.html');
+  assert.match(html, /class="bot-settings-title">AI robot</);
+  assert.match(html, /class="bot-hint">Hold robot 2s to move</);
+  assert.match(html, /data-bot-toggle[^>]*aria-label="Show AI robot"/);
+  assert.match(js, /class="bot-card" role="radio"/);
+  assert.match(js, /class="bot-card-art"/);
+  assert.match(js, /class="bot-card-name"/);
+  assert.match(js, /class="bot-card-check"/);
+  assert.match(css, /\.bot-picker \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[\s\S]*?gap: 10px;/);
+  assert.match(css, /\.bot-picker \.bot-card \{[\s\S]*?min-height: 108px;/);
+  assert.match(css, /\.bot-picker \.bot-card\[aria-checked="true"\] \{[\s\S]*?border-color: var\(--luxe-gold/);
+  assert.match(css, /\.bot-picker \.bot-card\[aria-checked="true"\] \.bot-card-check \{ display: flex; \}/);
+  assert.match(css, /\.bot-card-art \{[\s\S]*?radial-gradient/);
+  assert.match(css, /\.bot-picker \.bot-card:active \{ transform: scale\(\.97\); \}/);
+  for (const cls of ['classic', 'violet', 'mint', 'sunny'])
+    assert.match(css, new RegExp(`\\.bot-picker \\.bot-card \\.ai-bot-${cls} \\{ width: \\d+px; height: auto; max-height: 64px;`));
 });
