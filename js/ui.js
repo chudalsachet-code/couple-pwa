@@ -3,8 +3,22 @@
   const THEME_KEY = 'couple_pwa_theme';
   const PALETTE_KEY = 'couple_pwa_palette';
   // Palette themes (More menu > Theme). Mode (light/dark) stays separate.
+  // Text ON a company/member colour: the colour itself is never altered;
+  // black or white is chosen by luminance. The better of the two is always
+  // >=4.58:1 (sqrt(21)), so every stored colour stays exact and readable.
+  const onColor = (hex) => {
+    const m = String(hex || '').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return '#FFFFFF';
+    let h = m[1]; if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const lin = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#FFFFFF';
+  };
+  const companyVars = (hex) => { const c = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(hex || '').trim()) ? String(hex).trim() : '#2563EB'; return `--company:${c};--on-company:${onColor(c)}`; };
   const PALETTES = [
     { id: 'patro', name: 'Patro Crimson', sw: ['#FBF0EE', '#D92B2B', '#1A1A1F'], bg: ['#FBF0EE', '#0D0D10'] },
+    { id: 'glass', name: 'Pearl Glass', sw: ['#EEF4F6', '#B9D2DA', '#0E5A6D'], bg: ['#EEF4F6', '#10161C'] },
     { id: 'sunlit', name: 'Sunlit Kitchen', sw: ['#F7F3EC', '#C0562F', '#C99A2C'], bg: ['#F7F3EC', '#241B16'] },
     { id: 'terracotta', name: 'Terracotta Courtyard', sw: ['#F6E8D8', '#B8502A', '#6B7A3F'], bg: ['#F6E8D8', '#241A12'] },
     { id: 'midnight', name: 'Midnight OLED Quiet', sw: ['#000000', '#E8B34B', '#7FE3B0'], bg: ['#000000', '#000000'] },
@@ -273,5 +287,5 @@
 
   const isOpen = (id) => openSheets.has(id);
 
-  window.UI = { applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
+  window.UI = { applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
 })();

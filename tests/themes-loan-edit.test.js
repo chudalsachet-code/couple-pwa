@@ -6,11 +6,11 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-const NAMES = ['Patro Crimson', 'Sunlit Kitchen', 'Terracotta Courtyard', 'Midnight OLED Quiet', 'Coastal Linen',
+const NAMES = ['Patro Crimson', 'Pearl Glass', 'Sunlit Kitchen', 'Terracotta Courtyard', 'Midnight OLED Quiet', 'Coastal Linen',
   'Botanical Conservatory', 'Tactile Scrapbook', 'Alpine Dusk', 'Kyoto Tea Room', 'iOS Native Glass'];
-const IDS = ['patro', 'sunlit', 'terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios'];
+const IDS = ['patro', 'glass', 'sunlit', 'terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios'];
 
-test('themes: 10 choices, Patro first/default, row above Dark mode, picker sheet, persistence', () => {
+test('themes: 11 choices, Patro first/default, row above Dark mode, picker sheet, persistence', () => {
   const ui = read('js/ui.js'), html = read('index.html'), css = read('themes.css');
   for (const n of NAMES) assert.ok(ui.includes(n), `missing theme ${n}`);
   for (const id of IDS.filter(i => i !== 'sunlit')) assert.ok(css.includes(`data-palette="${id}"`), `missing palette css ${id}`);
@@ -23,7 +23,7 @@ test('themes: 10 choices, Patro first/default, row above Dark mode, picker sheet
   // themes.css loads after sunlit.css; in SW shell; cache v97
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v100/);
+  assert.match(sw, /couple-pwa-v101/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);
@@ -73,7 +73,7 @@ function themeTokens(sun, th) {
   return themes;
 }
 
-test('themes: every text pair >=4.5:1 in all 10 palettes, light and dark', () => {
+test('themes: every text pair >=4.5:1 in all 11 palettes, light and dark', () => {
   const sun = read('sunlit.css'), th = read('themes.css');
   const resolve = (t, v, d = 0) => {
     const m = String(v).trim().match(/^var\((--[a-z0-9-]+)\)$/);
@@ -122,7 +122,11 @@ test('themes: every text pair >=4.5:1 in all 10 palettes, light and dark', () =>
       pair(name, 'button/hero #FFF6E8/accent-fill stop', rgb('#FFF6E8'), s);
       pair(name, 'hero panel #fff/black18% over accent-fill', rgb('#FFFFFF'), mix(rgb('#000000'), 18, s));
     }
-    for (const s of stops(t, '--luxe-hero')) pair(name, 'hero #FFF6E8/hero stop', rgb('#FFF6E8'), s, 3);
+    // Hero greeting/headline vs worst-case gradient stop: --hero-ink where
+    // the art is light (Patro/Glass), near-white on the dark gradients.
+    const heroInk = t['--hero-ink'] ? C(t, '--hero-ink') : rgb('#FFF6E8');
+    for (const s of stops(t, '--luxe-hero')) pair(name, 'hero ink/hero stop', heroInk, s, 3);
+    if (t['--hero-ink']) pair(name, 'hero ink/card', heroInk, card);
     pair(name, 'button #fff/danger-fill', rgb('#FFFFFF'), C(t, '--danger-fill'));
     pair(name, 'button #fff/warn-fill', rgb('#FFFFFF'), C(t, '--warn-fill'));
     pair(name, 'button #fff/success-fill', rgb('#FFFFFF'), C(t, '--success-fill'));
@@ -135,24 +139,25 @@ test('themes: every text pair >=4.5:1 in all 10 palettes, light and dark', () =>
     if (name.startsWith('scrapbook'))
       pair(name, 'scrapbook badge #3A2A05/mustard-soft', rgb('#3A2A05'), C(t, '--sun-mustard-soft'));
   }
-  // Company/member colours: preset swatches (js/roster.js) + member palette
-  // (js/db.js) + extremes a user could pick. The tag-pill/avatar overlay in
-  // themes.css tints the chosen colour pale (dark label) in light mode and
-  // deep (light label) in dark mode; the legend dot stays bright, its label
-  // is ink (checked above).
+  // Company/member colours are EXACT: pill background is the stored hex,
+  // text is black or white by luminance (js/ui.js onColor). The better of
+  // black/white is always >=4.58:1, for presets and extremes alike.
   const company = ['#2563eb', '#db2777', '#16a34a', '#7c3aed', '#ea580c', '#0d9488',
-    '#d97706', '#dc2626', '#92400e', '#FFD60A', '#FFFFFF', '#000000', '#00FFFF'];
+    '#d97706', '#dc2626', '#92400e', '#FFD60A', '#FFFFFF', '#000000', '#00FFFF',
+    '#808080', '#C81E1E', '#F6C453'];
   for (const c of company) {
-    pair('all', `company pill light ink/white74%+${c}`, rgb('#241A12'), mix(rgb('#FFFFFF'), 74, rgb(c)));
-    pair('all', `company pill dark #fff/black60%+${c}`, rgb('#FFFFFF'), mix(rgb('#000000'), 60, rgb(c)));
+    const best = Math.max(ratio(rgb('#000000'), rgb(c)), ratio(rgb('#FFFFFF'), rgb(c)));
+    pair('all', `company exact bg ${c} auto text`, ratio(rgb('#000000'), rgb(c)) >= ratio(rgb('#FFFFFF'), rgb(c)) ? rgb('#000000') : rgb('#FFFFFF'), rgb(c));
   }
   assert.ok(checked > 1000, `only ${checked} contrast pairs checked`);
   // The rules that spend these tokens must use the text/fill variants.
   assert.match(th, /input::placeholder[^{]*\{ color: var\(--sun-ink-2\); opacity: 1; \}/);
   assert.match(th, /input, select, textarea \{ color: var\(--sun-ink\)/);
-  assert.match(th, /\.tag-pill, \.account-avatar \{[^}]*rgba\(255,255,255,\.74\)/);
-  assert.match(th, /data-theme="dark"\] \.tag-pill[^}]*rgba\(0,0,0,\.60\)/s);
-  assert.match(th, /\.legend-item, \.pay-comp-name, \.company-chip[^}]*color: var\(--sun-ink\)/);
+  assert.match(th, /\.company-pill \{[^}]*background: var\(--company\) !important; color: var\(--on-company\) !important;/s);
+  assert.doesNotMatch(th, /rgba\(255,255,255,\.74\)|rgba\(0,0,0,\.60\)/);
+  assert.match(th, /\.hm-hero h1[^}]*color: var\(--hero-ink, #FFF6E8\)/s);
+  assert.match(th, /data-palette="glass"\] \.card/);
+  assert.match(th, /backdrop-filter:var\(--glass-blur\)/);
   assert.match(th, /\.cat-chip\.is-selected[^}]*background: var\(--sun-terra-fill\)/);
   assert.match(sun, /--accent: var\(--sun-terra-text\);/);
   assert.match(sun, /--luxe-gold: var\(--sun-mustard-text\);/);

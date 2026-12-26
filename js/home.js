@@ -51,9 +51,10 @@
     const running = next && next.t.from <= now;
     const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
     const person = window.DB.currentPersonName || 'there';
+    const companyColor = next ? window.DB.entryColor(next.s) : '';
     return `<section class="hm-hero">
       <h1>${greeting}, ${esc(person)}</h1>
-      <button type="button" class="hm-next" data-go="roster" ${next ? `data-date="${esc(next.s.shift_date)}"` : 'data-add="shift"'}>
+      <button type="button" class="hm-next${next ? ' has-company' : ''}" data-go="roster" ${next ? `data-date="${esc(next.s.shift_date)}" style="${window.UI.companyVars(companyColor)}"` : 'data-add="shift"'}>
         <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
         ${next ? `<strong>${esc(title(next.s))}</strong>
           <span>${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>

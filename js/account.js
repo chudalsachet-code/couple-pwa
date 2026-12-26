@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v100'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v101'; // keep in step with CACHE_NAME in sw.js
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
   const day = (v) => { const d = v ? new Date(v + 'T12:00:00') : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : ''; };
@@ -45,7 +45,7 @@
     const taken = new Set(people.filter((m) => m.user_id !== me.user_id).map((m) => m.color_index));
     const field = (id, label, value, extra = '') => `<label for="pf-${id}">${label}</label><input id="pf-${id}" name="${id}" value="${esc(value)}" ${extra} />`;
     body.innerHTML = `
-      <div class="account-card account-me"><span class="account-avatar" style="background:${db.memberColor(me.name)}">${esc((me.name || '?').slice(0, 1).toUpperCase())}</span><div><strong>${esc(me.name)}</strong><small>${esc(db.currentUser?.email)}</small><small>${me.role === 'admin' ? 'Household admin' : 'Household member'}${me.joined_at ? ` · joined ${esc(new Date(me.joined_at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }))}` : ''}</small></div></div>
+      <div class="account-card account-me"><span class="account-avatar" style="background:${db.memberColor(me.name)};color:${window.UI.onColor(db.memberColor(me.name))}">${esc((me.name || '?').slice(0, 1).toUpperCase())}</span><div><strong>${esc(me.name)}</strong><small>${esc(db.currentUser?.email)}</small><small>${me.role === 'admin' ? 'Household admin' : 'Household member'}${me.joined_at ? ` · joined ${esc(new Date(me.joined_at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }))}` : ''}</small></div></div>
 
       <h4>Edit details</h4>
       <form class="account-card" data-profile novalidate>

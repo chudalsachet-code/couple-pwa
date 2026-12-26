@@ -663,7 +663,7 @@
     toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? '◌' : state.weatherEnabled ? '☀️' : '🌙';
 
     const legendItems = companyList(model.companyLegend).slice(0, 8)
-      .map(item => `<span class="legend-item"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</span>`)
+      .map(item => `<span class="legend-item company-pill" style="${window.UI.companyVars(item.hex)}">${escapeHtml(item.name)}</span>`)
       .join('');
     const slot = slotOf(container, 'calendar');
     setSlot(slot, yearly ? renderYearGrid(model) : renderCalendarMonth(model.cells, legendItems));
@@ -709,7 +709,7 @@
                         <div class="shift-meta">
                           <div class="shift-title-line">
                             <strong>${escapeHtml(s.person || 'Household member')}</strong>
-                            <span class="tag-pill" style="background:${color};">${escapeHtml(s.company || s.entry_type || 'Shift')}</span>
+                            <span class="tag-pill company-pill" style="${window.UI.companyVars(color)}">${escapeHtml(s.company || s.entry_type || 'Shift')}</span>
                             ${isWorkShift(s) ? '' : `<span class="type-chip">${escapeHtml(typeMeta(s.entry_type).icon)} ${escapeHtml(s.entry_type)}</span>`}
                             ${timeText ? `<span style="font-size:0.84rem;font-weight:700;color:var(--text);">${escapeHtml(timeText)}</span>` : (isWorkShift(s) ? '' : '<span class="type-chip type-chip-muted">All day</span>')}
                           </div>
@@ -872,7 +872,7 @@
 
     const uniqueCompanies = companyList(companyLegend);
     const chips = setSlot(card.querySelector('[data-add="chips"]'), uniqueCompanies.length
-      ? `<div class="company-chips">${uniqueCompanies.map(item => `<button type="button" class="company-chip" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}"><span class="dot" style="background:${escapeHtml(item.hex)}"></span>${escapeHtml(item.name)}</button>`).join('')}</div>`
+      ? `<div class="company-chips">${uniqueCompanies.map(item => `<button type="button" class="company-chip company-pill" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}" style="${window.UI.companyVars(item.hex)}">${escapeHtml(item.name)}</button>`).join('')}</div>`
       : '');
     setSlot(card.querySelector('#company-suggestions'), uniqueCompanies.map(item => `<option value="${escapeHtml(item.name)}"></option>`).join(''));
 

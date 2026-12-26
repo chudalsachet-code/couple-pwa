@@ -71,7 +71,7 @@ test('calendar: AD primary, no BS|AD toggle in Roster, BS only as shadow', () =>
   assert.match(rc, /\.cal-wheel \{[^}]*scroll-snap-type:y mandatory/);
 });
 
-test('patro: theme tokens still present, cache v100', () => {
+test('patro: theme tokens still present, cache v101', () => {
   const css = read('themes.css');
   assert.match(css, /data-palette="patro"/);
   assert.match(css, /--sun-paper:#FBF0EE/);
@@ -79,5 +79,5 @@ test('patro: theme tokens still present, cache v100', () => {
   assert.match(css, /data-palette="patro"\]\[data-theme="dark"\]/);
   assert.match(css, /--sun-paper:#0D0D10/);
   assert.match(css, /--sun-terra:#FF5A52/);
-  assert.match(read('sw.js'), /couple-pwa-v100/);
+  assert.match(read('sw.js'), /couple-pwa-v101/);
 });

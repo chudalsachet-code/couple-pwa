@@ -21,21 +21,11 @@ a { color: var(--sun-terra-text); }
 .bottom-nav .is-active, .bottom-nav [aria-current="page"],
 :root[data-theme="dark"] .bottom-nav .is-active,
 :root[data-theme="dark"] .bottom-nav [aria-current="page"] { color: var(--sun-terra-text); }
-/* Company / member names: the dot keeps the chosen bright colour, the
-   label is ink. The roster tag-pill and avatar initial sit ON the chosen
-   colour (inline background, any hex incl. yellow), so a translucent
-   overlay tints it pale with a darkened label in light mode and deep
-   with a lightened label in dark mode — >=4.5:1 for every colour. */
+/* Company / member colours are EXACT (user-chosen): used as the pill/card
+   background via --company, never tinted, deepened or recoloured. Text on
+   them is --on-company (black or white by luminance, js/ui.js onColor),
+   which is >=4.58:1 on every possible hex. Full rules in the final layer. */
 .legend-item, .pay-comp-name, .company-chip, .pay-chart-legend span { color: var(--sun-ink); }
-.tag-pill, .account-avatar {
-  background-image: linear-gradient(rgba(255,255,255,.74), rgba(255,255,255,.74)) !important;
-  color: var(--sun-ink);
-}
-:root[data-theme="dark"] .tag-pill, :root[data-theme="dark"] .account-avatar,
-:root[data-palette="midnight"] .tag-pill, :root[data-palette="midnight"] .account-avatar {
-  background-image: linear-gradient(rgba(0,0,0,.60), rgba(0,0,0,.60)) !important;
-  color: #fff;
-}
 /* Solid accent/success fills with white text (dark-mode accents are
    bright, so white on them failed): use the deep fill variants. */
 .mini-add, .ampm-btn.is-active, .patro-picker-select, .bsad-toggle button.is-on,
@@ -405,7 +395,8 @@ a { color: var(--sun-terra-text); }
   --sun-sans:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   --accent-fill:linear-gradient(145deg,#D22A2A,#B91F1F 80%);
   --danger-fill:#B91F1F; --radius:22px;
-  --patro-soft:#FBE3E0; --patro-art-1:#F6C9A8; --patro-art-2:#A8C6D8; --patro-art-3:#5E7A8A;
+  --patro-soft:#FBE3E0; --hero-ink:#2B1A17; --hero-ink-2:#71544F;
+  --luxe-hero:linear-gradient(145deg,#FFF9F7,#F6C9A8 55%,#A8C6D8 82%,#5E7A8A); --patro-art-1:#F6C9A8; --patro-art-2:#A8C6D8; --patro-art-3:#5E7A8A;
   /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
   --sun-terra-text: #AE2222;
   --sun-sage-text: #266741;
@@ -427,7 +418,8 @@ a { color: var(--sun-terra-text); }
   --sun-shadow-lift:0 2px 8px rgba(0,0,0,.55),0 22px 52px rgba(0,0,0,.6);
   --accent-fill:linear-gradient(145deg,#D22A2A,#C81E1E 80%);
   --danger-fill:#C81E1E; --scrim:rgba(0,0,0,.66);
-  --patro-soft:rgba(255,90,82,.16); --patro-art-1:#6B4A3A; --patro-art-2:#2E4454; --patro-art-3:#16222C;
+  --patro-soft:rgba(255,90,82,.16); --hero-ink:#FFFFFF; --hero-ink-2:#E8D9D6;
+  --luxe-hero:linear-gradient(145deg,#1A1A1F,#2E4454 70%,#16222C); --patro-art-1:#6B4A3A; --patro-art-2:#2E4454; --patro-art-3:#16222C;
   /* Contrast-corrected text/fill variants (WCAG >=4.5:1 on paper/card/recess/tints). */
   --sun-terra-text: #FF716A;
   --sun-sage-text: #5FD68B;
@@ -768,4 +760,233 @@ body.has-sheet {
   .ui-confirm, .time-modal, .roster-date-popover {
     max-height: calc(var(--vv-height, 100dvh) - 24px);
   }
+}
+
+/* ---------- Hero legibility + exact company colours (final layer) ----------
+   Greeting/hero text sits on gradients/art: --hero-ink is chosen against
+   the worst-case stop (dark art -> near-white; Patro/Glass light art ->
+   dark ink). Company colours are used EXACTLY as stored. */
+.hm-hero h1, .expense-hero h2, .expense-hero h3, .money-hero h2,
+.pay-hero-card .pay-hero-amount, .expense-hero .expense-total,
+.money-hero .money-total { color: var(--hero-ink, #FFF6E8); }
+.hm-hero .eyebrow, .expense-hero .expense-kicker, .expense-hero p,
+.money-hero .eyebrow, .money-hero small, .pay-hero-card .pay-hero-label,
+.pay-hero-card .pay-hero-stats span { color: var(--hero-ink-2, #FFF6E8); }
+:root[data-palette="patro"] .hm-next strong { color: inherit; }
+.home-page .hm-next.has-company {
+  background: var(--company) !important; color: var(--on-company);
+  border: 1px solid color-mix(in srgb, var(--on-company) 28%, transparent);
+}
+.home-page .hm-next.has-company .hm-next-label,
+.home-page .hm-next.has-company strong,
+.home-page .hm-next.has-company span { color: var(--on-company); }
+.home-page .hm-next.has-company em {
+  background: var(--on-company); color: var(--company); font-weight: 800;
+}
+.company-pill {
+  background: var(--company) !important; color: var(--on-company) !important;
+  border-radius: 999px; padding: 3px 10px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+}
+.legend-item.company-pill, .pay-comp-name.company-pill,
+.pay-chart-legend .company-pill { font-size: 12px; line-height: 1.35; }
+button.company-chip.company-pill { min-height: 44px; padding: 8px 14px; border: 0; }
+button.company-chip.company-pill.is-active {
+  box-shadow: 0 0 0 2px var(--sun-card), 0 0 0 4.5px var(--company);
+}
+.tag-pill.company-pill { font-size: 12px; }
+.account-avatar { background-image: none !important; }
+
+/* ---------- 11 Pearl Glass — light, glassy, metallic ----------
+   Pearl/ice backdrop with soft colour blobs; every surface is frosted
+   translucent glass with a chrome-gradient edge, specular top highlight
+   and inner glow. Dark mode is smoked glass. Text tokens are deep enough
+   for >=4.5:1 on every surface (tests/themes-loan-edit). */
+:root[data-palette="glass"] {
+  --sun-paper:#EEF4F6; --sun-card:#FFFFFF; --sun-recess:#DCE9EC; --sun-recess-2:#C9DCE2;
+  --sun-ink:#173A44; --sun-ink-2:#3D5A66; --sun-terra:#0E7C94; --sun-terra-deep:#0B4F61;
+  --sun-sage:#2E8A6B; --sun-sage-deep:#146B5D; --sun-mustard:#B98514; --sun-mustard-soft:#F2CE84;
+  --sun-night:#3D4E8A; --sun-line:rgba(90,130,145,.28); --sun-line-2:rgba(90,130,145,.48);
+  --sun-wash:rgba(127,212,230,.42); --sun-wash-2:rgba(246,196,215,.38);
+  --sun-shadow:0 1px 2px rgba(70,110,125,.10),0 14px 34px rgba(70,110,125,.16);
+  --sun-shadow-lift:0 2px 6px rgba(70,110,125,.12),0 24px 54px rgba(70,110,125,.22);
+  --sun-serif:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  --sun-sans:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --accent-fill:linear-gradient(145deg,#0E6E84,#0B4F61 80%);
+  --danger-fill:#9E2F24; --warn-fill:#6E4D0E; --radius:24px;
+  --hero-ink:#173A44; --hero-ink-2:#3D5A66;
+  --luxe-hero:linear-gradient(145deg,#FFFFFF,#DCE9EC 62%,#C9DCE2);
+  --glass-bg:linear-gradient(160deg,rgba(255,255,255,.72),rgba(255,255,255,.38));
+  --glass-edge:linear-gradient(135deg,#FFFFFF,#9FB6C0 32%,#EDF6F9 52%,#7E97A3 78%,#DCE9EC);
+  --glass-blur:blur(18px) saturate(1.7);
+  --sun-terra-text:#0B4F61; --sun-sage-text:#146B5D; --sun-mustard-text:#6E4D0E;
+  --sun-night-text:#3D4E8A; --sun-terra-fill:#0B4F61; --success-fill:#146B5D;
+  --warn:#6E4D0E; --danger:#9E2F24;
+}
+:root[data-palette="glass"][data-theme="dark"] {
+  --sun-paper:#10161C; --sun-card:#1B242E; --sun-recess:#26323E; --sun-recess-2:#33424F;
+  --sun-ink:#F2F8FA; --sun-ink-2:#B9D2DA; --sun-terra:#7FD4E6; --sun-terra-deep:#0B4F61;
+  --sun-sage:#8FE3C0; --sun-sage-deep:#8FE3C0; --sun-mustard:#F2CE84; --sun-mustard-soft:#F2CE84;
+  --sun-night:#B9C4FF; --sun-line:rgba(220,240,248,.16); --sun-line-2:rgba(220,240,248,.34);
+  --sun-wash:rgba(127,212,230,.16); --sun-wash-2:rgba(185,196,255,.12);
+  --sun-shadow:0 1px 2px rgba(0,0,0,.45),0 16px 38px rgba(0,0,0,.5);
+  --sun-shadow-lift:0 2px 8px rgba(0,0,0,.5),0 26px 60px rgba(0,0,0,.62);
+  --accent-fill:linear-gradient(145deg,#0E6E84,#0B4F61 80%);
+  --danger-fill:#9E2F24; --warn-fill:#6E4D0E; --scrim:rgba(4,10,14,.68);
+  --hero-ink:#F2F8FA; --hero-ink-2:#B9D2DA;
+  --luxe-hero:linear-gradient(145deg,#26323E,#141E27 70%);
+  --glass-bg:linear-gradient(160deg,rgba(70,95,112,.42),rgba(28,40,50,.46));
+  --glass-edge:linear-gradient(135deg,rgba(255,255,255,.85),#5E7684 34%,rgba(220,240,248,.7) 54%,#3E545F 80%,rgba(185,210,218,.8));
+  --sun-terra-text:#7FD4E6; --sun-sage-text:#8FE3C0; --sun-mustard-text:#F2CE84;
+  --sun-night-text:#B9C4FF; --sun-terra-fill:#0B4F61; --success-fill:#1E6B4A;
+  --warn:#F2CE84; --danger:#FF9D8F;
+}
+/* Pearl backdrop: soft blobs + metallic sheen + fine texture. */
+:root[data-palette="glass"] body {
+  font-family:var(--sun-sans); letter-spacing:-.01em;
+  background:
+    radial-gradient(70% 45% at 92% -5%,rgba(127,212,230,.55),transparent 62%),
+    radial-gradient(65% 42% at -8% 32%,rgba(246,196,215,.5),transparent 62%),
+    radial-gradient(60% 40% at 105% 78%,rgba(143,227,192,.42),transparent 62%),
+    radial-gradient(55% 38% at 12% 108%,rgba(185,196,255,.42),transparent 62%),
+    linear-gradient(165deg,#F7FBFC,#E3EEF1 55%,#D5E4EA);
+  background-attachment:fixed;
+}
+:root[data-palette="glass"][data-theme="dark"] body {
+  background:
+    radial-gradient(70% 45% at 92% -5%,rgba(14,90,109,.5),transparent 62%),
+    radial-gradient(65% 42% at -8% 32%,rgba(90,60,110,.38),transparent 62%),
+    radial-gradient(60% 40% at 105% 78%,rgba(20,107,93,.36),transparent 62%),
+    linear-gradient(165deg,#16202A,#0D141B 60%,#0A1016);
+  background-attachment:fixed;
+}
+:root[data-palette="glass"] body::before {
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 46%,transparent 62%);
+}
+:root[data-palette="glass"][data-theme="dark"] body::before {
+  background:linear-gradient(115deg,transparent 30%,rgba(220,240,248,.09) 46%,transparent 62%);
+}
+:root[data-palette="glass"] body::after { opacity:.035; }
+:root[data-palette="glass"] h1,:root[data-palette="glass"] h2,:root[data-palette="glass"] h3,
+:root[data-palette="glass"] .app-title { font-family:var(--sun-sans); font-weight:800; letter-spacing:-.02em; }
+/* Frosted glass surfaces with chrome edge + specular highlight. */
+:root[data-palette="glass"] .card,:root[data-palette="glass"] .hm-card,
+:root[data-palette="glass"] .mini-card,:root[data-palette="glass"] .stat-card,
+:root[data-palette="glass"] .shift-row,:root[data-palette="glass"] .pay-person-card,
+:root[data-palette="glass"] .account-card,:root[data-palette="glass"] .auth-card,
+:root[data-palette="glass"] .roster-calendar-main,:root[data-palette="glass"] .hx-group,
+:root[data-palette="glass"] .pd-card,:root[data-palette="glass"] .admin-approval-card,
+:root[data-palette="glass"] .hm-stat,:root[data-palette="glass"] .theme-card {
+  background:var(--glass-bg) padding-box,var(--glass-edge) border-box;
+  border:1px solid transparent; border-radius:24px;
+  backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.18),var(--sun-shadow);
+}
+:root[data-palette="glass"][data-theme="dark"] .card,:root[data-palette="glass"][data-theme="dark"] .hm-card,
+:root[data-palette="glass"][data-theme="dark"] .mini-card,:root[data-palette="glass"][data-theme="dark"] .stat-card,
+:root[data-palette="glass"][data-theme="dark"] .shift-row,:root[data-palette="glass"][data-theme="dark"] .pay-person-card,
+:root[data-palette="glass"][data-theme="dark"] .account-card,:root[data-palette="glass"][data-theme="dark"] .auth-card,
+:root[data-palette="glass"][data-theme="dark"] .roster-calendar-main,:root[data-palette="glass"][data-theme="dark"] .theme-card {
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.05),var(--sun-shadow);
+}
+:root[data-palette="glass"] .mini-card { padding:6px 14px; }
+:root[data-palette="glass"] .bottom-nav,:root[data-palette="glass"] .app-header,
+:root[data-palette="glass"] .form-sheet,:root[data-palette="glass"] .theme-sheet,
+:root[data-palette="glass"] .time-modal,:root[data-palette="glass"] .ui-confirm,
+:root[data-palette="glass"] .patro-picker,:root[data-palette="glass"] .header-more-popover,
+:root[data-palette="glass"] .edit-shift-form {
+  background:var(--glass-bg) padding-box,var(--glass-edge) border-box;
+  border:1px solid transparent;
+  backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),var(--sun-shadow-lift);
+}
+:root[data-palette="glass"] .bottom-nav a,:root[data-palette="glass"] .bottom-nav button {
+  border-radius:18px; margin:4px 2px; min-height:52px; color:var(--sun-ink-2);
+}
+:root[data-palette="glass"] .bottom-nav .is-active,
+:root[data-palette="glass"] .bottom-nav [aria-current="page"] {
+  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(185,210,218,.55));
+  color:var(--sun-terra-text);
+  box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(70,110,125,.25);
+}
+:root[data-palette="glass"][data-theme="dark"] .bottom-nav .is-active,
+:root[data-palette="glass"][data-theme="dark"] .bottom-nav [aria-current="page"] {
+  background:linear-gradient(160deg,rgba(127,212,230,.32),rgba(127,212,230,.14));
+  color:var(--sun-terra-text);
+}
+/* Glossy pill buttons with shine sweep. */
+:root[data-palette="glass"] .btn-primary,:root[data-palette="glass"] .mini-add {
+  position:relative; overflow:hidden; border-radius:999px; min-height:50px; font-weight:700;
+  background:linear-gradient(160deg,#12809C,#0B4F61 78%); color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 16px rgba(0,0,0,.18),0 12px 26px rgba(11,79,97,.32);
+}
+:root[data-palette="glass"] .btn-primary::after,:root[data-palette="glass"] .mini-add::after {
+  content:""; position:absolute; top:-40%; bottom:-40%; left:-30%; width:38%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+  transform:skewX(-18deg); transition:left .55s ease; pointer-events:none;
+}
+:root[data-palette="glass"] .btn-primary:active::after,
+:root[data-palette="glass"] .mini-add:active::after { left:105%; }
+:root[data-palette="glass"] .btn-ghost {
+  border-radius:999px; min-height:44px; font-weight:600; color:var(--sun-ink);
+  background:var(--glass-bg) padding-box,var(--glass-edge) border-box;
+  border:1px solid transparent; backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+:root[data-palette="glass"] input,:root[data-palette="glass"] select,:root[data-palette="glass"] textarea {
+  border-radius:16px; min-height:48px; color:var(--sun-ink);
+  background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.34));
+  border:1px solid var(--sun-line-2);
+  box-shadow:inset 0 1px 3px rgba(70,110,125,.14),inset 0 -1px 0 rgba(255,255,255,.7);
+}
+:root[data-palette="glass"][data-theme="dark"] input,
+:root[data-palette="glass"][data-theme="dark"] select,
+:root[data-palette="glass"][data-theme="dark"] textarea {
+  background:linear-gradient(160deg,rgba(70,95,112,.4),rgba(28,40,50,.42));
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.12);
+}
+:root[data-palette="glass"] .cat-chip,:root[data-palette="glass"] .type-option,
+:root[data-palette="glass"] .bill-badge,:root[data-palette="glass"] .mini-chip {
+  border-radius:999px; background:var(--glass-bg) padding-box,var(--glass-edge) border-box;
+  border:1px solid transparent; color:var(--sun-ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+}
+:root[data-palette="glass"] .cat-chip.is-selected { background:var(--sun-terra-fill); color:#fff; }
+/* Glass heroes: pale art, dark ink (light) / smoked, light ink (dark). */
+:root[data-palette="glass"] .hm-hero,:root[data-palette="glass"] .money-hero,
+:root[data-palette="glass"] .expense-hero,:root[data-palette="glass"] .pay-hero-card {
+  position:relative; overflow:hidden; border-radius:26px; padding:20px; color:var(--hero-ink);
+  background:
+    linear-gradient(115deg,rgba(255,255,255,.5),transparent 45%),
+    radial-gradient(65% 95% at 90% 8%,rgba(127,212,230,.65),transparent 62%),
+    radial-gradient(55% 85% at 6% 108%,rgba(246,196,215,.55),transparent 62%),
+    linear-gradient(150deg,rgba(255,255,255,.78),rgba(205,226,233,.55)) padding-box,
+    var(--glass-edge) border-box;
+  border:1px solid transparent;
+  backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),var(--sun-shadow-lift);
+}
+:root[data-palette="glass"][data-theme="dark"] .hm-hero,
+:root[data-palette="glass"][data-theme="dark"] .money-hero,
+:root[data-palette="glass"][data-theme="dark"] .expense-hero,
+:root[data-palette="glass"][data-theme="dark"] .pay-hero-card {
+  background:
+    linear-gradient(115deg,rgba(220,240,248,.14),transparent 45%),
+    radial-gradient(65% 95% at 90% 8%,rgba(14,90,109,.55),transparent 62%),
+    linear-gradient(150deg,rgba(70,95,112,.45),rgba(24,36,46,.5)) padding-box,
+    var(--glass-edge) border-box;
+}
+:root[data-palette="glass"] .hm-hero h1 { font-size:30px; }
+:root[data-palette="glass"] .expense-total,:root[data-palette="glass"] .hm-stat strong {
+  color:var(--sun-terra-text); font-weight:800;
+}
+:root[data-palette="glass"] .hm-date-badge,:root[data-palette="glass"] .hm-category-symbol,
+:root[data-palette="glass"] .mini-icon {
+  border-radius:14px; background:var(--glass-bg) padding-box,var(--glass-edge) border-box;
+  border:1px solid transparent; color:var(--sun-terra-text);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+:root[data-palette="glass"] .form-sheet,:root[data-palette="glass"] .theme-sheet { border-radius:28px 28px 0 0; }
+@media (max-width:360px){
+  :root[data-palette="glass"] .card,:root[data-palette="glass"] .hm-card { padding:13px; border-radius:20px; }
 }

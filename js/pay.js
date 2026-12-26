@@ -36,7 +36,7 @@
     const weeks=Array.from({length:5},(_,i)=>({label:`W${i+1}`,full:`Days ${i*7+1}–${Math.min(31,(i+1)*7)}`,total:0,byPerson:{}}));
     for(const s of shifts){const day=parseInt((s.shift_date||'').slice(8,10),10)||1;const w=weeks[Math.min(4,Math.floor((day-1)/7))];w.total+=s._displayPay;w.byPerson[s.person]=(w.byPerson[s.person]||0)+s._displayPay;}
     const maxVal=Math.max(...weeks.map(w=>w.total),100);
-    return `<div class="pay-chart-bars">${weeks.map(w=>{const pct=Math.max(0,Math.round(w.total/maxVal*100));return `<div class="pay-bar-col" title="${w.full}: ${fmtMoney(w.total)}"><span class="pay-bar-val">${w.total>0?window.Region.currencySymbol()+Math.round(w.total):window.Region.currencySymbol()+'0'}</span><div class="pay-bar-track"><div class="pay-bar-fill" style="height:${pct}%;">${people.map((person,i)=>{const share=w.total>0?(w.byPerson[person]||0)/w.total*100:0;return share>0?`<div class="pay-bar-seg" style="height:${share}%;background:${personColor(person,i)}"></div>`:''}).join('')}</div></div><span class="pay-bar-label">${w.label}</span></div>`}).join('')}</div><div class="pay-chart-legend">${people.map((person,i)=>`<span><i class="dot" style="background:${personColor(person,i)}"></i>${escapeHtml(person)}</span>`).join('')}</div>`;
+    return `<div class="pay-chart-bars">${weeks.map(w=>{const pct=Math.max(0,Math.round(w.total/maxVal*100));return `<div class="pay-bar-col" title="${w.full}: ${fmtMoney(w.total)}"><span class="pay-bar-val">${w.total>0?window.Region.currencySymbol()+Math.round(w.total):window.Region.currencySymbol()+'0'}</span><div class="pay-bar-track"><div class="pay-bar-fill" style="height:${pct}%;">${people.map((person,i)=>{const share=w.total>0?(w.byPerson[person]||0)/w.total*100:0;return share>0?`<div class="pay-bar-seg" style="height:${share}%;background:${personColor(person,i)}"></div>`:''}).join('')}</div></div><span class="pay-bar-label">${w.label}</span></div>`}).join('')}</div><div class="pay-chart-legend">${people.map((person,i)=>`<span class="company-pill" style="${window.UI.companyVars(personColor(person,i))}">${escapeHtml(person)}</span>`).join('')}</div>`;
   }
 
   function buildCompanyBreakdown(companyStats, totalPay) {
@@ -49,10 +49,7 @@
         return `
           <div class="pay-comp-row">
             <div class="pay-comp-top">
-              <span class="pay-comp-name">
-                <span class="dot" style="background:${escapeHtml(c.color)}"></span>
-                ${escapeHtml(c.name)}
-              </span>
+              <span class="pay-comp-name company-pill" style="${window.UI.companyVars(c.color)}">${escapeHtml(c.name)}</span>
               <span class="pay-comp-amt">${fmtMoney(c.pay)}</span>
             </div>
             <div class="pay-progress-track">
@@ -254,10 +251,7 @@
             const ph = window.DB.getRateForCompany(c.name, 'holiday');
             return `
                       <div class="pay-rate-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-                        <span class="pay-comp-name">
-                          <span class="dot" style="background:${escapeHtml(c.color)}"></span>
-                          ${escapeHtml(c.name)}
-                        </span>
+                        <span class="pay-comp-name company-pill" style="${window.UI.companyVars(c.color)}">${escapeHtml(c.name)}</span>
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
                           <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
                             Weekday
