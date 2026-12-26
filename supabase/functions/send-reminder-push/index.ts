@@ -240,7 +240,7 @@ Deno.serve(async (req: Request) => {
           locked_until: null,
           last_error: message.slice(0, 1000),
           next_attempt_at: job.attempts < 5
-            ? new Date(Date.now() + retryDelaySeconds(job.attempts) * 1000).toISOString()
+            ? new Date(Date.now() + (retryDelaySeconds(job.attempts) ?? 0) * 1000).toISOString()
             : null,
           updated_at: new Date().toISOString(),
         })
@@ -357,7 +357,7 @@ Deno.serve(async (req: Request) => {
             locked_until: null,
             last_error: message.slice(0, 1000),
             next_attempt_at: job.attempts < 5
-              ? new Date(Date.now() + retryDelaySeconds(job.attempts) * 1000).toISOString()
+              ? new Date(Date.now() + (retryDelaySeconds(job.attempts) ?? 0) * 1000).toISOString()
               : null,
             updated_at: new Date().toISOString(),
           })
