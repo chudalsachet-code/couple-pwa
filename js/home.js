@@ -64,26 +64,31 @@
   }
 
   function weekHtml(mine, today) {
-    const monday = plusDays(today, -((new Date(today + 'T12:00:00').getDay() + 6) % 7));
-    const week = Array.from({ length: 7 }, (_, i) => plusDays(monday, i));
-    const shifts = mine.filter(s => isShift(s) && s.shift_date >= week[0] && s.shift_date <= week[6]);
+    // A rolling window: today plus the following six calendar days.
+    const nextSevenDays = Array.from({ length: 7 }, (_, i) => plusDays(today, i));
+    const shifts = mine.filter(s => isShift(s) && s.shift_date >= nextSevenDays[0] && s.shift_date <= nextSevenDays[6]);
     const total = shifts.reduce((n, s) => n + hours(s), 0);
     const pay = shifts.reduce((n, s) => n + hours(s) * (window.DB.getRateForCompany(s.company, window.PayUtils.getDayType(s.shift_date)) || 0), 0);
     const toBuy = state.shopping.filter(i => !i.checked).length;
     const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
-    return `<section class="hm-stats" aria-label="This week">
-        ${stat('roster', 'My hours this week', total.toFixed(1) + 'h')}
+    return `<section class="hm-stats" aria-label="Next seven days">
+        ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
         ${stat('pay', 'Est. gross pay', pay > 0 ? '$' + pay.toFixed(0) : 'Set rates')}
         ${stat('shopping', 'To buy', toBuy)}
       </section>
-      <section class="hm-card">
-        <div class="hm-card-head"><h2>My week</h2><span>${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span></div>
-        <div class="hm-week">${week.map(date => {
+      <section class="hm-card hm-next7-card">
+        <div class="hm-card-head">
+          <div class="hm-next7-heading"><small>YOUR ROLLING SCHEDULE</small><h2>My next 7 days</h2></div>
+          <span class="hm-next7-count">${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span>
+        </div>
+        <div class="hm-week">${nextSevenDays.map(date => {
           const day = shifts.filter(s => s.shift_date === date).sort(byStart);
           const d = new Date(date + 'T12:00:00');
-          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ''}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
-            <small>${d.toLocaleDateString('en-AU', { weekday: 'narrow' })}</small><b>${d.getDate()}</b>
-            <i>${day.length ? esc(clock(day[0].start_time)) : 'off'}</i></button>`;
+          const dayName = d.toLocaleDateString('en-AU', { weekday: 'short' });
+          const dayDetail = day.length > 1 ? `${day.length} shifts` : day.length ? clock(day[0].start_time) : 'Rest';
+          return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ' is-off'}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
+            <small>${esc(dayName)}</small><b>${d.getDate()}</b>
+            <i>${esc(dayDetail)}</i></button>`;
         }).join('')}</div>
       </section>`;
   }
