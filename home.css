@@ -100,3 +100,98 @@
 .hm-recent-copy small { color:var(--soft); font-size:11px; }
 .hm-recent-amount { white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
 
+
+
+/* Premium rolling 7-day home schedule */
+.hm-next7-card {
+  position:relative;
+  overflow:hidden;
+  padding:18px;
+  border-color:color-mix(in srgb,#c7a76a 30%,var(--line));
+  background:
+    radial-gradient(ellipse at 100% 0%,color-mix(in srgb,#c7a76a 12%,transparent),transparent 48%),
+    linear-gradient(145deg,color-mix(in srgb,var(--surface) 97%,#c7a76a),var(--card));
+  box-shadow:0 12px 30px rgba(25,20,12,.07),inset 0 1px 0 rgba(255,255,255,.34);
+}
+.hm-next7-card .hm-card-head { align-items:center; margin-bottom:15px; }
+.hm-next7-heading { display:grid; gap:4px; }
+.hm-next7-heading > small {
+  color:color-mix(in srgb,#b18b4d 88%,var(--soft));
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.16em;
+}
+.hm-next7-heading h2 { font-size:19px; letter-spacing:-.035em; }
+.hm-next7-count {
+  flex:0 0 auto;
+  padding:7px 11px;
+  border:1px solid color-mix(in srgb,#c7a76a 34%,var(--line));
+  border-radius:var(--r-pill);
+  background:color-mix(in srgb,#c7a76a 10%,var(--surface));
+  color:color-mix(in srgb,#9a753b 90%,var(--text));
+  font-size:11px;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.hm-next7-card .hm-week { gap:6px; }
+.home-page .hm-next7-card .hm-day {
+  position:relative;
+  min-height:91px;
+  align-content:center;
+  gap:6px;
+  padding:10px 2px 9px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%,#c7a76a),var(--paper));
+  box-shadow:0 3px 9px rgba(20,18,12,.045);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.hm-next7-card .hm-day small {
+  color:var(--soft);
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.025em;
+  text-transform:uppercase;
+}
+.hm-next7-card .hm-day b {
+  color:var(--ink);
+  font-size:19px;
+  line-height:1;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.hm-next7-card .hm-day i {
+  max-width:100%;
+  overflow:hidden;
+  color:var(--soft);
+  font-size:9px;
+  font-weight:650;
+  text-overflow:ellipsis;
+}
+.hm-next7-card .hm-day.is-working {
+  border-color:color-mix(in srgb,var(--accent) 25%,var(--line));
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),color-mix(in srgb,var(--accent) 5%,var(--paper)));
+}
+.hm-next7-card .hm-day.is-working i { color:var(--brand); }
+.hm-next7-card .hm-day.is-today {
+  border-color:#bd9859;
+  background:linear-gradient(155deg,color-mix(in srgb,#d2b477 25%,var(--surface)),color-mix(in srgb,#bd9859 10%,var(--paper)));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#bd9859 28%,transparent),0 5px 13px rgba(139,105,48,.11);
+}
+.hm-next7-card .hm-day.is-today small,
+.hm-next7-card .hm-day.is-today b,
+.hm-next7-card .hm-day.is-today i { color:color-mix(in srgb,#9a753b 88%,var(--text)); }
+@media(hover:hover) {
+  .hm-next7-card .hm-day:hover { transform:translateY(-2px); border-color:color-mix(in srgb,#bd9859 55%,var(--line)); box-shadow:0 7px 15px rgba(20,18,12,.09); }
+}
+@media(max-width:380px) {
+  .hm-next7-card { padding:14px 11px; }
+  .hm-next7-card .hm-week { gap:4px; }
+  .home-page .hm-next7-card .hm-day { min-height:84px; padding-left:1px; padding-right:1px; }
+  .hm-next7-card .hm-day small { font-size:9px; }
+  .hm-next7-card .hm-day b { font-size:17px; }
+  .hm-next7-card .hm-day i { font-size:8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .hm-next7-card .hm-day { transition:none; }
+}
