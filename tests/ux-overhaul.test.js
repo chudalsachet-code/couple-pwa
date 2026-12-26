@@ -10,7 +10,7 @@ test('mobile theme is loaded last and precached with a bumped cache', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('mobile.css') > html.indexOf('luxe.css'), 'mobile.css must load after luxe.css');
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v86/);
+  assert.match(sw, /couple-pwa-v87/);
   assert.match(sw, /\.\/mobile\.css/);
   assert.ok(fs.existsSync(path.join(root, 'mobile.css')));
 });
@@ -45,7 +45,7 @@ test('sheet dismiss: Escape, scrim, dialog semantics, scrollable sheet CSS', () 
 test('widget is static so chat/keyboard can never move it', () => {
   const js = read('js/widget.js');
   assert.match(js, /place: applyPos/);
-  assert.match(js, /DRAGGABLE = \{ mint: 'any', sunny: 'right' \}/); // drag only Nova/Onyx
+  assert.match(js, /DRAGGABLE = \{ classic: 'bar', violet: 'bar', mint: 'any', sunny: 'right' \}/); // Pearl/Bubbles bar, Nova any, Onyx right
 });
 
 test('export panel is contained and undo button is a compact pill', () => {

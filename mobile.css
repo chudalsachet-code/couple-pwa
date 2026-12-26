@@ -188,6 +188,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   right: max(6px, env(safe-area-inset-right, 0px));
   bottom: calc(var(--bot-nav-top) - 3px);
   width: 50px; height: 48px; min-width: 50px; min-height: 48px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .ai-widget-root.is-robot1-pearl .ai-widget-launcher-icon {
   height: 44px; margin-top: 4px;
@@ -244,10 +246,12 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 
 /* ---------- Robot 2 "Bubbles": chibi pink/white robot, right corner ---------- */
-/* Facing the user, feet standing/gripping on the menu bar's top edge:
-   88x104 at right corner, bottom 2px into the bar top, z-31 above nav
-   and below chat/sheets. Gentle bob; cyan-ring eyes blink + smile
-   widens on the 5s beat (wrapper-positioned animated groups). */
+/* Facing the user, feet standing/gripping on the menu bar's top edge.
+   Same size/spot as Pearl: 37x44 visual (proportional to 88x104)
+   centred in a 50x48 tap target at right:6px, bottom nav-3px, z-31
+   above nav and below chat/sheets. Hold 2s to slide left-right
+   above the bar (widget.js 'bar' drag). Gentle bob; cyan-ring eyes
+   blink + smile widens on the 5s beat (wrapper-positioned groups). */
 :root { --bottom-nav-height: 64px; }
 .ai-widget-root.is-robot2-edge .bot-hands { display: none; }
 .ai-widget-root.is-robot2-edge .ai-widget-launcher { display: none !important; }
@@ -258,26 +262,35 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   display: block;
   position: fixed;
   right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) - 2px);
+  bottom: calc(var(--bot-nav-top) - 3px);
+  width: 50px; height: 48px;
   z-index: 31;
   pointer-events: none;
   animation: bubblesBob 5s ease-in-out infinite;
 }
+@media (min-width: 760px) {
+  .robot-peek-2 { right: calc(50% - 274px); }
+}
 .robot-peek-2__hit {
   pointer-events: auto;
-  display: block;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 50px; height: 48px; min-width: 50px; min-height: 48px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 .robot-peek-2__hit:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 24px; }
 .ai-bot-violet {
   display: block;
-  width: 88px;
-  height: 104px;
+  flex: none;
+  width: 37px;
+  height: 44px;
   overflow: visible;
   filter: drop-shadow(-3px 7px 12px rgba(131, 24, 67, 0.35));
 }
@@ -409,8 +422,13 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher .ai-bot-sunny .onyx-eye,
   .ai-widget-launcher .ai-bot-sunny .onyx-eye-glow { animation: none !important; }
 }
-/* Long-press drag lift (Nova + Onyx only). */
+/* Long-press drag lift (all four robots). */
 .ai-widget-root .ai-widget-launcher.is-dragging { z-index: 33; cursor: grabbing; }
+.robot-peek-2.is-dragging { z-index: 33; animation: none; cursor: grabbing; }
+.robot-peek-2.is-dragging .ai-bot-violet {
+  transform: scale(1.1);
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .5));
+}
 .ai-widget-root .ai-widget-launcher.is-dragging .ai-widget-launcher-icon {
   animation: none;
   transform: scale(1.1);

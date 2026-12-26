@@ -1,4 +1,4 @@
-// The peek robots: Pearl/Bubbles static at the menu bar / right corner;
+// The peek robots: Pearl/Bubbles slide along the menu bar (hold 2s);
 // Nova + Onyx move only via 2s long-press edge drag. Pure inline
 // SVG + CSS — no 3D, no GLB, no embedded photos.
 // Layering (mobile.css): robot z-29 < bottom nav z-30 < hands z-31 <
@@ -526,7 +526,7 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
   }
 
   // Preferences are per account on this device (same keys as before).
-  // Nova/Onyx long-press drag positions persist as pos_<id>_v1.
+  // Long-press drag positions persist as pos_<id>_v1 for all robots.
   const key = name => `couple_pwa_ai_widget_${name}_${window.DB?.currentUser?.id || 'guest'}`;
   const read = name => { try { return localStorage.getItem(key(name)); } catch (_) { return null; } };
   const write = (name, value) => { try { localStorage.setItem(key(name), value); } catch (_) {} };
@@ -557,8 +557,9 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
       if (!peek2.dataset.bound) {
         peek2.dataset.bound = '1';
         peek2.innerHTML = `<button type="button" class="robot-peek-2__hit" aria-label="Say hi to robot">${robot2Svg('')}</button>`;
-        peek2.querySelector('.robot-peek-2__hit')
-          .addEventListener('click', () => window.AIWidget?.open?.());
+        const hit = peek2.querySelector('.robot-peek-2__hit');
+        hit.addEventListener('click', () => { if (Date.now() < suppressClickUntil) return; window.AIWidget?.open?.(); });
+        bindDrag(hit, peek2);
       }
       peek2.hidden = isHidden() || style() !== 'violet';
     }
@@ -582,10 +583,12 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
   }
 
 
-  // ---- Long-press drag (Nova + Onyx only; Pearl/Bubbles stay put) ----
+  // ---- Long-press drag (all four robots) ----
   // Hold 2s (moving >10px first cancels) to pick the robot up, drag,
-  // release to snap. Nova snaps to any screen edge; Onyx slides along
-  // the right edge only. Positions persist per robot + account.
+  // release to settle. Pearl/Bubbles slide left-right above the menu
+  // bar (y locked, claws/feet stay on the bar); Nova snaps to any
+  // screen edge; Onyx slides along the right edge only. Positions
+  // persist per robot + account; default is the right corner.
   /* drag-helpers:start */
   const HOLD_MS = 2000;
   const clampNum = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
@@ -613,8 +616,11 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
   function clampRightY(y, h, navTop) {
     return clampNum(y, 8, navTop - h - 4);
   }
+  function clampBarX(x, w, vw) {
+    return clampNum(x, 4, vw - w - 4);
+  }
   /* drag-helpers:end */
-  const DRAGGABLE = { mint: 'any', sunny: 'right' };
+  const DRAGGABLE = { classic: 'bar', violet: 'bar', mint: 'any', sunny: 'right' };
   let suppressClickUntil = 0;
   const navTopPx = () => {
     const nav = document.querySelector('.bottom-nav');
@@ -622,12 +628,19 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     return top > 0 ? top : window.innerHeight - 64;
   };
   const savedPos = id => {
-    try { const p = JSON.parse(read(`pos_${id}_v1`) || 'null'); return p && isFinite(p.x) && isFinite(p.y) ? p : null; }
+    try { const p = JSON.parse(read(`pos_${id}_v1`) || 'null'); return p && isFinite(p.x) && (p.y === undefined || isFinite(p.y)) ? p : null; }
     catch (_) { return null; }
   };
   function placeHands() {
     const h = hands(); if (!h) return;
     h.style.left = h.style.top = h.style.right = h.style.bottom = '';
+    if (style() === 'classic') {
+      // Pearl's claws follow her left-right bar position.
+      const p = savedPos('classic'); if (!p) return;
+      h.style.left = `${clampBarX(p.x, h.offsetWidth || 50, window.innerWidth)}px`;
+      h.style.right = 'auto';
+      return;
+    }
     if (style() !== 'sunny') return;
     const p = savedPos('sunny'); if (!p) return;
     const el = launcher(); const hh = el ? el.offsetHeight || 66 : 66;
@@ -637,11 +650,24 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
   function applyPos() {
     const el = launcher(); if (!el) return;
     const id = style();
+    const peek2 = document.getElementById('robot-peek-2');
     el.style.left = el.style.top = el.style.right = el.style.bottom = '';
+    if (peek2) peek2.style.left = peek2.style.right = '';
     if (!DRAGGABLE[id]) { placeHands(); return; }
     const p = savedPos(id); if (!p) { placeHands(); return; }
+    if (id === 'violet') {
+      // Bubbles: x only; CSS keeps her feet on the bar (y locked).
+      if (peek2) {
+        peek2.style.left = `${clampBarX(p.x, peek2.offsetWidth || 50, window.innerWidth)}px`;
+        peek2.style.right = 'auto';
+      }
+      placeHands(); return;
+    }
     const w = el.offsetWidth || 72, h = el.offsetHeight || 92;
-    if (id === 'sunny') {
+    if (id === 'classic') {
+      el.style.left = `${clampBarX(p.x, w, window.innerWidth)}px`;
+      el.style.right = 'auto'; // bottom stays from CSS (claws on bar)
+    } else if (id === 'sunny') {
       el.style.top = `${clampRightY(p.y, h, navTopPx())}px`;
       el.style.bottom = 'auto'; // right stays from CSS (edge crop)
     } else {
@@ -651,21 +677,21 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     }
     placeHands();
   }
-  function bindDrag(el) {
+  function bindDrag(el, moveEl = el) {
     let timer = 0, startX = 0, startY = 0, offX = 0, offY = 0, holding = false, dragging = false, pid = null;
     const cancelHold = () => { clearTimeout(timer); timer = 0; holding = false; };
     el.addEventListener('pointerdown', e => {
       const id = style();
       if (!DRAGGABLE[id] || e.button > 0) return;
       pid = e.pointerId; startX = e.clientX; startY = e.clientY; holding = true; dragging = false;
-      const r = el.getBoundingClientRect();
+      const r = moveEl.getBoundingClientRect();
       offX = e.clientX - r.left; offY = e.clientY - r.top;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (!holding) return;
         dragging = true;
         try { el.setPointerCapture(pid); } catch (_) {}
-        el.classList.add('is-dragging');
+        moveEl.classList.add('is-dragging');
         document.getElementById('ai-widget-root')?.classList.add('is-bot-dragging');
         try { navigator.vibrate?.(30); } catch (_) {}
       }, HOLD_MS);
@@ -675,12 +701,22 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
       if (holding && !dragging && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancelHold();
       if (!dragging) return;
       e.preventDefault();
-      const id = style(), w = el.offsetWidth, h = el.offsetHeight;
+      const id = style(), w = moveEl.offsetWidth, h = moveEl.offsetHeight;
+      if (DRAGGABLE[id] === 'bar') {
+        // Horizontal only: y stays locked above the menu bar.
+        const x = clampBarX(e.clientX - offX, w, window.innerWidth);
+        moveEl.style.left = `${x}px`; moveEl.style.right = 'auto';
+        if (id === 'classic') {
+          const hd = hands();
+          if (hd) { hd.style.left = `${x}px`; hd.style.right = 'auto'; }
+        }
+        return;
+      }
       const y = clampRightY(e.clientY - offY, h, navTopPx());
-      el.style.top = `${y}px`; el.style.bottom = 'auto';
+      moveEl.style.top = `${y}px`; moveEl.style.bottom = 'auto';
       if (id === 'mint') {
         const c = clampPos(e.clientX - offX, y, w, h, window.innerWidth, navTopPx());
-        el.style.left = `${c.x}px`; el.style.top = `${c.y}px`; el.style.right = 'auto';
+        moveEl.style.left = `${c.x}px`; moveEl.style.top = `${c.y}px`; moveEl.style.right = 'auto';
       } else if (id === 'sunny') {
         const hd = hands();
         if (hd) { hd.style.top = `${y + h - 12}px`; hd.style.bottom = 'auto'; }
@@ -690,16 +726,18 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
       if (e.pointerId !== pid) return;
       cancelHold();
       if (dragging) {
-        const id = style(), w = el.offsetWidth, h = el.offsetHeight;
-        const r = el.getBoundingClientRect();
-        if (id === 'mint') {
+        const id = style(), w = moveEl.offsetWidth, h = moveEl.offsetHeight;
+        const r = moveEl.getBoundingClientRect();
+        if (DRAGGABLE[id] === 'bar') {
+          write(`pos_${id}_v1`, JSON.stringify({ x: clampBarX(r.left, w, window.innerWidth) }));
+        } else if (id === 'mint') {
           const s = snapEdge(r.left, r.top, w, h, window.innerWidth, navTopPx());
           write('pos_mint_v1', JSON.stringify(s));
         } else if (id === 'sunny') {
           write('pos_sunny_v1', JSON.stringify({ x: r.left, y: clampRightY(r.top, h, navTopPx()) }));
         }
         suppressClickUntil = Date.now() + 400;
-        el.classList.remove('is-dragging');
+        moveEl.classList.remove('is-dragging');
         document.getElementById('ai-widget-root')?.classList.remove('is-bot-dragging');
         applyPos();
       }
@@ -741,8 +779,8 @@ ${bubblesEye(56, s)}${bubblesEye(120, s)}
     window.AIWidget?.sync?.();
   }
 
-  // place() re-applies any saved Nova/Onyx drag position (clamped);
+  // place() re-applies any saved drag position (clamped);
   // opening chat / the keyboard never moves the robot on its own.
-  window.AIBot = { init, place: applyPos, isHidden, _drag: { HOLD_MS, clampPos, snapEdge, clampRightY }, _art: { robot2Svg, robot3Svg, robot4Svg } };
+  window.AIBot = { init, place: applyPos, isHidden, _drag: { HOLD_MS, clampPos, snapEdge, clampRightY, clampBarX }, _art: { robot2Svg, robot3Svg, robot4Svg } };
   init();
 })();

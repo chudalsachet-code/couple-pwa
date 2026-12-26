@@ -55,12 +55,12 @@ test('blink every 5s, pauses when hidden, reduced-motion respected', () => {
   assert.match(js, /bot-paused/);
 });
 
-test('tap opens chat, show-hide works; only Nova/Onyx draggable', () => {
+test('tap opens chat, show-hide works; all four robots draggable', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /bot-float/);
-  assert.match(js, /const DRAGGABLE = \{ mint: 'any', sunny: 'right' \}/);
+  assert.match(js, /const DRAGGABLE = \{ classic: 'bar', violet: 'bar', mint: 'any', sunny: 'right' \}/);
   assert.match(js, /place: applyPos/);
-  assert.match(js, /addEventListener\('click', \(\) => window\.AIWidget\?\.open\?\.\(\)\)/);
+  assert.match(js, /addEventListener\('click', \(\) => \{ if \(Date\.now\(\) < suppressClickUntil\) return; window\.AIWidget\?\.open\?\.\(\); \}\)/);
   assert.match(js, /data-bot-toggle/);
   assert.match(js, /hidden_v1/);
   const css = read('mobile.css');
@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; only Nova/Onyx draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v86/);
+  assert.match(read('sw.js'), /couple-pwa-v87/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, feet on menu bar', () => {
@@ -107,11 +107,13 @@ test('robot 2 Bubbles: chibi pink/white SVG facing user, feet on menu bar', () =
   assert.match(css, /\.ai-widget-root\.is-open \.robot-peek-2/);
   assert.match(css, /\.is-robot2-edge \.ai-widget-launcher \{ display: none !important; \}/);
   assert.match(read('js/app.js'), /closest\('#robot-peek-2'\)/);
-  // Geometry: right corner, feet on bar top, 88x104, bob + blink/smile 5s
+  // Geometry: same size/spot as Pearl — 37x44 visual in 50x48 target,
+  // right:6px, bottom nav-3px, feet on bar top, bob + blink/smile 5s
   assert.match(css, /--bottom-nav-height: 64px/);
-  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(6px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bottom-nav-height, 64px\) \+ env\(safe-area-inset-bottom, 0px\) - 2px\);[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
-  assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;/);
-  assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 88px;[\s\S]*?height: 104px;/);
+  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(6px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 3px\);[\s\S]*?width: 50px; height: 48px;[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
+  assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;[\s\S]*?width: 50px; height: 48px;[\s\S]*?touch-action: none;/);
+  assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 37px;[\s\S]*?height: 44px;/);
+  assert.match(css, /\.robot-peek-2\.is-dragging/);
   assert.match(css, /\.robot-peek-2 \.bubbles-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite;/);
   assert.match(css, /\.robot-peek-2 \.bubbles-mouth \{[\s\S]*?animation: botSmile 5s ease-in-out infinite;/);
   assert.match(css, /@keyframes bubblesBob/);
@@ -143,7 +145,7 @@ test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', ()
   assert.match(js, /pearlClawHand\(148, 'Hands'\)/);
   assert.match(js, /is-robot1-pearl/);
   // Bigger right-corner sizing, hands over bar top, pointer-events none
-  assert.match(css, /\.is-robot1-pearl \.ai-widget-launcher \{[\s\S]*?width: 50px; height: 48px/);
+  assert.match(css, /\.is-robot1-pearl \.ai-widget-launcher \{[\s\S]*?width: 50px; height: 48px[\s\S]*?touch-action: none/);
   assert.match(css, /\.is-robot1-pearl \.bot-hands \{[\s\S]*?bottom: calc\(var\(--bot-nav-top\) - 10px\);[\s\S]*?width: 50px; height: 17px/);
   assert.match(css, /\.bot-hands \{[^}]*z-index: 31; pointer-events: none/);
   // Blink + mouth on 5s beat, pause + reduced-motion
@@ -187,12 +189,13 @@ test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag'
   assert.match(js, /setPointerCapture/);
   assert.match(js, /suppressClickUntil = Date\.now\(\) \+ 400/);
   assert.match(js, /write\('pos_mint_v1'/); assert.match(js, /write\('pos_sunny_v1'/);
+  assert.match(js, /write\(`pos_\$\{id\}_v1`, JSON\.stringify\(\{ x: clampBarX/); // Pearl/Bubbles bar positions
   assert.match(js, /contextmenu/);
   // Pure helpers, actually executed
   const m = js.match(/\/\* drag-helpers:start \*\/([\s\S]*?)\/\* drag-helpers:end \*\//);
   assert.ok(m, 'drag helpers block');
-  const { HOLD_MS, clampPos, snapEdge, clampRightY } =
-    new Function(`${m[1]}; return { HOLD_MS, clampPos, snapEdge, clampRightY };`)();
+  const { HOLD_MS, clampPos, snapEdge, clampRightY, clampBarX } =
+    new Function(`${m[1]}; return { HOLD_MS, clampPos, snapEdge, clampRightY, clampBarX };`)();
   assert.equal(HOLD_MS, 2000);
   assert.deepEqual(clampPos(-50, 9999, 50, 64, 390, 746), { x: 4, y: 678 });
   assert.deepEqual(snapEdge(10, 400, 50, 64, 390, 746), { edge: 'left', x: 4, y: 400 });
@@ -202,4 +205,9 @@ test('nova 30% smaller + onyx black dome gripping bar + 2s long-press edge drag'
   assert.equal(clampRightY(-100, 128, 746), 8);
   assert.equal(clampRightY(9999, 128, 746), 614);
   assert.equal(clampRightY(300, 128, 746), 300);
+  // Bar drag (Pearl/Bubbles): x clamped within screen margins
+  assert.equal(clampBarX(-50, 50, 390), 4);
+  assert.equal(clampBarX(170, 50, 390), 170);
+  assert.equal(clampBarX(9999, 50, 390), 336);
+  assert.equal(clampBarX(100, 50, 54), 4); // narrow screen stays in bounds
 });
