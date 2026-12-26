@@ -243,38 +243,26 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   .ai-widget-launcher-icon { transition: none; }
 }
 
-/* ---------- Robot 2 "Buddy": door-peek lean-in from right edge ---------- */
-/* Geometry (390px phone): aside 120x152 at right:0, translateX(34px) idle,
-   SVG left edge 304px, scale .8, visible SVG x<108, rest cropped by the
-   viewport edge like a door frame. Head x5-121: right side cropped, eyes
-   at x40/86 (r19.5) span 320-352px and 357-388px, both visible. Grip
-   fingers x95-127 straddle the edge line (x108) high beside the head.
-   Torso x24-128 below the head, cropped by edge and cut by the nav top.
-   Wave hand x2-34 raised near the left cheek. Whole character leans
-   (botLean rotate) and leans in further on the 5s beat (botPeekIdle).
-   Animated SVG groups use wrapper positioning: CSS animation transforms
-   override transform="" attributes, which previously collapsed the eyes
-   to the SVG origin (detached blue ball above the head).
-   Layering: nav z-30 < robot z-31 < chat z-32 < sheets z-60+ < modals.
-   html/body overflow-x:hidden (theme.css) prevents horizontal scroll. */
+/* ---------- Robot 2 "Bubbles": chibi pink/white robot, right corner ---------- */
+/* Facing the user, feet standing/gripping on the menu bar's top edge:
+   88x104 at right corner, bottom 2px into the bar top, z-31 above nav
+   and below chat/sheets. Gentle bob; cyan-ring eyes blink + smile
+   widens on the 5s beat (wrapper-positioned animated groups). */
 :root { --bottom-nav-height: 64px; }
 .ai-widget-root.is-robot2-edge .bot-hands { display: none; }
 .ai-widget-root.is-robot2-edge .ai-widget-launcher { display: none !important; }
 .ai-widget-root.is-open .robot-peek-2,
 .ai-widget-root.is-bot-hidden .robot-peek-2,
 .robot-peek-2[hidden] { display: none; }
-
 .robot-peek-2 {
   display: block;
   position: fixed;
-  right: 0;
-  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) - 4px);
-  z-index: 31; /* Above bottom nav (30) + content, below chat panel (32), sheets (60+) and modals (10000+) */
+  right: max(6px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) - 2px);
+  z-index: 31;
   pointer-events: none;
-  transform: translate3d(14px, 0, 0);
-  animation: botPeekIdle 5s ease-in-out infinite;
+  animation: bubblesBob 5s ease-in-out infinite;
 }
-
 .robot-peek-2__hit {
   pointer-events: auto;
   display: block;
@@ -286,44 +274,46 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   -webkit-tap-highlight-color: transparent;
 }
 .robot-peek-2__hit:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 24px; }
-
-.robot-peek-2__img {
+.ai-bot-violet {
   display: block;
-  width: 104px;
-  height: auto;
-  user-select: none;
-  -webkit-user-drag: none;
-  filter: drop-shadow(-4px 8px 16px rgba(15, 23, 42, 0.35));
+  width: 88px;
+  height: 104px;
+  overflow: visible;
+  filter: drop-shadow(-3px 7px 12px rgba(131, 24, 67, 0.35));
 }
-
-/* 5-second synchronized beat: active reaction between ~0% and ~28% of cycle */
-@keyframes botPeekIdle {
-  0%, 100% { transform: translate3d(14px, 0, 0); }
-  12%      { transform: translate3d(5px, -2px, 0); }
-  26%      { transform: translate3d(14px, 0, 0); }
+.robot-peek-2 .bubbles-eye {
+  transform-box: fill-box; transform-origin: center;
+  animation: botBlink 5s ease-in-out infinite;
 }
-
+.robot-peek-2 .bubbles-mouth {
+  transform-box: fill-box; transform-origin: center;
+  animation: botSmile 5s ease-in-out infinite;
+}
+@keyframes bubblesBob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(0, -3px, 0); }
+  26% { transform: translate3d(0, 0, 0); }
+}
 @keyframes botBlink {
   0%, 7%, 15%, 100% { transform: scaleY(1); }
   11%                { transform: scaleY(0.08); }
 }
-
 @keyframes botSmile {
   0%, 100% { transform: scale(1) translateY(0); }
   12%      { transform: scale(1.26, 1.45) translateY(1px); }
   26%      { transform: scale(1) translateY(0); }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .robot-peek-2 {
-    animation: none;
-  }
+  .robot-peek-2,
+  .robot-peek-2 .bubbles-eye,
+  .robot-peek-2 .bubbles-mouth { animation: none !important; }
 }
-
-/* Adaptations: pause the whole beat while the app is backgrounded, and
-   show a static scaled preview in the style picker. */
-.ai-widget-root.bot-paused .robot-peek-2 { animation-play-state: paused; }
-.bot-picker .robot-peek-2__img { width: 52px; height: auto; filter: none; }
+.ai-widget-root.bot-paused .robot-peek-2,
+.ai-widget-root.bot-paused .bubbles-eye,
+.ai-widget-root.bot-paused .bubbles-mouth { animation-play-state: paused; }
+.bot-picker .ai-bot-violet { width: 52px; height: auto; filter: none; }
+.bot-picker .ai-bot-violet .bubbles-eye,
+.bot-picker .ai-bot-violet .bubbles-mouth { animation: none; }
 
 /* ---------- Robot 3 "Nova": flying glossy robot, right corner ---------- */
 /* Full head+egg body hovering above the bar: 50x64 (30% smaller),

@@ -10,13 +10,13 @@ test('four robots: different names, structures and colours, same saved ids', () 
   const js = read('js/widget.js');
   for (const id of ['classic', 'violet', 'mint', 'sunny'])
     assert.match(js, new RegExp(`${id}: \\{ name:`), `missing style ${id}`);
-  for (const name of ['Pearl', 'Buddy', 'Nova', 'Onyx'])
+  for (const name of ['Pearl', 'Bubbles', 'Nova', 'Onyx'])
     assert.ok(js.includes(`name: '${name}'`), `missing name ${name}`);
   // Distinct structures
   assert.match(js, /robot1Svg/);                        // Pearl glossy claw robot
   assert.match(js, /pearlShell/); assert.match(js, /pearlClawHand/);
-  assert.match(js, /robot-peek-2/);                     // Buddy user-supplied peek
-  assert.match(js, /ROBOT2_IMG = 'data:image\/png;base64,/); // Buddy PNG cutout, embedded
+  assert.match(js, /robot-peek-2/);                     // Bubbles right-corner peek
+  assert.match(js, /robot2Svg/); assert.match(js, /bubbles-eye/); assert.doesNotMatch(js, /data:image\/png/);
   assert.match(js, /nova-visor/); assert.match(js, /nova-antennae/); assert.match(js, /nova-ears/); assert.match(js, /is-robot3-nova/); // Nova flying robot
   assert.match(js, /onyx-eye/); assert.match(js, /onyx-claw-hand/); assert.match(js, /is-robot4-onyx/); // Onyx black dome
   // Distinct colour families + matching hands
@@ -74,42 +74,50 @@ test('tap opens chat, show-hide works; only Nova/Onyx draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v85/);
+  assert.match(read('sw.js'), /couple-pwa-v86/);
 });
 
-test('robot 2 Buddy: PNG cutout above menu bar, right corner, 5s lean', () => {
+test('robot 2 Bubbles: chibi pink/white SVG facing user, feet on menu bar', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   const html = read('index.html');
   assert.match(html, /<aside id="robot-peek-2" class="robot-peek-2" aria-label="Friendly peeking robot" data-robot-peek="2" hidden><\/aside>/);
-  assert.match(js, /class="robot-peek-2__hit" aria-label="Say hi to robot"/);
-  // User photo cutout, flipped to peek from the right edge
-  assert.match(js, /<img class="robot-peek-2__img" src="\$\{ROBOT2_IMG\}" alt="" width="104" height="132" draggable="false">/);
-  assert.match(js, /function robot2Img\(\)/);
-  assert.doesNotMatch(js, /robot2Svg|buddyRingEye|buddyFinger|assets\/robot2\.png/);
-  // PNG embedded as base64 data URI (binary push rejected; widget.js precached)
-  const m = js.match(/const ROBOT2_IMG = 'data:image\/png;base64,([A-Za-z0-9+/=]+)';/);
-  assert.ok(m, 'ROBOT2_IMG data URI present');
-  const png = Buffer.from(m[1], 'base64');
-  assert.equal(png.subarray(1, 4).toString(), 'PNG');
-  assert.ok(png.length > 5 * 1024 && png.length < 120 * 1024, `robot2 png ${png.length} bytes`);
-  assert.doesNotMatch(read('sw.js'), /robot2\.png/); // no separate precache entry needed
-  // Default + one-time migration to Pearl; picker choice respected after
+  assert.match(js, /violet: \{ name: 'Bubbles', hands: '#f9a8d4' \}/);
+  assert.match(js, /function robot2Svg\(suffix = ''\)/);
+  assert.match(js, /viewBox="0 0 176 208"/);
+  assert.match(js, /robot2Svg\('Picker'\)/);
+  assert.match(js, /robot2Svg\(''\)/);
+  assert.doesNotMatch(js, /ROBOT2_IMG|robot2Img|data:image\/png|Buddy/);
+  for (const id of ['bubblesShell','bubblesBody','bubblesPink','bubblesEar','bubblesEyeRim','bubblesIris','bubblesPupil','bubblesBlack','bubblesHand','bubblesScreen','bubblesAO','bubblesSoft','bubblesHeadClip'])
+    assert.ok(js.includes(`id="${id}\${s}"`), `bubbles def ${id} with suffix`);
+  // Structure/colours from reference
+  assert.match(js, /class="bubbles-antennae"/);
+  assert.match(js, /class="bubbles-ears"/);
+  assert.match(js, /bubblesEye\(56, s\)/); assert.match(js, /bubblesEye\(120, s\)/);
+  assert.match(js, /#22d3ee/); assert.match(js, /#ec4899/); assert.match(js, /#f9a8d4/);
+  assert.match(js, /class="bubbles-mouth" d="M-13 -3 Q0 10 13 -3"/);
+  assert.match(js, /class="bubbles-chest-screen"/);
+  assert.match(js, /class="bubbles-legs"/); assert.match(js, /class="bubbles-arms"/);
+  assert.doesNotMatch(js, /class="bubbles-eye"[^>]*transform=/);
+  assert.doesNotMatch(js, /class="bubbles-mouth"[^>]*transform=/);
+  // Default + migration to Pearl; picker choice respected after
   assert.match(js, /read\('style_v3'\)/);
   assert.match(js, /write\('style_v3', 'classic'\)/);
   assert.match(js, /peek2\.hidden = isHidden\(\) \|\| style\(\) !== 'violet'/);
   assert.match(css, /\.ai-widget-root\.is-open \.robot-peek-2/);
   assert.match(css, /\.is-robot2-edge \.ai-widget-launcher \{ display: none !important; \}/);
   assert.match(read('js/app.js'), /closest\('#robot-peek-2'\)/);
-  // Geometry: right:0, just above nav, z-31, lean-in beat
+  // Geometry: right corner, feet on bar top, 88x104, bob + blink/smile 5s
   assert.match(css, /--bottom-nav-height: 64px/);
-  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: 0;[\s\S]*?bottom: calc\(var\(--bottom-nav-height, 64px\) \+ env\(safe-area-inset-bottom, 0px\) - 4px\);[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?transform: translate3d\(14px, 0, 0\);[\s\S]*?animation: botPeekIdle 5s ease-in-out infinite;/);
+  assert.match(css, /\.robot-peek-2 \{[\s\S]*?right: max\(6px, env\(safe-area-inset-right, 0px\)\);[\s\S]*?bottom: calc\(var\(--bottom-nav-height, 64px\) \+ env\(safe-area-inset-bottom, 0px\) - 2px\);[\s\S]*?z-index: 31;[\s\S]*?pointer-events: none;[\s\S]*?animation: bubblesBob 5s ease-in-out infinite;/);
   assert.match(css, /\.robot-peek-2__hit \{[\s\S]*?pointer-events: auto;/);
-  assert.match(css, /\.robot-peek-2__img \{[\s\S]*?width: 104px;/);
-  assert.match(css, /@keyframes botPeekIdle \{[\s\S]*?translate3d\(14px, 0, 0\)[\s\S]*?translate3d\(5px, -2px, 0\)/);
-  assert.match(css, /\.bot-paused \.robot-peek-2 \{ animation-play-state: paused; \}/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2 \{[\s\S]*?animation: none;/);
-  assert.match(css, /\.bot-picker \.robot-peek-2__img \{ width: 52px/);
+  assert.match(css, /\.ai-bot-violet \{[\s\S]*?width: 88px;[\s\S]*?height: 104px;/);
+  assert.match(css, /\.robot-peek-2 \.bubbles-eye \{[\s\S]*?animation: botBlink 5s ease-in-out infinite;/);
+  assert.match(css, /\.robot-peek-2 \.bubbles-mouth \{[\s\S]*?animation: botSmile 5s ease-in-out infinite;/);
+  assert.match(css, /@keyframes bubblesBob/);
+  assert.match(css, /\.bot-paused \.robot-peek-2/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.robot-peek-2,[\s\S]*?animation: none !important;/);
+  assert.match(css, /\.bot-picker \.ai-bot-violet \{ width: 52px/);
 });
 
 test('robot 1 Pearl: glossy white head, black domed eyes, claw hands on bar', () => {
