@@ -46,8 +46,8 @@ test('the server holiday list matches the app', async () => {
 });
 
 test('the schedule holds no secret values and has a rollback', () => {
-  const up = fs.readFileSync('supabase/migrations/20261225070000_weekly_briefing.sql', 'utf8');
+  const up = fs.readFileSync('supabase/migrations/20261225114847_weekly_briefing.sql', 'utf8');
   assert.match(up, /vault\.decrypted_secrets/);
   assert.doesNotMatch(up, /eyJ|sb_secret_|https:\/\/[a-z]{20}\.supabase/);
-  assert.ok(fs.existsSync('supabase/rollback/20261225070000_weekly_briefing.down.sql'));
+  assert.ok(fs.existsSync('supabase/rollback/20261225114847_weekly_briefing.down.sql'));
 });

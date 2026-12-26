@@ -23,20 +23,36 @@
     [/^(update_|mark_)/, /\b(update|change|edit|replace|fix|move|mark|tick)\b/i],
     [/^(add_|create_)/, /\b(add|import|save|put|enter|create|log|record|remind|set)\b/i]
   ];
+  // "don't add these, just read them" authorises nothing.
+  const NEGATED = /\b(don'?t|do not|never|no need to|just (read|look|check|show|tell)|only (read|look|check|show))\b/i;
+  // The typed noun scopes the tool: "add these shifts" does not authorise an expense.
+  const NOUNS = [
+    [/shift|roster/, /\b(shifts?|roster)\b/i],
+    [/expense/, /\b(expenses?|spent|spending|receipt|bill)\b/i],
+    [/shopping/, /\b(shopping|grocer)/i],
+    [/reminder/, /\breminders?\b/i],
+    [/calendar|event/, /\b(events?|calendar|appointment)\b/i]
+  ];
 
   // For a turn with a photo: a change runs only if the person's own typed words ask for that kind.
   // Returns why the tool is blocked, or ''.
   function blockedForImage(tool, typedText) {
     if (READ_ONLY.test(tool)) return '';
+    const text = String(typedText || '');
     const rule = INTENT.find(([names]) => names.test(tool));
-    if (rule && rule[1].test(String(typedText || ''))) return '';
+    const noun = NOUNS.find(([names]) => names.test(tool));
+    if (rule && rule[1].test(text) && !NEGATED.test(text) && (!noun || noun[1].test(text))) return '';
     return 'Nothing was changed. A photo cannot ask for changes; type what you want done, for example "add these shifts".';
   }
+
+  // Destructive or money-changing tools always need a human tap, photo or not.
+  const CONFIRM_TOOLS = /^(delete_|remove_|update_expense$)/;
+  const needsConfirmation = tool => CONFIRM_TOOLS.test(String(tool || ''));
 
   function limitMessage(retryAfter) {
     const seconds = Math.ceil(Number(retryAfter));
     return seconds > 0 ? `AI request limit reached. Please try again in ${seconds} seconds.` : '';
   }
 
-  window.AIGuard = Object.freeze({ MAX_IMAGE_BYTES, IMAGE_TYPES, checkImage, wrapImage, blockedForImage, limitMessage });
+  window.AIGuard = Object.freeze({ MAX_IMAGE_BYTES, IMAGE_TYPES, checkImage, wrapImage, blockedForImage, needsConfirmation, limitMessage });
 })();

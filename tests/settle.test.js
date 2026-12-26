@@ -31,8 +31,8 @@ test('monthly dates keep the day and clamp short months', () => {
 });
 
 test('the migration is additive and has a rollback that keeps data', () => {
-  const up = fs.readFileSync('supabase/migrations/20261225060000_expense_settle_up_recurring.sql', 'utf8');
-  const down = fs.readFileSync('supabase/rollback/20261225060000_expense_settle_up_recurring.down.sql', 'utf8');
+  const up = fs.readFileSync('supabase/migrations/20261225091602_expense_settle_up_recurring.sql', 'utf8');
+  const down = fs.readFileSync('supabase/rollback/20261225091602_expense_settle_up_recurring.down.sql', 'utf8');
   for (const sql of [up, down]) assert.doesNotMatch(sql, /drop\s+(table|column)|truncate|delete\s+from/i);
   assert.match(up, /enable row level security/);
 });

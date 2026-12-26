@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -40,11 +41,11 @@
       <form id="login-form" class="auth-form" autocomplete="on">
         <div class="field">
           <label for="login-email">Email</label>
-          <input id="login-email" type="email" inputmode="email" placeholder="you@example.com" required />
+          <input id="login-email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
         </div>
         <div class="field">
           <label for="login-password">Password</label>
-          <input id="login-password" type="password" placeholder="Enter your password" required />
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
         </div>
         <p id="auth-error" class="auth-error hidden" role="alert"></p>
         <button id="login-btn" type="submit" class="btn-primary">Sign in</button>
@@ -57,10 +58,10 @@
         <p class="auth-signup-note">Without an invite code, your household gets its own shifts, pay, shopping list and reminders. With an invite code, you’ll join that household instead.</p>
         <form id="signup-form" class="auth-form" autocomplete="on">
           <div class="field"><label for="signup-display-name">Your name</label><input id="signup-display-name"
-              type="text" maxlength="40" required placeholder="Your name" /></div>
+              type="text" maxlength="40" autocomplete="name" required placeholder="Your name" /></div>
           <div class="field"><label for="signup-name">Household name</label><input id="signup-name" type="text" required
               placeholder="e.g. The Smith Household" /></div>
-          <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" required
+          <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" autocomplete="email" required
               placeholder="you@example.com" /></div>
           <div class="field"><label for="signup-password">Password</label><div class="password-input-wrap"><input id="signup-password" type="password"
               minlength="8" required autocomplete="new-password" placeholder="At least 8 characters" /><button class="password-visibility-toggle" type="button" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">👁</span></button></div></div>
@@ -114,17 +115,17 @@
     </header>
 
     <div id="app-announcement"></div>
-    <section id="view-home" class="tab-view"></section>
-    <section id="view-roster" class="tab-view hidden"></section>
-    <section id="view-pay" class="tab-view hidden"></section>
-    <section id="view-shopping" class="tab-view hidden"></section>
-    <section id="view-expenses" class="tab-view hidden"></section>
-    <section id="view-history" class="tab-view hidden"></section>
-    <section id="view-reminders" class="tab-view hidden"></section>
-    <section id="view-admin" class="tab-view hidden"></section>
+    <section id="view-home" aria-label="Home" class="tab-view"></section>
+    <section id="view-roster" aria-label="Roster" class="tab-view hidden"></section>
+    <section id="view-pay" aria-label="Pay" class="tab-view hidden"></section>
+    <section id="view-shopping" aria-label="Shopping" class="tab-view hidden"></section>
+    <section id="view-expenses" aria-label="Expenses" class="tab-view hidden"></section>
+    <section id="view-history" aria-label="History" class="tab-view hidden"></section>
+    <section id="view-reminders" aria-label="Reminders" class="tab-view hidden"></section>
+    <section id="view-admin" aria-label="Admin" class="tab-view hidden"></section>
 
     <nav class="bottom-nav bottom-nav-6" aria-label="Main navigation">
-      <button class="nav-item active" data-tab="home" type="button"><span class="nav-ico" data-icon="home"
+      <button class="nav-item active" data-tab="home" type="button" aria-current="page"><span class="nav-ico" data-icon="home"
           aria-hidden="true"></span><span>Home</span></button>
       <button class="nav-item" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar"
           aria-hidden="true"></span><span>Roster</span></button>

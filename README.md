@@ -19,7 +19,7 @@ household-scoped data, realtime sync and push reminders.
 | `js/vendor/` | Pinned third-party library (supabase-js 2.95.0), served locally — no CDN |
 | `sw.js`, `manifest.json`, `icons/` | PWA service worker, manifest and PNG icons |
 | `supabase/functions/` | Edge Functions (`gemini-proxy` source is deployed as `dynamic-processor`; `send-reminder-push`) |
-| `supabase/migrations/` | Database changes already applied to the live project, in order |
+| `supabase/migrations/` | Database changes in order — merged does not always mean applied; see production status below |
 | `supabase/rollback/` | A `.down.sql` that reverses each migration |
 | `supabase/setup/` | Original one-off setup scripts (kept for reference / rebuilding a project) |
 | `docs/` | Setup guides (`PUSH_SETUP.md`, `AI_PROXY_SETUP.md`), the audit, and archived old notes |
@@ -41,6 +41,14 @@ Add a new file to `supabase/migrations/` (timestamp prefix), apply it, and add a
 - Do not reset/replay production migrations while the documented Dashboard/manual schema drift remains unreconciled. See `docs/MIGRATION_RECONCILIATION.md`.
 - Run the lightweight regression suite with `node --test tests/*.test.js` (also run by GitHub Actions).
 See `docs/AUDIT_2026-12.md` for the full list of findings and what is still open.
+
+## Production status (26 Dec 2026)
+Per `docs/SUPABASE_PRODUCTION_RECONCILIATION_2026-12-26.md`: push-retry backoff migration
+`20261226044407` is applied, `send-reminder-push` v8 is deployed (JWT on), and the household-invite
+migration ledger was repaired. The proposed AI rate-limit hardening migration was intentionally
+**not** applied, `weekly-briefing` / `owner-delete-user` / `dynamic-processor` were unchanged by that
+release, and a full schema baseline dump is still missing. Remaining user actions are listed in
+`docs/NEXT_SUPABASE_STEPS.md`. Never bulk-push/replay migrations while drift is unreconciled.
 
 
 ## Household owner member management

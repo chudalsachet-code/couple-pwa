@@ -36,7 +36,7 @@ test('category symbols are stable and map common categories to distinct symbols'
 });
 
 test('expense category memory is household-scoped and protected by RLS', () => {
-  const migration = fs.readFileSync('supabase/migrations/20261225160000_expense_categories_and_daily_cadence.sql', 'utf8');
+  const migration = fs.readFileSync('supabase/migrations/20261225091610_expense_categories_and_daily_cadence.sql', 'utf8');
   assert.match(migration, /create table if not exists public\.household_expense_categories/);
   assert.match(migration, /unique \(household_id, category_key\)/i);
   assert.match(migration, /enable row level security/i);
@@ -88,7 +88,7 @@ test('offline overlays preserve expense creates, edits and memorized categories'
 });
 
 test('recurring offline payment remains unique per bill and due date', () => {
-  const migration = fs.readFileSync('supabase/migrations/20261225060000_expense_settle_up_recurring.sql', 'utf8');
+  const migration = fs.readFileSync('supabase/migrations/20261225091602_expense_settle_up_recurring.sql', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(migration, /household_expenses_recurring_once[\s\S]*?\(recurring_id, spent_on\)/i);
   assert.match(db, /\.eq\('next_due', old_due\)/);

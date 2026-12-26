@@ -1,6 +1,7 @@
 
-import * as WebPush from "npm:@portable/web-push@latest";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import * as WebPush from "npm:@portable/web-push@0.2.0";
+import { createClient } from "npm:@supabase/supabase-js@2.95.0";
+import { retryDelaySeconds } from "./retry.mjs";
 
 const corsHeaders = {
   // Cron / server-to-server only — do not allow browser origins
@@ -144,6 +145,7 @@ Deno.serve(async (req: Request) => {
             status: "cancelled",
             locked_until: null,
             last_error: "Reminder is no longer pending",
+            next_attempt_at: null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", job.delivery_id);
@@ -160,6 +162,7 @@ Deno.serve(async (req: Request) => {
             status: "failed",
             locked_until: null,
             last_error: "Maximum attempts reached",
+            next_attempt_at: null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", job.delivery_id);
@@ -211,6 +214,7 @@ Deno.serve(async (req: Request) => {
           sent_at: new Date().toISOString(),
           locked_until: null,
           last_error: null,
+          next_attempt_at: null,
           updated_at: new Date().toISOString(),
         })
         .eq("id", job.delivery_id);
@@ -235,6 +239,9 @@ Deno.serve(async (req: Request) => {
           status: "failed",
           locked_until: null,
           last_error: message.slice(0, 1000),
+          next_attempt_at: job.attempts < 5
+            ? new Date(Date.now() + (retryDelaySeconds(job.attempts) ?? 0) * 1000).toISOString()
+            : null,
           updated_at: new Date().toISOString(),
         })
         .eq("id", job.delivery_id);
@@ -333,6 +340,7 @@ Deno.serve(async (req: Request) => {
             sent_at: new Date().toISOString(),
             locked_until: null,
             last_error: null,
+            next_attempt_at: null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", job.delivery_id);
@@ -348,6 +356,9 @@ Deno.serve(async (req: Request) => {
             status: "failed",
             locked_until: null,
             last_error: message.slice(0, 1000),
+            next_attempt_at: job.attempts < 5
+              ? new Date(Date.now() + (retryDelaySeconds(job.attempts) ?? 0) * 1000).toISOString()
+              : null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", job.delivery_id);

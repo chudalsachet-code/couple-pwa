@@ -279,7 +279,7 @@
   }
 
   const SHIFT_UNDO_FIELDS = ['shift_date', 'person', 'company', 'label', 'start_time', 'end_time', 'entry_type', 'color'];
-  const EXPENSE_UNDO_FIELDS = ['description', 'amount', 'spent_on', 'category', 'paid_by', 'notes'];
+  const EXPENSE_UNDO_FIELDS = ['description', 'amount', 'spent_on', 'category', 'paid_by', 'notes', 'split_between'];
 
   function pickRecordFields(record, fields) {
     return Object.fromEntries(fields.map(key => [key, record?.[key] ?? '']));
@@ -863,6 +863,7 @@
       case 'update_expense': {
         const id=String(args.expense_id||''), rows=await db.listExpenses(), target=rows.find(x=>String(x.id)===id);
         if(!target)throw new Error('I could not find that expense.');
+        if(target.is_settlement)throw new Error('Settlement payments cannot be edited by the assistant. Undo them from the Expenses tab.');
         const before = expenseUndoSnapshot(target);
         const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
         if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
@@ -884,6 +885,7 @@
           }
           throw new Error('I could not find that expense.');
         }
+        if(matches[0].is_settlement)throw new Error('Settlement payments cannot be deleted by the assistant. Undo them from the Expenses tab.');
         const before = expenseUndoSnapshot(matches[0]);
         await db.deleteExpense(matches[0].id); refreshViews();
         return {success:true,message:'Deleted expense: '+matches[0].description+'.',undo:{type:'restore_deleted_expense',before}};
@@ -1207,6 +1209,15 @@ Rules:
         try {
           const blocked = imagePart ? window.AIGuard.blockedForImage(call.name, typedText) : '';
           if (blocked) throw new Error(blocked);
+          if (window.AIGuard.needsConfirmation(call.name)) {
+            const summary = Object.entries(call.args || {})
+              .filter(([, v]) => v !== undefined && v !== '')
+              .map(([k, v]) => `${k}: ${String(v).slice(0, 80)}`).join(', ');
+            const ok = await window.UI.confirm(
+              `The assistant wants to run "${call.name.replace(/_/g, ' ')}"${summary ? ` (${summary})` : ''}. Continue?`,
+              call.name.startsWith('delete') || call.name.startsWith('remove') ? 'Delete' : 'Save change');
+            if (!ok) throw new Error('The person cancelled this change. Nothing was changed.');
+          }
           result = await executeTool(call.name, call.args || {});
           completedActions.push({ name: call.name, result });
         } catch (error) {
@@ -1254,8 +1265,12 @@ Rules:
     recognition.onresult = event => {
       const transcript = event.results?.[0]?.[0]?.transcript || '';
       const input = container.querySelector('#ai-prompt-input');
-      if (input) input.value = transcript;
-      if (transcript) handleSend(transcript);
+      if (input && transcript) {
+        // Never auto-send voice: a misheard word could delete or edit records.
+        input.value = transcript;
+        input.focus();
+        window.UI.notify('Check the transcript, then tap Send.');
+      }
     };
     recognition.onerror = event => {
       if (event.error !== 'no-speech' && event.error !== 'aborted') {
