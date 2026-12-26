@@ -77,7 +77,7 @@ test('static robot: no float/bob/bounce/drag, tap opens chat, show-hide works', 
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v74/);
+  assert.match(read('sw.js'), /couple-pwa-v75/);
 });
 
 test('robot 2 Buddy: head-only right-edge peek, cropped, 5s beat', () => {
@@ -91,21 +91,26 @@ test('robot 2 Buddy: head-only right-edge peek, cropped, 5s beat', () => {
     assert.ok(js.includes(`id="${id}\${s}"`), `gradient ${id} with per-instance suffix`);
   assert.match(js, /robot2Svg\('Picker'\)/);
   // Cream/yellow reference look, big glossy blue wet eyes
-  assert.match(js, /#fdf3dd/); assert.match(js, /#ffd93d/);
-  assert.match(js, /stop-color="#22b8e6"/); // huge cyan iris
-  assert.match(js, /r="19" fill="url\(#eyeRim/); // silver eye rims
+  assert.match(js, /#fdf6e3/); assert.match(js, /#ffd93d/);
+  assert.match(js, /stop-color="#2fc7f2"/); // huge cyan iris
+  assert.match(js, /r="19\.5" fill="url\(#eyeRim/); // silver eye rims
   // Wrapper positioning: CSS animation transforms override transform=""
   // attributes (detached-eyes bug), so animated groups must not carry one.
   assert.doesNotMatch(js, /class="bot-eye"[^>]*transform=/);
   assert.doesNotMatch(js, /class="bot-hand-right"[^>]*transform=/);
   assert.doesNotMatch(js, /class="bot-head"[^>]*transform=/);
   assert.doesNotMatch(js, /class="bot-mouth"[^>]*transform=/);
-  assert.match(js, /<g transform="translate\(\$\{cx\}, 58\)"><g class="bot-eye">/);
-  assert.match(js, /\$\{eye\(40\)\}/); assert.match(js, /\$\{eye\(84\)\}/);
-  assert.match(js, /<g transform="translate\(12, 102\)"><g class="bot-hand-right">/);
-  assert.match(js, /class="bot-hand-left" transform="translate\(102, 82\)"/);
-  assert.match(js, /class="bot-mouth" d="M55 90 Q62 96 69 90"/);
-  assert.match(js, /#ff8fab" opacity="0\.55"/);
+  assert.match(js, /<g transform="translate\(40,58\)"><g class="bot-eye">/);
+  assert.match(js, /<g transform="translate\(86,58\)"><g class="bot-eye">/);
+  assert.match(js, /<g transform="translate\(14,102\)"><g class="bot-hand-right">/);
+  assert.match(js, /class="bot-hand-left" transform="translate\(104,84\)"/);
+  assert.match(js, /class="bot-mouth" d="M57 92 Q63 97\.5 69 92"/);
+  assert.match(js, /#ff8fab" opacity="\.28"/);
+  // Realistic shading: radial shell, AO/specular, metallic rim, filters
+  for (const id of ['pupil', 'hand', 'ao', 'glow', 'soft', 'headClip'])
+    assert.ok(js.includes(`id="${id}\${s}"`), `realism def ${id} with suffix`);
+  assert.match(js, /feGaussianBlur/);
+  assert.doesNotMatch(js, /<image|data:image|\.jpg|\.png/); // stock photo not embedded
   // Default + one-time migration to Buddy; picker choice respected after
   assert.match(js, /read\('style_v2'\)/);
   assert.match(js, /write\('style_v2', 'violet'\)/);

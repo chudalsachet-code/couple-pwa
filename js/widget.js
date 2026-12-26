@@ -63,87 +63,196 @@
   };
 
 
-  // Robot 2 — Buddy: head-only right-edge peek (aside.robot-peek-2),
-  // inspired by the user's reference: cream shell, yellow trim, big glossy
-  // blue wet eyes. Geometry is shifted left inside the viewBox so that,
-  // at 112px wide + translateX(30px), the viewport edge crops the head's
-  // right side and the gripping hand, while both eyes/mouth stay visible.
+  // Robot 2 — Buddy: head-only right-edge peek (aside.robot-peek-2).
+  // Original detailed SVG in the spirit of the user's reference photo:
+  // glossy shaded shell, yellow cap stripe, domed cyan eyes with metallic
+  // rims and window reflections, blue-grey muzzle, segmented yellow hands.
+  // Layered gradients + soft AO/specular shapes fake the 3D render; no
+  // 3D model and the stock photo itself is not embedded. Geometry is
+  // shifted left in the viewBox so the viewport edge crops the head's
+  // right side and gripping hand while both eyes/mouth stay visible.
+  // Animated groups use the wrapper pattern (outer positions, inner
+  // animates) because CSS transforms override transform attributes.
   function robot2Svg(suffix = '') {
     const s = suffix;
-    const eye = cx => `<g transform="translate(${cx}, 58)"><g class="bot-eye">
-            <circle cx="0" cy="0" r="19" fill="url(#eyeRim${s})" />
-            <circle cx="0" cy="0" r="16.5" fill="#5b6b7c" />
-            <circle cx="0" cy="0" r="15" fill="url(#eyeWet${s})" />
-            <circle cx="0" cy="1" r="7.5" fill="#0b1c2c" />
-            <path d="M-10 9 Q0 15 10 9" fill="none" stroke="#c9f2ff" stroke-width="2.6" stroke-linecap="round" opacity="0.85" />
-            <ellipse cx="-6" cy="-7" rx="5.5" ry="4.2" fill="#ffffff" transform="rotate(-24 -6 -7)" />
-            <circle cx="5.5" cy="4.5" r="2.3" fill="#e8fbff" />
-          </g></g>`;
     return `<svg class="robot-peek-2__svg" viewBox="0 0 150 130" width="112" height="97" role="img" aria-hidden="true">
-      <defs>
-        <linearGradient id="botShell${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#fffef9" />
-          <stop offset="60%" stop-color="#fdf3dd" />
-          <stop offset="100%" stop-color="#f3dfae" />
-        </linearGradient>
-        <linearGradient id="botCap${s}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#ffe066" />
-          <stop offset="100%" stop-color="#f5b921" />
-        </linearGradient>
-        <linearGradient id="eyeRim${s}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#f4f7fa" />
-          <stop offset="55%" stop-color="#aebccb" />
-          <stop offset="100%" stop-color="#e6edf3" />
-        </linearGradient>
-        <radialGradient id="eyeWet${s}" cx="38%" cy="30%" r="78%">
-          <stop offset="0%" stop-color="#a5ecff" />
-          <stop offset="42%" stop-color="#22b8e6" />
-          <stop offset="100%" stop-color="#0b6fa8" />
-        </radialGradient>
-        <linearGradient id="visorGlass${s}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#e3eef4" />
-          <stop offset="100%" stop-color="#c3d6e2" />
-        </linearGradient>
-      </defs>
-      <g class="bot-head">
-        <!-- Silver ear discs -->
-        <ellipse cx="8" cy="64" rx="7" ry="16" fill="url(#eyeRim${s})" stroke="#8fa1b3" stroke-width="1.8" />
-        <ellipse cx="8" cy="64" rx="3.2" ry="9" fill="#7e93a8" />
-        <ellipse cx="116" cy="64" rx="7" ry="16" fill="url(#eyeRim${s})" stroke="#8fa1b3" stroke-width="1.8" />
-        <ellipse cx="116" cy="64" rx="3.2" ry="9" fill="#7e93a8" />
-        <!-- Wide cream head -->
-        <rect x="6" y="16" width="112" height="96" rx="46" fill="url(#botShell${s})" stroke="#e0c184" stroke-width="2.5" />
-        <!-- Yellow cap band across the top -->
-        <path d="M8 47 Q13 17 62 16 Q111 17 116 47 Q88 28 62 28 Q36 28 8 47 Z" fill="url(#botCap${s})" />
-        <path d="M8 47 Q36 28 62 28 Q88 28 116 47" fill="none" stroke="#d9a441" stroke-width="2" opacity="0.7" />
-        <!-- Light blue-grey muzzle / lower face -->
-        <path d="M21 79 Q62 65 103 79 Q101 105 62 109 Q23 105 21 79 Z" fill="url(#visorGlass${s})" opacity="0.95" />
-        <ellipse cx="20" cy="82" rx="7.5" ry="4.2" fill="#ff8fab" opacity="0.55" />
-        <ellipse cx="104" cy="82" rx="7.5" ry="4.2" fill="#ff8fab" opacity="0.55" />
-        <!-- HUGE glossy cyan eyes (wrapper positions, inner blinks) -->
-        ${eye(40)}
-        ${eye(84)}
-        <path class="bot-mouth" d="M55 90 Q62 96 69 90" fill="none" stroke="#46606f" stroke-width="3" stroke-linecap="round" />
-      </g>
-      <!-- Right hand raised, waving clear of the face (wrapper positions,
-           inner group animates: CSS transforms override transform="") -->
-      <g transform="translate(12, 102)"><g class="bot-hand-right">
-        <rect x="-10" y="-24" width="5.5" height="15" rx="2.75" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" transform="rotate(-14 -7 -16)" />
-        <rect x="-3.5" y="-28" width="5.5" height="17" rx="2.75" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
-        <rect x="3" y="-27" width="5.5" height="16" rx="2.75" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" transform="rotate(10 6 -18)" />
-        <rect x="9" y="-21" width="5" height="13" rx="2.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" transform="rotate(28 11 -14)" />
-        <rect x="-11" y="-14" width="24" height="20" rx="9" fill="#ffe066" stroke="#d9a441" stroke-width="2" />
-      </g></g>
-      <!-- Left hand gripping the screen's right edge (cropped by viewport) -->
-      <g class="bot-hand-left" transform="translate(102, 82)">
-        <rect x="0" y="4" width="34" height="24" rx="11" fill="#ffe066" stroke="#d9a441" stroke-width="2.2" />
-        <rect x="4" y="0" width="7" height="20" rx="3.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
-        <rect x="13" y="-2" width="7" height="22" rx="3.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
-        <rect x="22" y="0" width="7" height="20" rx="3.5" fill="#ffd93d" stroke="#d9a441" stroke-width="1.8" />
-      </g>
-    </svg>`;
+<defs>
+<radialGradient id="botShell${s}" cx="34%" cy="22%" r="95%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="38%" stop-color="#fdf6e3"/>
+<stop offset="68%" stop-color="#eee0c0"/><stop offset="88%" stop-color="#cdb"/><stop offset="100%" stop-color="#b39b6e"/>
+</radialGradient>
+<linearGradient id="botCap${s}" x1="0%" y1="0%" x2="85%" y2="100%">
+<stop offset="0%" stop-color="#ffe97a"/><stop offset="45%" stop-color="#ffd93d"/>
+<stop offset="82%" stop-color="#f2b41c"/><stop offset="100%" stop-color="#d9930d"/>
+</linearGradient>
+<linearGradient id="eyeRim${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#c7d3df"/>
+<stop offset="58%" stop-color="#7e93a8"/><stop offset="80%" stop-color="#dbe5ee"/>
+<stop offset="100%" stop-color="#667b90"/>
+</linearGradient>
+<radialGradient id="eyeWet${s}" cx="42%" cy="38%" r="72%">
+<stop offset="0%" stop-color="#b8f4ff"/><stop offset="34%" stop-color="#2fc7f2"/>
+<stop offset="68%" stop-color="#0d94cf"/><stop offset="92%" stop-color="#075d96"/>
+<stop offset="100%" stop-color="#043d6b"/>
+</radialGradient>
+<radialGradient id="iris${s}" cx="42%" cy="38%" r="72%">
+<stop offset="0%" stop-color="#b8f4ff"/><stop offset="34%" stop-color="#2fc7f2"/>
+<stop offset="68%" stop-color="#0d94cf"/><stop offset="92%" stop-color="#075d96"/>
+<stop offset="100%" stop-color="#043d6b"/>
+</radialGradient>
+<radialGradient id="pupil${s}" cx="38%" cy="32%" r="80%">
+<stop offset="0%" stop-color="#33506b"/><stop offset="55%" stop-color="#0c1d2e"/>
+<stop offset="100%" stop-color="#02090f"/>
+</radialGradient>
+<linearGradient id="visorGlass${s}" x1="0%" y1="0%" x2="20%" y2="100%">
+<stop offset="0%" stop-color="#eef6fa"/><stop offset="55%" stop-color="#cfdfeb"/>
+<stop offset="100%" stop-color="#a9c2d4"/>
+</linearGradient>
+<linearGradient id="hand${s}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#ffec8a"/><stop offset="50%" stop-color="#ffd93d"/>
+<stop offset="100%" stop-color="#e8a812"/>
+</linearGradient>
+<radialGradient id="ao${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#4a5a68" stop-opacity=".38"/>
+<stop offset="70%" stop-color="#4a5a68" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#4a5a68" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="glow${s}" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<filter id="soft${s}" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="2.2"/>
+</filter>
+<clipPath id="headClip${s}"><path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z"/></clipPath>
+</defs>
+<g class="bot-head">
+<g>
+<ellipse cx="9" cy="64" rx="8" ry="17" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.6"/>
+<ellipse cx="9" cy="64" rx="5" ry="12.5" fill="#93a9bd"/>
+<ellipse cx="9" cy="64" rx="2.6" ry="7.5" fill="#42566b"/>
+<ellipse cx="6.5" cy="54" rx="1.6" ry="5" fill="#ffffff" opacity=".85"/>
+<ellipse cx="117" cy="64" rx="8" ry="17" fill="url(#eyeRim${s})" stroke="#667b90" stroke-width="1.6"/>
+<ellipse cx="117" cy="64" rx="5" ry="12.5" fill="#93a9bd"/>
+<ellipse cx="117" cy="64" rx="2.6" ry="7.5" fill="#42566b"/>
+<ellipse cx="114.5" cy="54" rx="1.6" ry="5" fill="#ffffff" opacity=".85"/>
+</g>
+<path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z" fill="url(#botShell${s})"/>
+<g clip-path="url(#headClip${s})">
+<ellipse cx="104" cy="104" rx="42" ry="34" fill="url(#ao${s})"/>
+<ellipse cx="34" cy="30" rx="46" ry="26" fill="url(#glow${s})" opacity=".8"/>
+<path d="M9 40 Q16 10 63 9 Q110 10 117 40 Q92 22 63 22 Q34 22 9 40Z" fill="url(#botCap${s})"/>
+<path d="M16 32 Q26 14 50 11" fill="none" stroke="#fff7bd" stroke-width="3" stroke-linecap="round" opacity=".95"/>
+<path d="M38 12 Q36 17 38 21 M88 12 Q90 17 88 21" fill="none" stroke="#c07f0a" stroke-width="1.5" opacity=".6"/>
+<ellipse cx="52" cy="14.5" rx="5" ry="2" fill="#8fa9bd" opacity=".8" transform="rotate(-7 52 18.5)"/>
+<ellipse cx="76" cy="14" rx="4.2" ry="1.9" fill="#8fa9bd" opacity=".75" transform="rotate(6 76 18)"/>
+<path d="M9 40 Q34 22 63 22 Q92 22 117 40" fill="none" stroke="#b97e14" stroke-width="1.8" opacity=".85"/>
+<ellipse cx="63" cy="29" rx="50" ry="8" fill="url(#ao${s})" opacity=".5"/>
+<ellipse cx="13" cy="66" rx="10" ry="34" fill="url(#ao${s})" opacity=".7"/>
+<ellipse cx="114" cy="66" rx="10" ry="34" fill="url(#ao${s})" opacity=".85"/>
+<path d="M22 82 Q36 73 48 78 Q63 83 78 78 Q90 73 104 82 Q100 104 63 108 Q26 104 22 82Z" fill="url(#visorGlass${s})"/>
+<ellipse cx="40" cy="80" rx="19" ry="7" fill="url(#ao${s})"/>
+<ellipse cx="86" cy="80" rx="19" ry="7" fill="url(#ao${s})"/>
+<path d="M24 84 Q30 102 52 107" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>
+<ellipse cx="63" cy="109" rx="38" ry="8" fill="url(#ao${s})"/>
+<path d="M24 52 Q30 34 52 27 Q38 40 33 58 Q27 58 24 52Z" fill="#ffffff" opacity=".5" filter="url(#soft${s})"/>
+<path d="M16 48 Q13 70 21 92" fill="none" stroke="#d8c49c" stroke-width="1.2" opacity=".4"/>
+<path d="M42 106 Q63 112 84 106 L82 112 Q63 117 44 112Z" fill="#2e7fa8" opacity=".9"/>
+<path d="M44 107.5 Q63 112.5 82 107.5" fill="none" stroke="#9fdcf5" stroke-width="1.8" opacity=".8"/>
+<path d="M112 34 Q121 66 110 100" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+</g>
+<path d="M63 9 Q112 9 118 52 Q121 88 96 105 Q63 118 30 105 Q5 88 8 52 Q14 9 63 9Z" fill="none" stroke="#bfa071" stroke-width="1.6"/>
+<path d="M20 30 Q34 16 58 15" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+<ellipse cx="21" cy="84" rx="7" ry="4" fill="#ff8fab" opacity=".28"/>
+<ellipse cx="105" cy="84" rx="7" ry="4" fill="#ff8fab" opacity=".28"/>
+<g transform="translate(40,58)"><g class="bot-eye">
+<ellipse cx="1" cy="3" rx="19" ry="18" fill="#5a6b7a" opacity=".35" filter="url(#soft${s})"/>
+<circle r="19.5" fill="url(#eyeRim${s})"/>
+<path d="M-17.5 -8 A19.5 19.5 0 0 1 10 -16.8" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".95"/>
+<path d="M17.8 7 A19.5 19.5 0 0 1 -8 17.8" fill="none" stroke="#54687c" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+<circle r="16.8" fill="#22303f"/>
+<circle r="16.8" fill="none" stroke="#0e1a26" stroke-width="1.6" opacity=".7"/>
+<circle r="15.6" fill="url(#iris${s})"/>
+<circle r="15.6" fill="none" stroke="#063a5e" stroke-width="2.2" opacity=".55"/>
+<g stroke="#bdf3ff" stroke-width=".9" opacity=".14"><path d="M0 -15 V-9 M-11 -11 L-7 -6 M11 -11 L7 -6 M-11 11 L-7 7 M11 11 L7 7"/></g>
+<path d="M-15.6 -3 A15.6 15.6 0 0 1 15.6 -3 L15.6 -6 A15.6 15.6 0 0 0 -15.6 -6Z" fill="#04283f" opacity=".35"/>
+<path d="M-13 8.5 A15.6 15.6 0 0 0 13 8.5" fill="none" stroke="#8fe9ff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+<circle cx="0" cy="1" r="8.2" fill="url(#pupil${s})"/>
+<circle cx="0" cy="1" r="8.2" fill="none" stroke="#2fb9e8" stroke-width="1.1" opacity=".5"/>
+<path d="M.5 -14 Q11.5 -13.5 13 -3.5 Q8.5 -.5 2.5 -2 Q-.5 -8 .5 -14Z" fill="#ffffff" opacity=".88" filter="url(#soft${s})"/>
+<ellipse cx="-7.5" cy="-8" rx="4.6" ry="3.2" fill="#ffffff" opacity=".95" transform="rotate(-28 -7.5 -8)"/>
+<circle cx="5.8" cy="6.2" r="2" fill="#eafcff" opacity=".95"/>
+<path d="M-14.5 -6 A15.6 15.6 0 0 1 -3 -15.2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+</g></g>
+<g transform="translate(86,58)"><g class="bot-eye">
+<ellipse cx="1" cy="3" rx="19" ry="18" fill="#5a6b7a" opacity=".35" filter="url(#soft${s})"/>
+<circle r="19.5" fill="url(#eyeRim${s})"/>
+<path d="M-17.5 -8 A19.5 19.5 0 0 1 10 -16.8" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".95"/>
+<path d="M17.8 7 A19.5 19.5 0 0 1 -8 17.8" fill="none" stroke="#54687c" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+<circle r="16.8" fill="#22303f"/>
+<circle r="16.8" fill="none" stroke="#0e1a26" stroke-width="1.6" opacity=".7"/>
+<circle r="15.6" fill="url(#iris${s})"/>
+<circle r="15.6" fill="none" stroke="#063a5e" stroke-width="2.2" opacity=".55"/>
+<g stroke="#bdf3ff" stroke-width=".9" opacity=".14"><path d="M0 -15 V-9 M-11 -11 L-7 -6 M11 -11 L7 -6 M-11 11 L-7 7 M11 11 L7 7"/></g>
+<path d="M-15.6 -3 A15.6 15.6 0 0 1 15.6 -3 L15.6 -6 A15.6 15.6 0 0 0 -15.6 -6Z" fill="#04283f" opacity=".35"/>
+<path d="M-13 8.5 A15.6 15.6 0 0 0 13 8.5" fill="none" stroke="#8fe9ff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+<circle cx="0" cy="1" r="8.2" fill="url(#pupil${s})"/>
+<circle cx="0" cy="1" r="8.2" fill="none" stroke="#2fb9e8" stroke-width="1.1" opacity=".5"/>
+<path d="M.5 -14 Q11.5 -13.5 13 -3.5 Q8.5 -.5 2.5 -2 Q-.5 -8 .5 -14Z" fill="#ffffff" opacity=".88" filter="url(#soft${s})"/>
+<ellipse cx="-7.5" cy="-8" rx="4.6" ry="3.2" fill="#ffffff" opacity=".95" transform="rotate(-28 -7.5 -8)"/>
+<circle cx="5.8" cy="6.2" r="2" fill="#eafcff" opacity=".95"/>
+<path d="M-14.5 -6 A15.6 15.6 0 0 1 -3 -15.2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+</g></g>
+<path class="bot-mouth" d="M57 92 Q63 97.5 69 92" fill="none" stroke="#3d5566" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M57.5 94.8 Q63 99 68.5 94.8" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+</g>
+<g transform="translate(14,102)"><g class="bot-hand-right">
+<g transform="rotate(-42 -11 -2)">
+<rect x="-14.0" y="-14" width="6" height="12" rx="3.0" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M-13.4 -8.600000000000001 H-8.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M-12.4 -11.5 V-5" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g><g transform="rotate(-16 -8 -8)">
+<rect x="-11.2" y="-25" width="6.4" height="17" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M-10.6 -17.35 H-5.3999999999999995" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M-9.4 -22.5 V-11" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g><g transform="rotate(-4 -1.5 -10)">
+<rect x="-4.7" y="-30" width="6.4" height="20" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M-4.1000000000000005 -21.0 H1.1" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M-2.9 -27.5 V-13" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g><g transform="rotate(8 5 -10)">
+<rect x="1.7999999999999998" y="-29" width="6.4" height="19" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M2.4 -20.450000000000003 H7.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M3.6 -26.5 V-13" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g><g transform="rotate(24 11 -7)">
+<rect x="7.8" y="-22" width="6.4" height="15" rx="3.2" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M8.4 -15.25 H13.6" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M9.6 -19.5 V-10" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g>
+<path d="M-13 -12 Q-15 4 -4 8 L8 8 Q16 4 13 -10 Q6 -15 -2 -14 Q-10 -15 -13 -12Z" fill="url(#hand${s})" stroke="#b97e14" stroke-width="1.8"/>
+<path d="M-9 -9 Q-10 1 -4 5" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+<path d="M6 -13 Q15 -8 12 2 Q9 8 2 8 Q8 0 6 -13Z" fill="#d9930d" opacity=".45"/>
+<path d="M-6 -3 Q1 0 8 -3" fill="none" stroke="#c07f0a" stroke-width="1.6" opacity=".7"/>
+</g></g>
+<g class="bot-hand-left" transform="translate(104,84)">
+<rect x="-2" y="2" width="38" height="26" rx="12" fill="url(#hand${s})" stroke="#b97e14" stroke-width="2"/>
+<g transform="rotate(-4 6 12)">
+<rect x="2.3" y="-12" width="7.4" height="24" rx="3.7" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M2.9 -1.200000000000001 H9.1" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M4.6 -9.5 V9" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g><g transform="rotate(0 15 13)">
+<rect x="11.3" y="-14" width="7.4" height="27" rx="3.7" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M11.9 -1.8500000000000014 H18.099999999999998" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M13.6 -11.5 V10" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g><g transform="rotate(4 24 12)">
+<rect x="20.3" y="-12" width="7.4" height="24" rx="3.7" fill="url(#hand${s})" stroke="#c98f1a" stroke-width="1"/>
+<path d="M20.900000000000002 -1.200000000000001 H27.099999999999998" stroke="#a86e0e" stroke-width="1.5" opacity=".75"/>
+<path d="M22.6 -9.5 V9" stroke="#fff3b0" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+</g>
+<path d="M24 3 Q36 8 34 20 Q30 27 20 27 Q28 16 24 3Z" fill="#d9930d" opacity=".4"/>
+<path d="M2 22 Q14 27 28 22" fill="none" stroke="#fff3b0" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+</g>
+</svg>`;
   }
-
   function svg(key) {
     if (key === 'violet') return robot2Svg('Picker');
     const id = SHAPES[key] ? key : 'classic';
