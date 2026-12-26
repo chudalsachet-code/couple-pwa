@@ -312,8 +312,15 @@
     if ('serviceWorker' in navigator) {
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
       let reloadAfterUpdate = false;
+      let updateRegistration = null;
+      const reloadOnce = () => {
+        if (!reloadAfterUpdate) return;
+        reloadAfterUpdate = false;
+        window.location.reload();
+      };
       const showPwaUpdate = registration => {
         if (!registration?.waiting || !navigator.serviceWorker.controller) return;
+        updateRegistration = registration;
         let banner = $('pwa-update-banner');
         if (!banner) {
           banner = document.createElement('div');
@@ -322,16 +329,27 @@
           banner.innerHTML = '<span>A new version of Our Roster is ready.</span><button type="button">Update now</button>';
           document.body.appendChild(banner);
           banner.querySelector('button').addEventListener('click', () => {
+            const btn = banner.querySelector('button');
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.textContent = 'Updating…';
             reloadAfterUpdate = true;
-            banner.querySelector('button').disabled = true;
-            banner.querySelector('button').textContent = 'Updating…';
-            registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            const waiting = updateRegistration?.waiting;
+            if (waiting) {
+              waiting.postMessage({ type: 'SKIP_WAITING' });
+              // Fallback: if controllerchange never fires (iOS Safari can
+              // drop it, or the worker already activated), reload anyway so
+              // the button can never sit on "Updating…" forever.
+              setTimeout(reloadOnce, 3000);
+            } else {
+              // Worker already activated (no longer waiting): just reload
+              // into the new version.
+              reloadOnce();
+            }
           });
         }
       };
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloadAfterUpdate) window.location.reload();
-      });
+      navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
       try {
         const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
         await withTimeout(navigator.serviceWorker.ready, 5000);
@@ -343,6 +361,12 @@
           });
         });
         registration.update().catch(err => console.warn('PWA update check failed:', err));
+        let lastUpdateCheck = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden || Date.now() - lastUpdateCheck < 60000) return;
+          lastUpdateCheck = Date.now();
+          registration.update().then(() => showPwaUpdate(registration)).catch(() => {});
+        });
       } catch (err) {
         console.warn('Service worker registration failed:', err);
       }
@@ -535,7 +559,6 @@
   }, true);
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('a[download]')) return;
     document.querySelectorAll('.header-more-menu[open]').forEach((menu) => {
       if (!menu.contains(e.target)) menu.open = false;
     });

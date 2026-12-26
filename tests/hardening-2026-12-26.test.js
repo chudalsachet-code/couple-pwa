@@ -30,11 +30,16 @@ test('service worker precache is best-effort, core-verified and cache-scoped', (
   const sw = read('sw.js');
   assert.doesNotMatch(sw, /cache\.addAll/);
   assert.match(sw, /CORE_SHELL/);
-  assert.match(sw, /if \(coreReady\) return self\.skipWaiting\(\)/);
+  assert.doesNotMatch(sw, /coreReady\) return self\.skipWaiting/, 'install must not auto-skipWaiting (races Update banner)');
+  assert.match(sw, /event\.data\?\.type === 'SKIP_WAITING'/, 'SW handles SKIP_WAITING message');
+  const appJs = read('js/app.js');
+  assert.match(appJs, /postMessage\(\{ type: 'SKIP_WAITING' \}\)/, 'app posts matching SKIP_WAITING type');
+  assert.match(appJs, /addEventListener\('controllerchange', reloadOnce\)/, 'controllerchange reloads once');
+  assert.match(appJs, /setTimeout\(reloadOnce, 3000\)/, 'fallback reload if controllerchange never fires');
   assert.match(sw, /key\.startsWith\('couple-pwa-'\) && key !== CACHE_NAME/);
   assert.match(sw, /fetchWithTimeout\(request, 3500\)/);
   assert.match(sw, /RUNTIME_CACHE_LIMIT/);
-  assert.match(sw, /couple-pwa-v90/);
+  assert.match(sw, /couple-pwa-v91/);
 });
 
 const guardSandbox = { window: {} };

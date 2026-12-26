@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v90';
+const CACHE_NAME = 'couple-pwa-v91';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './ui-refresh.css', './roster-refresh.css', './pay.css', './ai.css', './home.css', './theme.css', './ios.css', './luxe.css', './mobile.css',
@@ -37,15 +37,17 @@ async function precacheShell() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheShell().then((coreReady) => {
-    // Only take over immediately when the new shell is complete; otherwise the
-    // previous worker keeps serving its known-good shell until the app prompts.
-    if (coreReady) return self.skipWaiting();
-  }));
+  // Do NOT skipWaiting here. Auto-activating during install races the app's
+  // "Update now" banner: the worker activates before the user taps, so at tap
+  // time registration.waiting is null and controllerchange has already fired,
+  // leaving the button stuck on "Updating…" forever. The new worker waits
+  // until the user taps Update (SKIP_WAITING below). First-ever install has
+  // no previous worker, so it still activates immediately.
+  event.waitUntil(precacheShell());
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
