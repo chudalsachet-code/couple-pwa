@@ -240,7 +240,9 @@
     }
   }
 
+  let switchSeq = 0;
   async function switchTabInner(tab) {
+    const seq = ++switchSeq;
     const safeTab = TABS.includes(tab) ? tab : 'roster';
     currentTab = safeTab;
     setHeaderDate();
@@ -260,6 +262,13 @@
       $('header-title').textContent = TAB_TITLES[safeTab] || 'Roster';
     }
 
+    // Let the nav pill's first frames paint before the heavy view render
+    // blocks the main thread (the pill itself travels on the compositor).
+    // Rapid taps: only the latest switch renders.
+    if (window.UI?.pillAnimating?.()) {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (seq !== switchSeq) return;
+    }
     await renderTab(safeTab);
     window.UI?.syncLock();
   }

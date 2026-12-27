@@ -5,7 +5,7 @@ const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const ui = read('js/ui.js');
 const css = read('themes.css');
-const layer = css.slice(css.indexOf('Spatial-origin pop-outs'));
+const layer = css.slice(css.indexOf('Spatial-origin pop-outs'), css.indexOf('Input-mistake shake'));
 
 test('spatial pop: trigger captured on pointerdown and click', () => {
   assert.match(ui, /addEventListener\('pointerdown', captureTrigger, true\)/);
@@ -54,10 +54,10 @@ test('spatial pop: close shrinks back toward same button ~300ms', () => {
   assert.match(read('js/app.js'), /spatialClose\(panel/);
 });
 
-test('spatial pop: reduced motion instant, panels not clipped, SW v123', () => {
+test('spatial pop: reduced motion instant, panels not clipped, SW v124', () => {
   const rm = layer.slice(layer.indexOf('prefers-reduced-motion'));
   assert.match(rm, /animation: none !important; transform: none/);
   assert.match(ui, /reducedMotion\(\)/);
   assert.match(layer, /overflow: visible/);
-  assert.match(read('sw.js'), /couple-pwa-v123/);
+  assert.match(read('sw.js'), /couple-pwa-v124/);
 });

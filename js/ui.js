@@ -530,8 +530,15 @@
     ['.color-picker-row', 'button.color-swatch.active', 'circle'],
     ['[data-slide-pill]', '[data-slide-active], .is-active, .is-on, .is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]', 'surface'],
   ];
-  const pillState = new WeakMap();
+  const pillState = new WeakMap(); // container -> target geometry
   const pillMemory = new Map(); // last geometry per group, survives re-renders
+  const pillAnim = new WeakMap(); // container -> running Animation (interruptible)
+  const pillRadius = new WeakMap();
+  // Nav geometry is cached (6 items, measured when idle / on resize) so a
+  // tap can start the pill synchronously with zero layout reads, before
+  // the heavy view render blocks the main thread.
+  let navGeomCache = null; // Map tab -> {x,y,w,h,radius}
+  let navPillMovingUntil = 0;
   function pillFor(container, variant) {
     let pill = container.querySelector(':scope > .slide-pill');
     if (!pill) {
@@ -543,76 +550,229 @@
     container.classList.add('has-slide-pill');
     return pill;
   }
+  function measureGeom(container, active, variant) {
+    const c = container.getBoundingClientRect();
+    const a = active.getBoundingClientRect();
+    if (!a.width || !c.width) return null;
+    const inset = variant === 'ring' ? -3 : variant === 'circle' ? -2 : 0;
+    let radius = pillRadius.get(active);
+    if (radius === undefined) {
+      radius = variant === 'circle' ? '50%' : getComputedStyle(active).borderTopLeftRadius;
+      pillRadius.set(active, radius);
+    }
+    return {
+      x: a.left - c.left + container.scrollLeft + inset,
+      y: a.top - c.top + container.scrollTop + inset,
+      w: a.width - inset * 2, h: a.height - inset * 2, radius,
+    };
+  }
+  function cacheNavGeometry() {
+    const nav = document.querySelector('.bottom-nav');
+    if (!nav || !nav.isConnected) { navGeomCache = null; return; }
+    const map = new Map();
+    nav.querySelectorAll('.nav-item[data-tab]').forEach(item => {
+      const g = measureGeom(nav, item, 'nav');
+      if (g) map.set(item.dataset.tab, g);
+    });
+    navGeomCache = map.size ? map : null;
+  }
+  // Transform/opacity ONLY travel (compositor thread): final width/height
+  // are set once up front, size difference rides in scale, stretch along
+  // the travel axis at the midpoint, spring overshoot settles. Rapid
+  // taps retarget from the pill's current visual position.
+  function movePillTo(container, geom, variant, animate = true, key = '') {
+    if (!geom) return;
+    const pill = pillFor(container, variant);
+    const { x, y, w, h } = geom;
+    const placed = pillState.get(container);
+    const target = placed || pillMemory.get(key);
+    const running = pillAnim.get(container);
+    if (placed && Math.abs(target.x - x) < 1 && Math.abs(target.y - y) < 1 &&
+        Math.abs(target.w - w) < 1 && Math.abs(target.h - h) < 1) return;
+    let prev = target;
+    if (running && running.playState === 'running') {
+      const c = container.getBoundingClientRect();
+      const r = pill.getBoundingClientRect();
+      if (r.width && c.width) prev = {
+        x: r.left - c.left + container.scrollLeft,
+        y: r.top - c.top + container.scrollTop, w: r.width, h: r.height,
+      };
+      running.cancel();
+      pillAnim.delete(container);
+    }
+    pill.style.borderRadius = geom.radius || '';
+    pill.style.width = w + 'px';
+    pill.style.height = h + 'px';
+    pill.style.opacity = '1';
+    const dist = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
+    pillState.set(container, { x, y, w, h });
+    if (key) pillMemory.set(key, { x, y, w, h });
+    if (!prev || !animate || reducedMotion() || dist < 1 || !pill.animate) {
+      pill.classList.remove('slide-pill-go');
+      pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      return;
+    }
+    const stretch = Math.min(1.45, 1 + dist / 260);
+    const vertical = Math.abs(y - prev.y) > Math.abs(x - prev.x);
+    const sx = prev.w / w, sy = prev.h / h;
+    const midX = (prev.x + x) / 2, midY = (prev.y + y) / 2;
+    pill.classList.add('slide-pill-go');
+    if (variant === 'nav') navPillMovingUntil = performance.now() + 420;
+    const anim = pill.animate([
+      { transform: `translate3d(${prev.x}px, ${prev.y}px, 0) scale(${sx}, ${sy})`, offset: 0, easing: 'cubic-bezier(.22,1,.36,1)' },
+      { transform: `translate3d(${midX}px, ${midY}px, 0) scale(${vertical ? (sx + 1) / 2 : stretch * (sx + 1) / 2}, ${vertical ? stretch * (sy + 1) / 2 : (sy + 1) / 2})`, offset: 0.45, easing: 'cubic-bezier(.34,1.45,.4,1)' },
+      { transform: `translate3d(${x}px, ${y}px, 0) scale(1, 1)`, offset: 1 },
+    ], { duration: 420, fill: 'forwards' });
+    pillAnim.set(container, anim);
+    anim.onfinish = () => {
+      if (pillAnim.get(container) !== anim) return;
+      pillAnim.delete(container);
+      pill.classList.remove('slide-pill-go');
+      pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      anim.cancel();
+    };
+  }
   function movePill(container, activeSel, variant, animate = true, key = '') {
     if (!container.isConnected || container.offsetParent === null && getComputedStyle(container).position !== 'fixed') return;
     const active = container.querySelector(activeSel);
     const pill = pillFor(container, variant);
     if (!active) { pill.style.opacity = '0'; pillState.delete(container); return; }
-    const c = container.getBoundingClientRect();
-    const a = active.getBoundingClientRect();
-    if (!a.width || !c.width) return;
-    const inset = variant === 'ring' ? -3 : variant === 'circle' ? -2 : 0;
-    const x = a.left - c.left + container.scrollLeft + inset;
-    const y = a.top - c.top + container.scrollTop + inset;
-    const w = a.width - inset * 2, h = a.height - inset * 2;
-    const prev = pillState.get(container) || pillMemory.get(key);
-    const radius = getComputedStyle(active).borderTopLeftRadius;
-    pill.style.borderRadius = variant === 'circle' ? '50%' : radius;
-    const dist = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
-    const stretch = Math.min(1.45, 1 + dist / 260);
-    pill.style.setProperty('--pill-stretch', stretch.toFixed(3));
-    pill.style.setProperty('--pill-dir', prev && x < prev.x ? '-1' : '1');
-    if (prev && Math.abs(prev.x-x)<1 && Math.abs(prev.y-y)<1 && Math.abs(prev.w-w)<1 && pill.classList.contains('slide-pill-go')) return;
-    const place = () => {
-      pill.style.width = w + 'px'; pill.style.height = h + 'px';
-      pill.style.transform = `translate(${x}px, ${y}px)`;
-      pill.style.opacity = '1';
-    };
-    if (!prev || !animate || reducedMotion() || dist < 1) {
-      pill.classList.remove('slide-pill-go');
-      place();
-    } else {
-      // FLIP: start from previous geometry (vars), spring to the new one.
-      pill.style.setProperty('--pill-from-x', prev.x + 'px');
-      pill.style.setProperty('--pill-from-y', prev.y + 'px');
-      pill.style.setProperty('--pill-from-w', prev.w + 'px');
-      pill.style.setProperty('--pill-from-h', prev.h + 'px');
-      pill.style.setProperty('--pill-to-x', x + 'px');
-      pill.style.setProperty('--pill-to-y', y + 'px');
-      pill.style.setProperty('--pill-to-w', w + 'px');
-      pill.style.setProperty('--pill-to-h', h + 'px');
-      pill.classList.remove('slide-pill-go');
-      void pill.offsetWidth;
-      place();
-      pill.classList.add('slide-pill-go');
-      pill.addEventListener('animationend', () => pill.classList.remove('slide-pill-go'), { once: true });
-    }
-    pillState.set(container, { x, y, w, h });
-    if (key) pillMemory.set(key, { x, y, w, h });
+    let geom = null;
+    if (variant === 'nav' && navGeomCache && active.dataset.tab)
+      geom = navGeomCache.get(active.dataset.tab) || null;
+    if (!geom) geom = measureGeom(container, active, variant);
+    movePillTo(container, geom, variant, animate, key);
   }
+  // Optimistic nav: start travelling on pointerdown (tap), synchronously
+  // from cached geometry, before click -> switchTab -> heavy render.
+  // If the press is cancelled / released off the item, glide back.
+  let optimisticTab = null;
+  function optimisticNav(item) {
+    const nav = item.closest('.bottom-nav');
+    if (!nav) return;
+    if (!navGeomCache) cacheNavGeometry();
+    const geom = navGeomCache?.get(item.dataset.tab) || measureGeom(nav, item, 'nav');
+    optimisticTab = item.dataset.tab;
+    movePillTo(nav, geom, 'nav', true, '.bottom-nav');
+  }
+  function revertOptimisticNav() {
+    if (!optimisticTab) return;
+    optimisticTab = null;
+    const nav = document.querySelector('.bottom-nav');
+    if (nav) movePill(nav, '.nav-item.active, .nav-item[aria-current="page"]', 'nav', true, '.bottom-nav');
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const item = e.target instanceof Element ? e.target.closest('.bottom-nav .nav-item[data-tab]') : null;
+    if (item && (e.pointerType !== 'mouse' || e.button === 0)) optimisticNav(item);
+  }, true);
+  document.addEventListener('pointercancel', revertOptimisticNav, true);
+  document.addEventListener('pointerup', (e) => {
+    if (!optimisticTab) return;
+    const item = e.target instanceof Element ? e.target.closest('.bottom-nav .nav-item[data-tab]') : null;
+    if (!item || item.dataset.tab !== optimisticTab) revertOptimisticNav();
+    else optimisticTab = null; // click will confirm the switch
+  }, true);
+  // Scoped refresh: only groups a mutation actually touches are rescanned.
+  // A full view re-render no longer forces layout reads in all 19 groups
+  // mid-animation.
+  const pillGroupSel = SLIDE_PILL_GROUPS.map(([sel]) => sel).join(', ');
   let pillQueued = false;
-  function refreshSlidePills(animate = true) {
+  let pillPending = null; // Set of group selectors, or null = all
+  let pillPendingAnimate = true;
+  function refreshSlidePills(animate = true, only = null) {
+    if (only) {
+      pillPending = pillPending === null && pillQueued ? null
+        : new Set([...(pillPending || []), ...only]);
+    } else pillPending = null;
+    pillPendingAnimate = pillPendingAnimate && animate;
     if (pillQueued) return;
     pillQueued = true;
     requestAnimationFrame(() => {
       pillQueued = false;
-      for (const [sel, activeSel, variant] of SLIDE_PILL_GROUPS) {
-        document.querySelectorAll(sel).forEach(el => movePill(el, activeSel, variant, animate, sel));
+      const groups = pillPending
+        ? SLIDE_PILL_GROUPS.filter(([sel]) => pillPending.has(sel))
+        : SLIDE_PILL_GROUPS;
+      const anim = pillPendingAnimate;
+      pillPending = new Set(); pillPendingAnimate = true;
+      for (const [sel, activeSel, variant] of groups) {
+        document.querySelectorAll(sel).forEach(el => movePill(el, activeSel, variant, anim, sel));
       }
+      if (!navGeomCache) cacheNavGeometry();
     });
   }
-  const pillObserver = new MutationObserver(records => { if (records.some(r => !(r.target.classList?.contains('slide-pill')))) refreshSlidePills(true); });
+  function groupsTouchedBy(records) {
+    const touched = new Set();
+    const addEl = (el, deep = false) => {
+      if (!(el instanceof Element)) return;
+      const host = el.closest(pillGroupSel);
+      if (host) for (const [sel] of SLIDE_PILL_GROUPS) if (host.matches(sel)) touched.add(sel);
+      if (!deep) return;
+      el.querySelectorAll?.(pillGroupSel).forEach(node => {
+        for (const [sel] of SLIDE_PILL_GROUPS) if (node.matches(sel)) touched.add(sel);
+      });
+    };
+    for (const r of records) {
+      if (r.target.classList?.contains('slide-pill')) continue;
+      if (r.type === 'attributes' && (r.attributeName === 'data-palette' || r.attributeName === 'data-theme')) {
+        navGeomCache = null; touched.add('.bottom-nav'); continue;
+      }
+      // Deep-scan only where new/shown content can contain a group;
+      // class/aria flips only affect their own host group (a body class
+      // toggle must not rescan the whole page).
+      addEl(r.target, r.type === 'childList' || r.attributeName === 'hidden');
+      r.addedNodes?.forEach(node => addEl(node, true));
+    }
+    return touched;
+  }
+  const pillObserver = new MutationObserver(records => {
+    const touched = groupsTouchedBy(records);
+    if (touched.size) refreshSlidePills(true, touched);
+  });
   document.addEventListener('DOMContentLoaded', () => {
     refreshSlidePills(false);
+    cacheNavGeometry();
+    document.fonts?.ready?.then(() => { navGeomCache = null; cacheNavGeometry(); });
     pillObserver.observe(document.body, {
       childList: true, subtree: true,
       attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-selected', 'aria-checked', 'aria-current', 'hidden'],
     });
+    // Palette/mode flips can change nav padding: recache geometry.
+    new MutationObserver(records => {
+      if (records.some(r => r.attributeName === 'data-palette' || r.attributeName === 'data-theme')) {
+        navGeomCache = null;
+        requestAnimationFrame(() => { cacheNavGeometry(); refreshSlidePills(false, new Set(['.bottom-nav'])); });
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme'] });
   });
-  document.addEventListener('change', () => refreshSlidePills(true), true);
-  document.addEventListener('click', () => refreshSlidePills(true), true);
-  window.addEventListener('resize', () => refreshSlidePills(false));
-  window.visualViewport?.addEventListener('resize', () => refreshSlidePills(false));
+  document.addEventListener('change', (e) => {
+    const host = e.target instanceof Element ? e.target.closest(pillGroupSel) : null;
+    if (host) {
+      const touched = new Set();
+      for (const [sel] of SLIDE_PILL_GROUPS) if (host.matches(sel)) touched.add(sel);
+      refreshSlidePills(true, touched);
+    } else refreshSlidePills(true);
+  }, true);
+  document.addEventListener('click', (e) => {
+    // Nav taps already started on pointerdown; keyboard/programmatic
+    // clicks (no pointerdown) start here, still before app.js's handler
+    // because ui.js registers first.
+    const item = e.target instanceof Element ? e.target.closest('.bottom-nav .nav-item[data-tab]') : null;
+    if (item) { optimisticNav(item); optimisticTab = null; }
+    // Other groups are covered by the scoped MutationObserver + change.
+  }, true);
+  let pillResizeQueued = false;
+  const onPillResize = () => {
+    if (pillResizeQueued) return;
+    pillResizeQueued = true;
+    requestAnimationFrame(() => {
+      pillResizeQueued = false;
+      navGeomCache = null;
+      refreshSlidePills(false);
+      cacheNavGeometry();
+    });
+  };
+  window.addEventListener('resize', onPillResize);
+  window.visualViewport?.addEventListener('resize', onPillResize);
 
 
   // ---------- Swipe-left-to-delete (confirmation always required) ----------
@@ -846,5 +1006,5 @@
   window.addEventListener('scroll', () => { if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeSwipe());
 
-  window.UI = { refreshSlidePills, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  window.UI = { refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

@@ -44,7 +44,7 @@
   :root .app-shell .bottom-nav,
   :root .app-shell .bottom-nav.bottom-nav-6 {
     position: fixed; left: 0; right: auto; top: 0; bottom: 0;
-    transform: none; width: var(--desk-side); max-width: var(--desk-side);
+    transform: translateZ(0); width: var(--desk-side); max-width: var(--desk-side);
     margin: 0; padding: 24px 14px 20px;
     display: flex; flex-direction: column; gap: 6px;
     align-items: stretch; justify-content: flex-start;

@@ -1693,28 +1693,42 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* ---------- Sliding pill: highlight travels, eyes follow ----------
-   js/ui.js inserts one .slide-pill per group and FLIP-animates it to the
-   active option (420ms spring, stretch by distance, overshoot, settle).
-   Active options hand their background to the pill; text colour syncs. */
+   js/ui.js inserts one .slide-pill per group and travels it to the
+   active option with a transform/opacity-only WAAPI animation (420ms,
+   stretch by distance, spring overshoot, settle) on the compositor
+   thread, so a heavy view render cannot make it feel stuck. Width and
+   height are set once before travel, never animated. Active options
+   hand their background to the pill; text colour syncs. */
 .has-slide-pill { position: relative; }
 .bottom-nav.has-slide-pill { position: fixed; }
-.has-slide-pill > :not(.slide-pill) { position: relative; z-index: 1; transition: color .25s ease, background-color .25s ease, border-color .25s ease; }
+.has-slide-pill > :not(.slide-pill) { position: relative; z-index: 1; transition: color .24s ease, background-color .24s ease, border-color .24s ease; }
 .slide-pill {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
-  opacity: 0; will-change: transform, width, height;
+  opacity: 0; transform-origin: 0 0; backface-visibility: hidden;
 }
+/* Promotion only while travelling, released on finish. */
+.slide-pill-go { will-change: transform; }
+/* Nav gets its own composited layer and a lighter static blur, so the
+   pill and icon/label colour shifts never repaint the page behind it.
+   Same rules serve the desktop sidebar (same element, vertical). */
+.bottom-nav { transform: translateZ(0); }
+:root .bottom-nav {
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+.bottom-nav .nav-item { transition: color .24s ease; }
+.bottom-nav .nav-item .nav-ico {
+  transition: transform .24s cubic-bezier(.22,1,.36,1), color .24s ease, background-color .24s ease;
+}
+.bottom-nav .nav-item.active .nav-ico,
+.bottom-nav .nav-item[aria-current="page"] .nav-ico { transform: scale(1.06); }
+.bottom-nav .nav-item:active .nav-ico { transform: scale(.94); }
 .slide-pill-nav { background: var(--nav-active-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun-terra) 22%, transparent); }
 .slide-pill-surface { background: var(--sun-card); box-shadow: 0 2px 8px color-mix(in srgb, var(--sun-ink) 16%, transparent), inset 0 0 0 1px var(--sun-line); }
 .slide-pill-accent { background: var(--sun-terra-fill); box-shadow: 0 4px 14px color-mix(in srgb, var(--sun-terra) 35%, transparent); }
 .slide-pill-card { background: color-mix(in srgb, var(--sun-terra) 10%, var(--sun-card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sun-terra) 45%, transparent); }
 .slide-pill-ring { background: transparent; border: 2px solid var(--sun-terra); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun-terra) 16%, transparent); }
 .slide-pill-circle { background: color-mix(in srgb, var(--sun-terra) 12%, transparent); border: 2px solid var(--sun-terra-text); }
-.slide-pill-go { animation: slide-pill-travel .42s cubic-bezier(.34,1.45,.4,1) both; }
-@keyframes slide-pill-travel {
-  0% { transform: translate(var(--pill-from-x), var(--pill-from-y)) scaleX(1); width: var(--pill-from-w); height: var(--pill-from-h); }
-  45% { transform: translate(calc((var(--pill-from-x) + var(--pill-to-x)) / 2), calc((var(--pill-from-y) + var(--pill-to-y)) / 2)) scaleX(var(--pill-stretch, 1.2)); }
-  100% { transform: translate(var(--pill-to-x), var(--pill-to-y)) scaleX(1); width: var(--pill-to-w); height: var(--pill-to-h); }
-}
 /* Active option backgrounds hand over to the travelling pill. */
 .bottom-nav.has-slide-pill .nav-item.active, .bottom-nav.has-slide-pill .nav-item[aria-current="page"],
 .cal-segmented.has-slide-pill button.is-on,
@@ -1732,8 +1746,12 @@ input:focus, select:focus, textarea:focus {
 .yr-year.has-slide-pill .yr-day.is-selected { background: transparent !important; color: inherit; }
 .yr-year.has-slide-pill .yr-day.is-selected .yr-num { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .slide-pill-go { animation: none !important; }
-  .has-slide-pill > :not(.slide-pill) { transition: none; }
+  .slide-pill-go { will-change: auto; }
+  .has-slide-pill > :not(.slide-pill),
+  .bottom-nav .nav-item, .bottom-nav .nav-item .nav-ico { transition: none; }
+  .bottom-nav .nav-item.active .nav-ico,
+  .bottom-nav .nav-item[aria-current="page"] .nav-ico,
+  .bottom-nav .nav-item:active .nav-ico { transform: none; }
 }
 
 /* ---------- Swipe-left-to-delete (v115) ----------

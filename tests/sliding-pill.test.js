@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const read = p => fs.readFileSync(p, 'utf8');
-const ui = read('js/ui.js'), css = read('themes.css');
+const ui = read('js/ui.js'), css = read('themes.css'), app = read('js/app.js');
 
 test('sliding pill groups cover nav, segmented, pickers, calendar', () => {
   for (const sel of ['.bottom-nav', '.cal-segmented', '.type-picker', '.cat-chips',
@@ -12,20 +12,50 @@ test('sliding pill groups cover nav, segmented, pickers, calendar', () => {
     assert.ok(ui.includes(`'${sel}'`), sel);
 });
 
-test('FLIP vars, stretch by distance, spring overshoot 420ms', () => {
-  for (const v of ['--pill-from-x', '--pill-to-x', '--pill-from-w', '--pill-to-w', '--pill-stretch'])
-    assert.ok(ui.includes(v) && css.includes(v), v);
+test('travel is transform/opacity only: WAAPI, no width/height animation', () => {
+  assert.match(ui, /pill\.animate\(\[/);
+  assert.match(ui, /translate3d\(\$\{prev\.x\}px/);
+  assert.match(ui, /duration: 420/);
   assert.match(ui, /Math\.min\(1\.45, 1 \+ dist \/ 260\)/);
-  assert.match(css, /slide-pill-travel \.42s cubic-bezier\(\.34,1\.45,\.4,1\)/);
-  assert.match(css, /45% \{[^}]*scaleX\(var\(--pill-stretch/);
+  assert.match(ui, /cubic-bezier\(\.34,1\.45,\.4,1\)/);
+  assert.doesNotMatch(css, /slide-pill-travel/);
+  assert.doesNotMatch(css, /will-change: transform, width/);
+  assert.match(css, /\.slide-pill-go \{ will-change: transform; \}/);
+  // size set once before travel, never in keyframes
+  assert.ok(ui.indexOf("pill.style.width = w + 'px'") < ui.indexOf('pill.animate(['));
 });
 
-test('observer watches class/aria/checked, resize, re-render memory', () => {
-  assert.match(ui, /MutationObserver/);
+test('optimistic nav start on pointerdown from cached geometry', () => {
+  assert.match(ui, /cacheNavGeometry/);
+  assert.match(ui, /navGeomCache/);
+  assert.match(ui, /addEventListener\('pointerdown'[\s\S]*?optimisticNav\(item\)/);
+  assert.match(ui, /revertOptimisticNav/);
+  assert.match(ui, /pillAnimating: \(\) => performance\.now\(\) < navPillMovingUntil/);
+  // app defers heavy render until pill frames paint; rapid taps: latest wins
+  assert.match(app, /pillAnimating\?\.\(\)/);
+  assert.match(app, /requestAnimationFrame\(\(\) => requestAnimationFrame\(r\)\)/);
+  assert.match(app, /seq !== switchSeq/);
+});
+
+test('interruptible retarget from current visual position', () => {
+  assert.match(ui, /running\.playState === 'running'/);
+  assert.match(ui, /pill\.getBoundingClientRect\(\)/);
+  assert.match(ui, /running\.cancel\(\)/);
+});
+
+test('observer rescans only touched groups, resize recaches', () => {
+  assert.match(ui, /groupsTouchedBy/);
+  assert.match(ui, /refreshSlidePills\(true, touched\)/);
   assert.match(ui, /attributeFilter: \['class', 'aria-pressed', 'aria-selected', 'aria-checked', 'aria-current', 'hidden'\]/);
-  assert.match(ui, /pillMemory/);
-  assert.match(ui, /addEventListener\('resize'/);
-  assert.match(ui, /addEventListener\('change'/);
+  assert.match(ui, /addEventListener\('resize', onPillResize\)/);
+  assert.doesNotMatch(ui, /document\.addEventListener\('click', \(\) => refreshSlidePills/);
+});
+
+test('nav layer, lighter static blur, icon/label 240ms', () => {
+  assert.match(css, /\.bottom-nav \{ transform: translateZ\(0\); \}/);
+  assert.match(css, /:root \.bottom-nav \{\n  backdrop-filter: blur\(12px\)/);
+  assert.match(css, /\.bottom-nav \.nav-item \.nav-ico \{\n  transition: transform \.24s/);
+  assert.match(read('desktop.css'), /transform: translateZ\(0\); width: var\(--desk-side\)/);
 });
 
 test('active backgrounds hand over to pill, colours are theme tokens', () => {
@@ -35,8 +65,8 @@ test('active backgrounds hand over to pill, colours are theme tokens', () => {
   assert.match(css, /.has-slide-pill > :not\(\.slide-pill\) \{[^}]*transition: color/);
 });
 
-test('reduced motion instant, cache v123', () => {
-  assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ animation: none !important; \}/);
+test('reduced motion instant, cache v124', () => {
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ will-change: auto; \}/);
   assert.match(ui, /reducedMotion\(\) \|\| dist < 1/);
-  assert.match(read('sw.js'), /couple-pwa-v123/);
+  assert.match(read('sw.js'), /couple-pwa-v124/);
 });
