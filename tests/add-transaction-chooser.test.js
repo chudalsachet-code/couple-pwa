@@ -34,17 +34,15 @@ test('chooser: prominent Add transaction entry + 3 large option cards', () => {
   assert.match(themes, /#view-expenses \.sheet-open \{ min-height:56px;/, 'prominent entry button');
 });
 
-test('chooser flow: option preselects type, back returns, section + routes through', () => {
+test('chooser flow: option preselects type, back returns, no section + buttons', () => {
   assert.match(exp, /chooserEl\.querySelectorAll\('\[data-choose-kind\]'\)/);
   assert.match(exp, /radio\.checked = true; applyKind\(kind\)/, 'type preselected');
   assert.match(exp, /animateStep\('form', backBtn\)/);
   assert.match(exp, /backBtn\.addEventListener\('click', \(\) =>\s*animateStep\('chooser'/, 'back arrow returns to chooser');
   assert.match(exp, /aria-label', 'Back to choices'/);
   assert.match(exp, /KIND_TITLES = \{ installment: 'Add installment', regular: 'Add regular bill', everyday: 'Add one-time' \}/);
-  for (const [id, kind] of [['recurring-add-toggle', 'regular'], ['installment-add-toggle', 'installment'], ['everyday-add-toggle', 'everyday']]) {
-    assert.match(exp, new RegExp(`#${id}',root\\)\\?\\.addEventListener\\('click',\\(\\)=>openChooser\\('${kind}'\\)\\)`), `${id} routes through chooser`);
-  }
-  assert.match(exp, /is-suggested/, 'section type pre-highlighted');
+  // v128: Add transaction is the only add entry — no section + buttons.
+  assert.doesNotMatch(exp, /class="mini-add"|(installment|recurring|everyday)-add-toggle|data-empty-add/);
   // Trigger + Home quick-add start at the chooser.
   assert.match(exp, /\[data-sheet-open="expense"\][\s\S]{0,320}addStep = 'chooser'/);
   assert.match(exp, /openAdd:\(\)=>\{[^}]*addStep='chooser'; viaChooser=true/, 'home quick-add routes to chooser');
@@ -75,5 +73,5 @@ test('desktop: chooser is a centred modal row, gated, no large blur', () => {
   assert.ok(at > desktop.indexOf('@media (min-width: 900px)'), 'desktop chooser rules gated >=900px');
   assert.match(desktop, /#view-expenses \.add-chooser \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(desktop.slice(at, at + 600), /backdrop-filter|blur\(/, 'crisp fix preserved');
-  assert.match(read('sw.js'), /couple-pwa-v127/);
+  assert.match(read('sw.js'), /couple-pwa-v128/);
 });

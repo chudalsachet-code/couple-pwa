@@ -2329,3 +2329,91 @@ input[type="time"]::-webkit-date-and-time-value{
 /* Paid by / reminder For: locked to the signed-in user (read-only display,
    styled like the inputs beside it). */
 .expense-payer-locked{display:flex;align-items:center;min-height:48px;padding:0 14px;border:1px solid var(--border,rgba(0,0,0,.12));border-radius:14px;background:var(--sun-recess,rgba(0,0,0,.04));color:var(--sun-ink,inherit);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Bills dashboard (v128) ----------
+   Add transaction chooser is the only add entry: no section + buttons.
+   Sections were shrink-to-fit (align-self:start in a flex column), so
+   cards sat at ~75% width on iPhone — force full width everywhere. */
+#view-expenses>*:not(.form-sheet):not(.sheet-scrim){
+  width:100%;max-width:100%;box-sizing:border-box;min-width:0}
+#view-expenses .mini-section{align-self:stretch;height:auto}
+#view-expenses .bills-dash{display:grid;gap:12px}
+#view-expenses .dash-top{display:flex;align-items:flex-start;gap:12px}
+#view-expenses .dash-top>div{flex:1;min-width:0}
+#view-expenses .dash-top .expense-total{margin:2px 0 0}
+#view-expenses .dash-top-chip{flex:0 1 auto;margin-top:4px;padding:6px 10px;
+  border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;
+  color:var(--hero-ink);background:var(--hero-panel,rgba(255,255,255,.14));
+  border:1px solid color-mix(in srgb,var(--hero-ink) 22%,transparent)}
+#view-expenses .dash-next{display:flex;align-items:center;gap:12px;
+  padding:14px;border-radius:18px;color:var(--hero-ink);
+  background:var(--hero-panel,rgba(255,255,255,.14));
+  border:1px solid color-mix(in srgb,var(--hero-ink) 22%,transparent)}
+#view-expenses .dash-next.is-overdue{
+  border-color:color-mix(in srgb,var(--danger,#c0392b) 65%,transparent)}
+#view-expenses .dash-next.is-today{
+  border-color:color-mix(in srgb,var(--sun-terra,var(--accent)) 70%,transparent)}
+#view-expenses .dash-next-main{flex:1;min-width:0;display:grid;gap:1px}
+#view-expenses .dash-next-main strong{font-size:17px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#view-expenses .dash-next-main small{color:var(--hero-ink-2);font-size:13px}
+#view-expenses .dash-when{font-weight:800;color:var(--hero-ink)}
+#view-expenses .dash-next-end{display:grid;justify-items:end;gap:6px;flex:0 0 auto}
+#view-expenses .dash-next-end>strong{font-size:19px;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+#view-expenses .dash-pay{min-height:40px;padding:0 16px;border-radius:999px;
+  font-weight:750;white-space:nowrap}
+#view-expenses .dash-next-icon{flex:0 0 auto;width:48px;height:48px;
+  display:grid;place-items:center;border-radius:16px;font-size:20px}
+#view-expenses .dash-ring{flex:0 0 auto;width:52px;height:52px;border-radius:50%;
+  display:grid;place-items:center;
+  background:conic-gradient(var(--sun-terra,var(--accent)) calc(var(--pct,0)*1%),
+    color-mix(in srgb,var(--hero-ink) 18%,transparent) 0)}
+#view-expenses .dash-ring>span{width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;font-size:11px;font-weight:800;
+  color:var(--hero-ink);background:var(--sun-card)}
+#view-expenses .dash-next-none{margin:0;padding:12px 14px;border-radius:18px;
+  color:var(--hero-ink-2);font-size:14px;
+  background:var(--hero-panel,rgba(255,255,255,.14));
+  border:1px dashed color-mix(in srgb,var(--hero-ink) 26%,transparent)}
+#view-expenses .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-expenses .dash-tile{display:grid;gap:1px;align-content:center;
+  min-height:64px;padding:10px 12px;border-radius:16px;box-sizing:border-box;
+  background:var(--hero-panel,rgba(255,255,255,.14))}
+#view-expenses .dash-tile span{font-size:12px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--hero-ink-2)}
+#view-expenses .dash-tile strong{font-size:19px;color:var(--hero-ink);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#view-expenses .dash-tile small{font-size:12px;color:var(--hero-ink-2)}
+#view-expenses .dash-settle{margin-top:0;padding:10px 14px;border-radius:16px;
+  color:var(--hero-ink);
+  background:var(--hero-panel,rgba(255,255,255,.14));
+  border:1px solid color-mix(in srgb,var(--hero-ink) 16%,transparent)}
+#view-expenses .dash-timeline{display:grid}
+#view-expenses .dash-tl-row{display:flex;align-items:center;gap:12px;
+  padding:10px 2px;min-width:0}
+#view-expenses .dash-tl-row+.dash-tl-row{
+  border-top:1px solid var(--sun-line,rgba(0,0,0,.08))}
+#view-expenses .dash-tl-date{flex:0 0 46px;display:grid;justify-items:center;
+  gap:0;padding:6px 0;border-radius:14px;background:var(--sun-recess);
+  color:var(--sun-ink)}
+#view-expenses .dash-tl-date strong{font-size:17px;line-height:1.1}
+#view-expenses .dash-tl-date small{font-size:11px;font-weight:700;
+  text-transform:uppercase;color:var(--sun-ink-2)}
+#view-expenses .dash-tl-main{flex:1;min-width:0;display:grid;gap:1px}
+#view-expenses .dash-tl-main strong{white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;color:var(--sun-ink)}
+#view-expenses .dash-tl-main small{color:var(--sun-ink-2);font-size:13px}
+#view-expenses .dash-chip{flex:0 0 auto;padding:4px 9px;border-radius:999px;
+  font-size:11px;font-weight:750;color:var(--sun-ink);
+  background:var(--sun-recess);
+  border:1px solid var(--sun-line,rgba(0,0,0,.08))}
+#view-expenses .dash-chip.is-inst{color:var(--on-accent,#fff);
+  background:var(--accent-fill,var(--accent));border-color:transparent}
+#view-expenses .dash-tl-amt{flex:0 0 auto;color:var(--sun-ink);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:380px){
+  #view-expenses .dash-chip{display:none}
+  #view-expenses .dash-next-end>strong{font-size:17px}
+}

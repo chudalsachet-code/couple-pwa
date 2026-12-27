@@ -130,6 +130,10 @@
   }
   #view-expenses .mini-section { margin: 0; }
   #view-expenses .mini-stats { grid-template-columns: repeat(2, minmax(0, 320px)); }
+  #view-expenses .dash-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #view-expenses .dash-upcoming { grid-column: 1 / -1; }
+  #view-expenses .dash-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  #view-expenses .dash-tl-row:nth-child(2) { border-top: 0; }
   #view-expenses .expense-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #view-expenses .expense-form { max-width: 860px; }
 

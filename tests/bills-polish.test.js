@@ -22,12 +22,12 @@ test('swipe delete fully hidden until swipe or hover, no red peek', () => {
   assert.match(css, /\.swipe-shell\.is-swipe-open > \.swipe-action/);
   assert.match(css, /\.swipe-shell:hover > \.swipe-action \{ opacity: 1/);
 });
-test('section add 40px, compact empty state with add link, sidebar guard unconditional', () => {
+test('no section add buttons, compact empty state, sidebar guard unconditional', () => {
   const css = read('styles.css'), desk = read('desktop.css'), js = read('js/expenses.js');
-  assert.match(css, /\.mini-head \.mini-add \{\s*width: 40px; height: 40px; min-height: 40px/);
+  assert.doesNotMatch(js, /class="mini-add"/);
   assert.match(css, /\.mini-empty::before \{ content: none !important/);
-  assert.match(js, /mini-empty-line">No installments yet\. <button[^>]*data-empty-add="installment">Add one/);
+  assert.match(js, /<p class="mini-empty">No installments yet\.<\/p>/);
   assert.match(desk, /nav\.bottom-nav\.bottom-nav-6 \{/);
   assert.doesNotMatch(desk, /bottom-nav-6\.has-slide-pill/);
-  assert.match(read('sw.js'), /couple-pwa-v127/);
+  assert.match(read('sw.js'), /couple-pwa-v128/);
 });

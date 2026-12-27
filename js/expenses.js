@@ -18,7 +18,6 @@
   let formKind = 'everyday';   // 'everyday' | 'regular' | 'installment' — survives re-renders
   let addStep = 'chooser';     // 'chooser' | 'form' — Add transaction sheet step
   let viaChooser = true;       // form reached through the chooser (back arrow + no type switcher)
-  let suggestedKind = null;    // section + button pre-highlights its chooser option
   const KIND_TITLES = { installment: 'Add installment', regular: 'Add regular bill', everyday: 'Add one-time' };
   let loansOpen = false;       // Money lent Show/Hide — survives re-renders
   let loanFormOpen = false;
@@ -91,10 +90,6 @@
     const billsPaidThisMonth = sum(thisMonth.filter(r => r.recurring_id));
     const billsStillToPay = sum(stillToPayBills);
     const billsDueThisMonth = billsPaidThisMonth + billsStillToPay;
-    const upcoming = [...activeBills].sort((a,b) => String(a.next_due).localeCompare(String(b.next_due))).slice(0, 3);
-    const owedSummary = !shared ? 'Just you here'
-      : owed.length ? owed.map(t => `${memberName(t.from)} owes ${memberName(t.to)} ${money(t.cents/100)}`).join(' · ')
-      : 'Everyone is square';
     let rosterPeople=[]; try { rosterPeople=(await window.DB.listShifts()).map(s=>String(s.person||'').trim()).filter(Boolean); } catch (_) {}
     let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for expenses:',err); }
     const payerName=r=>(r.paid_by_id&&(window.DB.members||[]).find(m=>m.user_id===r.paid_by_id)?.display_name)||String(r.paid_by||'').trim();
@@ -194,18 +189,50 @@
     const editingLoan = editingLoanId ? (loans || []).find(l => l.id === editingLoanId) : null;
     const loansOutstanding = Array.isArray(loans) ? loans.reduce((total, l) => total + cents(l.remaining_amount ?? l.amount), 0) / 100 : 0;
 
+    // Dashboard: soonest payment, next-5 timeline, due-in-7/30 totals.
+    const dash = window.Settle.billsDashboard(bills, today);
+    const nextPay = dash.next;
+    const everydayMonth = sum(thisMonth.filter(r => !r.recurring_id));
+    const monthName = new Date(today + 'T00:00:00').toLocaleDateString('en-AU', { month: 'long' });
+    const dueTile = (label, due) => `<div class="dash-tile"><span>${label}</span><strong>${money(due.cents / 100)}</strong><small>${due.count} payment${due.count === 1 ? '' : 's'}</small></div>`;
+    const timelineRow = p => {
+      const [day, mon] = dateLabel(p.date).split(' ');
+      return `<div class="dash-tl-row">
+        <span class="dash-tl-date" aria-hidden="true"><strong>${esc(day || '')}</strong><small>${esc(mon || '')}</small></span>
+        <span class="dash-tl-main"><strong>${esc(p.bill.description)}</strong><small>${dateLabel(p.date)} · ${esc(p.relative)}</small></span>
+        <span class="dash-chip ${p.type === 'installment' ? 'is-inst' : ''}">${p.type === 'installment' ? 'Installment' : 'Regular'}</span>
+        <strong class="dash-tl-amt">${money(p.cents / 100)}</strong>
+      </div>`;
+    };
+
     if (seq !== renderSeq) return;
     root.innerHTML = `
-      <section class="expense-hero money-hero mini-hero">
-        <span class="mini-hero-label">This month</span>
-        <div class="expense-total">${money(sum(thisMonth))}</div>
-        <div class="mini-stats">
-          <div><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong></div>
-          <div><span>Everyday</span><strong>${money(sum(thisMonth.filter(r=>!r.recurring_id)))}</strong></div>
+      <section class="expense-hero money-hero mini-hero bills-dash">
+        <div class="dash-top">
+          <div><span class="mini-hero-label">This month · ${esc(monthName)}</span>
+          <div class="expense-total">${money(sum(thisMonth))}</div></div>
+          <span class="dash-top-chip">${dash.due30.count ? `${dash.due30.count} due in 30 days` : 'Nothing due soon'}</span>
         </div>
-        ${owed.length ? `<div class="mini-owes">${owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')}</div>` : ''}
-        ${nextPlan ? `<div class="mini-next-inst"><span>Next installment</span><strong>${esc(nextPlan.description)} · ${money(nextPlanInfo.nextAmountCents/100)} · ${dateLabel(nextPlan.next_due)} (${esc(nextPlanInfo.relative.toLowerCase())})</strong></div>` : ''}
-        ${upcoming.length ? `<div class="mini-upcoming">${upcoming.map(b=>`<span class="mini-chip">${esc(b.description)} · ${dateLabel(b.next_due)}</span>`).join('')}</div>` : ''}
+        ${nextPay ? `<div class="dash-next ${nextPay.relative.startsWith('Overdue') ? 'is-overdue' : nextPay.relative === 'Today' ? 'is-today' : ''}">
+          ${nextPay.info ? `<span class="dash-ring" style="--pct:${nextPay.info.progress}" role="img" aria-label="${nextPay.info.progress}% paid"><span>${nextPay.info.progress}%</span></span>`
+            : `<span class="expense-row-icon dash-next-icon" aria-hidden="true">${window.Settle.categorySymbol(nextPay.bill.category)}</span>`}
+          <span class="dash-next-main"><small>Next payment · ${nextPay.type === 'installment' ? 'Installment' : 'Regular bill'}</small>
+            <strong>${esc(nextPay.bill.description)}</strong>
+            <small>${dateLabel(nextPay.date)} · <span class="dash-when">${esc(nextPay.relative)}</span>${nextPay.info ? ` · ${nextPay.info.paymentsMade}/${nextPay.info.paymentsTotal} paid` : ''}</small></span>
+          <span class="dash-next-end"><strong>${money(nextPay.cents / 100)}</strong>
+          ${isMine(nextPay.bill) ? `<button type="button" class="btn-primary dash-pay" data-pay-recurring="${esc(nextPay.bill.id)}">${nextPay.type === 'installment' ? 'Mark paid' : 'Pay'}</button>` : ''}</span>
+        </div>` : '<p class="dash-next-none">No payments coming up.</p>'}
+        <div class="mini-stats dash-stats">
+          ${dueTile('Due in 7 days', dash.due7)}
+          ${dueTile('Due in 30 days', dash.due30)}
+          <div class="dash-tile"><span>Everyday</span><strong>${money(everydayMonth)}</strong><small>this month</small></div>
+          ${Array.isArray(loans)
+            ? `<div class="dash-tile"><span>Money lent</span><strong>${money(loansOutstanding)}</strong><small>left to come back</small></div>`
+            : `<div class="dash-tile"><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong><small>this month</small></div>`}
+        </div>
+        <div class="mini-owes dash-settle">${owed.length
+          ? owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')
+          : `<span>${shared ? 'Everyone is square' : 'Just you here'}</span>`}</div>
       </section>
       <section class="card expense-form-card" id="expense-form-card">
         <div class="expense-section-title"><div><h3 id="expense-form-title">${editing ? 'Edit' : 'Add transaction'}</h3></div></div>
@@ -261,18 +288,22 @@
           <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" ${editing?'':'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="expense-save">${editing ? 'Update' : 'Save'}</button></div>
         </form>
       </section>
+      ${dash.upcoming.length ? `<section class="card mini-section dash-upcoming">
+        <div class="mini-head"><h3>Upcoming</h3><span>Next ${dash.upcoming.length} payment${dash.upcoming.length === 1 ? '' : 's'}</span></div>
+        <div class="dash-timeline">${dash.upcoming.map(timelineRow).join('')}</div>
+      </section>` : ''}
       ${regularAvailable ? `<section class="card recurring-card mini-section inst-section">
-        <div class="mini-head"><h3>Installments</h3><span>${nextPlan ? `Next ${money(nextPlanInfo.nextAmountCents/100)} · ${dateLabel(nextPlan.next_due)}` : ''}</span><button type="button" class="mini-add" id="installment-add-toggle" aria-label="Add installment">+</button></div>
-        ${plans.length ? activePlans.map(planCard).join('') + donePlans.map(planCard).join('') : '<p class="mini-empty mini-empty-line">No installments yet. <button type="button" class="mini-empty-add" data-empty-add="installment">Add one</button></p>'}
+        <div class="mini-head"><h3>Installments</h3><span>${nextPlan ? `Next ${money(nextPlanInfo.nextAmountCents/100)} · ${dateLabel(nextPlan.next_due)}` : ''}</span></div>
+        ${plans.length ? activePlans.map(planCard).join('') + donePlans.map(planCard).join('') : '<p class="mini-empty">No installments yet.</p>'}
       </section>
       <section class="card recurring-card mini-section">
-        <div class="mini-head"><h3>Regular bills</h3><span>${money(billsStillToPay)} due</span><button type="button" class="mini-add" id="recurring-add-toggle" aria-label="Add regular bill">+</button></div>
+        <div class="mini-head"><h3>Regular bills</h3><span>${money(billsStillToPay)} due</span></div>
         ${plainBills.length ? billGroup('Due now', dueNow) + billGroup('Coming up', comingUp) + billGroup('Paused', paused)
           : '<p class="mini-empty">No bills yet.</p>'}
         ${billPayments.length ? `<div class="bill-group"><h4>Paid</h4>${billPayments.slice(0,5).map(r=>`<div class="mini-paid-row"><span>${esc(r.description)} · ${dateLabel(r.spent_on)}</span><strong>${money(r.amount)}</strong>${isMine(r) ? `<button type="button" class="expense-edit" data-edit="${esc(r.id)}">Edit</button><button type="button" class="expense-delete" data-delete="${esc(r.id)}" aria-label="Delete ${esc(r.description)}">×</button>` : ''}</div>`).join('')}</div>` : ''}
       </section>` : ''}
       <section class="card expense-history-card mini-section">
-        <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span><button type="button" class="mini-add" id="everyday-add-toggle" aria-label="Add everyday spending">+</button></div>
+        <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span></div>
         <div class="expense-list">${everydayRows.length ? everydayRows.map(r=>`<article class="expense-row mini-card" ${r.settled_at ? 'data-swipe-locked="1"' : ''}>
           <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(r.description)}, ${money(r.amount)}">
             <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(r.category)}</span>
@@ -307,7 +338,7 @@
         </div>
       </section>` : ''}`;
 
-    const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; suggestedKind=null; if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
+    const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
 
     const currentKind = () => root.querySelector('[name="expense-kind"]:checked')?.value || formKind;
     const currentAmountType = () => root.querySelector('[name="amount-type"]:checked')?.value || 'fixed';
@@ -384,8 +415,6 @@
       backBtn.hidden = editingNow || onChooser || !viaChooser;
       barTitle.textContent = editingNow ? 'Edit' : onChooser ? 'Add transaction' : (KIND_TITLES[formKind] || 'Add transaction');
       root.querySelector('.type-picker',root).hidden = editingNow || viaChooser;
-      chooserEl.querySelectorAll('[data-choose-kind]').forEach(btn =>
-        btn.classList.toggle('is-suggested', btn.dataset.chooseKind === suggestedKind));
     };
     const animateStep = (toStep, focusEl) => {
       const fromEl = addStep === 'chooser' ? chooserEl : formEl;
@@ -414,27 +443,18 @@
       root.querySelectorAll('[name="split"]').forEach(box => { box.checked = false; });
       updateSplitPreview();
     };
-    const openChooser = suggest => {
-      editingId = null; editingBillId = null; viaChooser = true;
-      resetPayerSplit();
-      suggestedKind = suggest || null;
-      $('#expense-cancel',root).hidden = true;
-      addStep = 'chooser'; paintStep();
-      sheet.open(); // no auto-focus on fields: keyboard stays closed
-      chooserEl.querySelector(`[data-choose-kind="${suggestedKind}"]`)?.focus({preventScroll:true});
-    };
     chooserEl.querySelectorAll('[data-choose-kind]').forEach(btn => btn.addEventListener('click', () => {
       const kind = btn.dataset.chooseKind;
       const radio = $(kind === 'regular' ? '#expense-kind-regular' : kind === 'installment' ? '#expense-kind-installment' : '#expense-kind-everyday', root);
       if (radio && !radio.disabled) { radio.checked = true; applyKind(kind); }
-      viaChooser = true; suggestedKind = kind;
+      viaChooser = true;
       animateStep('form', backBtn);
     }));
     backBtn.addEventListener('click', () =>
       animateStep('chooser', chooserEl.querySelector(`[data-choose-kind="${formKind}"]`)));
     // The prominent Add transaction trigger always starts at the chooser.
     root.querySelector('[data-sheet-open="expense"]')?.addEventListener('click', () => {
-      editingId = null; editingBillId = null; viaChooser = true; suggestedKind = null;
+      editingId = null; editingBillId = null; viaChooser = true;
       resetPayerSplit();
       $('#expense-cancel',root).hidden = true;
       addStep = 'chooser'; paintStep();
@@ -478,25 +498,10 @@
           result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly',amount_type:currentAmountType(),...instFields});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Saved. Will sync when online.');
-        editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; suggestedKind=null; window.UI.setOpen('expense',false); await render();
+        editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; window.UI.setOpen('expense',false); await render();
       } catch(err) { delete e.currentTarget.dataset.saving; $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editing?'Update':'Save'; }
     });
 
-    const openForm = kind => {
-      editingId=null; editingBillId=null; viaChooser=false; addStep='form';
-      resetPayerSplit();
-      $('#expense-cancel',root).hidden=true;
-      $('#expense-form-title',root).textContent='Add transaction';
-      const radio = $(kind === 'regular' ? '#expense-kind-regular' : kind === 'installment' ? '#expense-kind-installment' : '#expense-kind-everyday', root);
-      if (radio && !radio.disabled) { radio.checked = true; applyKind(kind); }
-      paintStep();
-      sheet.open(); // no auto-focus: keyboard opens only on a tap into a field
-    };
-    // Section + buttons route through the chooser, pre-highlighting their type.
-    $('#recurring-add-toggle',root)?.addEventListener('click',()=>openChooser('regular'));
-    $('#installment-add-toggle',root)?.addEventListener('click',()=>openChooser('installment'));
-    $('#everyday-add-toggle',root)?.addEventListener('click',()=>openChooser('everyday'));
-    root.querySelectorAll('[data-empty-add]').forEach(b=>b.addEventListener('click',()=>openChooser(b.dataset.emptyAdd)));
     $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingBillId=null;addStep='chooser';viaChooser=true;window.UI.setOpen('expense',false);render();});
 
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
@@ -512,7 +517,7 @@
       const actualInput = root.querySelector(`[data-actual-amount="${CSS.escape(item.id)}"]`);
       const actual = actualInput ? actualInput.value : undefined;
       const shown = window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : actual !== undefined && actual !== '' ? Number(actual) : Number(item.amount);
-      if(!Number.isFinite(shown) || shown <= 0){ window.UI.shakeFields?.([input], 'Enter amount paid.'); window.UI.notify('Enter amount paid.'); return; }
+      if(!Number.isFinite(shown) || shown <= 0){ window.UI.shakeFields?.([actualInput].filter(Boolean), 'Enter amount paid.'); window.UI.notify('Enter amount paid.'); return; }
       if(!await window.UI.confirm(`Mark ${item.description} (${money(shown)}) as paid for ${dateLabel(item.next_due)}?`,'Mark paid'))return;
       btn.disabled=true; try { const result=await window.DB.markRecurringPaid(item, actual); if(result.queued) window.UI.notify('Queued. Will sync when online.'); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
@@ -550,7 +555,7 @@
       $('#expense-save',root).textContent='Update'; $('#expense-cancel',root).hidden=false;
       applyKind('everyday');
       $('#expense-category',root).value=r.category;
-      paintStep(); sheet.open();
+      paintStep(); sheet.open(); // no auto-focus: keyboard opens only on a tap into a field
     }));
     root.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',async()=>{
       const r=allRows.find(x=>x.id===btn.dataset.delete); if(!r||!await window.UI.confirm(`Delete “${r.description}” expense?`))return;
@@ -638,7 +643,7 @@
   }
   window.ExpensesView={render,
     // Home quick-add routes through the same chooser.
-    openAdd:()=>{ editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; suggestedKind=null; window.UI.setOpen('expense'); },
+    openAdd:()=>{ editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; window.UI.setOpen('expense'); },
     openRecurring:()=>{ editingId=null; editingBillId=null; formKind='regular'; addStep='form'; viaChooser=false; window.UI.setOpen('expense'); },
     openInstallment:()=>{ editingId=null; editingBillId=null; formKind='installment'; addStep='form'; viaChooser=false; window.UI.setOpen('expense'); }};
 })();

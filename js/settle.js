@@ -86,6 +86,42 @@
     return { upcoming, totalCents: total, coveredCents: covered, neededCents: Math.max(0, total - covered), progress: total ? Math.min(100, Math.round(covered / total * 100)) : 0, endDate };
   }
 
+  // "Today" / "Tomorrow" / "In N days" / "Overdue [N days]" for a due date.
+  function relativeLabel(date, today) {
+    if (!isRealDate(date) || !isRealDate(today)) return '';
+    const days = Math.round((new Date(date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 86400000);
+    return days < 0 ? (days === -1 ? 'Overdue 1 day' : `Overdue ${-days} days`)
+      : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+  }
+
+  // Bills dashboard: every active, unfinished payment in date order, the
+  // soonest one, and what falls due in the next 7 / 30 days (overdue
+  // included — it is due now). Installments count their next payment,
+  // which may be smaller than the usual amount on the last one.
+  function billsDashboard(items, today) {
+    const centsOf = v => { const n = Number(v || 0); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
+    const payments = (items || [])
+      .filter(x => x && x.is_active !== false && isRealDate(x.next_due))
+      .map(bill => {
+        const inst = isInstallment(bill);
+        const info = inst ? installmentInfo(bill, today) : null;
+        return { bill, type: inst ? 'installment' : 'regular', info,
+          date: bill.next_due, relative: relativeLabel(bill.next_due, today),
+          cents: inst ? info.nextAmountCents : centsOf(bill.amount) };
+      })
+      .filter(p => p.cents > 0 && !(p.info && p.info.complete))
+      .sort((a, b) => a.date.localeCompare(b.date)
+        || String(a.bill.description || '').localeCompare(String(b.bill.description || '')));
+    const within = days => {
+      const end = new Date(today + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + days);
+      const endDate = end.toISOString().slice(0, 10);
+      const list = payments.filter(p => p.date <= endDate);
+      return { count: list.length, cents: list.reduce((n, p) => n + p.cents, 0) };
+    };
+    return { payments, next: payments[0] || null, upcoming: payments.slice(0, 5),
+      due7: within(7), due30: within(30) };
+  }
+
   function categorySymbol(category) {
     const value = String(category || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const known = [
@@ -140,5 +176,5 @@
   // Money actually spent: not a payment between members, and not a saved payslip check.
   const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
 
-  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, advanceRecurring, installmentInfo, isInstallment, dueSummary, categorySymbol });
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, advanceRecurring, installmentInfo, isInstallment, dueSummary, billsDashboard, relativeLabel, categorySymbol });
 })();

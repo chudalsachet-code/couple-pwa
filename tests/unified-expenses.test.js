@@ -72,10 +72,10 @@ test('the add form first asks regular bill vs everyday spending, in friendly wor
 
 test('dashboard shows this month, bills due/paid/still to pay, everyday and upcoming', () => {
   const ui = fs.readFileSync('js/expenses.js', 'utf8');
-  for (const label of ['This month', 'Bills due', 'Everyday', 'mini-hero', 'mini-stats', 'mini-chip', 'bill-group', 'bill-card', 'mini-row', 'mini-actions', 'bill-badge', 'is-due', 'is-paid', 'is-overdue', 'type-option']) {
+  for (const label of ['This month', 'Bills due', 'Everyday', 'mini-hero', 'mini-stats', 'dash-chip', 'bill-group', 'bill-card', 'mini-row', 'mini-actions', 'bill-badge', 'is-due', 'is-paid', 'is-overdue', 'type-option']) {
     assert.ok(ui.includes(label), label);
   }
-  assert.match(ui, /\.slice\(0, 3\)/); // next 3 upcoming bills
+  assert.match(fs.readFileSync('js/settle.js', 'utf8'), /upcoming: payments\.slice\(0, 5\)/); // next 5 payments
   assert.match(ui, /data-actual-amount/); // variable bills enter the real amount when paying
   assert.match(ui, /markRecurringPaid\(item, actual\)/);
   assert.match(ui, /data-edit-bill/);
