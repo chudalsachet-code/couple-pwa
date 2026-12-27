@@ -118,7 +118,7 @@
           <div class="dash-tile"><span>Saved</span><strong>${money(moneyDash.savedCents / 100)}</strong><small>${moneyDash.rate}% of income</small></div>
         </div>
         ${moneyDash.categories.length ? `<h4 class="money-sub">Where it went</h4>${moneyDash.categories.map(c => `
-          <div class="money-cat"><span class="money-cat-name">${esc(c.name)}</span>
+          <div class="money-cat"><span class="money-cat-name"><span class="money-cat-symbol" aria-hidden="true">${window.UI.expenseSymbol(c.name, c.name)}</span> ${esc(c.name)}</span>
             <span class="money-bar" aria-hidden="true"><i style="width:${moneyDash.spentCents ? Math.max(2, Math.round(c.cents / moneyDash.spentCents * 100)) : 0}%"></i></span>
             <strong>${money(c.cents / 100)}</strong><small>${c.pct}%</small></div>`).join('')}` : '<p class="mini-empty">No spending yet this period.</p>'}
         ${moneyDash.people.length > 1 ? `<h4 class="money-sub">Each person</h4>${moneyDash.people.map(pp => `
@@ -264,7 +264,7 @@
       const pill = bill.is_active === false ? 'Paused' : status.badge === 'is-overdue' ? 'Overdue' : status.label === 'Due today' ? 'Due today' : status.label.startsWith('Due in') ? status.label : 'Due';
       return `<article class="bill-card mini-card ${status.badge === 'is-overdue' || status.badge === 'is-due-soon' ? status.badge : '' }">
         <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(bill.description)}, ${money(bill.amount)}">
-          <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(bill.category)}</span>
+          <span class="expense-row-icon" aria-hidden="true">${window.UI.expenseSymbol(bill.description, bill.category)}</span>
           <span class="mini-main"><strong>${esc(bill.description)}</strong><small>Due ${dateLabel(bill.next_due)} · ${variable ? 'Varies' : 'Fixed'}</small></span>
           <span class="mini-end"><strong>${variable ? '~' : ''}${money(bill.amount)}</strong><span class="bill-badge ${status.badge === 'is-paid' ? '' : status.badge}">${pill}</span></span>
           <span class="mini-chevron" aria-hidden="true">›</span>
@@ -299,7 +299,7 @@
       const done = info.complete || plan.is_active === false;
       return `<article class="bill-card mini-card inst-card ${done ? '' : window.Settle.urgency(plan.next_due, today)}">
         <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(plan.description)}, ${money(info.remainingCents/100)} left">
-          <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(plan.category)}</span>
+          <span class="expense-row-icon" aria-hidden="true">${window.UI.expenseSymbol(plan.description, plan.category)}</span>
           <span class="mini-main"><strong>${esc(plan.description)}</strong><small>${done ? 'Finished' : `Next ${money(info.nextAmountCents/100)} · ${dateLabel(plan.next_due)} · ${esc(info.relative)}`}</small></span>
           <span class="mini-end"><strong>${money(info.remainingCents/100)}</strong><span class="bill-badge ${done ? '' : window.Settle.urgency(plan.next_due, today)}">${done ? 'Done' : window.Settle.urgency(plan.next_due, today) ? info.relative : `${info.paymentsMade}/${info.paymentsTotal}`}</span></span>
           <span class="mini-chevron" aria-hidden="true">›</span>
@@ -355,7 +355,7 @@
       const [day, mon] = dateLabel(p.date).split(' ');
       return `<div class="dash-tl-row ${p.urgency}">
         <span class="dash-tl-date" aria-hidden="true"><strong>${esc(day || '')}</strong><small>${esc(mon || '')}</small></span>
-        <span class="dash-tl-main"><strong>${esc(p.bill.description)}</strong><small>${dateLabel(p.date)} · ${esc(p.relative)}</small></span>
+        <span class="dash-tl-main"><strong><span class="dash-tl-symbol" aria-hidden="true">${window.UI.expenseSymbol(p.bill.description, p.bill.category)}</span> ${esc(p.bill.description)}</strong><small>${dateLabel(p.date)} · ${esc(p.relative)}</small></span>
         <span class="dash-chip ${p.type === 'installment' ? 'is-inst' : ''}">${p.type === 'installment' ? 'Installment' : 'Regular'}</span>
         <strong class="dash-tl-amt">${money(p.cents / 100)}</strong>
       </div>`;
@@ -375,7 +375,7 @@
         </div>
         ${nextPay ? `<div class="dash-next ${nextPay.urgency}">
           ${nextPay.info ? `<span class="dash-ring" style="--pct:${nextPay.info.progress}" role="img" aria-label="${nextPay.info.progress}% paid"><span>${nextPay.info.progress}%</span></span>`
-            : `<span class="expense-row-icon dash-next-icon" aria-hidden="true">${window.Settle.categorySymbol(nextPay.bill.category)}</span>`}
+            : `<span class="expense-row-icon dash-next-icon" aria-hidden="true">${window.UI.expenseSymbol(nextPay.bill.description, nextPay.bill.category)}</span>`}
           <span class="dash-next-main"><small>Next payment · ${nextPay.type === 'installment' ? 'Installment' : 'Regular bill'}</small>
             <strong>${esc(nextPay.bill.description)}</strong>
             <small>${dateLabel(nextPay.date)} · <span class="dash-when">${esc(nextPay.relative)}</span>${nextPay.info ? ` · ${nextPay.info.paymentsMade}/${nextPay.info.paymentsTotal} paid` : ''}</small></span>
@@ -467,7 +467,7 @@
         <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span></div>
         <div class="expense-list">${everydayRows.length ? everydayRows.map(r=>`<article class="expense-row mini-card" ${r.settled_at ? 'data-swipe-locked="1"' : ''}>
           <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(r.description)}, ${money(r.amount)}">
-            <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(r.category)}</span>
+            <span class="expense-row-icon" aria-hidden="true">${window.UI.expenseSymbol(r.description, r.category)}</span>
             <span class="mini-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${dateLabel(r.spent_on)}</small></span>
             <span class="mini-end"><strong>${money(r.amount)}</strong></span>
             <span class="mini-chevron" aria-hidden="true">›</span>

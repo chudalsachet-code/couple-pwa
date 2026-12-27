@@ -67,7 +67,7 @@ test('the add form first asks regular bill vs everyday spending, in friendly wor
   assert.match(ui, /<legend>Split with \(optional\)<\/legend>/);
   assert.match(ui, /anchor_date:entry\.spent_on/);
   assert.doesNotMatch(ui.slice(ui.indexOf('<form id="expense-form"'), ui.indexOf('</form>')), /🛒|🏠|⚡|📱|🌐|categorySymbol/);
-  assert.match(ui, /window\.Settle\.categorySymbol\(bill\.category\)/);
+  assert.match(ui, /window\.UI\.expenseSymbol\(bill\.description, bill\.category\)/);
 });
 
 test('dashboard shows this month, bills due/paid/still to pay, everyday and upcoming', () => {

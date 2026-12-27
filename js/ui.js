@@ -15,6 +15,40 @@
     const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
     return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#FFFFFF';
   };
+
+  // Expense symbols: read the name first (TV, Hoka Shoes, Car Seat),
+  // then the category. Simple emoji, specific phrases before general ones.
+  const EXPENSE_SYMBOLS = [
+    [/car seat|booster seat|baby seat/, '💺'], [/\btv\b|television/, '📺'], [/shoe|sneaker|hoka|nike|adidas|boot|sandal|slipper/, '👟'],
+    [/jug|kettle/, '🫙'], [/bulb|lamp|\blight\b/, '💡'], [/photo|camera|picture|frame/, '🖼️'], [/speaker|soundbar|headphone|earbud|airpod/, '🔊'],
+    [/fridge|refrigerator|freezer/, '🧊'], [/washing machine|washer|dryer|laundry/, '🧺'], [/sofa|couch|chair|table|desk|bed|mattress|furniture/, '🛋️'],
+    [/laptop|computer|macbook|ipad|tablet/, '💻'], [/watch|smartwatch/, '⌚'], [/game|playstation|xbox|nintendo|console/, '🎮'],
+    [/bike|bicycle|scooter/, '🚲'], [/pram|stroller|cot|nappy|diaper|baby|toddler/, '👶'], [/toy|lego/, '🧸'],
+    [/rent|lease|mortgage|house|home/, '🏠'], [/electric|power bill|energy/, '⚡'], [/internet|wifi|wi fi|broadband|nbn/, '🌐'],
+    [/phone|sim|mobile|iphone|samsung/, '📱'], [/water/, '💧'], [/gas bill|heating/, '🔥'], [/fuel|petrol|diesel|gas station|servo/, '⛽'],
+    [/grocer|supermarket|woolworths|coles|aldi|market/, '🛒'], [/restaurant|eating out|takeaway|dinner|lunch|burger|pizza|sushi|momo|food/, '🍽️'],
+    [/coffee|cafe|\btea\b/, '☕'], [/cloth|shirt|dress|jacket|pants|jeans|fashion/, '👕'], [/health|medical|doctor|dentist|pharmacy|medicine|vitamin/, '💊'],
+    [/gym|fitness|yoga|sport/, '🏋️'], [/gift|present|birthday/, '🎁'], [/travel|flight|holiday|hotel|airbnb|trip/, '✈️'],
+    [/\bcar\b|vehicle|rego|registration|mechanic|tyre|tire/, '🚗'], [/transport|\bbus\b|train|tram|uber|taxi|parking|toll/, '🚌'],
+    [/insurance/, '🛡️'], [/subscription|netflix|spotify|streaming|youtube|disney/, '▶️'], [/afterpay|zip pay|installment|instalment|loan|credit card/, '💳'],
+    [/school|education|course|book|tuition|childcare|kindy/, '🎓'], [/pet|dog|\bcat\b|vet/, '🐾'], [/hair|salon|barber|beauty|makeup|nail/, '💇'],
+    [/clean|cleaning|vacuum/, '🧹'], [/garden|plant|flower/, '🌱'], [/tool|drill|hardware|bunnings/, '🔧'],
+    [/kitchen|cook|oven|microwave|toaster|blender|air fryer|\bpot\b|\bpan\b|knife|plate|\bcup\b/, '🍳'], [/bathroom|shower|toilet|towel/, '🚿'],
+    [/movie|cinema|concert|ticket|event/, '🎟️'], [/music|guitar|piano/, '🎵'], [/\bart\b|paint|craft/, '🎨'],
+    [/baby formula|milk|bread|egg|fruit|vegetable|meat|chicken|rice/, '🥛'], [/beer|wine|alcohol|drink/, '🍺'],
+    [/bag|backpack|wallet|purse/, '🎒'], [/glasses|sunglasses/, '👓'], [/jewellery|jewelry|ring|necklace/, '💍'],
+    [/perfume|skincare|shampoo|soap|toothpaste/, '🧴'], [/office|stationery|printer|paper|\bpen\b/, '🖨️'],
+    [/council|rates|tax|ato|visa|passport|licence|license/, '🏛️'], [/charity|donation/, '❤️'], [/shopping|shop|retail|amazon|ebay|kmart|target|big w/, '🛍️'],
+    [/utility|utilities|bill/, '🧾']
+  ];
+  const expenseSymbol = (name, category) => {
+    for (const value of [name, category]) {
+      const text = ' ' + String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+      const hit = EXPENSE_SYMBOLS.find(([pattern]) => pattern.test(text));
+      if (hit) return hit[1];
+    }
+    return '🧾';
+  };
   const companyVars = (hex) => { const c = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(hex || '').trim()) ? String(hex).trim() : '#2563EB'; return `--company:${c};--on-company:${onColor(c)}`; };
   const PALETTES = [
     { id: 'patro', name: 'Patro Crimson', sw: ['#FBF0EE', '#D92B2B', '#1A1A1F'], bg: ['#FBF0EE', '#0D0D10'] },
@@ -1298,5 +1332,5 @@
       else if (n === 0 && 'clearAppBadge' in navigator) navigator.clearAppBadge()?.catch?.(() => {});
     } catch {}
   }
-  window.UI = { updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  window.UI = { expenseSymbol, updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

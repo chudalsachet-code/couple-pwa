@@ -3905,3 +3905,9 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 /* v186: stats edges match week card edges (Sun left, Sat right) */
 #view-home .home-page .hm-stat:first-child { padding-left: var(--card-pad) !important; }
 #view-home .home-page .hm-stat:last-child { padding-right: var(--card-pad) !important; text-align: right; justify-items: end; }
+
+/* v187: expense symbols, centred 20px in the icon chip */
+.expense-row-icon, .hm-category-symbol, .dash-next-icon {
+  display: grid; place-items: center; font-size: 20px; line-height: 1;
+}
+.money-cat-symbol, .dash-tl-symbol { font-size: 16px; line-height: 1; }
