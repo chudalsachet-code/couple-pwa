@@ -361,6 +361,42 @@
       for (const row of (data || [])) if (row?.key) writeLocal(row.key, row.value);
     },
 
+    // Fortnightly income per member. Works before the optional
+    // member_income migration: own income is kept on this device,
+    // and once the table exists it is shared read-only with the
+    // household (RLS: only you can write your own row).
+    async listIncome() {
+      const mine = readLocal('my_income', null);
+      const local = mine && this.currentUser?.id
+        ? [{ user_id: this.currentUser.id, amount: Number(mine.amount) || 0, anchor_date: mine.anchor_date || '' }] : [];
+      const client = window.supabaseClient;
+      if (!client || !this.currentHouseholdId) return local;
+      try {
+        const { data, error } = await client.from('member_income')
+          .select('user_id,amount,anchor_date').eq('household_id', this.currentHouseholdId);
+        if (error || !Array.isArray(data)) return local;
+        const rows = data.map(r => ({ user_id: r.user_id, amount: Number(r.amount) || 0, anchor_date: r.anchor_date || '' }));
+        // A just-saved local value wins until the table catches up.
+        if (local.length && !rows.some(r => r.user_id === local[0].user_id)) rows.push(local[0]);
+        return rows;
+      } catch (_) { return local; }
+    },
+
+    async saveIncome(amount, anchorDate) {
+      const value = { amount: Math.max(0, Number(amount) || 0), anchor_date: anchorDate || '' };
+      writeLocal('my_income', value);
+      const client = window.supabaseClient;
+      if (!client || !this.currentUser?.id || !this.currentHouseholdId) return { shared: false };
+      try {
+        const { error } = await client.from('member_income').upsert({
+          household_id: this.currentHouseholdId, user_id: this.currentUser.id,
+          amount: value.amount, anchor_date: value.anchor_date || null,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'household_id,user_id' });
+        return { shared: !error };
+      } catch (_) { return { shared: false }; }
+    },
+
     getTaxPercent() {
       const val = Number(readLocal('tax_percent', 0));
       return Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0;

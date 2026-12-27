@@ -23,6 +23,8 @@
   let loanFormOpen = false;
   let editingLoanId = null;  // recorded loan being edited (Money lent)
   let memorizedCategories = [];
+  let moneyPeriod = 'fortnight'; // Money in, money out period — survives re-renders
+  let incomeFormOpen = false;
 
   function billStatus(bill, today) {
     if (bill.is_active === false) return { badge: '', label: 'Paused' };
@@ -62,6 +64,8 @@
     try { loans = window.DB.listLoans ? await window.DB.listLoans() : null; }
     catch (err) { loans = []; loansError = err.message; }
     try { memorizedCategories = await window.DB.listExpenseCategories(); } catch (_) { memorizedCategories = []; }
+    let incomes = [];
+    try { incomes = window.DB.listIncome ? await window.DB.listIncome() : []; } catch (_) { incomes = []; }
     if (seq !== renderSeq) return;
     let freshMembers = [];
     try { freshMembers = await window.DB.listHouseholdMembers(); } catch (_) {}
@@ -208,6 +212,64 @@
       </div>`;
     };
 
+
+    // Money in, money out: fortnightly income vs spending + savings.
+    const myId = String(window.DB.currentUser?.id || '');
+    const myIncome = incomes.find(i => String(i.user_id) === myId) || null;
+    const billKind = new Map(bills.map(b => [b.id, window.Settle.isInstallment(b) ? 'installment' : 'regular']));
+    const moneyDash = window.Money ? window.Money.summarize({
+      rows: spending, members, incomes, period: moneyPeriod, today,
+      anchor: myIncome?.anchor_date || today,
+      kindOf: r => r.recurring_id ? (billKind.get(r.recurring_id) || 'regular') : 'everyday'
+    }) : null;
+    const periodLabel = { fortnight: 'this fortnight', month: 'this month', year: 'this year' }[moneyPeriod];
+    const incomeRow = m => {
+      const inc = incomes.find(i => String(i.user_id) === String(m.user_id));
+      const mine = String(m.user_id) === myId;
+      return `<div class="money-person"><span class="money-person-main"><strong>${esc(mine ? 'My income' : m.display_name)}</strong>
+        <small>${inc && Number(inc.amount) > 0 ? `${money(inc.amount)} / fortnight${inc.anchor_date ? ` · pay day ${dateLabel(inc.anchor_date)}` : ''}` : 'Not added yet'}</small></span>
+        ${mine ? `<button type="button" class="btn-ghost money-edit" id="income-edit" aria-expanded="${incomeFormOpen}">${inc && Number(inc.amount) > 0 ? 'Edit' : 'Add'}</button>` : ''}</div>`;
+    };
+    const moneyHtml = moneyDash ? `<section class="card mini-section money-dash">
+        <div class="mini-head"><h3>Money in, money out</h3><span>${dateLabel(moneyDash.start)} – ${dateLabel(moneyDash.end)}</span></div>
+        <div class="cal-segmented money-period" data-slide-pill role="tablist" aria-label="Period">
+          ${[['fortnight','Fortnight'],['month','Month'],['year','Year']].map(([v,l]) => `<button type="button" data-money-period="${v}" class="${moneyPeriod===v?'is-on':''}" aria-selected="${moneyPeriod===v}">${l}</button>`).join('')}
+        </div>
+        ${members.length ? members.map(incomeRow).join('') : incomeRow({ user_id: myId, display_name: 'My income' })}
+        <form id="income-form" class="expense-form money-form" ${incomeFormOpen ? '' : 'hidden'}>
+          <div class="expense-form-grid">
+            <label class="expense-field"><span>Income each fortnight (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="income-amount" type="number" min="0" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0.00" value="${myIncome && Number(myIncome.amount) > 0 ? esc(myIncome.amount) : ''}" required /></div></label>
+            <label class="expense-field"><span>Pay day</span><input id="income-anchor" type="date" value="${esc(myIncome?.anchor_date || today)}" required /></label>
+          </div>
+          <p class="expense-feedback" id="income-feedback" role="status" aria-live="polite"></p>
+          <div class="expense-form-actions"><button type="button" class="btn-ghost" id="income-cancel">Cancel</button><button type="submit" class="btn-primary" id="income-save">Save</button></div>
+        </form>
+        ${moneyDash.hasIncome ? `
+        <div class="money-hero-row">
+          <span class="dash-ring money-ring ${moneyDash.savedCents < 0 ? 'is-over' : ''}" style="--pct:${Math.max(0, Math.min(100, moneyDash.rate || 0))}" role="img" aria-label="${moneyDash.rate}% saved"><span>${moneyDash.rate}%</span></span>
+          <span class="money-hero-main"><small>Saved ${periodLabel} · day ${moneyDash.daysElapsed} of ${moneyDash.totalDays}</small>
+            <strong class="${moneyDash.savedCents < 0 ? 'is-over' : ''}">${money(moneyDash.savedCents / 100)}</strong>
+            <small>${moneyDash.spentDeltaCents === 0 ? 'Same spending as last period' : `${money(Math.abs(moneyDash.spentDeltaCents) / 100)} ${moneyDash.spentDeltaCents > 0 ? 'more' : 'less'} spent than last period`}</small></span>
+        </div>
+        <div class="mini-stats dash-stats money-stats">
+          <div class="dash-tile"><span>Income</span><strong>${money(moneyDash.incomeCents / 100)}</strong><small>${periodLabel}</small></div>
+          <div class="dash-tile"><span>Spent</span><strong>${money(moneyDash.spentCents / 100)}</strong><small>${moneyDash.spentPct}% of income</small></div>
+          <div class="dash-tile"><span>Regular bills</span><strong>${money(moneyDash.byKind.regular / 100)}</strong><small>paid ${periodLabel}</small></div>
+          <div class="dash-tile"><span>Everyday</span><strong>${money(moneyDash.byKind.everyday / 100)}</strong><small>one-time ${periodLabel}</small></div>
+          <div class="dash-tile"><span>Installments</span><strong>${money(moneyDash.byKind.installment / 100)}</strong><small>paid ${periodLabel}</small></div>
+          <div class="dash-tile"><span>Saved</span><strong>${money(moneyDash.savedCents / 100)}</strong><small>${moneyDash.rate}% of income</small></div>
+        </div>
+        ${moneyDash.categories.length ? `<h4 class="money-sub">Where it went</h4>${moneyDash.categories.map(c => `
+          <div class="money-cat"><span class="money-cat-name">${esc(c.name)}</span>
+            <span class="money-bar" aria-hidden="true"><i style="width:${moneyDash.spentCents ? Math.max(2, Math.round(c.cents / moneyDash.spentCents * 100)) : 0}%"></i></span>
+            <strong>${money(c.cents / 100)}</strong><small>${c.pct}%</small></div>`).join('')}` : '<p class="mini-empty">No spending yet this period.</p>'}
+        ${moneyDash.people.length > 1 ? `<h4 class="money-sub">Each person</h4>${moneyDash.people.map(pp => `
+          <div class="money-person"><span class="money-person-main"><strong>${esc(pp.name)}</strong>
+            <small>Spent ${money(pp.spentCents / 100)} of ${money(pp.incomeCents / 100)}</small></span>
+            <strong class="${pp.savedCents < 0 ? 'is-over' : ''}">${money(pp.savedCents / 100)} saved</strong></div>`).join('')}` : ''}
+        ` : `<p class="mini-empty">Add your fortnightly income to see how much you save.</p>`}
+      </section>` : '';
+
     if (seq !== renderSeq) return;
     const __html = `
       <section class="expense-hero money-hero mini-hero bills-dash">
@@ -237,6 +299,7 @@
           ? owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')
           : `<span>${shared ? 'Everyone is square' : 'Just you here'}</span>`}</div>
       </section>
+      ${moneyHtml}
       <section class="card expense-form-card" id="expense-form-card">
         <div class="expense-section-title"><div><h3 id="expense-form-title">${editing ? 'Edit' : 'Add transaction'}</h3></div></div>
         <div class="add-chooser" id="expense-chooser" role="group" aria-label="What are you adding?" ${editing || addStep !== 'chooser' ? 'hidden' : ''}>
@@ -341,6 +404,27 @@
         </div>
       </section>` : ''}`;
     if (!window.UI.setHTML(root, __html)) return;
+
+    root.querySelectorAll('[data-money-period]').forEach(btn => btn.addEventListener('click', () => {
+      if (moneyPeriod !== btn.dataset.moneyPeriod) { moneyPeriod = btn.dataset.moneyPeriod; render(); }
+    }));
+    $('#income-edit',root)?.addEventListener('click', () => { incomeFormOpen = !incomeFormOpen; render(); });
+    $('#income-cancel',root)?.addEventListener('click', () => { incomeFormOpen = false; render(); });
+    $('#income-form',root)?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const amount = Number($('#income-amount',root).value);
+      const anchor = $('#income-anchor',root).value;
+      const feedback = $('#income-feedback',root);
+      if (!Number.isFinite(amount) || amount < 0) { feedback.textContent = 'Enter your fortnightly income.'; return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor)) { feedback.textContent = 'Pick your pay day.'; return; }
+      try {
+        const saved = await window.DB.saveIncome(amount, anchor);
+        incomeFormOpen = false;
+        window.UI.notify(saved?.shared ? 'Income saved.' : 'Income saved on this device.');
+        render();
+      } catch (err) { feedback.textContent = err.message; }
+    });
+
 
     const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
 

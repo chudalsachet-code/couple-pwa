@@ -3209,3 +3209,27 @@ html { scroll-behavior: auto !important; }
 
 /* v145: no visible X delete - swipe reveals Delete */
 .swipe-source { position:absolute !important; width:1px !important; height:1px !important; min-width:0 !important; min-height:0 !important; overflow:hidden; opacity:0; pointer-events:none; }
+
+/* v146: Money in, money out dashboard */
+.money-dash .money-period { display:flex; width:100%; margin:4px 0 10px; }
+.money-dash .money-period button { flex:1 1 0; min-height:var(--btn-h-2); }
+.money-person { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--row-min-h); padding:6px 0; border-bottom:1px solid var(--sun-line); }
+.money-person-main { display:grid; gap:2px; min-width:0; }
+.money-person-main small { color:var(--sun-ink-2); font-size:var(--font-small); }
+.money-edit { min-height:var(--btn-h-2); padding:0 16px; flex:0 0 auto; }
+.money-form { margin:10px 0; }
+.money-hero-row { display:flex; align-items:center; gap:16px; padding:14px 0 4px; }
+.money-ring { flex:0 0 auto; }
+.money-ring.is-over { --ring:var(--sun-danger, var(--sun-terra-fill)); }
+.money-hero-main { display:grid; gap:2px; min-width:0; }
+.money-hero-main small { color:var(--sun-ink-2); font-size:var(--font-small); }
+.money-hero-main strong { font-size:28px; line-height:1.1; }
+.money-dash .is-over { color:var(--sun-danger, var(--sun-terra-text)); }
+.money-stats { margin-top:12px; }
+.money-sub { margin:16px 0 6px; font-size:var(--font-small); text-transform:uppercase; letter-spacing:.04em; color:var(--sun-ink-2); }
+.money-cat { display:grid; grid-template-columns:minmax(86px,1fr) minmax(60px,2fr) auto 38px; align-items:center; gap:10px; min-height:40px; }
+.money-cat-name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.money-cat small { color:var(--sun-ink-2); text-align:right; }
+.money-bar { height:10px; border-radius:var(--radius-chip); background:var(--sun-recess); overflow:hidden; }
+.money-bar i { display:block; height:100%; border-radius:var(--radius-chip); background:var(--accent-fill, var(--sun-terra-fill)); }
+@media (max-width:380px){ .money-cat{grid-template-columns:minmax(70px,1fr) minmax(44px,1.4fr) auto 34px; gap:7px} }
