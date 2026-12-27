@@ -6,4 +6,4 @@ test('pay systematic spacing and equal stats',()=>{const css=read('themes.css');
  assert.match(l,/pay-hero-stats strong \{[^}]*white-space: nowrap/);
  assert.match(l,/pay-person-card \{[^}]*min-height: calc/);
  assert.match(read('js/pay.js'),/class="label"><span class="dot"/);
- assert.match(read('sw.js'),/couple-pwa-v196/);});
+ assert.match(read('sw.js'),/couple-pwa-v197/);});

@@ -16,4 +16,4 @@ test('sheet card only named, root crossfade off, 200ms',()=>{
  assert.match(layer,/animation-duration: \.2s/);
  assert.equal((css.match(/view-transition-name/g)||[]).length,1);
 });
-test('SW v196',()=>{assert.match(read('sw.js'),/couple-pwa-v196/);assert.match(read('js/account.js'),/APP_VERSION = 'v196'/);});
+test('SW v197',()=>{assert.match(read('sw.js'),/couple-pwa-v197/);assert.match(read('js/account.js'),/APP_VERSION = 'v197'/);});

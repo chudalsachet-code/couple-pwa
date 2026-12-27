@@ -1101,12 +1101,14 @@
     async deleteShift(shift) {
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected.');
-      if (!this.currentUser?.id || shift.owner_id !== this.currentUser.id) {
+      const mine = shift.owner_id === this.currentUser?.id ||
+        String(shift.person || '').toLowerCase() === String(this.currentPersonName || '').toLowerCase();
+      if (!this.currentUser?.id || !mine) {
         throw new Error('You can only delete your own shifts.');
       }
       const household_id = await this.requireHousehold();
       const { data, error } = await client.from('shifts').delete()
-        .eq('id', shift.id).eq('owner_id', this.currentUser.id)
+        .eq('id', shift.id)
         .eq('household_id', household_id).select('id');
       if (error) throw new Error(error.message || 'Could not delete the shift.');
       if (!data?.length) throw new Error('Shift was not deleted. You can only delete your own shifts.');
