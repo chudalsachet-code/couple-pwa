@@ -73,5 +73,5 @@ test('desktop: chooser is a centred modal row, gated, no large blur', () => {
   assert.ok(at > desktop.indexOf('@media (min-width: 900px)'), 'desktop chooser rules gated >=900px');
   assert.match(desktop, /#view-expenses \.add-chooser \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(desktop.slice(at, at + 600), /backdrop-filter|blur\(/, 'crisp fix preserved');
-  assert.match(read('sw.js'), /couple-pwa-v187/);
+  assert.match(read('sw.js'), /couple-pwa-v188/);
 });

@@ -3911,3 +3911,6 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
   display: grid; place-items: center; font-size: 20px; line-height: 1;
 }
 .money-cat-symbol, .dash-tl-symbol { font-size: 16px; line-height: 1; }
+
+/* v188: gap after dues pace text */
+.home-page .hm-dues-pace { margin: var(--space-3) 0 var(--gap-card); line-height: 1.45; }

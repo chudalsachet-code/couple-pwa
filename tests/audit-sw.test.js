@@ -159,7 +159,7 @@ test('precache refuses HTML served in place of a script (SPA-fallback poisoning)
 });
 
 test('activate deletes only old couple-pwa caches and still claims if a delete fails', async () => {
-  const sw = loadSw({ cacheNames: ['couple-pwa-v1', 'other-app', 'couple-pwa-v187'] });
+  const sw = loadSw({ cacheNames: ['couple-pwa-v1', 'other-app', 'couple-pwa-v188'] });
   const originalDelete = sw.caches.delete;
   sw.caches.delete = async name => {
     if (name === 'couple-pwa-v1') throw new Error('locked');
@@ -170,7 +170,7 @@ test('activate deletes only old couple-pwa caches and still claims if a delete f
   await Promise.all(activate.waited);
   assert.strictEqual(sw.calls.claim, 1);
   assert.ok(sw.cachesByName.has('other-app'));
-  assert.ok(sw.cachesByName.has('couple-pwa-v187'));
+  assert.ok(sw.cachesByName.has('couple-pwa-v188'));
 });
 
 // ---------- fetch handling ----------
@@ -190,7 +190,7 @@ test('cross-origin, non-GET and range requests are left alone', () => {
 
 test('offline navigation falls back to the cached shell; offline asset to its copy', async () => {
   const sw = loadSw({ fetchImpl: async () => { throw new Error('Failed to fetch'); } });
-  const cache = await sw.caches.open('couple-pwa-v187');
+  const cache = await sw.caches.open('couple-pwa-v188');
   const shell = fakeResponse({ body: 'shell' });
   const script = fakeResponse({ type: 'text/javascript', body: 'script' });
   await cache.put('./index.html', shell);
@@ -208,7 +208,7 @@ test('offline navigation falls back to the cached shell; offline asset to its co
 test('slow subresource serves the cached copy, then the network copy still lands in cache', async () => {
   let resolveNetwork;
   const sw = loadSw({ fetchImpl: () => new Promise(resolve => { resolveNetwork = resolve; }) });
-  const cache = await sw.caches.open('couple-pwa-v187');
+  const cache = await sw.caches.open('couple-pwa-v188');
   const stale = fakeResponse({ type: 'text/javascript', body: 'stale' });
   await cache.put('./js/app.js', stale);
 
@@ -234,14 +234,14 @@ test('HTML, partial and redirected responses are never stored under an asset URL
     sw.handlers.fetch(ev);
     await ev.response;
     await Promise.all(ev.waited);
-    const cache = await sw.caches.open('couple-pwa-v187');
+    const cache = await sw.caches.open('couple-pwa-v188');
     assert.strictEqual(cache.map.size, 0);
   }
 });
 
 test('runtime trim bounds query-string variants but never evicts the shell', async () => {
   const sw = loadSw({ fetchImpl: async () => fakeResponse({ type: 'text/javascript' }) });
-  const cache = await sw.caches.open('couple-pwa-v187');
+  const cache = await sw.caches.open('couple-pwa-v188');
   for (const asset of shellAssets()) await cache.put(asset, fakeResponse({ type: typeFor(asset) }));
   for (let i = 0; i < 60; i++) await cache.put(`./?share=${i}`, fakeResponse());
   const ev = sw.event({ request: sw.request('./js/extra.js') });
