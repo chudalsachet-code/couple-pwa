@@ -652,17 +652,13 @@
       pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       return;
     }
-    const stretch = Math.min(1.45, 1 + dist / 260);
-    const vertical = Math.abs(y - prev.y) > Math.abs(x - prev.x);
     const sx = prev.w / w, sy = prev.h / h;
-    const midX = (prev.x + x) / 2, midY = (prev.y + y) / 2;
     pill.classList.add('slide-pill-go');
-    if (variant === 'nav') navPillMovingUntil = performance.now() + 100;
+    if (variant === 'nav') navPillMovingUntil = performance.now() + 160;
     const anim = pill.animate([
-      { transform: `translate3d(${prev.x}px, ${prev.y}px, 0) scale(${sx}, ${sy})`, offset: 0, easing: 'cubic-bezier(.22,1,.36,1)' },
-      { transform: `translate3d(${midX}px, ${midY}px, 0) scale(${vertical ? (sx + 1) / 2 : stretch * (sx + 1) / 2}, ${vertical ? stretch * (sy + 1) / 2 : (sy + 1) / 2})`, offset: 0.45, easing: 'cubic-bezier(.34,1.45,.4,1)' },
-      { transform: `translate3d(${x}px, ${y}px, 0) scale(1, 1)`, offset: 1 },
-    ], { duration: 100, fill: 'forwards' });
+      { transform: `translate3d(${prev.x}px, ${prev.y}px, 0) scale(${sx}, ${sy})` },
+      { transform: `translate3d(${x}px, ${y}px, 0) scale(1, 1)` },
+    ], { duration: 160, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'forwards' });
     pillAnim.set(container, anim);
     anim.onfinish = () => {
       if (pillAnim.get(container) !== anim) return;
@@ -1047,17 +1043,15 @@
   window.addEventListener('resize', () => closeSwipe());
 
   // Amount privacy (banking style): amounts in Home/Pay/Bills cards are
-  // masked by default on every load, tap any amount (or the eye on a hero
-  // card) to reveal all, tap again to hide. Reveal is memory-only — never
+  // masked by default on every load, tap any amount to reveal all,
+  // tap again to hide. No eye button — the amount itself is the toggle. Reveal is memory-only — never
   // persisted — and re-hides when the app is backgrounded. Forms, inputs
   // and AI chat are never masked.
   let amountsHidden = true;
   let amtAutoHideTimer = null;
   const AMT_RE = /([~+\-]?\s*[$£€¥₹]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
   const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
-  const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, .amt-eye, [data-no-mask]';
-  const EYE_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17.6 17.6 0 0 1-3.2 3.7M6.6 7.4A16.9 16.9 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, [data-no-mask]';
   const maskOf = (real) => {
     const sym = (real.match(/[$£€¥₹]/) || ['$'])[0];
     const sign = real.trim().startsWith('-') ? '-' : real.trim().startsWith('~') ? '~' : '';
@@ -1108,25 +1102,19 @@
     root.dataset.amounts = amountsHidden ? 'hidden' : 'shown';
     document.querySelectorAll(AMT_SCOPES).forEach(maskAmountsIn);
     document.querySelectorAll('.amt').forEach(el => { el.textContent = amountsHidden ? el.dataset.mask : el.dataset.real; });
-    document.querySelectorAll('[data-amt-eye]').forEach(btn => {
-      const iconState = amountsHidden ? 'off' : 'open';
-      if (btn.dataset.icon !== iconState) { btn.dataset.icon = iconState; btn.innerHTML = amountsHidden ? EYE_OFF : EYE_OPEN; }
-      btn.setAttribute('aria-label', amountsHidden ? 'Show amounts' : 'Hide amounts');
-      btn.setAttribute('aria-pressed', String(!amountsHidden));
-    });
   }
   const setAmountsHidden = (hidden) => {
     amountsHidden = hidden;
     clearTimeout(amtAutoHideTimer); amtAutoHideTimer = null;
-    // Banking style: a reveal lasts 15 seconds, then amounts hide again.
+    // Banking style: a reveal lasts 5 minutes, then amounts hide again.
     // Re-revealing resets the timer; a manual tap hides immediately.
-    if (!hidden) amtAutoHideTimer = setTimeout(() => setAmountsHidden(true), 15000);
+    if (!hidden) amtAutoHideTimer = setTimeout(() => setAmountsHidden(true), 5 * 60 * 1000);
     applyAmounts();
   };
   const toggleAmounts = () => setAmountsHidden(!amountsHidden);
   document.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
-    if (e.target.closest('[data-amt-eye]') || e.target.closest('.amt')) {
+    if (e.target.closest('.amt')) {
       e.preventDefault(); e.stopPropagation(); toggleAmounts();
     }
   }, true);

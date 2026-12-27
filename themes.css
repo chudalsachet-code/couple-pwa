@@ -2610,17 +2610,6 @@ body.has-sheet .bottom-nav { z-index: 30; }
 
 /* ---------- v133: amount privacy (banking style) ---------- */
 .amt { display: inline-block; cursor: pointer; font-variant-numeric: tabular-nums; }
-.amt-eye {
-  display: inline-grid; place-items: center; vertical-align: middle;
-  width: 44px; height: 44px; margin-left: 6px; padding: 0;
-  border: 0; border-radius: 999px; background: transparent; color: inherit;
-  opacity: .75; cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.amt-eye:hover, .amt-eye:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: -2px; }
-.pay-hero-amount .amt-eye, .expense-total .amt-eye { margin-left: 2px; }
-.hm-stat-wrap { position: relative; display: block; min-width: 0; }
-.hm-stat-wrap .hm-stat { width: 100%; height: 100%; }
-.hm-stat-wrap .amt-eye { position: absolute; top: 0; right: 0; width: 40px; height: 40px; margin: 0; }
 
 /* ---------- v134: one design system, every page, every theme ----------
    Audit found the drift: card radii 12/14/16/18/20/24/26px across
@@ -2772,4 +2761,100 @@ textarea { min-height: 72px !important; }
 .theme-card, .bot-card {
   border: var(--border-card); border-radius: var(--radius-card) !important;
   box-shadow: var(--shadow-card);
+}
+
+/* ---------- v135: screenshot fixes (Pay rates + Home, Pearl Glass dark) ----------
+   Mistakes found: $ prefix collided with rate digits (input padding-left
+   shrank to 20px on mobile while $ sat at 8px with a big font); rate
+   inputs taller/bigger than the 48px input token; Pay cycle was a bordered
+   card nested inside the company card inside the rates card (triple frame)
+   with duplicate "Pay cycle"/"Frequency" labels; rates card grey frame +
+   excess padding, intro clipped under sticky header; robot overlapped the
+   last card. Home: eye button overlapped EST. GROSS PAY (removed, tap the
+   amount); stat cards mixed left/centred alignment and label heights;
+   quick actions were dark brown/black, schedule card far lighter than the
+   hero; header was a square grey band; next-shift had a stray blue border
+   + glow; greeting oversized; Synced pill floated off the title baseline. */
+/* Header: transparent, no square grey band, pill on the title baseline */
+.app-header, :root[data-palette="glass"] .app-header {
+  background: transparent !important; border: 0 !important;
+  box-shadow: none !important; border-radius: 0 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.app-header .header-title-row { display: flex; align-items: center; gap: 10px; }
+.app-header .sync-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 26px; padding: 3px 10px; line-height: 1; align-self: center;
+}
+/* Home surfaces: one card surface everywhere in the theme */
+.home-page .hm-card, .home-page .hm-stat, .home-page .hm-actions button {
+  background: var(--sun-card) !important; color: var(--sun-ink);
+  border: var(--border-card) !important; box-shadow: var(--shadow-card);
+  border-radius: var(--radius-card) !important;
+}
+.home-page .hm-hero h1 { font-size: clamp(24px, 6vw, 30px); }
+.home-page .hm-next.has-company, .home-page .hm-next:not(.has-company) {
+  border: var(--border-card) !important; box-shadow: var(--shadow-card);
+}
+.home-page .hm-next em {
+  background: var(--badge-bg); color: var(--badge-ink);
+  border: var(--border-card);
+}
+/* Stat cards: all left-aligned, same label height, same value size */
+.home-page .hm-stat {
+  text-align: left; justify-items: start; align-content: start;
+  min-height: 78px; padding: 12px 14px !important;
+}
+.home-page .hm-stat span {
+  display: block; min-height: 2.5em; line-height: 1.25;
+  font-size: var(--font-label); text-transform: uppercase; letter-spacing: .04em;
+}
+.home-page .hm-stat strong { font-size: 20px; line-height: 1.15; }
+/* Quick actions: same card + icon chip tokens as every other card */
+.home-page .hm-actions button {
+  min-height: 60px; height: 60px; font-size: var(--font-body); font-weight: 600;
+}
+.home-page .hm-actions button > span:first-child {
+  width: var(--icon-chip); height: var(--icon-chip); flex: 0 0 var(--icon-chip);
+  border-radius: var(--radius-control);
+  background: var(--icon-chip-bg) !important; color: var(--icon-chip-ink) !important;
+  border: var(--border-card); box-shadow: none;
+}
+/* Pay rates: no triple frame, $ never touches digits, 48px controls */
+#view-pay { padding-top: var(--section-gap); padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+#view-pay .pay-rates-card { background: var(--sun-card); overflow: visible; }
+#view-pay .pay-card-sub { margin: 0 0 12px; line-height: 1.45; color: var(--sun-ink-2); }
+#view-pay .pay-rate-row {
+  border: var(--border-card); border-radius: var(--radius-card);
+  background: var(--sun-card); padding: var(--card-pad);
+}
+#view-pay .pay-rate-row .company-pill {
+  width: 100%; min-height: var(--chip-h); padding: 8px 14px;
+  font-size: var(--font-body); line-height: 1.2; border-radius: var(--radius-chip);
+}
+#view-pay .pay-rate-control > i {
+  left: 12px; font-size: 16px; line-height: 1; color: var(--sun-ink-2);
+}
+#view-pay .pay-rate-input {
+  height: var(--input-h); min-height: var(--input-h) !important;
+  padding: 0 10px 0 30px !important; font-size: 16px; line-height: 1;
+  border-radius: var(--radius-control) !important; background: var(--sun-recess);
+}
+#view-pay .company-pay-schedule {
+  display: block; padding: 12px 0 0; margin-top: 2px;
+  border: 0; border-top: 1px solid var(--sun-line);
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+#view-pay .company-pay-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#view-pay .company-pay-fields select, #view-pay .company-pay-fields input {
+  height: var(--input-h); min-height: var(--input-h) !important; max-width: none;
+  padding: 0 12px; font-size: 16px; border-radius: var(--radius-control) !important;
+  background: var(--sun-recess);
+}
+#view-pay .company-pay-schedule small {
+  display: block; margin-top: 8px; white-space: normal; color: var(--sun-ink-2);
+}
+@media (max-width: 430px) {
+  #view-pay .pay-rate-input { padding: 0 6px 0 28px !important; }
+  #view-pay .pay-rate-control > i { left: 10px; }
 }

@@ -46,7 +46,7 @@ test('preserved: company colour, weekend/holiday, calendar, privacy, 0.1s', () =
   assert.match(css, /legend-weekend/);
   assert.match(css, /legend-holiday/);
   assert.match(css, /\.amt \{/);
-  assert.match(read('js/ui.js'), /duration: 100/);
+  assert.match(read('js/ui.js'), /duration: 160/);
   assert.doesNotMatch(layer(), /\.cal-day|\.yr-day|\.ai-bot|\.bottom-nav/);
 });
 
@@ -57,7 +57,7 @@ test('ai.css uses same tokens, AI selectors only', () => {
   assert.match(ai, /min-height: var\(--input-h/);
 });
 
-test('SW v134', () => {
-  assert.match(read('sw.js'), /couple-pwa-v134/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v134'/);
+test('SW v135', () => {
+  assert.match(read('sw.js'), /couple-pwa-v135/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v135'/);
 });

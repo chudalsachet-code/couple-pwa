@@ -14,9 +14,9 @@ test('amounts hidden by default on every load, never persisted', () => {
   assert.doesNotMatch(module, /localStorage|sessionStorage/);
   assert.match(module, /visibilitychange[\s\S]*setAmountsHidden\(true\)/);
   assert.match(module, /pagehide[\s\S]*setAmountsHidden\(true\)/);
-  // Auto-hide 15s after reveal; timer cleared/reset on any state change.
+  // Auto-hide 5 minutes after reveal; timer cleared/reset on any state change.
   assert.match(module, /clearTimeout\(amtAutoHideTimer\)/);
-  assert.match(module, /setTimeout\(\(\) => setAmountsHidden\(true\), 15000\)/);
+  assert.match(module, /setTimeout\(\(\) => setAmountsHidden\(true\), 5 \* 60 \* 1000\)/);
 });
 
 test('masking covers Home/Pay/Bills, skips forms and AI, dots mask', () => {
@@ -30,18 +30,15 @@ test('masking covers Home/Pay/Bills, skips forms and AI, dots mask', () => {
   assert.match(ui, /data-real-/);
 });
 
-test('tap amount or eye toggles all; eye on hero cards, keyboard accessible', () => {
+test('tap amount toggles all; no eye button anywhere', () => {
   const ui = read('js/ui.js');
-  assert.match(ui, /closest\('\[data-amt-eye\]'\) \|\| e\.target\.closest\('\.amt'\)/);
-  assert.match(ui, /aria-label', amountsHidden \? 'Show amounts' : 'Hide amounts'/);
-  assert.match(ui, /aria-pressed/);
-  for (const f of ['js/home.js', 'js/pay.js', 'js/expenses.js']) {
-    assert.match(read(f), /<button type="button" class="amt-eye" data-amt-eye aria-label="Show amounts"/, f);
+  assert.match(ui, /e\.target\.closest\('\.amt'\)/);
+  for (const f of ['js/ui.js', 'js/home.js', 'js/pay.js', 'js/expenses.js', 'themes.css']) {
+    assert.doesNotMatch(read(f), /amt-eye|data-amt-eye/, f);
   }
-  assert.match(read('themes.css'), /\.amt-eye \{[^}]*width: 44px; height: 44px;/s);
 });
 
-test('SW v134', () => {
-  assert.match(read('sw.js'), /couple-pwa-v134/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v134'/);
+test('SW v135', () => {
+  assert.match(read('sw.js'), /couple-pwa-v135/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v135'/);
 });

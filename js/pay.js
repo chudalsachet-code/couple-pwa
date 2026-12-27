@@ -192,7 +192,7 @@
         <div class="pay-hero-top">
           <div>
             <div class="pay-hero-label">Estimated pay · ${escapeHtml(monthLabel)}</div>
-            <div class="pay-hero-amount">${fmtMoney(totalPay)}<button type="button" class="amt-eye" data-amt-eye aria-label="Show amounts" aria-pressed="false"></button></div>
+            <div class="pay-hero-amount">${fmtMoney(totalPay)}</div>
           </div>
           <div class="pay-month-nav">
             <button type="button" id="pay-prev" class="pay-nav-btn" aria-label="Previous month">&#8249;</button>
@@ -261,7 +261,7 @@
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>Pay cycle</strong><div class="company-pay-fields"><label class="pay-frequency-label"><span>Frequency</span><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select></label><label class="pay-anchor-label"><span>Choose the pay date</span><input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'One actual payday = 14-day anchor.':'Reference payday / anchor.'}</small></div>`;}).join('')}
+                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><div class="company-pay-fields"><label class="pay-frequency-label"><span>Pay cycle</span><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select></label><label class="pay-anchor-label"><span>Choose the pay date</span><input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'One actual payday = 14-day anchor.':'Reference payday / anchor.'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;

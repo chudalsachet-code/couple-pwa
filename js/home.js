@@ -75,7 +75,7 @@
     const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
     return `<section class="hm-stats" aria-label="Next seven days">
         ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
-        <span class="hm-stat-wrap">${stat('pay', 'Est. gross pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates')}<button type="button" class="amt-eye" data-amt-eye aria-label="Show amounts" aria-pressed="false"></button></span>
+        ${stat('pay', 'Est. gross pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates')}
         ${stat('shopping', 'To buy', toBuy)}
       </section>
       <section class="hm-card hm-next7-card">
