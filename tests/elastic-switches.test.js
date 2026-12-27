@@ -46,12 +46,12 @@ test('elastic switches: reduced motion is instant, no stretch, state kept', () =
   assert.doesNotMatch(rm, /scaleX\(1\.35\)/);
 });
 
-test('elastic switches: converted checkboxes are real switches, SW v116', () => {
+test('elastic switches: converted checkboxes are real switches, SW v117', () => {
   assert.match(read('js/roster.js'), /role="switch" aria-label="All day"/);
   assert.match(read('js/roster.js'), /role="switch" aria-label="Several days"/);
   assert.match(read('js/account.js'), /role="switch" aria-label="Sunday evening summary"/);
   assert.match(read('index.html'), /data-theme-toggle/);
   assert.match(read('index.html'), /data-bs-toggle/);
   assert.match(read('index.html'), /data-bot-toggle/);
-  assert.match(read('sw.js'), /couple-pwa-v116/);
+  assert.match(read('sw.js'), /couple-pwa-v117/);
 });

@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('home next-shift main/meta grid cannot overlap countdown', () => {
   const home = read('js/home.js');
-  const css = read('themes.css');
+  const css = read('styles.css');
   assert.match(home, /class="hm-next-main"/);
   assert.match(home, /class="hm-next-meta"/);
   assert.match(home, /class="hm-next-countdown"/);
@@ -20,7 +20,7 @@ test('home next-shift main/meta grid cannot overlap countdown', () => {
 });
 
 test('home quick actions are compact horizontal rows', () => {
-  const css = read('themes.css');
+  const css = read('styles.css');
   const desktop = read('desktop.css');
   assert.match(css, /\.home-page \.hm-actions \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*grid-auto-rows: 56px;/);
   assert.match(css, /\.home-page \.hm-actions button \{[^}]*flex-direction: row;[^}]*height: 56px; min-height: 56px;/);
@@ -34,11 +34,11 @@ test('desktop sidebar rows are fixed and cannot stretch', () => {
   assert.match(css, /has-slide-pill > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px; min-height: 48px; max-height: 48px;[^}]*margin: 0;/);
 });
 
-test('home hierarchy compact and SW v116', () => {
+test('home hierarchy compact and SW v117', () => {
   const css = read('themes.css');
   assert.match(css, /\.home-page \.hm-hero \{ padding: 18px; border-radius: 24px; \}/);
   assert.match(css, /\.home-page \.hm-stat \{[^}]*min-height: 64px;/);
   assert.match(css, /\.home-page \.hm-card \{ padding: 16px; border-radius: 22px;/);
-  assert.match(read('sw.js'), /couple-pwa-v116/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v116'/);
+  assert.match(read('sw.js'), /couple-pwa-v117/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v117'/);
 });

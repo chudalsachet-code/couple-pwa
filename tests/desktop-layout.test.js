@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v116', () => {
+test('desktop.css is linked last and precached, SW v117', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v116/);
+  assert.match(read('sw.js'), /couple-pwa-v117/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -120,7 +120,7 @@ test('desktop roster screenshot fixes: header, panel, sidebar, robot', () => {
     /#view-roster \.roster-day-panel \{\s*top: 24px; overflow-x: hidden;/,
     /#view-roster \[data-slot="add"\] \.sheet-open \{\s*width: 100%; height: 52px;/,
     /\.roster-month-insights::before \{ display: none; \}/,
-    /\.bottom-nav \.nav-item \{ height: 52px; min-height: 52px; \}/,
+    /has-slide-pill > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px;/,
     /right: 24px !important; bottom: 18px !important; left: auto !important;/,
     /\.cal-day \.cal-dots \{\s*height: 6px; min-height: 6px;/,
   ]) assert.match(css, needle, String(needle));
@@ -138,10 +138,8 @@ test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
     /#view-home \.hm-hero \{[^}]*padding: 22px 24px;/,
     /#view-home \.hm-hero::before, #view-home \.hm-hero::after \{ display: none; \}/,
     /#view-home \.hm-hero h1 \{ font-size: 34px;/,
-    /#view-home \.hm-next \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;[^}]*box-shadow: none;/,
-    /#view-home \.hm-next \.hm-next-when \{[^}]*grid-column: 2; grid-row: 1;/,
-    /#view-home \.hm-next > em \{[^}]*grid-column: 2; grid-row: 2;/,
+    /#view-home \.hm-next \{ padding: 15px 18px 15px 22px; \}/,
     /#view-home \.hm-stat \{[^}]*min-height: 64px;/,
-    /:root \.app-shell \.bottom-nav button\.nav-item \{[^}]*flex: 0 0 52px;[^}]*margin: 0;/,
+    /has-slide-pill > button\.nav-item \{[^}]*flex: 0 0 48px;[^}]*margin: 0;/,
   ]) assert.match(css, needle, String(needle));
 });

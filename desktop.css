@@ -45,7 +45,7 @@
   :root .app-shell .bottom-nav.bottom-nav-6 {
     position: fixed; left: 0; right: auto; top: 0; bottom: 0;
     transform: none; width: var(--desk-side); max-width: var(--desk-side);
-    margin: 0; padding: 96px 16px 28px;
+    margin: 0; padding: 24px 14px 20px;
     display: flex; flex-direction: column; gap: 6px;
     align-items: stretch; justify-content: flex-start;
     border: 0; border-right: 1px solid var(--sun-line);
@@ -61,8 +61,8 @@
     -webkit-backdrop-filter: none;
   }
   .app-shell .bottom-nav::before {
-    content: "Our Roster"; display: block; padding: 4px 14px 22px;
-    margin-top: -64px; font-size: 21px; font-weight: 750;
+    content: "Our Roster"; display: block; padding: 2px 12px 14px;
+    margin: 0; font-size: 21px; font-weight: 750;
     letter-spacing: -.02em; color: var(--sun-ink);
   }
   .bottom-nav .nav-item {
@@ -100,7 +100,6 @@
   #view-home .hm-stats, #view-home .hm-actions { grid-column: 1 / -1; }
   #view-home .hm-card { margin: 0; height: 100%; box-sizing: border-box; }
   #view-home .hm-week { gap: 10px; }
-  #view-home .hm-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 
   /* ---- Roster: calendar left, day detail right sticky ---- */
   #view-roster .roster-calendar-layout {
@@ -412,11 +411,6 @@
     box-sizing: border-box; text-align: left;
   }
   .hm-stat strong { margin-top: auto; line-height: 1.1; }
-  .hm-actions { align-items: stretch; }
-  .hm-actions button {
-    display: flex; align-items: center; justify-content: center;
-    gap: 10px; height: 100%; min-height: 60px; box-sizing: border-box;
-  }
   .hm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: stretch; }
   .hm-day {
@@ -456,10 +450,6 @@
     gap: 14px; align-items: stretch; }
   .hm-dues-totals > div { display: flex; flex-direction: column; gap: 3px; }
   .hm-dues-totals strong { margin-top: auto; }
-  .hm-next { display: flex; align-items: center; gap: 12px; width: 100%;
-    box-sizing: border-box; text-align: left; }
-  .hm-next-when, .hm-next em { margin-left: auto; flex: 0 0 auto;
-    white-space: nowrap; }
 
   /* Pay: person/company/rate/shift rows */
   .pay-person-strip { align-items: stretch; }
@@ -721,15 +711,6 @@
     display: flex; align-items: center; gap: 12px;
   }
   #view-roster .roster-insights-total { margin-left: auto; white-space: nowrap; }
-  /* Sidebar: compact 52px rows, tight gaps, brand on one baseline */
-  :root .app-shell .bottom-nav,
-  :root .app-shell .bottom-nav.bottom-nav-6 {
-    padding: 28px 16px 24px; gap: 6px;
-  }
-  .app-shell .bottom-nav::before {
-    margin: 0; padding: 2px 14px 18px; line-height: 1.15;
-  }
-  .bottom-nav .nav-item { height: 52px; min-height: 52px; }
   /* Robot: fully visible bottom-right, clear of sidebar and content */
   .ai-widget-root .ai-widget-launcher,
   .ai-widget-root.is-robot1-pearl .ai-widget-launcher {
@@ -780,11 +761,10 @@
   }
   #view-home .hm-next7-card { grid-column: 1; }
   #view-home .hm-actions {
-    grid-column: 2; display: grid; height: 100%; box-sizing: border-box;
+    grid-column: 2; display: grid; height: auto; align-self: start; box-sizing: border-box;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: row; grid-auto-columns: auto; gap: 12px;
   }
-  #view-home .hm-actions button { min-height: 0; height: 100%; }
   #view-home .hm-dues-card { grid-column: 1; }
   #view-home .hm-recent-expenses { grid-column: 2; }
   #view-home .home-page > .hm-card:nth-last-child(2) { grid-column: 1; }
@@ -799,24 +779,8 @@
   }
   #view-home .hm-hero::before, #view-home .hm-hero::after { display: none; }
   #view-home .hm-hero h1 { font-size: 34px; line-height: 1.12; margin: 0 0 14px; }
-  #view-home .hm-next {
-    display: grid; align-items: center; column-gap: 20px; row-gap: 6px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 0; padding: 16px 18px 16px 22px; box-shadow: none;
-  }
-  #view-home .hm-next .hm-next-label { grid-column: 1; grid-row: 1; align-self: end; }
-  #view-home .hm-next > strong { grid-column: 1; grid-row: 2; align-self: start; }
-  #view-home .hm-next .hm-next-when {
-    grid-column: 2; grid-row: 1; justify-self: end; align-self: end;
-    margin: 0; text-align: right; white-space: nowrap;
-  }
-  #view-home .hm-next > em {
-    grid-column: 2; grid-row: 2; justify-self: end; align-self: start;
-    margin: 0; white-space: nowrap;
-  }
-  #view-home .hm-next > span:not(.hm-next-bar):not(.hm-next-label) {
-    grid-column: 2; grid-row: 1 / span 2; justify-self: end; text-align: right;
-  }
+  /* Next-shift layout: single source in styles.css; desktop only pads it. */
+  #view-home .hm-next { padding: 15px 18px 15px 22px; }
 
   /* Stats: short cards, label and value grouped together */
   #view-home .hm-stats { gap: 14px; }
@@ -826,16 +790,6 @@
   }
   #view-home .hm-stat strong { margin-top: 0; font-size: 24px; line-height: 1.1; }
 
-  /* Sidebar: legacy palette margins must not stretch the rows */
-  :root .app-shell .bottom-nav {
-    justify-content: flex-start; align-content: start;
-    grid-template-columns: none; grid-template-rows: none;
-  }
-  :root .app-shell .bottom-nav button.nav-item {
-    flex: 0 0 52px; height: 52px; min-height: 52px; margin: 0;
-  }
-
-
   /* Home polish v116: compact actions, no stretched sidebar rows.
      The old span:not(...) next-shift rule had higher specificity than
      the when rule and centred the date over the countdown; the new
@@ -843,13 +797,6 @@
   #view-home .home-page { gap: 16px; }
   #view-home .hm-hero { padding: 20px 22px; border-radius: 24px; }
   #view-home .hm-hero h1 { font-size: 32px; margin-bottom: 12px; }
-  #view-home .hm-next {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-    column-gap: 24px; padding: 15px 18px 15px 22px;
-  }
-  #view-home .hm-next-main, #view-home .hm-next-meta { min-width: 0; }
-  #view-home .hm-next-when { white-space: normal; overflow-wrap: anywhere; }
-  #view-home .hm-next .hm-next-countdown { position: static; justify-self: end; margin: 0; }
   #view-home .hm-stats { gap: 12px; }
   #view-home .hm-stat { min-height: 62px; padding: 11px 15px; }
   #view-home .hm-card { padding: 18px; border-radius: 22px; }

@@ -114,8 +114,8 @@ button:disabled { opacity:.55; }
 .wx-empty button { background:var(--sun-card); color:var(--sun-terra-text); }
 
 /* Coloured summary cards: white text on the accent */
-.pay-hero-card, .expense-hero, .hm-next { background:var(--accent-fill) !important; color:var(--on-accent); box-shadow:none; border:0; }
-.pay-hero-card *:not(button), .expense-hero *, .hm-next * { color:var(--on-accent); }
+.pay-hero-card, .expense-hero { background:var(--accent-fill) !important; color:var(--on-accent); box-shadow:none; border:0; }
+.pay-hero-card *:not(button), .expense-hero * { color:var(--on-accent); }
 
 /* Menu fits above the tab bar */
 .header-more-popover { max-height:calc(100dvh - 180px - env(safe-area-inset-bottom,0px)); overflow-y:auto; z-index:40; }

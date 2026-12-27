@@ -1,3 +1,6 @@
+/* ai.css — AI assistant + household chat widget ONLY.
+   General app styling belongs in styles.css; themes in themes.css;
+   desktop layout in desktop.css. Enforced by tests/css-ownership.test.js. */
 /* ==========================================================================
    AI Roster Assistant Styles (Modern, iPhone 17/18 Friendly)
    ========================================================================== */
