@@ -192,7 +192,7 @@
         <div class="pay-hero-top">
           <div>
             <div class="pay-hero-label">Estimated pay · ${escapeHtml(monthLabel)}</div>
-            <div class="pay-hero-amount">${fmtMoney(totalPay)}</div>
+            <div class="pay-hero-amount">${fmtMoney(totalPay)}<button type="button" class="amt-eye" data-amt-eye aria-label="Show amounts" aria-pressed="false"></button></div>
           </div>
           <div class="pay-month-nav">
             <button type="button" id="pay-prev" class="pay-nav-btn" aria-label="Previous month">&#8249;</button>

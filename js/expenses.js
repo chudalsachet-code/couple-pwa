@@ -213,7 +213,7 @@
       <section class="expense-hero money-hero mini-hero bills-dash">
         <div class="dash-top">
           <div><span class="mini-hero-label">This month · ${esc(monthName)}</span>
-          <div class="expense-total">${money(sum(thisMonth))}</div></div>
+          <div class="expense-total">${money(sum(thisMonth))}<button type="button" class="amt-eye" data-amt-eye aria-label="Show amounts" aria-pressed="false"></button></div></div>
           <span class="dash-top-chip">${dash.due30.count ? `${dash.due30.count} due in 30 days` : 'Nothing due soon'}</span>
         </div>
         ${nextPay ? `<div class="dash-next ${nextPay.relative.startsWith('Overdue') ? 'is-overdue' : nextPay.relative === 'Today' ? 'is-today' : ''}">

@@ -1046,5 +1046,108 @@
   window.addEventListener('scroll', () => { if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeSwipe());
 
-  window.UI = { refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  // Amount privacy (banking style): amounts in Home/Pay/Bills cards are
+  // masked by default on every load, tap any amount (or the eye on a hero
+  // card) to reveal all, tap again to hide. Reveal is memory-only — never
+  // persisted — and re-hides when the app is backgrounded. Forms, inputs
+  // and AI chat are never masked.
+  let amountsHidden = true;
+  let amtAutoHideTimer = null;
+  const AMT_RE = /([~+\-]?\s*[$£€¥₹]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
+  const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
+  const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, .amt-eye, [data-no-mask]';
+  const EYE_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17.6 17.6 0 0 1-3.2 3.7M6.6 7.4A16.9 16.9 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  const maskOf = (real) => {
+    const sym = (real.match(/[$£€¥₹]/) || ['$'])[0];
+    const sign = real.trim().startsWith('-') ? '-' : real.trim().startsWith('~') ? '~' : '';
+    return sign + sym + '••••';
+  };
+  function maskAmountsIn(scope) {
+    if (!scope) return;
+    // aria-label/title can leak the amount to screen readers and tooltips.
+    scope.querySelectorAll('[aria-label], [title]').forEach(el => {
+      if (el.closest(AMT_SKIP)) return;
+      for (const attr of ['aria-label', 'title']) {
+        const val = el.getAttribute(attr);
+        if (!val) continue;
+        const store = 'data-real-' + attr;
+        if (/\d/.test(val) && /[$£€¥₹]/.test(val)) el.setAttribute(store, val);
+        const real = el.getAttribute(store);
+        if (real) el.setAttribute(attr, amountsHidden ? real.replace(AMT_RE, m => maskOf(m)) : real);
+      }
+    });
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!/[$£€¥₹]\s?\d/.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+        return node.parentElement?.closest(AMT_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const frag = document.createDocumentFragment();
+      let last = 0, m;
+      AMT_RE.lastIndex = 0;
+      while ((m = AMT_RE.exec(node.nodeValue))) {
+        if (m.index > last) frag.append(document.createTextNode(node.nodeValue.slice(last, m.index)));
+        const span = document.createElement('span');
+        span.className = 'amt';
+        span.dataset.real = m[1];
+        span.dataset.mask = maskOf(m[1]);
+        span.style.minWidth = Math.min(m[1].trim().length, 12) + 'ch';
+        span.textContent = amountsHidden ? span.dataset.mask : m[1];
+        frag.append(span);
+        last = m.index + m[1].length;
+      }
+      if (last < node.nodeValue.length) frag.append(document.createTextNode(node.nodeValue.slice(last)));
+      node.replaceWith(frag);
+    }
+  }
+  function applyAmounts() {
+    root.dataset.amounts = amountsHidden ? 'hidden' : 'shown';
+    document.querySelectorAll(AMT_SCOPES).forEach(maskAmountsIn);
+    document.querySelectorAll('.amt').forEach(el => { el.textContent = amountsHidden ? el.dataset.mask : el.dataset.real; });
+    document.querySelectorAll('[data-amt-eye]').forEach(btn => {
+      const iconState = amountsHidden ? 'off' : 'open';
+      if (btn.dataset.icon !== iconState) { btn.dataset.icon = iconState; btn.innerHTML = amountsHidden ? EYE_OFF : EYE_OPEN; }
+      btn.setAttribute('aria-label', amountsHidden ? 'Show amounts' : 'Hide amounts');
+      btn.setAttribute('aria-pressed', String(!amountsHidden));
+    });
+  }
+  const setAmountsHidden = (hidden) => {
+    amountsHidden = hidden;
+    clearTimeout(amtAutoHideTimer); amtAutoHideTimer = null;
+    // Banking style: a reveal lasts 15 seconds, then amounts hide again.
+    // Re-revealing resets the timer; a manual tap hides immediately.
+    if (!hidden) amtAutoHideTimer = setTimeout(() => setAmountsHidden(true), 15000);
+    applyAmounts();
+  };
+  const toggleAmounts = () => setAmountsHidden(!amountsHidden);
+  document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest('[data-amt-eye]') || e.target.closest('.amt')) {
+      e.preventDefault(); e.stopPropagation(); toggleAmounts();
+    }
+  }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !amountsHidden) setAmountsHidden(true); });
+  window.addEventListener('pagehide', () => { if (!amountsHidden) setAmountsHidden(true); });
+  let amtQueued = false;
+  const queueAmounts = () => {
+    if (amtQueued) return;
+    amtQueued = true;
+    requestAnimationFrame(() => { amtQueued = false; applyAmounts(); });
+  };
+  const startAmountPrivacy = () => {
+    if (!document.body) return;
+    applyAmounts();
+    new MutationObserver(records => {
+      if (records.some(r => r.addedNodes.length && [...r.addedNodes].some(n => n.nodeType === 1 && !n.classList?.contains('amt') && !n.querySelector?.(':scope > .amt')))) queueAmounts();
+    }).observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.body) startAmountPrivacy();
+  else document.addEventListener('DOMContentLoaded', startAmountPrivacy);
+
+
+  window.UI = { toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();
