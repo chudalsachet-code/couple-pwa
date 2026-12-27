@@ -1479,3 +1479,36 @@ input:focus, select:focus, textarea:focus {
 .expense-form .type-picker:has(#expense-kind-installment) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .expense-form .type-picker:has(#expense-kind-installment) .type-option { padding-left:4px; padding-right:4px; }
 .expense-form .type-picker:has(#expense-kind-installment) .type-option strong { font-size:13px; white-space:nowrap; }
+
+/* ---- Add transaction chooser (Bills): pick a type, then its form ---- */
+#view-expenses .sheet-open { min-height:56px; font-size:17px; font-weight:700; }
+.add-chooser { display:grid; gap:10px; padding:6px 0 10px; }
+.add-chooser[hidden], #expense-form[hidden] { display:none !important; }
+.add-option { display:flex; align-items:center; gap:14px; width:100%; min-height:72px;
+  padding:14px 16px; text-align:left; cursor:pointer;
+  background:var(--sun-card); color:var(--sun-ink);
+  border:1px solid var(--sun-line-2); border-radius:20px;
+  transition:transform .22s ease, opacity .22s ease, border-color .22s ease; }
+.add-option:active { transform:scale(.99); }
+.add-option:disabled { opacity:.55; cursor:default; }
+.add-option.is-suggested { border-color:var(--sun-terra-text); box-shadow:0 0 0 1px var(--sun-terra-text) inset; }
+.add-option-icon { flex:0 0 auto; display:grid; place-items:center; width:48px; height:48px;
+  border-radius:16px; background:var(--sun-terra-fill); color:var(--on-accent); }
+.add-option-main { flex:1 1 auto; min-width:0; display:grid; gap:2px; }
+.add-option-main strong { font-size:17px; line-height:1.2; color:var(--sun-ink); }
+.add-option-main small { font-size:13.5px; line-height:1.3; color:var(--sun-ink-2); }
+.add-option-chev { flex:0 0 auto; font-size:26px; line-height:1; color:var(--sun-ink-2); }
+.sheet-back { flex:0 0 auto; min-width:44px; min-height:44px; border:0; border-radius:50%;
+  background:var(--fill); color:var(--text); font-size:26px; line-height:1; cursor:pointer; }
+.sheet-back[hidden] { display:none !important; }
+/* Chooser <-> form slide/fade (220ms, transform/opacity only) */
+.step-leave-left { opacity:0; transform:translateX(-24px); transition:opacity .14s ease, transform .14s ease; }
+.step-leave-right { opacity:0; transform:translateX(24px); transition:opacity .14s ease, transform .14s ease; }
+.step-enter-right { animation:add-step-in-right .22s ease; }
+.step-enter-left { animation:add-step-in-left .22s ease; }
+@keyframes add-step-in-right { from { opacity:0; transform:translateX(24px); } }
+@keyframes add-step-in-left { from { opacity:0; transform:translateX(-24px); } }
+@media (prefers-reduced-motion: reduce) {
+  .add-option, .step-leave-left, .step-leave-right { transition:none !important; }
+  .step-enter-right, .step-enter-left { animation:none !important; }
+}

@@ -16,6 +16,10 @@
   let editingId = null;        // everyday expense being edited
   let editingBillId = null;    // regular bill being edited
   let formKind = 'everyday';   // 'everyday' | 'regular' | 'installment' — survives re-renders
+  let addStep = 'chooser';     // 'chooser' | 'form' — Add transaction sheet step
+  let viaChooser = true;       // form reached through the chooser (back arrow + no type switcher)
+  let suggestedKind = null;    // section + button pre-highlights its chooser option
+  const KIND_TITLES = { installment: 'Add installment', regular: 'Add regular bill', everyday: 'Add one-time' };
   let loansOpen = false;       // Money lent Show/Hide — survives re-renders
   let loanFormOpen = false;
   let editingLoanId = null;  // recorded loan being edited (Money lent)
@@ -197,8 +201,25 @@
         ${upcoming.length ? `<div class="mini-upcoming">${upcoming.map(b=>`<span class="mini-chip">${esc(b.description)} · ${dateLabel(b.next_due)}</span>`).join('')}</div>` : ''}
       </section>
       <section class="card expense-form-card" id="expense-form-card">
-        <div class="expense-section-title"><div><h3 id="expense-form-title">${editing ? 'Edit' : 'Add'}</h3></div></div>
-        <form id="expense-form" class="expense-form">
+        <div class="expense-section-title"><div><h3 id="expense-form-title">${editing ? 'Edit' : 'Add transaction'}</h3></div></div>
+        <div class="add-chooser" id="expense-chooser" role="group" aria-label="What are you adding?" ${editing || addStep !== 'chooser' ? 'hidden' : ''}>
+          <button type="button" class="add-option" data-choose-kind="installment" ${regularAvailable ? '' : 'disabled'}>
+            <span class="add-option-icon" aria-hidden="true">${window.UIIcons?.pay?.(24) || ''}</span>
+            <span class="add-option-main"><strong>Installment</strong><small>Split payments, next payment tracked</small></span>
+            <span class="add-option-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="add-option" data-choose-kind="regular" ${regularAvailable ? '' : 'disabled'}>
+            <span class="add-option-icon" aria-hidden="true">${window.UIIcons?.refresh?.(24) || ''}</span>
+            <span class="add-option-main"><strong>Regular bill</strong><small>Rent, SIM, repeats</small></span>
+            <span class="add-option-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="add-option" data-choose-kind="everyday">
+            <span class="add-option-icon" aria-hidden="true">${window.UIIcons?.cart?.(24) || ''}</span>
+            <span class="add-option-main"><strong>One-time</strong><small>Groceries, today</small></span>
+            <span class="add-option-chev" aria-hidden="true">›</span>
+          </button>
+        </div>
+        <form id="expense-form" class="expense-form" ${!editing && addStep === 'chooser' ? 'hidden' : ''}>
           <fieldset class="type-picker expense-wide" ${editing ? 'hidden' : ''}>
             <legend class="sr-only">Type</legend>
             <label class="type-option"><input type="radio" name="expense-kind" id="expense-kind-regular" value="regular" ${formKind==='regular'?'checked':''} ${regularAvailable?'':'disabled'} /><strong>Regular</strong></label>
@@ -279,7 +300,7 @@
         </div>
       </section>` : ''}`;
 
-    const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add',button:'+ Add',onClose:()=>{ if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
+    const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; suggestedKind=null; if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
 
     const currentKind = () => root.querySelector('[name="expense-kind"]:checked')?.value || formKind;
     const currentAmountType = () => root.querySelector('[name="amount-type"]:checked')?.value || 'fixed';
@@ -336,6 +357,74 @@
     ['#expense-amount','#expense-total-amount','#expense-payments-made'].forEach(sel=>$(sel,root)?.addEventListener('input',updateNextPreview));
     applyKind(formKind);
 
+    // --- Add transaction chooser <-> form steps (smooth, no keyboard) ---
+    const card = $('#expense-form-card',root);
+    const chooserEl = $('#expense-chooser',root);
+    const formEl = $('#expense-form',root);
+    const barTitle = $('#expense-form-card .sheet-bar strong',root);
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button'; backBtn.className = 'sheet-back'; backBtn.textContent = '‹';
+    backBtn.setAttribute('aria-label', 'Back to choices');
+    barTitle.before(backBtn);
+    const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const paintStep = () => {
+      const editingNow = Boolean(editingId || editingBillId);
+      const onChooser = !editingNow && addStep === 'chooser';
+      chooserEl.hidden = !onChooser;
+      formEl.hidden = onChooser;
+      card.classList.toggle('is-chooser-step', onChooser);
+      backBtn.hidden = editingNow || onChooser || !viaChooser;
+      barTitle.textContent = editingNow ? 'Edit' : onChooser ? 'Add transaction' : (KIND_TITLES[formKind] || 'Add transaction');
+      root.querySelector('.type-picker',root).hidden = editingNow || viaChooser;
+      chooserEl.querySelectorAll('[data-choose-kind]').forEach(btn =>
+        btn.classList.toggle('is-suggested', btn.dataset.chooseKind === suggestedKind));
+    };
+    const animateStep = (toStep, focusEl) => {
+      const fromEl = addStep === 'chooser' ? chooserEl : formEl;
+      addStep = toStep;
+      const toEl = toStep === 'chooser' ? chooserEl : formEl;
+      if (reducedMotion() || !card.classList.contains('is-open')) { paintStep(); focusEl?.focus({preventScroll:true}); return; }
+      const startH = card.offsetHeight;
+      fromEl.classList.add(toStep === 'form' ? 'step-leave-left' : 'step-leave-right');
+      setTimeout(() => {
+        fromEl.classList.remove('step-leave-left','step-leave-right');
+        paintStep();
+        toEl.classList.add(toStep === 'form' ? 'step-enter-right' : 'step-enter-left');
+        const endH = card.offsetHeight;
+        card.style.height = startH + 'px'; card.style.overflow = 'hidden';
+        requestAnimationFrame(() => { card.style.transition = 'height .22s ease'; card.style.height = endH + 'px'; });
+        setTimeout(() => {
+          card.style.height = ''; card.style.overflow = ''; card.style.transition = '';
+          toEl.classList.remove('step-enter-right','step-enter-left');
+          focusEl?.focus({preventScroll:true});
+        }, 230);
+      }, 140);
+    };
+    const openChooser = suggest => {
+      editingId = null; editingBillId = null; viaChooser = true;
+      suggestedKind = suggest || null;
+      $('#expense-cancel',root).hidden = true;
+      addStep = 'chooser'; paintStep();
+      sheet.open(); // no auto-focus on fields: keyboard stays closed
+      chooserEl.querySelector(`[data-choose-kind="${suggestedKind}"]`)?.focus({preventScroll:true});
+    };
+    chooserEl.querySelectorAll('[data-choose-kind]').forEach(btn => btn.addEventListener('click', () => {
+      const kind = btn.dataset.chooseKind;
+      const radio = $(kind === 'regular' ? '#expense-kind-regular' : kind === 'installment' ? '#expense-kind-installment' : '#expense-kind-everyday', root);
+      if (radio && !radio.disabled) { radio.checked = true; applyKind(kind); }
+      viaChooser = true; suggestedKind = kind;
+      animateStep('form', backBtn);
+    }));
+    backBtn.addEventListener('click', () =>
+      animateStep('chooser', chooserEl.querySelector(`[data-choose-kind="${formKind}"]`)));
+    // The prominent Add transaction trigger always starts at the chooser.
+    root.querySelector('[data-sheet-open="expense"]')?.addEventListener('click', () => {
+      editingId = null; editingBillId = null; viaChooser = true; suggestedKind = null;
+      $('#expense-cancel',root).hidden = true;
+      addStep = 'chooser'; paintStep();
+    });
+    paintStep();
+
     const updateSplitPreview = () => {
       const el = $('#expense-split-preview',root); if (!el) return;
       const amount = Number($('#expense-amount',root)?.value);
@@ -364,24 +453,24 @@
           result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly',amount_type:currentAmountType(),...instFields});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Saved. Will sync when online.');
-        editingId=null; editingBillId=null; window.UI.setOpen('expense',false); await render();
+        editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; suggestedKind=null; window.UI.setOpen('expense',false); await render();
       } catch(err) { delete e.currentTarget.dataset.saving; $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editing?'Update':'Save'; }
     });
 
     const openForm = kind => {
-      editingId=null; editingBillId=null;
-      root.querySelector('.type-picker',root).hidden=false;
+      editingId=null; editingBillId=null; viaChooser=false; addStep='form';
       $('#expense-cancel',root).hidden=true;
-      $('#expense-form-title',root).textContent='Add';
+      $('#expense-form-title',root).textContent='Add transaction';
       const radio = $(kind === 'regular' ? '#expense-kind-regular' : kind === 'installment' ? '#expense-kind-installment' : '#expense-kind-everyday', root);
       if (radio && !radio.disabled) { radio.checked = true; applyKind(kind); }
-      $('#expense-form-card .sheet-bar strong',root).textContent='Add';
+      paintStep();
       sheet.open(); // no auto-focus: keyboard opens only on a tap into a field
     };
-    $('#recurring-add-toggle',root)?.addEventListener('click',()=>openForm('regular'));
-    $('#installment-add-toggle',root)?.addEventListener('click',()=>openForm('installment'));
-    $('#everyday-add-toggle',root)?.addEventListener('click',()=>openForm('everyday'));
-    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingBillId=null;window.UI.setOpen('expense',false);render();});
+    // Section + buttons route through the chooser, pre-highlighting their type.
+    $('#recurring-add-toggle',root)?.addEventListener('click',()=>openChooser('regular'));
+    $('#installment-add-toggle',root)?.addEventListener('click',()=>openChooser('installment'));
+    $('#everyday-add-toggle',root)?.addEventListener('click',()=>openChooser('everyday'));
+    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingBillId=null;addStep='chooser';viaChooser=true;window.UI.setOpen('expense',false);render();});
 
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
       try { const result=await window.DB.setRecurringCovered(input.dataset.covered,input.value,input.max); if(result.queued) window.UI.notify('Will sync when online.'); await render(); }
@@ -417,12 +506,12 @@
       const typeRadio = $(isVariable(bill) ? '#expense-amount-variable' : '#expense-amount-fixed', root);
       if (typeRadio) typeRadio.checked=true;
       root.querySelectorAll('[name="split"]').forEach(box=>{ box.checked=(bill.split_between||[]).includes(box.value); });
-      root.querySelector('.type-picker',root).hidden=true;
+      addStep='form'; viaChooser=false;
       $('#expense-save',root).textContent='Update';
       $('#expense-cancel',root).hidden=false;
       applyKind(formKind);
       $('#expense-category',root).value=bill.category;
-      $('#expense-form-card .sheet-bar strong',root).textContent='Edit';
+      paintStep();
       sheet.open();
     }));
     root.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -430,11 +519,11 @@
       $('#expense-kind-everyday',root).checked=true;
       $('#expense-form-title',root).textContent='Edit'; $('#expense-description',root).value=r.description; $('#expense-amount',root).value=r.amount; $('#expense-date',root).value=r.spent_on; $('#expense-category',root).value=r.category; $('#expense-payer',root).value=r.paid_by; $('#expense-notes',root).value=r.notes||'';
       root.querySelectorAll('[name="split"]').forEach(box=>{ box.checked=(r.split_between||[]).includes(box.value); });
-      root.querySelector('.type-picker',root).hidden=true;
+      addStep='form'; viaChooser=false;
       $('#expense-save',root).textContent='Update'; $('#expense-cancel',root).hidden=false;
       applyKind('everyday');
       $('#expense-category',root).value=r.category;
-      $('#expense-form-card .sheet-bar strong',root).textContent='Edit'; sheet.open();
+      paintStep(); sheet.open();
     }));
     root.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',async()=>{
       const r=allRows.find(x=>x.id===btn.dataset.delete); if(!r||!await window.UI.confirm(`Delete “${r.description}” expense?`))return;
@@ -521,7 +610,8 @@
     }));
   }
   window.ExpensesView={render,
-    openAdd:()=>{ editingId=null; editingBillId=null; formKind='everyday'; window.UI.setOpen('expense'); },
-    openRecurring:()=>{ editingId=null; editingBillId=null; formKind='regular'; window.UI.setOpen('expense'); },
-    openInstallment:()=>{ editingId=null; editingBillId=null; formKind='installment'; window.UI.setOpen('expense'); }};
+    // Home quick-add routes through the same chooser.
+    openAdd:()=>{ editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; suggestedKind=null; window.UI.setOpen('expense'); },
+    openRecurring:()=>{ editingId=null; editingBillId=null; formKind='regular'; addStep='form'; viaChooser=false; window.UI.setOpen('expense'); },
+    openInstallment:()=>{ editingId=null; editingBillId=null; formKind='installment'; addStep='form'; viaChooser=false; window.UI.setOpen('expense'); }};
 })();

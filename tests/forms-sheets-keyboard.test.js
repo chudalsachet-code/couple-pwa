@@ -27,7 +27,11 @@ test('no autofocus attribute or setTimeout focus anywhere', () => {
 
 test('bill + loan forms never focus a field on open or on validation', () => {
   const exp = read('js/expenses.js');
-  assert.doesNotMatch(exp, /\.focus\(/, 'expenses.js focuses nothing; keyboard is tap-only');
+  // Chooser step focus lands on buttons only (back arrow / option card),
+  // never a field, so the keyboard stays tap-only.
+  for (const line of exp.split('\n').filter(l => l.includes('.focus('))) {
+    assert.doesNotMatch(line, /input|select|textarea|description|amount|borrower/, `button-only focus: ${line.trim()}`);
+  }
   assert.match(exp, /sheet\.open\(\); \/\/ no auto-focus/);
   assert.match(exp, /id="expense-description"/);
   assert.match(exp, /id="loan-borrower"/);
