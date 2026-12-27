@@ -616,15 +616,17 @@
     }
   }, true);
 
-  document.addEventListener('click', (e) => {
-    document.querySelectorAll('.header-more-menu[open]').forEach((menu) => {
+  const closeMenusOutside = (e) => {
+    document.querySelectorAll('.header-more-menu[open], .cal-menu[open]').forEach((menu) => {
       if (!menu.contains(e.target)) menu.open = false;
     });
-  });
+  };
+  document.addEventListener('pointerdown', closeMenusOutside, true);
+  document.addEventListener('click', closeMenusOutside);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.header-more-menu[open]').forEach((menu) => { menu.open = false; });
+      document.querySelectorAll('.header-more-menu[open], .cal-menu[open]').forEach((menu) => { menu.open = false; });
       if (aiWidgetState.open) window.AIWidget?.minimize?.();
     }
   });

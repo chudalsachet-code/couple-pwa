@@ -40,5 +40,5 @@ test('v141 cached content stays, admin tabs normal, history date labelled', () =
   assert.match(read('js/history.js'), /hx-date-label/);
   assert.match(read('js/history.js'), /Any date/);
   assert.match(layer, /padding-bottom: calc\(124px/);
-  assert.match(read('sw.js'), /couple-pwa-v156/);
+  assert.match(read('sw.js'), /couple-pwa-v157/);
 });
