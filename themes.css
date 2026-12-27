@@ -1421,7 +1421,6 @@ input:focus, select:focus, textarea:focus {
 #view-roster .roster-calendar-main .cal-day:active { background:transparent; transform:none; }
 #view-roster .roster-calendar-main .cal-day:active .ad-num { background:var(--sun-recess); }
 #view-roster .roster-calendar-main .cal-day:focus-visible .ad-num {
-  box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
 }
 #view-roster .roster-calendar-main .cal-day .ad-num {
   position:relative; display:inline-grid; place-items:center;
@@ -1454,7 +1453,6 @@ input:focus, select:focus, textarea:focus {
 }
 #view-roster .roster-calendar-main .cal-day.is-today.is-selected .ad-num {
   background:var(--sun-terra-fill); color:var(--on-accent);
-  box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
 }
 /* BS shadow + exact company-colour dots only; fixed cell height, no jump. */
 #view-roster .roster-calendar-main .cal-day .bs-shadow {
@@ -1534,7 +1532,6 @@ input:focus, select:focus, textarea:focus {
 }
 #view-roster .roster-calendar-main .yr-day.is-today.is-selected {
   background:var(--sun-terra-fill); color:var(--on-accent);
-  box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
 }
 
 /* Day detail: compact one-line head, subtle holiday, clean shift rows. */
@@ -2642,9 +2639,6 @@ html { scrollbar-gutter: stable; }
 #view-roster .roster-calendar-main .cal-day.is-today { border-color: var(--sun-terra-text); }
 #view-roster .roster-calendar-main .cal-day.is-today .ad-num {
   background: var(--sun-terra-fill); color: var(--on-accent); font-weight: 800;
-}
-#view-roster .roster-calendar-main .cal-day.is-today.is-selected .ad-num {
-  box-shadow: 0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
 }
 #view-roster .roster-calendar-main .cal-day:active { transform: none; }
 #view-roster .roster-calendar-main .legend-swatch {
