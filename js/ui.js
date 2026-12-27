@@ -382,6 +382,14 @@
   };
   if (document.body) startShakeObserver();
   else document.addEventListener('DOMContentLoaded', startShakeObserver);
+  // :user-invalid timing: shake once when leaving a changed invalid field.
+  const userInvalidShake = (e) => {
+    const f = e.target;
+    if (!(f instanceof HTMLElement) || !/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName)) return;
+    try { if (f.matches(':user-invalid')) shakeField(f, ''); } catch (_) {}
+  };
+  document.addEventListener('focusout', userInvalidShake, true);
+  document.addEventListener('change', userInvalidShake, true);
   // Correction clears shake + ring + our error text.
   document.addEventListener('input', (e) => {
     const f = e.target;

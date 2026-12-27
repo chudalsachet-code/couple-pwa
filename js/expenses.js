@@ -582,6 +582,17 @@
       addStep = toStep;
       const toEl = toStep === 'chooser' ? chooserEl : formEl;
       if (reducedMotion() || !card.classList.contains('is-open')) { paintStep(); focusEl?.focus({preventScroll:true}); return; }
+      if (typeof document.startViewTransition === 'function') {
+        document.documentElement.classList.add('vt-expense');
+        try {
+          const vt = document.startViewTransition(() => paintStep());
+          vt.finished.catch(() => {}).finally(() => {
+            document.documentElement.classList.remove('vt-expense');
+            focusEl?.focus({preventScroll:true});
+          });
+          return;
+        } catch { document.documentElement.classList.remove('vt-expense'); /* existing slide */ }
+      }
       const startH = card.offsetHeight;
       fromEl.classList.add(toStep === 'form' ? 'step-leave-left' : 'step-leave-right');
       setTimeout(() => {

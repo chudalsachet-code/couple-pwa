@@ -41,7 +41,7 @@ test('grids, lists, rows, buttons, forms, sheets uniform', () => {
   assert.doesNotMatch(body, /(?:gap|padding|margin)[^:]*:\s*[^;]*[1-9]\d*px/);
 });
 
-test('SW v169', () => {
-  assert.match(read('sw.js'), /couple-pwa-v169/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v169'/);
+test('SW v173', () => {
+  assert.match(read('sw.js'), /couple-pwa-v173/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v173'/);
 });

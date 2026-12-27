@@ -3551,3 +3551,70 @@ select, textarea { padding: var(--space-2) var(--space-3); }
      letter to letter. Card min-height is fixed, so nothing grows. */
   .home-page .hm-stat { gap: var(--space-2); }
 }
+
+/* v170: base-select dropdowns, desktop only. The styled open list replaces
+   the system picker, so iPhone keeps its native wheel untouched: every rule
+   sits inside BOTH the 900px desktop gate and the @supports guard. Browsers
+   without base-select keep today's native select exactly. Theme tokens only,
+   so every palette light/dark matches the rest of the form. */
+@media (min-width: 900px) {
+  @supports (appearance: base-select) {
+    select, select::picker(select) { appearance: base-select; }
+    select {
+      align-items: center; gap: var(--space-2);
+      min-height: var(--input-h); padding: 0 var(--space-3);
+      border: var(--border-card); border-radius: var(--radius-control);
+      background: var(--sun-recess); color: var(--sun-ink);
+      font: inherit; cursor: pointer;
+    }
+    select:hover { border-color: var(--sun-line-2); }
+    select:focus-visible { outline: 2px solid var(--sun-terra-text); outline-offset: 2px; }
+    select:disabled { color: var(--sun-ink-2); cursor: not-allowed; }
+    select::picker-icon { color: var(--sun-ink-2); transition: rotate .18s ease; }
+    select:open::picker-icon { rotate: 180deg; }
+    select::picker(select) {
+      margin-top: var(--space-1); padding: var(--space-1);
+      border: var(--border-card); border-radius: var(--radius-card);
+      background: var(--sun-card); color: var(--sun-ink);
+      box-shadow: var(--shadow-hero);
+    }
+    select option {
+      display: flex; align-items: center; gap: var(--space-2);
+      min-height: 44px; padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-control);
+      background: transparent; color: var(--sun-ink); cursor: pointer;
+    }
+    select option:hover, select option:focus-visible {
+      background: color-mix(in srgb, var(--sun-terra) 10%, var(--sun-card));
+    }
+    select option:checked {
+      background: var(--sun-terra-fill); color: var(--on-accent); font-weight: 700;
+    }
+    select option::checkmark { color: var(--on-accent); font-weight: 700; }
+    select option:disabled { color: var(--sun-ink-2); cursor: not-allowed; }
+    @media (prefers-reduced-motion: reduce) {
+      select::picker-icon { transition: none; }
+    }
+  }
+}
+
+/* v171: :user-invalid timing — ring+shake only after edit+leave or submit. */
+input:user-invalid, select:user-invalid, textarea:user-invalid {
+  border-color: var(--danger) !important;
+  outline: 3px solid color-mix(in srgb, var(--danger) 28%, transparent);
+  outline-offset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  input:user-invalid, select:user-invalid, textarea:user-invalid { animation: none !important; }
+}
+
+/* v172: View Transition only for expense chooser <-> form. Sheet card is
+   the sole named element; root crossfade disabled so page never ghosts. */
+html.vt-expense #expense-form-card { view-transition-name: expense-sheet; }
+html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new(root) { animation: none; }
+::view-transition-group(expense-sheet) { animation-duration: .2s; }
+::view-transition-old(expense-sheet), ::view-transition-new(expense-sheet) { animation-duration: .2s; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(expense-sheet),
+  ::view-transition-old(expense-sheet), ::view-transition-new(expense-sheet) { animation: none; }
+}

@@ -334,3 +334,6 @@
   min-height: var(--btn-h-2, 44px); border-radius: var(--radius-control, 14px);
 }
 .ai-mode-switch button { min-height: var(--chip-h, 40px); border-radius: var(--radius-chip, 999px); font-size: var(--font-small, 13px); }
+
+/* v173: robot drag, no text highlight (Safari prefix first) */
+.ai-widget-launcher, .ai-widget-launcher * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
