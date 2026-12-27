@@ -54,12 +54,12 @@ test('spatial pop: close shrinks back toward same button ~300ms', () => {
   assert.match(read('js/app.js'), /spatialClose\(panel/);
 });
 
-test('spatial pop: reduced motion instant, panels not clipped, SW v131', () => {
+test('spatial pop: reduced motion instant, panels not clipped, SW v132', () => {
   const rm = layer.slice(layer.indexOf('prefers-reduced-motion'));
   assert.match(rm, /animation: none !important; transform: none/);
   assert.match(ui, /reducedMotion\(\)/);
   assert.match(layer, /overflow: visible/);
-  assert.match(read('sw.js'), /couple-pwa-v131/);
+  assert.match(read('sw.js'), /couple-pwa-v132/);
 });
 
 test('spatial pop: observer cannot loop on its own class writes (Add transaction freeze)', () => {

@@ -15,7 +15,7 @@ test('sliding pill groups cover nav, segmented, pickers, calendar', () => {
 test('travel is transform/opacity only: WAAPI, no width/height animation', () => {
   assert.match(ui, /pill\.animate\(\[/);
   assert.match(ui, /translate3d\(\$\{prev\.x\}px/);
-  assert.match(ui, /duration: 420/);
+  assert.match(ui, /duration: 100/);
   assert.match(ui, /Math\.min\(1\.45, 1 \+ dist \/ 260\)/);
   assert.match(ui, /cubic-bezier\(\.34,1\.45,\.4,1\)/);
   assert.doesNotMatch(css, /slide-pill-travel/);
@@ -65,8 +65,8 @@ test('active backgrounds hand over to pill, colours are theme tokens', () => {
   assert.match(css, /.has-slide-pill > :not\(\.slide-pill\) \{[^}]*transition: color/);
 });
 
-test('reduced motion instant, cache v131', () => {
+test('reduced motion instant, cache v132', () => {
   assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ will-change: auto; \}/);
   assert.match(ui, /reducedMotion\(\) \|\| dist < 1/);
-  assert.match(read('sw.js'), /couple-pwa-v131/);
+  assert.match(read('sw.js'), /couple-pwa-v132/);
 });

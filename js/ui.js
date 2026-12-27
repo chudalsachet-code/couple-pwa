@@ -657,12 +657,12 @@
     const sx = prev.w / w, sy = prev.h / h;
     const midX = (prev.x + x) / 2, midY = (prev.y + y) / 2;
     pill.classList.add('slide-pill-go');
-    if (variant === 'nav') navPillMovingUntil = performance.now() + 420;
+    if (variant === 'nav') navPillMovingUntil = performance.now() + 100;
     const anim = pill.animate([
       { transform: `translate3d(${prev.x}px, ${prev.y}px, 0) scale(${sx}, ${sy})`, offset: 0, easing: 'cubic-bezier(.22,1,.36,1)' },
       { transform: `translate3d(${midX}px, ${midY}px, 0) scale(${vertical ? (sx + 1) / 2 : stretch * (sx + 1) / 2}, ${vertical ? stretch * (sy + 1) / 2 : (sy + 1) / 2})`, offset: 0.45, easing: 'cubic-bezier(.34,1.45,.4,1)' },
       { transform: `translate3d(${x}px, ${y}px, 0) scale(1, 1)`, offset: 1 },
-    ], { duration: 420, fill: 'forwards' });
+    ], { duration: 100, fill: 'forwards' });
     pillAnim.set(container, anim);
     anim.onfinish = () => {
       if (pillAnim.get(container) !== anim) return;

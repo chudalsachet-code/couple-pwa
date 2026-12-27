@@ -1694,14 +1694,14 @@ input:focus, select:focus, textarea:focus {
 
 /* ---------- Sliding pill: highlight travels, eyes follow ----------
    js/ui.js inserts one .slide-pill per group and travels it to the
-   active option with a transform/opacity-only WAAPI animation (420ms,
+   active option with a transform/opacity-only WAAPI animation (100ms,
    stretch by distance, spring overshoot, settle) on the compositor
    thread, so a heavy view render cannot make it feel stuck. Width and
    height are set once before travel, never animated. Active options
    hand their background to the pill; text colour syncs. */
 .has-slide-pill { position: relative; }
 .bottom-nav.has-slide-pill { position: fixed; }
-.has-slide-pill > :not(.slide-pill) { position: relative; z-index: 1; transition: color .24s ease, background-color .24s ease, border-color .24s ease; }
+.has-slide-pill > :not(.slide-pill) { position: relative; z-index: 1; transition: color .1s ease, background-color .1s ease, border-color .1s ease; }
 .slide-pill {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
   opacity: 0; transform-origin: 0 0; backface-visibility: hidden;
