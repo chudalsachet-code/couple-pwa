@@ -105,7 +105,7 @@ test('export/import flows stay wired end to end', () => {
 test('widget, weather and reminders globals are defined and used', () => {
   assert.match(read('js/widget.js'), /window\.AIBot = \{/);
   assert.match(read('js/app.js'), /window\.AIBot\?\./);
-  assert.match(read('js/weather.js'), /window\.Weather = Object\.freeze\(\{ load, TTL, reversePlace, timezonePlace \}\)/);
+  assert.match(read('js/weather.js'), /window\.Weather = Object\.freeze\(\{ load, TTL, reversePlace, timezonePlace, condition \}\)/);
   assert.match(read('js/roster.js'), /window\.Weather\.load\(/);
   assert.match(read('js/reminders.js'), /window\.RemindersView = \{ render/);
   assert.match(read('js/app.js'), /window\.RemindersView\.render\(\)/);

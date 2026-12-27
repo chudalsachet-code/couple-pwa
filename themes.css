@@ -1959,7 +1959,9 @@ input:focus, select:focus, textarea:focus {
 .home-page .hm-card { padding: 16px; border-radius: 22px; box-sizing: border-box; }
 .home-page .hm-card-head { margin-bottom: 12px; }
 .home-page .hm-week { gap: 6px; }
-.home-page .hm-day { min-height: 72px; padding: 8px 1px; border-radius: 16px; box-sizing: border-box; }
+.home-page .hm-day small { font-size: 10px; }
+.home-page .hm-day b { font-size: 17px; line-height: 1.1; }
+.home-page .hm-day { min-height: 58px; padding: 5px 1px; border-radius: 14px; gap: 1px; box-sizing: border-box; }
 @media (max-width: 620px) {
   .home-page .hm-hero { padding: 16px; }
   .home-page .hm-stat { padding: 10px; }
@@ -2744,6 +2746,31 @@ body.has-sheet .bottom-nav { z-index: 30; }
 /* ---------- v133: amount privacy (banking style) ---------- */
 .amt { display: inline-block; cursor: pointer; font-variant-numeric: tabular-nums; }
 
+/* v162: weather card colour follows the actual condition; today = red fill only */
+.wx[data-weather] { transition: background .6s ease, color .6s ease; }
+.wx[data-weather="sunny"] { --wx-a:#2E7CD6; --wx-b:#F2B33D; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.85); --wx-panel:rgba(255,255,255,.18); }
+.wx[data-weather="partly"] { --wx-a:#4A90C4; --wx-b:#A8C8E0; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.88); --wx-panel:rgba(255,255,255,.20); }
+.wx[data-weather="cloudy"] { --wx-a:#5B6672; --wx-b:#8A94A0; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.85); --wx-panel:rgba(255,255,255,.16); }
+.wx[data-weather="rain"] { --wx-a:#33526B; --wx-b:#5B7E99; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.85); --wx-panel:rgba(255,255,255,.15); }
+.wx[data-weather="storm"] { --wx-a:#2A2438; --wx-b:#4B3F63; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.85); --wx-panel:rgba(255,255,255,.14); }
+.wx[data-weather="snow"] { --wx-a:#B9D4E8; --wx-b:#EAF3FA; --wx-ink:#17324A; --wx-ink2:rgba(23,50,74,.75); --wx-panel:rgba(255,255,255,.55); }
+.wx[data-weather="fog"] { --wx-a:#7E8B8F; --wx-b:#B4BFC0; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.88); --wx-panel:rgba(255,255,255,.18); }
+.wx[data-weather="night"] { --wx-a:#0B1B3A; --wx-b:#1E3A6E; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.82); --wx-panel:rgba(255,255,255,.13); }
+.wx[data-weather="hot"] { --wx-a:#D96C27; --wx-b:#F2A03D; --wx-ink:#FFFFFF; --wx-ink2:rgba(255,255,255,.88); --wx-panel:rgba(255,255,255,.18); }
+.wx[data-weather="cold"] { --wx-a:#6FA8C9; --wx-b:#C4E2F2; --wx-ink:#12304A; --wx-ink2:rgba(18,48,74,.75); --wx-panel:rgba(255,255,255,.50); }
+.wx[data-weather] { background: linear-gradient(150deg, var(--wx-a), var(--wx-b)) !important; color: var(--wx-ink) !important; border-color: transparent; }
+.wx[data-weather] *, .wx[data-weather] .wx-temp, .wx[data-weather] .wx-now { color: var(--wx-ink) !important; }
+.wx[data-weather] small, .wx[data-weather] em, .wx[data-weather] dt { color: var(--wx-ink2) !important; }
+.wx[data-weather] dl, .wx[data-weather] .wx-days button { background: var(--wx-panel) !important; border-color: transparent; color: var(--wx-ink) !important; }
+.wx[data-weather] .wx-days button.is-on { background: var(--wx-ink) !important; }
+.wx[data-weather] .wx-days button.is-on, .wx[data-weather] .wx-days button.is-on * { color: var(--wx-a) !important; }
+@media (prefers-reduced-motion: reduce) { .wx[data-weather] { transition: none; } }
+/* Today circle: filled only — no ring from selected state or sliding pill */
+#view-roster .roster-calendar-main .cal-day.is-today .ad-num,
+#view-roster .roster-calendar-main .cal-day.is-today.is-selected .ad-num { box-shadow: none !important; border: none !important; outline: none !important; }
+.cal-grid.has-slide-pill .slide-pill-circle { border: none; background: color-mix(in srgb, var(--sun-terra) 14%, transparent); box-shadow: inset 0 0 0 2px var(--sun-terra-text); }
+.cal-grid.has-slide-pill:has(.cal-day.is-today.is-selected) .slide-pill-circle { opacity: 0 !important; }
+
 /* ---------- v134: one design system, every page, every theme ----------
    Audit found the drift: card radii 12/14/16/18/20/24/26px across
    styles/ui-refresh/ios/mobile/pay/sunlit/themes, four shadow token
@@ -3422,3 +3449,4 @@ select, textarea { padding: var(--space-2) var(--space-3); }
 .money-dash .money-period { margin-top: var(--space-1); margin-bottom: var(--space-2); }
 .money-dash .money-year { gap: var(--space-2) var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); }
 #view-shopping .shopping-card { padding: var(--card-pad) !important; }
+

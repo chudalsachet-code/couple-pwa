@@ -23,6 +23,20 @@
   const keyOf = (lat, lon) => `${round(lat)},${round(lon)}`;
 
   const icon = code => code===0?'☀️':code<=2?'🌤️':code===3?'☁️':code<=48?'🌫️':code<=67||code>=80&&code<=82?'🌧️':(code<=77||code===85||code===86)?'🌨️':code>=95?'⛈️':'🌤️';
+  // Colour mood for the weather card: condition first, then night/hot/cold.
+  const condition = (code, temp, isDay = true) => {
+    code = Number(code); temp = Number(temp);
+    if (code >= 95) return 'storm';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+    if (code === 45 || code === 48) return 'fog';
+    if (!isDay && code <= 2) return 'night';
+    if (Number.isFinite(temp) && temp >= 32) return 'hot';
+    if (Number.isFinite(temp) && temp <= 5) return 'cold';
+    if (code === 0) return 'sunny';
+    if (code <= 2) return 'partly';
+    return 'cloudy';
+  };
   const describe = code => code===0?'Sunny':code<=2?'Partly cloudy':code===3?'Cloudy':code<=48?'Foggy':code<=67||code>=80&&code<=82?'Rain':(code<=77||code===85||code===86)?'Snow':code>=95?'Thunderstorms':'Mixed';
 
   async function fetchForecast(lat, lon) {
@@ -36,7 +50,7 @@
     (daily.time || []).forEach((date, i) => {
       const code = Number(daily.weather_code[i] ?? 3);
       const description = describe(code);
-      days[date] = { icon: icon(code), description, kind: /rain|thunder/i.test(description) ? 'rainy' : /sunny|partly/i.test(description) ? 'sunny' : 'cloudy',
+      days[date] = { code, icon: icon(code), description, kind: /rain|thunder/i.test(description) ? 'rainy' : /sunny|partly/i.test(description) ? 'sunny' : 'cloudy',
         temp: daily.temperature_2m_max?.[i], min: daily.temperature_2m_min?.[i], feels: daily.apparent_temperature_max?.[i], rain: daily.precipitation_probability_max?.[i], rainMm: daily.precipitation_sum?.[i], wind: daily.wind_speed_10m_max?.[i], uv: daily.uv_index_max?.[i], sunrise: daily.sunrise?.[i], sunset: daily.sunset?.[i] };
     });
     return { days, timezone: payload.timezone || '' };
@@ -140,5 +154,5 @@
     return { days: forecast.days, at, place };
   }
 
-  window.Weather = Object.freeze({ load, TTL, reversePlace, timezonePlace });
+  window.Weather = Object.freeze({ load, TTL, reversePlace, timezonePlace, condition });
 })();

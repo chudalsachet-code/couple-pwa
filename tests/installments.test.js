@@ -79,7 +79,7 @@ test('installments: form, dashboard, db fallback, migration wired', () => {
   assert.match(migration, /total_amount/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'supabase/rollback/20261227090000_installment_plans.down.sql')));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs/APPLY_INSTALLMENTS.md')));
-  assert.match(read('sw.js'), /couple-pwa-v161/);
+  assert.match(read('sw.js'), /couple-pwa-v162/);
 });
 
 test('audit fixes: weather chip, BS cell height, glass hero, popover, legend, September', () => {

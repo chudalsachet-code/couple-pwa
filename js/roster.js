@@ -362,7 +362,11 @@
     const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
     const place = state.weatherPlace;
     const placeHtml = place?.line1 ? `<div class="wx-place"><strong>${escapeHtml(place.line1)}</strong><span>${escapeHtml(place.line2 || '')}</span></div>` : '';
-    return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
+    const nowMs = Date.now();
+    const isDay = shown !== todayStr || !(wx.sunrise && wx.sunset) ||
+      (nowMs >= new Date(wx.sunrise).getTime() && nowMs <= new Date(wx.sunset).getTime());
+    const mood = window.Weather.condition ? window.Weather.condition(wx.code, wx.temp, isDay) : wx.kind;
+    return `<section class="wx wx-${wx.kind}" data-weather="${mood}" aria-label="Local weather">
       <div class="wx-now"><div class="wx-now-main"><small>${escapeHtml(label)}</small><div class="wx-temp-row"><strong class="wx-temp">${n(wx.temp, '°')}</strong>${placeHtml}</div><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>

@@ -59,3 +59,29 @@ test('timezone fallback place needs no coordinates', () => {
   assert.equal(fallback.line2, 'VIC');
   assert.equal(Weather.timezonePlace(''), null);
 });
+
+test('condition mood by code, temp and day/night', () => {
+  const { Weather } = load();
+  assert.equal(Weather.condition(0, 24, true), 'sunny');
+  assert.equal(Weather.condition(2, 24, true), 'partly');
+  assert.equal(Weather.condition(3, 24, true), 'cloudy');
+  assert.equal(Weather.condition(61, 18, true), 'rain');
+  assert.equal(Weather.condition(95, 18, true), 'storm');
+  assert.equal(Weather.condition(73, 0, true), 'snow');
+  assert.equal(Weather.condition(45, 10, true), 'fog');
+  assert.equal(Weather.condition(0, 18, false), 'night');
+  assert.equal(Weather.condition(0, 35, true), 'hot');
+  assert.equal(Weather.condition(3, 2, true), 'cold');
+});
+
+test('weather card carries mood; today circle has no ring anywhere', () => {
+  const roster = fs.readFileSync(path.join(__dirname, '../js/roster.js'), 'utf8');
+  assert.match(roster, /data-weather="\$\{mood\}"/);
+  const css = fs.readFileSync(path.join(__dirname, '../themes.css'), 'utf8');
+  for (const m of ['sunny','partly','cloudy','rain','storm','snow','fog','night','hot','cold'])
+    assert.ok(css.includes(`.wx[data-weather="${m}"]`), m);
+  assert.match(css, /cal-day\.is-today\.is-selected \.ad-num \{ box-shadow: none !important/);
+  assert.match(css, /has\(\.cal-day\.is-today\.is-selected\) \.slide-pill-circle \{ opacity: 0/);
+  const ui = fs.readFileSync(path.join(__dirname, '../ui-refresh.css'), 'utf8');
+  assert.doesNotMatch(ui, /is-today\.is-selected \.ad-num \{[^}]*0 0 0 4px/);
+});
