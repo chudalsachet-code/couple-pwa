@@ -235,9 +235,9 @@
         ${buildCompanyBreakdown(companyStats, totalPay)}
       </div>
 
-      <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <h3 class="pay-card-title" style="margin:0;">Your Company Hourly Rates</h3>
+      <div class="card pay-rates-card">
+        <div class="pay-rates-head">
+          <h3 class="pay-card-title">Your Company Hourly Rates</h3>
           <span class="pay-saved-badge">Saved Forever</span>
         </div>
         <p class="pay-card-sub">Only companies in your own roster are shown here. Set your weekday, weekend and public holiday rates.</p>
@@ -250,24 +250,18 @@
             const we = window.DB.getRateForCompany(c.name, 'weekend');
             const ph = window.DB.getRateForCompany(c.name, 'holiday');
             return `
-                      <div class="pay-rate-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                      <div class="pay-rate-row">
                         <span class="pay-comp-name company-pill" style="${window.UI.companyVars(c.color)}">${escapeHtml(c.name)}</span>
-                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
-                          <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
-                            Weekday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" aria-label="Weekday hourly rate for ${escapeHtml(c.name)}" value="${wd > 0 ? wd : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                        <div class="pay-rate-fields">
+                          <label class="pay-rate-field"><span>Weekday</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" aria-label="Weekday hourly rate for ${escapeHtml(c.name)}" value="${wd > 0 ? wd : ''}" placeholder="0.00" /></span>
                           </label>
-                          <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
-                            Weekend
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" aria-label="Weekend hourly rate for ${escapeHtml(c.name)}" value="${we > 0 ? we : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                          <label class="pay-rate-field"><span>Weekend</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" aria-label="Weekend hourly rate for ${escapeHtml(c.name)}" value="${we > 0 ? we : ''}" placeholder="0.00" /></span>
                           </label>
-                          <label style="font-size:0.72rem;font-weight:700;color:var(--text-2);">
-                            Holiday
-                            <input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" aria-label="Holiday hourly rate for ${escapeHtml(c.name)}" value="${ph > 0 ? ph : ''}" placeholder="0.00" style="width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px;text-align:left;" />
+                          <label class="pay-rate-field"><span>Holiday</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" aria-label="Holiday hourly rate for ${escapeHtml(c.name)}" value="${ph > 0 ? ph : ''}" placeholder="0.00" /></span>
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>Pay cycle</strong><div class="company-pay-fields"><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select><label class="pay-anchor-label">Choose the pay date<input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'Choose one actual payday as the 14-day cycle anchor.':'Reference payday / cycle anchor'}</small></div>`;}).join('')}
+                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><strong>Pay cycle</strong><div class="company-pay-fields"><label class="pay-frequency-label"><span>Frequency</span><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select></label><label class="pay-anchor-label"><span>Choose the pay date</span><input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'One actual payday = 14-day anchor.':'Reference payday / anchor.'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;
