@@ -47,7 +47,7 @@
     const chip = (id, label) => `<button type="button" data-hx="${id}" aria-pressed="${state.filter === id}">${label}</button>`;
     if (!window.UI.setHTML(root, `<div class="hx">
       <div class="hx-chips">${chip('all', 'All')}${chip('today', 'Today')}${chip('yesterday', 'Yesterday')}
-        <label class="${state.filter === 'date' ? 'is-on' : ''}"><span class="sr-only">Pick a date</span><input type="date" data-hx-date aria-label="Pick a date" value="${esc(state.date)}" max="${daysAgo(0)}"></label></div>
+        <label class="${state.filter === 'date' ? 'is-on' : ''}"><span class="hx-date-label">${state.date ? esc(state.date) : 'Any date'}</span><input type="date" data-hx-date aria-label="Pick a date" value="${esc(state.date)}" max="${daysAgo(0)}"></label></div>
       <input type="search" class="hx-search" autocomplete="off" enterkeyhint="search" placeholder="Search activity" aria-label="Search activity" value="${esc(state.search)}">
       <div data-hx-list>${listHtml()}</div></div>`)) return;
     root.querySelectorAll('[data-hx]').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.hx; state.date = ''; draw(root); }));

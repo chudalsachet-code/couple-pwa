@@ -2968,3 +2968,69 @@ html[data-refreshing] .tab-view:not(.hidden) .home-page > * {
 #view-roster .roster-calendar-main .cal-title-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-chip); font-size: 12px; font-weight: 700; line-height: 1; background: var(--sun-recess, var(--sun-card)); color: var(--sun-ink-2); border: 1px solid var(--sun-line); }
 #view-roster .roster-calendar-main .cal-title-tag.is-today { background: var(--accent-fill, var(--sun-terra-fill)); color: var(--on-accent); border-color: transparent; }
 #view-roster .roster-calendar-main .cal-title-tag.is-future { color: var(--sun-terra-text, var(--sun-ink)); }
+
+/* ---------- v141: no ghosting — instant, opaque, still ----------
+   Video audit: old+new pages overlapped on tab switch, doubled text
+   while scrolling, sheets ghosted. Causes: view/card entrance
+   animations replaying over translucent blurred surfaces. Fix:
+   instant switch, no entrance animation, no backdrop blur anywhere,
+   opaque theme surfaces. Motion that stays: pill slide, toggles,
+   spatial pop (transform only), robot blink. */
+*, *::before, *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root { --glass-blur: none; --blur: none; }
+.tab-view.hidden { display: none !important; }
+.tab-view:not(.hidden) { animation: none !important; }
+.tab-view .card, .tab-view section, .tab-view .mini-section,
+.tab-view .hm-card, .tab-view .hm-hero, .tab-view .expense-hero,
+.tab-view .money-hero, .tab-view .pay-hero-card, .tab-view .wx,
+details[open] > .header-more-popover { animation: none !important; }
+.card, .hm-card, .hm-hero, .expense-hero, .money-hero, .pay-hero-card,
+.wx, .form-sheet, .header-more-popover, .theme-sheet, .cal-picker,
+.time-modal, .ui-confirm, .roster-date-popover, .app-toast {
+  background-color: var(--sun-card);
+}
+.app-header { background: var(--sun-paper) !important; }
+nav { background-color: var(--sun-card) !important; }
+.sheet-scrim, .ui-sheet-backdrop, .time-modal-backdrop,
+.roster-toast-backdrop, .cal-picker-backdrop, .bot-scrim {
+  background: color-mix(in srgb, var(--sun-ink) 55%, transparent);
+  animation: none !important;
+}
+.header-more-popover {
+  background: var(--sun-card) !important;
+  border: var(--border-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-hero);
+  animation: none !important;
+}
+/* Admin tabs: normal segmented grid, never a giant oval */
+.admin-tabs {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px; padding: 4px; overflow: visible;
+  border-radius: var(--radius-card) !important;
+  background: var(--sun-recess);
+}
+.admin-tabs button {
+  min-height: var(--btn-h-2); padding: 0 8px;
+  border-radius: var(--radius-control) !important;
+  font-size: var(--font-small); white-space: normal; line-height: 1.15;
+}
+/* History date: visible label over the native input */
+.hx-chips label { position: relative; display: inline-flex; align-items: center; }
+.hx-date-label { position: absolute; left: 12px; pointer-events: none; font-size: var(--font-small); font-weight: 600; color: var(--sun-ink); }
+.hx-chips input[type="date"] { color: transparent; }
+.hx-chips input[type="date"]::-webkit-datetime-edit { color: transparent; }
+/* Robot clearance: content never hides under it */
+.tab-view { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+/* Boot splash: covers everything until session is known */
+#boot-splash {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: var(--sun-paper); color: var(--sun-ink);
+  font-size: var(--font-h); font-weight: 700;
+}
+#boot-splash img { width: 72px; height: 72px; border-radius: var(--radius-card); }
+html[data-booting] #auth-screen { display: none !important; }

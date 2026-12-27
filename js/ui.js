@@ -541,6 +541,16 @@
   document.addEventListener('DOMContentLoaded', () => new MutationObserver(syncLock).observe(document.body, { childList: true }));
 
   const isOpen = (id) => openSheets.has(id);
+  // Tab switch: every sheet closes and forgets it was open, so a form
+  // never follows the person to another page or reopens by itself.
+  const closeAllSheets = () => {
+    openSheets.clear();
+    document.querySelectorAll('.form-sheet.is-open').forEach(c => c.classList.remove('is-open', 'spatial-pop', 'spatial-closing'));
+    document.querySelectorAll('.sheet-scrim').forEach(sc => { sc.hidden = true; sc.classList.remove('spatial-closing'); });
+    document.querySelectorAll('details[open]').forEach(d => { d.open = false; });
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    syncLock();
+  };
 
 
   // ---------- Sliding pill: the highlight travels, eyes follow ----------
@@ -1165,5 +1175,5 @@
     if (focusKey) { const n = find(focusKey); if (n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
     return true;
   }
-  window.UI = { setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  window.UI = { setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

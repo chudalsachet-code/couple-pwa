@@ -243,6 +243,8 @@
   }
 
   function setLoggedIn(loggedIn) {
+    document.getElementById('boot-splash')?.remove();
+    delete document.documentElement.dataset.booting;
     $('auth-screen')?.classList.toggle('hidden', loggedIn);
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
   }
@@ -260,6 +262,11 @@
     const safeTab = TABS.includes(tab) ? tab : 'roster';
     if (bootedTab && safeTab === currentTab && !$('view-' + safeTab)?.classList.contains('hidden')) return;
     const seq = ++switchSeq;
+    // Nothing floats across a tab switch: sheets, More menu, AI chat and
+    // the keyboard all close first, so pages never overlap or ghost.
+    window.UI?.closeAllSheets?.();
+    window.AIWidget?.close?.();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     currentTab = safeTab;
     setHeaderDate();
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}

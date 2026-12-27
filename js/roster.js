@@ -1009,7 +1009,7 @@
     if (!container) return;
     closeDatePopover();
     const myName = window.DB.currentPersonName;
-    if (!myName) { container.innerHTML = '<p class="label-hint">Loading your roster…</p>'; return; }
+    if (!myName) { if (!container.querySelector('.roster-calendar-main')) container.innerHTML = '<p class="label-hint">Loading your roster…</p>'; return; } // keep last painted roster, no blank flash
     bindEvents(container);
     ensureShell(container);
     if (!state.colorInitialized) {
