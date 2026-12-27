@@ -3784,3 +3784,7 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 #view-pay .pay-person-card .dot { flex: 0 0 auto; margin: 0; }
 #view-pay .pay-person-card .val { margin: 0; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: clamp(13px, 3.8vw, 16px); }
 #view-pay .pay-person-card .val .amt { display: inline; font-size: inherit; }
+
+/* Safari Adaptive Dark Mode: we handle dark ourselves */
+:root { color-scheme: light dark; }
+:root[data-theme="dark"] { color-scheme: dark; }
