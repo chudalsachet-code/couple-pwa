@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v105', () => {
+test('desktop.css is linked last and precached, SW v106', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v105/);
+  assert.match(read('sw.js'), /couple-pwa-v106/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -57,4 +57,26 @@ test('desktop sidebar, grids, sheets and chat dock are present', () => {
   // Theme tokens only: no hardcoded hex colours that would break a theme.
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-fA-F]{3,8}\b/,
     'desktop.css must spend theme tokens, not hex');
+});
+
+test('desktop is crisp: no backdrop blur on large surfaces', () => {
+  const css = read('desktop.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  // No blur() anywhere in desktop.css (modal scrims keep theirs from
+  // the mobile sheets; desktop adds none and removes the rest).
+  assert.doesNotMatch(css, /blur\(/, 'desktop.css must not blur anything');
+  assert.match(css, /--glass-blur: none;/, 'Pearl Glass blur token neutralised on desktop');
+  // Cards/main/header/sidebar explicitly opt out of backdrop-filter.
+  const crisp = css.match(/\.app-shell, \.tab-view, main,[\s\S]*?backdrop-filter: none !important;/);
+  assert.ok(crisp, 'crisp block present');
+  for (const sel of ['.card', '.mini-card', '.roster-calendar-main',
+    '.roster-day-panel', '.expense-hero', '.app-header', '.bottom-nav',
+    '.ai-widget-panel', '.form-sheet'])
+    assert.ok(crisp[0].includes(sel), `crisp block covers ${sel}`);
+  // Fixed grain/sheen overlays and entrance scale animation off.
+  assert.match(css, /body::before, body::after \{ display: none; \}/);
+  assert.match(css, /\.tab-view:not\(\.hidden\) > \.card,[\s\S]*?animation: none;[\s\S]*?transform: none;/);
+  // Hidden backdrops can never cover/blur the screen.
+  assert.match(css, /\.sheet-scrim\[hidden\][\s\S]*?display: none !important;/);
+  // Sidebar/header surfaces are near-opaque, not translucent-frosted.
+  assert.match(css, /\.app-header \{\s*background: color-mix\(in srgb, var\(--sun-paper\) 97%/);
 });
