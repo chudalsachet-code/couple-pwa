@@ -3914,3 +3914,8 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 
 /* v188: gap after dues pace text */
 .home-page .hm-dues-pace { margin: var(--space-3) 0 var(--gap-card); line-height: 1.45; }
+
+/* v191: To buy text hard right, above Saturday box edge */
+#view-home .home-page .hm-stat:last-child { padding-right: var(--card-pad) !important; }
+#view-home .home-page .hm-stat:last-child > span,
+#view-home .home-page .hm-stat:last-child > strong { width: 100%; text-align: right; justify-self: end; }
