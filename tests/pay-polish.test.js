@@ -32,11 +32,11 @@ test('rates card spans desktop, companies two-up, $ prefix, exact company pill',
   assert.match(read('pay.css'), /\.pay-rate-input \{[^}]*padding:10px 10px 10px 26px/);
 });
 
-test('sidebar guard unconditional across palettes, SW v119', () => {
+test('sidebar guard unconditional across palettes, SW v120', () => {
   const desk = read('desktop.css');
   assert.match(desk, /html:root \.app-shell nav\.bottom-nav\.bottom-nav-6,/);
   assert.match(desk, /justify-content: flex-start; align-content: flex-start/);
   assert.match(desk, /flex: 0 0 48px; height: 48px/);
-  assert.match(read('sw.js'), /couple-pwa-v119/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v119'/);
+  assert.match(read('sw.js'), /couple-pwa-v120/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v120'/);
 });

@@ -1815,3 +1815,111 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 360px) {
   .home-page .hm-stat strong { font-size: 18px; }
 }
+
+/* ---------- More menu polish (v120, desktop + iPhone) ----------
+   One compact menu: 48px rows, subtle dividers, visible off toggles,
+   theme-surface robot section (no luxe gold/emerald or sunlit gradient),
+   4 small picker cells. Desktop width/max-height live in desktop.css. */
+:root[data-palette] .header-more-popover,
+.header-more-popover {
+  width: min(340px, calc(100dvw - 24px));
+  min-width: 0; box-sizing: border-box;
+  max-height: calc(100dvh - 96px - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: none; padding: 6px; gap: 0;
+}
+.header-more-popover::-webkit-scrollbar { width: 0; height: 0; display: none; }
+:root[data-palette] .header-more-popover > .header-menu-item,
+:root[data-palette] .header-more-popover > .theme-switch,
+:root[data-palette] .header-more-popover > .push-toggle {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; height: 48px; min-height: 48px; max-height: 48px;
+  margin: 0; padding: 0 12px; box-sizing: border-box;
+  border: 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--text); font-size: 15px; font-weight: 600; text-align: left;
+}
+.header-more-popover > .header-menu-item svg { flex: 0 0 20px; width: 20px; height: 20px; color: var(--text-2); }
+.header-more-popover > .theme-switch > span:first-child { flex: 1; min-width: 0; }
+.header-more-popover .theme-row .theme-current { margin-left: auto; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.header-more-popover > .logout-control { color: var(--danger) !important; background: transparent !important; }
+.header-more-popover > .logout-control svg { color: var(--danger); }
+/* Alerts: same row as everything else, status inline after the label */
+.header-more-popover > .push-toggle .push-toggle-copy {
+  display: flex; flex-direction: row; align-items: baseline; gap: 8px;
+  flex: 1; min-width: 0; line-height: 1.2;
+}
+.header-more-popover > .push-toggle .push-toggle-copy strong { font-size: 15px; font-weight: 600; color: var(--text); }
+.header-more-popover > .push-toggle .push-toggle-copy small { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
+/* Toggle off track: visible grey in every theme (was white-on-white in
+   Pearl Glass), bordered; on = accent. Elastic physics above untouched. */
+.theme-switch input[type="checkbox"], .bot-switch input[type="checkbox"],
+.allday-toggle input[type="checkbox"], .shift-range-toggle input[type="checkbox"],
+.expense-repeat input[data-briefing-toggle], .ios-switch {
+  background: color-mix(in srgb, var(--text) 24%, var(--sun-card)) !important;
+  border: 1px solid color-mix(in srgb, var(--text) 32%, transparent) !important;
+}
+.theme-switch input[type="checkbox"]:checked, .bot-switch input[type="checkbox"]:checked,
+.allday-toggle input[type="checkbox"]:checked, .shift-range-toggle input[type="checkbox"]:checked,
+.expense-repeat input[data-briefing-toggle]:checked, .push-toggle.is-enabled .ios-switch {
+  background: var(--accent-fill) !important;
+  border-color: transparent !important;
+}
+/* AI robot section: plain theme surface, no stray gradient */
+:root[data-palette] .header-more-popover .bot-settings,
+.header-more-popover .bot-settings {
+  margin: 6px 0 0; padding: 2px 10px 10px; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  border-radius: 16px; background: var(--sun-recess);
+}
+.header-more-popover .bot-settings .bot-switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  height: 48px; min-height: 48px; margin: 0; padding: 0 2px; box-sizing: border-box;
+  background: transparent; border: 0; box-shadow: none; color: var(--text);
+}
+.header-more-popover .bot-settings-title {
+  font-size: 13px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-2);
+}
+.header-more-popover .bot-picker {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px; margin: 0; align-items: stretch;
+}
+:root[data-palette] .header-more-popover .bot-picker .bot-card,
+.header-more-popover .bot-picker .bot-card {
+  position: relative; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end; gap: 2px;
+  height: 72px; min-height: 72px; max-height: 72px;
+  padding: 5px 2px 6px; box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 14px; background: var(--sun-card);
+  color: var(--text-2); opacity: 1; box-shadow: none;
+}
+.header-more-popover .bot-card-art {
+  display: flex; align-items: flex-end; justify-content: center;
+  width: 100%; height: 46px; border-radius: 10px; overflow: hidden;
+  background: transparent;
+}
+.header-more-popover .bot-picker .bot-card .ai-bot-classic { width: 40px; height: auto; max-height: 44px; }
+.header-more-popover .bot-picker .bot-card .ai-bot-violet { width: 38px; height: auto; max-height: 46px; }
+.header-more-popover .bot-picker .bot-card .ai-bot-mint { width: 36px; height: auto; max-height: 46px; }
+.header-more-popover .bot-picker .bot-card .ai-bot-sunny { width: 42px; height: auto; max-height: 42px; }
+.header-more-popover .bot-card-name { font-size: 11px; font-weight: 650; line-height: 1.1; text-align: center; }
+.header-more-popover .bot-card-check {
+  top: 4px; right: 4px; width: 16px; height: 16px; font-size: 10px;
+  background: var(--accent-fill); color: var(--on-accent); box-shadow: none;
+}
+:root[data-palette] .header-more-popover .bot-picker .bot-card[aria-checked="true"],
+.header-more-popover .bot-picker .bot-card[aria-checked="true"] {
+  border-color: var(--accent); border-width: 2px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--sun-card));
+  color: var(--text); box-shadow: none; opacity: 1;
+}
+.header-more-popover .bot-settings .bot-hint {
+  display: block; padding: 7px 2px 0; text-align: center;
+  font-size: 11px; color: var(--text-2);
+}
+@media (max-width: 620px) {
+  :root[data-palette] .header-more-popover,
+  .header-more-popover { width: calc(100dvw - 24px); }
+}
