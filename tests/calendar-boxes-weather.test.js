@@ -52,6 +52,6 @@ test('form open/close: no page shake or refresh', () => {
   assert.match(css, /html \{ scrollbar-gutter: stable; \}/);
   assert.match(css, /animation: sheet-calm-in \.32s/);
   assert.match(css, /@keyframes sheet-calm-in \{[\s\S]*?scale\(\.985\)/);
-  assert.match(read('sw.js'), /couple-pwa-v199/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v199'/);
+  assert.match(read('sw.js'), /couple-pwa-v200/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v200'/);
 });

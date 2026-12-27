@@ -1,7 +1,7 @@
 const test=require('node:test');const assert=require('node:assert');const fs=require('fs');
 const read=f=>fs.readFileSync(f,'utf8');
-test('v199 Bills tiles + Home stats remade clean, flush edges',()=>{
- const css=read('themes.css');const layer=css.slice(css.indexOf('v199: Bills tiles'));
+test('v200 Bills tiles + Home stats remade clean, flush edges',()=>{
+ const css=read('themes.css');const layer=css.slice(css.indexOf('v200: Bills tiles'));
  assert.match(layer,/\.bills-tile \{[^}]*display: flex; flex-direction: column;[^}]*padding: var\(--space-3\)/);
  assert.match(layer,/\.bills-tile--left \{ align-items: flex-start; text-align: left; \}/);
  assert.match(layer,/\.bills-tile--right \{ align-items: flex-end; text-align: right; \}/);
@@ -19,9 +19,9 @@ test('v199 Bills tiles + Home stats remade clean, flush edges',()=>{
  assert.match(home,/class="home-stat home-stat--\$\{align\}"/);
  assert.match(home,/stat\('shopping', 'To buy', toBuy, 'right'\)/);
  assert.doesNotMatch(home,/class="hm-stat"/);
- assert.match(read('sw.js'),/couple-pwa-v199/);
+ assert.match(read('sw.js'),/couple-pwa-v200/);
 });
-test('v199 robot picker one ring only',()=>{
+test('v200 robot picker one ring only',()=>{
  assert.doesNotMatch(read('js/ui.js'),/'\.bot-picker', 'button\[aria-checked/);
  assert.match(read('themes.css'),/\.bot-card\[aria-checked="true"\] \{ box-shadow: none; outline: none; \}/);
 });

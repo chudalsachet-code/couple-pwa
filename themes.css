@@ -3954,3 +3954,6 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 .home-stat strong .amt { font-size: inherit; }
 /* Robot picker: one ring only on the selected card (no slide-pill box) */
 .header-more-popover .bot-picker .bot-card[aria-checked="true"] { box-shadow: none; outline: none; }
+
+/* v200: week box bottom line not clipped, box size unchanged */
+.home-page .hm-day i { line-height: 1.35 !important; overflow: visible !important; text-box: none !important; padding-bottom: 2px; }
