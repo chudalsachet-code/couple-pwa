@@ -776,7 +776,7 @@ body.has-sheet {
 /* Next-shift company integration: final cohesion layer below. */
 .company-pill {
   background: var(--company) !important; color: var(--on-company) !important;
-  border-radius: 999px; padding: 3px 10px; font-weight: 700;
+  border-radius: var(--radius-chip); padding: 3px 10px; font-weight: 700;
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
 }
 .legend-item.company-pill, .pay-comp-name.company-pill,
@@ -2965,6 +2965,6 @@ html[data-refreshing] .tab-view:not(.hidden) .home-page > * {
 
 /* v140: relative tag under Month Year */
 #view-roster .roster-calendar-main .cal-month-title { flex-direction: column !important; align-items: flex-start !important; gap: 3px; }
-#view-roster .roster-calendar-main .cal-title-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1; background: var(--sun-recess, var(--sun-card)); color: var(--sun-ink-2); border: 1px solid var(--sun-line); }
+#view-roster .roster-calendar-main .cal-title-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-chip); font-size: 12px; font-weight: 700; line-height: 1; background: var(--sun-recess, var(--sun-card)); color: var(--sun-ink-2); border: 1px solid var(--sun-line); }
 #view-roster .roster-calendar-main .cal-title-tag.is-today { background: var(--accent-fill, var(--sun-terra-fill)); color: var(--on-accent); border-color: transparent; }
 #view-roster .roster-calendar-main .cal-title-tag.is-future { color: var(--sun-terra-text, var(--sun-ink)); }
