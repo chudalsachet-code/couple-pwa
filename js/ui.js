@@ -502,5 +502,117 @@
 
   const isOpen = (id) => openSheets.has(id);
 
-  window.UI = { applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields };
+
+  // ---------- Sliding pill: the highlight travels, eyes follow ----------
+  // One absolute pill per control group FLIP-animates (transform/width/
+  // height) to the active option with a spring overshoot and a stretch
+  // proportional to travel distance, then settles. Groups are discovered
+  // from known selectors and watched for class/aria/checked changes,
+  // re-renders, resizes and view switches.
+  const SLIDE_PILL_GROUPS = [
+    ['.bottom-nav', '.nav-item.active, .nav-item[aria-current="page"]', 'nav'],
+    ['.cal-segmented', 'button.is-on', 'surface'],
+    ['.type-picker', 'label.type-option:has(> input:checked)', 'accent'],
+    ['.cat-chips', 'button.is-selected', 'accent'],
+    ['.ai-mode-switch', 'button[aria-pressed="true"]', 'surface'],
+    ['.pay-person-strip', 'button.is-active', 'card'],
+    ['.summary-strip', 'button.stat-card.is-active', 'card'],
+    ['.admin-tabs', 'button[aria-selected="true"]', 'surface'],
+    ['.theme-grid', 'button[aria-checked="true"]', 'ring'],
+    ['.bot-picker', 'button[aria-checked="true"]', 'ring'],
+    ['.cal-grid', '.cal-day.is-selected .ad-num', 'circle'],
+    ['.yr-year', '.yr-day.is-selected .yr-num', 'circle'],
+    ['.add-chooser', '.add-option.is-suggested', 'ring'],
+    ['.hx-chips', 'button[aria-pressed="true"]', 'surface'],
+    ['.type-chips', 'button[aria-checked="true"]', 'accent'],
+    ['.company-chips', 'button.is-active', 'ring'],
+    ['.wx-days', 'button.is-on', 'card'],
+    ['.color-picker-row', 'button.color-swatch.active', 'circle'],
+    ['[data-slide-pill]', '[data-slide-active], .is-active, .is-on, .is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]', 'surface'],
+  ];
+  const pillState = new WeakMap();
+  const pillMemory = new Map(); // last geometry per group, survives re-renders
+  function pillFor(container, variant) {
+    let pill = container.querySelector(':scope > .slide-pill');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'slide-pill slide-pill-' + variant;
+      pill.setAttribute('aria-hidden', 'true');
+      container.prepend(pill);
+    }
+    container.classList.add('has-slide-pill');
+    return pill;
+  }
+  function movePill(container, activeSel, variant, animate = true, key = '') {
+    if (!container.isConnected || container.offsetParent === null && getComputedStyle(container).position !== 'fixed') return;
+    const active = container.querySelector(activeSel);
+    const pill = pillFor(container, variant);
+    if (!active) { pill.style.opacity = '0'; pillState.delete(container); return; }
+    const c = container.getBoundingClientRect();
+    const a = active.getBoundingClientRect();
+    if (!a.width || !c.width) return;
+    const inset = variant === 'ring' ? -3 : variant === 'circle' ? -2 : 0;
+    const x = a.left - c.left + container.scrollLeft + inset;
+    const y = a.top - c.top + container.scrollTop + inset;
+    const w = a.width - inset * 2, h = a.height - inset * 2;
+    const prev = pillState.get(container) || pillMemory.get(key);
+    const radius = getComputedStyle(active).borderTopLeftRadius;
+    pill.style.borderRadius = variant === 'circle' ? '50%' : radius;
+    const dist = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
+    const stretch = Math.min(1.45, 1 + dist / 260);
+    pill.style.setProperty('--pill-stretch', stretch.toFixed(3));
+    pill.style.setProperty('--pill-dir', prev && x < prev.x ? '-1' : '1');
+    if (prev && Math.abs(prev.x-x)<1 && Math.abs(prev.y-y)<1 && Math.abs(prev.w-w)<1 && pill.classList.contains('slide-pill-go')) return;
+    const place = () => {
+      pill.style.width = w + 'px'; pill.style.height = h + 'px';
+      pill.style.transform = `translate(${x}px, ${y}px)`;
+      pill.style.opacity = '1';
+    };
+    if (!prev || !animate || reducedMotion() || dist < 1) {
+      pill.classList.remove('slide-pill-go');
+      place();
+    } else {
+      // FLIP: start from previous geometry (vars), spring to the new one.
+      pill.style.setProperty('--pill-from-x', prev.x + 'px');
+      pill.style.setProperty('--pill-from-y', prev.y + 'px');
+      pill.style.setProperty('--pill-from-w', prev.w + 'px');
+      pill.style.setProperty('--pill-from-h', prev.h + 'px');
+      pill.style.setProperty('--pill-to-x', x + 'px');
+      pill.style.setProperty('--pill-to-y', y + 'px');
+      pill.style.setProperty('--pill-to-w', w + 'px');
+      pill.style.setProperty('--pill-to-h', h + 'px');
+      pill.classList.remove('slide-pill-go');
+      void pill.offsetWidth;
+      place();
+      pill.classList.add('slide-pill-go');
+      pill.addEventListener('animationend', () => pill.classList.remove('slide-pill-go'), { once: true });
+    }
+    pillState.set(container, { x, y, w, h });
+    if (key) pillMemory.set(key, { x, y, w, h });
+  }
+  let pillQueued = false;
+  function refreshSlidePills(animate = true) {
+    if (pillQueued) return;
+    pillQueued = true;
+    requestAnimationFrame(() => {
+      pillQueued = false;
+      for (const [sel, activeSel, variant] of SLIDE_PILL_GROUPS) {
+        document.querySelectorAll(sel).forEach(el => movePill(el, activeSel, variant, animate, sel));
+      }
+    });
+  }
+  const pillObserver = new MutationObserver(records => { if (records.some(r => !(r.target.classList?.contains('slide-pill')))) refreshSlidePills(true); });
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshSlidePills(false);
+    pillObserver.observe(document.body, {
+      childList: true, subtree: true,
+      attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-selected', 'aria-checked', 'aria-current', 'hidden'],
+    });
+  });
+  document.addEventListener('change', () => refreshSlidePills(true), true);
+  document.addEventListener('click', () => refreshSlidePills(true), true);
+  window.addEventListener('resize', () => refreshSlidePills(false));
+  window.visualViewport?.addEventListener('resize', () => refreshSlidePills(false));
+
+  window.UI = { refreshSlidePills, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields };
 })();
