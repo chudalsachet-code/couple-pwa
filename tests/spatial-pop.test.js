@@ -59,7 +59,7 @@ test('spatial pop: reduced motion instant, panels not clipped, SW v142', () => {
   assert.match(rm, /animation: none !important; transform: none/);
   assert.match(ui, /reducedMotion\(\)/);
   assert.match(layer, /overflow: visible/);
-  assert.match(read('sw.js'), /couple-pwa-v202/);
+  assert.match(read('sw.js'), /couple-pwa-v203/);
 });
 
 test('spatial pop: observer cannot loop on its own class writes (Add transaction freeze)', () => {

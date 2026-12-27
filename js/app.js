@@ -744,6 +744,40 @@
     finally { inviteButton.disabled = false; if (label) label.textContent = original; }
   });
 
+  // Sign in <-> Create account: distinct panels, smooth height + slide morph.
+  window.switchAuthMode = (mode) => {
+    const stage = document.querySelector('.auth-stage');
+    if (!stage || stage.dataset.authMode === mode) return;
+    const panels = stage.querySelector('.auth-panels');
+    const from = stage.querySelector('.auth-panel.is-active');
+    const to = stage.querySelector(`.auth-panel--${mode}`);
+    if (!panels || !from || !to) return;
+    stage.dataset.authMode = mode;
+    stage.querySelectorAll('[data-auth-switch]').forEach((b) => {
+      if (b.getAttribute('role') === 'tab') b.setAttribute('aria-selected', String(b.dataset.authSwitch === mode));
+    });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish = () => {
+      from.classList.remove('is-active', 'is-leaving'); from.setAttribute('aria-hidden', 'true');
+      to.classList.remove('is-entering'); to.classList.add('is-active'); to.removeAttribute('aria-hidden');
+      panels.classList.remove('is-animating'); panels.style.height = '';
+    };
+    if (reduced) { finish(); return; }
+    panels.style.height = `${panels.offsetHeight}px`;
+    panels.classList.add('is-animating');
+    from.classList.add('is-leaving');
+    to.classList.add('is-entering'); to.removeAttribute('aria-hidden');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      panels.style.height = `${to.offsetHeight}px`;
+      to.classList.add('is-in');
+    }));
+    setTimeout(() => { to.classList.remove('is-in'); finish(); }, 460);
+  };
+  document.addEventListener('click', (event) => {
+    const sw = event.target.closest('[data-auth-switch]');
+    if (sw) window.switchAuthMode(sw.dataset.authSwitch);
+  });
+
   document.addEventListener('click', (event) => {
     const toggle = event.target.closest('[data-toggle-password]');
     if (!toggle) return;
@@ -787,7 +821,7 @@
         successMessage = 'Request received. Sign-in will be available after admin approval.';
       }
       form.reset();
-      document.querySelector('.auth-signup-details')?.removeAttribute('open');
+      window.switchAuthMode?.('signin');
       try {
         sessionStorage.setItem('couple_pwa_signup_success', successMessage);
         window.location.reload();

@@ -44,49 +44,45 @@
     } catch (_) { document.getElementById('boot-splash')?.remove(); }
   </script>
   <main id="auth-screen" class="auth-wrapper">
-    <div class="auth-card">
-      <div class="auth-brand">
-        <div class="brand-badge">
-          <img src="./icon.svg" alt="Our Roster" />
-        </div>
+    <div class="auth-card auth-stage" data-auth-mode="signin">
+      <div class="auth-hero">
+        <div class="brand-badge"><img src="./icon.svg" alt="Our Roster" /></div>
         <h1>Our Roster</h1>
-        <p class="auth-subtitle">Synced shifts, events &amp; shared home list.</p>
+        <p class="auth-subtitle"><span class="auth-sub auth-sub--signin">Welcome back to your household.</span><span class="auth-sub auth-sub--signup">Begin your household, together.</span></p>
       </div>
-
       <section id="email-confirmed-card" class="email-confirmed-card hidden" role="status" aria-live="polite"><div class="email-confirmed-icon" aria-hidden="true">✓</div><h2>Email confirmed!</h2><p>Your email address is verified. You can now sign in to <strong>The Roster</strong> using the email and password you just registered with.</p><p class="email-confirmed-next">If your account was created with a household invite, you’ll join that household automatically. Otherwise, it may still need administrator approval.</p><button type="button" class="btn-primary" id="email-confirmed-dismiss">Continue to sign in</button></section>
-      <form id="login-form" class="auth-form" autocomplete="on">
-        <div class="field">
-          <label for="login-email">Email</label>
-          <input id="login-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="you@example.com" required />
-        </div>
-        <div class="field">
-          <label for="login-password">Password</label>
-          <input id="login-password" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Enter your password" required />
-        </div>
-        <p id="auth-error" class="auth-error hidden" role="alert"></p>
-        <button id="login-btn" type="submit" class="btn-primary">Sign in</button>
-      </form>
-
-      <div class="auth-signup-divider"><span>New to Our Roster?</span></div>
+      <div class="auth-switch" role="tablist" aria-label="Sign in or create account">
+        <button type="button" role="tab" data-auth-switch="signin" aria-selected="true">Sign in</button>
+        <button type="button" role="tab" data-auth-switch="signup" aria-selected="false">Create account</button>
+      </div>
       <p id="signup-feedback" class="auth-signup-feedback hidden" role="status" aria-live="polite"></p>
-      <details class="auth-signup-details">
-        <summary>Create a separate household account</summary>
-        <p class="auth-signup-note">Without an invite code, your household gets its own shifts, pay, shopping list and reminders. With an invite code, you’ll join that household instead.</p>
-        <form id="signup-form" class="auth-form" autocomplete="on">
-          <div class="field"><label for="signup-display-name">Your name</label><input id="signup-display-name"
-              type="text" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="next" required placeholder="Your name" /></div>
-          <div class="field"><label for="signup-name">Household name</label><input id="signup-name" type="text" autocomplete="organization" autocapitalize="words" enterkeyhint="next" required placeholder="e.g. The Smith Household" /></div>
-          <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required
-              placeholder="you@example.com" /></div>
-          <div class="field"><label for="signup-password">Password</label><div class="password-input-wrap"><input id="signup-password" type="password"
-              minlength="8" required autocomplete="new-password" enterkeyhint="next" placeholder="At least 8 characters" /><button class="password-visibility-toggle" type="button" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">👁</span></button></div></div>
-          <div class="field"><label for="signup-confirm-password">Confirm password</label><div class="password-input-wrap"><input id="signup-confirm-password" type="password"
-              minlength="8" required autocomplete="new-password" enterkeyhint="go" placeholder="Enter your password again" /><button class="password-visibility-toggle" type="button" data-toggle-password="signup-confirm-password" aria-label="Show confirm password" aria-pressed="false"><span aria-hidden="true">👁</span></button></div></div>
-          <div class="field"><label for="signup-invite-code">Household invite code <span class="auth-optional">(optional)</span></label><input id="signup-invite-code" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Paste a code to join an existing household" /></div>
-          <button id="signup-btn" type="submit" class="btn-primary">Create my household</button>
-          <p id="signup-message" class="auth-signup-note" role="status" aria-live="polite"></p>
-        </form>
-      </details>
+      <div class="auth-panels">
+        <section class="auth-panel auth-panel--signin is-active" aria-label="Sign in">
+          <h2 class="auth-panel-title">Sign in</h2>
+          <form id="login-form" class="auth-form" autocomplete="on">
+            <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="you@example.com" required /></div>
+            <div class="field"><label for="login-password">Password</label><div class="password-input-wrap"><input id="login-password" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Enter your password" required /><button class="password-visibility-toggle" type="button" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><svg class="pw-icon pw-icon--show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><svg class="pw-icon pw-icon--hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.7 3.4M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg></button></div></div>
+            <p id="auth-error" class="auth-error hidden" role="alert"></p>
+            <button id="login-btn" type="submit" class="btn-primary auth-submit">Sign in</button>
+          </form>
+          <p class="auth-alt">New to Our Roster? <button type="button" class="auth-alt-btn" data-auth-switch="signup">Create account</button></p>
+        </section>
+        <section class="auth-panel auth-panel--signup" aria-label="Create account" aria-hidden="true">
+          <h2 class="auth-panel-title">Create your household</h2>
+          <p class="auth-signup-note">Without an invite code, your household gets its own shifts, pay, shopping list and reminders. With an invite code, you’ll join that household instead.</p>
+          <form id="signup-form" class="auth-form" autocomplete="on">
+            <div class="field"><label for="signup-display-name">Your name</label><input id="signup-display-name" type="text" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="next" required placeholder="Your name" /></div>
+            <div class="field"><label for="signup-name">Household name</label><input id="signup-name" type="text" autocomplete="organization" autocapitalize="words" enterkeyhint="next" required placeholder="e.g. The Smith Household" /></div>
+            <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required placeholder="you@example.com" /></div>
+            <div class="field"><label for="signup-password">Password</label><div class="password-input-wrap"><input id="signup-password" type="password" minlength="8" required autocomplete="new-password" enterkeyhint="next" placeholder="At least 8 characters" /><button class="password-visibility-toggle" type="button" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><svg class="pw-icon pw-icon--show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><svg class="pw-icon pw-icon--hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.7 3.4M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg></button></div></div>
+            <div class="field"><label for="signup-confirm-password">Confirm password</label><div class="password-input-wrap"><input id="signup-confirm-password" type="password" minlength="8" required autocomplete="new-password" enterkeyhint="go" placeholder="Enter your password again" /><button class="password-visibility-toggle" type="button" data-toggle-password="signup-confirm-password" aria-label="Show confirm password" aria-pressed="false"><svg class="pw-icon pw-icon--show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><svg class="pw-icon pw-icon--hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.7 3.4M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg></button></div></div>
+            <div class="field"><label for="signup-invite-code">Household invite code <span class="auth-optional">(optional)</span></label><input id="signup-invite-code" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Paste a code to join an existing household" /></div>
+            <button id="signup-btn" type="submit" class="btn-primary auth-submit">Create my household</button>
+            <p id="signup-message" class="auth-signup-note" role="status" aria-live="polite"></p>
+          </form>
+          <p class="auth-alt">Already have an account? <button type="button" class="auth-alt-btn" data-auth-switch="signin">Sign in</button></p>
+        </section>
+      </div>
       <p class="auth-foot">Stay signed in on this device until you log out.</p>
     </div>
   </main>

@@ -3968,3 +3968,7 @@ html, body { overscroll-behavior: none; }
 .home-page > section, .home-page > .hm-actions { content-visibility: auto; contain-intrinsic-size: auto 320px; }
 html.is-scrolling .ai-widget-launcher *, html.is-scrolling .hm-hero::after { animation-play-state: paused !important; }
 body { -webkit-overflow-scrolling: touch; }
+
+
+/* v203: inputs at least 16px, Safari never zooms on tap */
+input, textarea, select { font-size: max(1rem, 16px); }

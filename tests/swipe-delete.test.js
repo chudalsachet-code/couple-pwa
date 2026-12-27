@@ -97,20 +97,20 @@ test('one open, intent lock, scroll/tab close, keyboard, hover, reduced motion',
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v202/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v202'/);
+  assert.match(read('sw.js'), /couple-pwa-v203/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v203'/);
 });
 
-test('v202 right drag clamped, cancel resets, close resets any offset', () => {
+test('v203 right drag clamped, cancel resets, close resets any offset', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /if \(raw > 0\) return 0;/);
   assert.doesNotMatch(ui, /raw \* 0\.25/);
   assert.match(ui, /querySelectorAll\('\.swipe-shell'\)\.forEach/);
   assert.match(ui, /addEventListener\('pointercancel', \(e\) => \{[\s\S]*?setSwipeOffset\(drag\.shell, 0\)/);
-  assert.match(read('sw.js'), /couple-pwa-v202/);
+  assert.match(read('sw.js'), /couple-pwa-v203/);
 });
 
-test('v202 no pinch zoom', () => {
+test('v203 no pinch zoom', () => {
   assert.match(read('index.html'), /maximum-scale=1\.0, user-scalable=no/);
   assert.match(read('js/ui.js'), /gesturestart/);
   assert.match(read('themes.css'), /v201: no pinch zoom[\s\S]*?touch-action: pan-x pan-y/);
