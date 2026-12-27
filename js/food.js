@@ -107,7 +107,7 @@
         <small>P ${t.protein}g · C ${t.carbs}g · F ${t.fat}g</small></span>
         <button type="button" class="food-goal-btn" data-food-goal>${g ? 'Goal' : 'Set goal'}</button></div>
       <div class="food-add">
-        <label class="food-photo-btn">📷 Photo<input type="file" accept="image/*" capture="environment" data-food-photo hidden></label>
+        <label class="food-photo-btn">📷 Take photo<input type="file" accept="image/*" capture="environment" data-food-photo hidden></label><label class="food-photo-btn">🖼 Upload<input type="file" accept="image/*" data-food-photo hidden></label>
         <input type="text" data-food-text placeholder="Or type: 2 roti, dal…" aria-label="What did you eat?" enterkeyhint="done" autocomplete="off">
         <button type="button" class="btn-primary food-add-btn" data-food-add>Add</button>
       </div>
