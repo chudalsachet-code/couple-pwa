@@ -3822,3 +3822,82 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
   border-color: color-mix(in srgb, var(--danger) 75%, transparent);
   box-shadow: inset 4px 0 0 var(--danger);
 }
+
+/* ---------- v184: systematic Home — one rhythm, aligned rows ---------- */
+/* Header: height grows with content, date never clipped at the top */
+.app-header {
+  height: auto; min-height: 0; overflow: visible;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+  padding-bottom: var(--space-3);
+  align-items: center;
+}
+.header-left { display: grid; gap: var(--space-1); min-width: 0; }
+.header-date {
+  display: block; margin: 0; padding: 0; overflow: visible;
+  line-height: 1.3; white-space: nowrap;
+}
+.app-header h2 { line-height: 1.15; overflow: visible; }
+/* Hero: token padding only, no empty bottom */
+#view-home .home-page .hm-hero { padding: var(--card-pad) !important; }
+#view-home .home-page .hm-hero h1 { margin: 0 0 var(--space-3); line-height: 1.15; }
+#view-home .home-page .hm-next { margin: 0; }
+/* Stats: fixed label row + value row, all three on the same baseline.
+   The amount span must not inherit the old label-span min-height,
+   which stretched the card and lifted Est. pay above the others. */
+#view-home .home-page .hm-stats {
+  grid-template-rows: calc(var(--space-5) * 3 + var(--space-1));
+  min-height: calc(var(--space-5) * 3 + var(--space-1)); height: auto;
+  align-items: stretch;
+}
+#view-home .home-page .hm-stat {
+  grid-template-rows: var(--space-4) var(--space-5);
+  align-content: center; align-items: baseline;
+  gap: var(--space-1); min-height: 0; height: auto;
+  padding-top: var(--space-2) !important; padding-bottom: var(--space-2) !important;
+}
+#view-home .home-page .hm-stat > span {
+  display: block; min-height: 0; height: var(--space-4);
+  line-height: var(--space-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#view-home .home-page .hm-stat strong {
+  display: block; min-height: 0; height: var(--space-5);
+  line-height: var(--space-5); white-space: nowrap;
+}
+#view-home .home-page .hm-stat strong .amt {
+  display: inline; min-height: 0; height: auto; line-height: inherit; font-size: inherit;
+}
+/* Week: 64px boxes, content centred, dots still above */
+#view-home .home-page .hm-week { margin-top: var(--space-3); }
+#view-home .home-page .hm-day {
+  height: calc(var(--space-5) * 3 + var(--space-1));
+  min-height: calc(var(--space-5) * 3 + var(--space-1));
+  align-content: center; justify-items: center; gap: var(--space-1);
+  padding: var(--space-2) 0; box-sizing: border-box;
+}
+/* Quick actions: 56px rows, one gap */
+#view-home .home-page .hm-actions {
+  grid-auto-rows: calc(var(--space-5) * 2 + var(--space-4));
+  gap: var(--gap-card) !important; height: auto; align-items: stretch;
+}
+#view-home .home-page .hm-actions button {
+  height: calc(var(--space-5) * 2 + var(--space-4));
+  min-height: calc(var(--space-5) * 2 + var(--space-4));
+  padding: 0 var(--space-3); gap: var(--gap-card); box-sizing: border-box;
+}
+
+/* v185: Next Dues alignment, Mark paid */
+.home-page .hm-dues-totals{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-card);align-items:start}
+.home-page .hm-dues-totals>div{display:grid;gap:var(--space-1);align-content:start}
+.home-page .hm-dues-totals small{white-space:nowrap;line-height:1.2}
+.home-page .hm-dues-totals strong{line-height:1.1;white-space:nowrap}
+.home-page .hm-dues-totals>div:last-child{text-align:right;justify-items:end}
+.home-page .hm-due-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"icon date amount" "icon copy paid";column-gap:var(--gap-card);row-gap:var(--space-1);align-items:center;padding:var(--space-3)}
+.home-page .hm-due-row .hm-category-symbol{grid-area:icon;align-self:center}
+.home-page .hm-due-date{grid-area:date;display:flex;align-items:center;gap:var(--space-2);white-space:nowrap}
+.home-page .hm-due-name{grid-area:copy;min-width:0}
+.home-page .hm-due-amount{grid-area:amount;text-align:right;white-space:nowrap}
+.home-page .hm-due-paid{grid-area:paid;justify-self:end;white-space:nowrap;min-height:40px;padding:0 var(--space-3)}
+.home-page .due-badge{white-space:nowrap}
+.home-page .hol-home{display:flex;align-items:center;gap:var(--gap-card);padding:var(--card-pad)}
+.home-page .hol-home .food-home-copy{flex:1;min-width:0;display:grid;gap:var(--space-1)}
+.home-page .hol-home .food-home-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

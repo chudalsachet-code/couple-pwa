@@ -58,7 +58,7 @@ test('due-soon colour wired in Bills rows/dashboard and Home dues, theme tokens'
   assert.doesNotMatch(layer, /#[0-9a-fA-F]{3,8}/);
 });
 
-test('SW v183', () => {
-  assert.match(read('sw.js'), /couple-pwa-v183/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v183'/);
+test('SW v185', () => {
+  assert.match(read('sw.js'), /couple-pwa-v185/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v185'/);
 });

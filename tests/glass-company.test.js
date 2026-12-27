@@ -70,5 +70,5 @@ test('Pearl Glass theme: picker entry, frosted metallic surfaces, smoked dark', 
   assert.match(css, /data-palette="glass"\] \.btn-primary::after/);
   assert.match(css, /data-palette="glass"\] \.bottom-nav/);
   assert.match(css, /data-palette="glass"\] \.hm-hero/);
-  assert.match(read('sw.js'), /couple-pwa-v183/);
+  assert.match(read('sw.js'), /couple-pwa-v185/);
 });

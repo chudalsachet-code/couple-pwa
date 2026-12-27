@@ -77,7 +77,7 @@ test('no income yet: hasIncome false, rate null', () => {
   assert.equal(out.rate, null);
 });
 
-test('wiring: dashboard, storage fallback, migration, SW v183', () => {
+test('wiring: dashboard, storage fallback, migration, SW v185', () => {
   const exp = fs.readFileSync('js/expenses.js', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(exp, /Money in, money out/);
@@ -102,7 +102,7 @@ test('wiring: dashboard, storage fallback, migration, SW v183', () => {
   assert.match(db, /member_income/);
   assert.match(db, /my_income/);
   assert.match(fs.readFileSync('index.html', 'utf8'), /js\/money\.js/);
-  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v183/);
+  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v185/);
   assert.match(fs.readFileSync('sw.js', 'utf8'), /money\.js/);
   const sql = fs.readFileSync('supabase/migrations/20261227180000_member_income.sql', 'utf8');
   assert.match(sql, /enable row level security/);

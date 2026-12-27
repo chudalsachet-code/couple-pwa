@@ -274,7 +274,7 @@
           ${isMine(bill) ? `<label class="recurring-cover"><span>Saved for this bill</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" inputmode="decimal" enterkeyhint="done" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Saved for ${esc(bill.description)}" /><small>${progress}% of ${money(bill.amount)}</small></label>` : ''}
           ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" enterkeyhint="done" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
           <div class="mini-btns">
-            <button type="button" class="btn-primary mini-pay" data-pay-recurring="${esc(bill.id)}" ${bill.is_active===false?'disabled':''}>Pay</button>
+            <button type="button" class="btn-primary mini-pay" data-pay-recurring="${esc(bill.id)}" ${bill.is_active===false?'disabled':''}>Mark paid</button>
             ${isMine(bill) ? `<button type="button" class="btn-ghost" data-edit-bill="${esc(bill.id)}">Edit</button>
             <button type="button" class="btn-ghost" data-pause-recurring="${esc(bill.id)}">${bill.is_active===false?'Resume':'Pause'}</button>
             <button type="button" class="btn-ghost danger" data-stop="${esc(bill.id)}">Remove</button>` : '<small>View only</small>'}
@@ -380,7 +380,7 @@
             <strong>${esc(nextPay.bill.description)}</strong>
             <small>${dateLabel(nextPay.date)} · <span class="dash-when">${esc(nextPay.relative)}</span>${nextPay.info ? ` · ${nextPay.info.paymentsMade}/${nextPay.info.paymentsTotal} paid` : ''}</small></span>
           <span class="dash-next-end"><strong>${money(nextPay.cents / 100)}</strong>
-          ${isMine(nextPay.bill) ? `<button type="button" class="btn-primary dash-pay" data-pay-recurring="${esc(nextPay.bill.id)}">${nextPay.type === 'installment' ? 'Mark paid' : 'Pay'}</button>` : ''}</span>
+          ${isMine(nextPay.bill) ? `<button type="button" class="btn-primary dash-pay" data-pay-recurring="${esc(nextPay.bill.id)}">Mark paid</button>` : ''}</span>
         </div>` : '<p class="dash-next-none">No payments coming up.</p>'}
         <div class="mini-stats dash-stats">
           ${dueTile('Due in 7 days', dash.due7, 'right')}
