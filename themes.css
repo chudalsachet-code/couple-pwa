@@ -3919,3 +3919,10 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 #view-home .home-page .hm-stat:last-child { padding-right: var(--card-pad) !important; }
 #view-home .home-page .hm-stat:last-child > span,
 #view-home .home-page .hm-stat:last-child > strong { width: 100%; text-align: right; justify-self: end; }
+
+/* v192: Bills tile text at tile edges */
+#view-expenses .bills-dash .dash-tile.tile-left { text-align:left !important; justify-items:start !important; }
+#view-expenses .bills-dash .dash-tile.tile-right { text-align:right !important; justify-items:end !important; }
+#view-expenses .bills-dash .dash-tile > * { width:100%; }
+#view-expenses .bills-dash .dash-tile.tile-left > * { text-align:left !important; }
+#view-expenses .bills-dash .dash-tile.tile-right > * { text-align:right !important; }
