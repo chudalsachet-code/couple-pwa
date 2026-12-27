@@ -189,8 +189,8 @@
     return `<section class="hm-card">
       <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>${multiMember ? 'Household roster overview' : 'My roster overview'}</h2><small>${multiMember ? "Everyone's entries, filters and export" : 'Your entries and export'}</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
       ${state.open ? `<div class="hm-filters">
-          <label>From<input type="date" data-filter="from" value="${esc(state.from)}"></label>
-          <label>To<input type="date" data-filter="to" value="${esc(state.to)}"></label>
+          <label>From<span class="hm-date${state.from ? '' : ' is-empty'}"><input type="date" data-filter="from" placeholder="Any date" aria-label="From date" value="${esc(state.from)}"><i aria-hidden="true">Any date</i></span></label>
+          <label>To<span class="hm-date${state.to ? '' : ' is-empty'}"><input type="date" data-filter="to" placeholder="Any date" aria-label="To date" value="${esc(state.to)}"><i aria-hidden="true">Any date</i></span></label>
           <label>Person<select data-filter="person"><option value="all">Everyone</option>${options(people, state.person)}</select></label>
           <label>Type<select data-filter="type"><option value="all">All types</option>${options(types, state.type)}</select></label>
           <label class="hm-wide">Search<input type="search" data-filter="search" autocomplete="off" enterkeyhint="search" placeholder="Company, person or note" value="${esc(state.search)}"></label>
@@ -261,7 +261,7 @@
       render();
     });
     const redrawList = () => { const list = root.querySelector('[data-overview-list]'); if (list) list.innerHTML = listHtml(); };
-    root.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('input', () => { state[el.dataset.filter] = el.value; redrawList(); }));
+    root.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('input', () => { state[el.dataset.filter] = el.value; el.closest('.hm-date')?.classList.toggle('is-empty', !el.value); redrawList(); }));
     root.querySelector('[data-reset]')?.addEventListener('click', () => { Object.assign(state, { from: '', to: '', person: 'all', type: 'all', search: '' }); render(); });
     root.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
       b.closest('.hm-export')?.removeAttribute('open'); // panel is an overlay; close it once chosen

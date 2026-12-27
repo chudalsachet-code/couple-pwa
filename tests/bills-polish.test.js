@@ -29,5 +29,5 @@ test('section add 40px, compact empty state with add link, sidebar guard uncondi
   assert.match(js, /mini-empty-line">No installments yet\. <button[^>]*data-empty-add="installment">Add one/);
   assert.match(desk, /nav\.bottom-nav\.bottom-nav-6 \{/);
   assert.doesNotMatch(desk, /bottom-nav-6\.has-slide-pill/);
-  assert.match(read('sw.js'), /couple-pwa-v125/);
+  assert.match(read('sw.js'), /couple-pwa-v126/);
 });

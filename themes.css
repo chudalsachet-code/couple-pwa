@@ -2266,3 +2266,62 @@ html{scroll-padding-top:calc(90px + env(safe-area-inset-top,0px));
   background:linear-gradient(160deg,rgba(70,95,112,.20),rgba(28,40,50,.26)) padding-box,
     var(--glass-edge) border-box;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--sun-shadow)}
+
+/* ---------- Household overview + filter forms (v126) ----------
+   Screenshot (dark Pearl iPhone): subtitle/labels pale on the glass
+   gradient, From/To date inputs black and blank (empty value, iOS
+   shows no placeholder for date inputs), inputs oversized, Export
+   summary text clipped at the top (no flex centring, default marker),
+   Reset/Export misaligned, entry rows tall. */
+.home-page .hm-toggle small{color:var(--sun-ink);opacity:.82;
+  font-weight:600;font-size:13px}
+.home-page .hm-filters label{color:var(--sun-ink);font-size:13px;
+  font-weight:700;gap:6px}
+.home-page .hm-filters input,.home-page .hm-filters select{
+  height:48px;min-height:48px;max-height:48px;padding:0 12px;
+  box-sizing:border-box;font-size:16px;color:var(--sun-ink);
+  -webkit-text-fill-color:var(--sun-ink);background:var(--sun-recess)}
+.home-page .hm-filters input::placeholder{color:var(--sun-ink-2);
+  -webkit-text-fill-color:var(--sun-ink-2);opacity:1}
+/* Empty date = visible "Any date" overlay (iOS ignores placeholder) */
+.home-page .hm-date{position:relative;display:block}
+.home-page .hm-date input{width:100%}
+.home-page .hm-date i{position:absolute;left:12px;top:50%;
+  transform:translateY(-50%);font-style:normal;font-size:16px;
+  color:var(--sun-ink-2);pointer-events:none;display:none}
+.home-page .hm-date.is-empty i{display:block}
+.home-page .hm-date.is-empty input{color:transparent;
+  -webkit-text-fill-color:transparent}
+/* Reset / Export: equal 44px, centred, no marker, no clipping */
+.home-page .hm-tools{display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;align-items:stretch;margin-top:12px}
+.home-page .hm-tools>button,.home-page .hm-export>summary{
+  height:44px;min-height:44px;max-height:44px;padding:0 16px;
+  display:flex;align-items:center;justify-content:center;
+  white-space:nowrap;line-height:1;box-sizing:border-box;cursor:pointer}
+.home-page .hm-export>summary{list-style:none}
+.home-page .hm-export>summary::-webkit-details-marker{display:none}
+.home-page .hm-export>summary::marker{content:none}
+.home-page .hm-export>div button{width:100%;height:44px;min-height:44px;
+  display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.home-page .hm-summary{margin:12px 2px 8px;color:var(--sun-ink);
+  opacity:.85;font-weight:600;font-size:13px}
+.home-page .hm-row{grid-template-columns:68px minmax(0,1fr);
+  min-height:64px;padding:12px;box-sizing:border-box}
+.home-page .hm-row-date{white-space:nowrap}
+/* Similar filter/form fields app-wide: readable labels, date/time
+   values visible in both modes (native picker follows the theme) */
+.field label,.expense-field>span{
+  color:color-mix(in srgb,var(--sun-ink) 85%,var(--sun-ink-2))}
+:root[data-theme="dark"] input[type="date"],
+:root[data-theme="dark"] input[type="time"]{color-scheme:dark}
+:root:not([data-theme="dark"]) input[type="date"],
+:root:not([data-theme="dark"]) input[type="time"]{color-scheme:light}
+input[type="date"],input[type="time"]{color:var(--sun-ink);
+  -webkit-text-fill-color:var(--sun-ink)}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value{
+  color:var(--sun-ink);text-align:left}
+:root[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+:root[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator{
+  filter:invert(1);opacity:.75}
