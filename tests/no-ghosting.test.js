@@ -15,7 +15,7 @@ test('v141 ghosting: no blur, no entrance animation, instant tabs', () => {
   assert.match(layer, /background-color: var\(--sun-card\)/);
 });
 
-test('v141 sheets close on tab switch, keyboard never auto-opens', () => {
+test('v142 sheets close on tab switch, keyboard never auto-opens', () => {
   const ui = read('js/ui.js'), app = read('js/app.js');
   assert.match(ui, /const closeAllSheets = \(\) => \{/);
   assert.match(ui, /openSheets\.clear\(\)/);
@@ -40,5 +40,5 @@ test('v141 cached content stays, admin tabs normal, history date labelled', () =
   assert.match(read('js/history.js'), /hx-date-label/);
   assert.match(read('js/history.js'), /Any date/);
   assert.match(layer, /padding-bottom: calc\(124px/);
-  assert.match(read('sw.js'), /couple-pwa-v141/);
+  assert.match(read('sw.js'), /couple-pwa-v142/);
 });

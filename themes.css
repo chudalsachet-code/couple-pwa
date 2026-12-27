@@ -3034,3 +3034,6 @@ nav { background-color: var(--sun-card) !important; }
 }
 #boot-splash img { width: 72px; height: 72px; border-radius: var(--radius-card); }
 html[data-booting] #auth-screen { display: none !important; }
+
+/* v142: page never glides after a form closes */
+html { scroll-behavior: auto !important; }

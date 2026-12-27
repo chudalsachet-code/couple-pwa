@@ -442,7 +442,7 @@
   }
 
   function containerScrollToShiftEditor() {
-    document.querySelector('#view-roster .edit-shift-form')?.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    document.querySelector('#view-roster .edit-shift-form')?.scrollIntoView({ block:'nearest', behavior:'auto' });
   }
 
   function renderCalendarMonth(cells, legendItems) {

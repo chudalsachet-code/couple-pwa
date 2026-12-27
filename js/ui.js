@@ -414,6 +414,32 @@
   const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet, .theme-sheet-backdrop, .patro-picker-backdrop';
   let lockedScrollY = 0;
   let scrollIsLocked = false;
+
+  // After a sheet closes, iOS keyboard dismissal + onClose re-render can
+  // drift scrollY for a few hundred ms. Pin the exact pre-open position
+  // briefly; any real user scroll gesture cancels the pin instantly.
+  let pinUntil = 0, pinY = 0;
+  const pinScroll = (y) => {
+    pinY = y; pinUntil = Date.now() + 700;
+    const cancel = () => { pinUntil = 0; cleanup(); };
+    const fix = () => {
+      if (Date.now() > pinUntil) { cleanup(); return; }
+      if (Math.abs(window.scrollY - pinY) > 0.5) window.scrollTo({ top: pinY, left: 0, behavior: 'instant' });
+    };
+    const cleanup = () => {
+      window.removeEventListener('scroll', fix);
+      window.visualViewport?.removeEventListener('resize', fix);
+      document.removeEventListener('pointerdown', cancel, true);
+      document.removeEventListener('touchstart', cancel, true);
+      document.removeEventListener('wheel', cancel, true);
+    };
+    window.addEventListener('scroll', fix, { passive: true });
+    window.visualViewport?.addEventListener('resize', fix, { passive: true });
+    document.addEventListener('pointerdown', cancel, true);
+    document.addEventListener('touchstart', cancel, true);
+    document.addEventListener('wheel', cancel, true);
+    setTimeout(cleanup, 750);
+  };
   const syncLock = (force) => {
     const shouldLock = force === true || Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form, ' + OVERLAYS));
     if (shouldLock && !scrollIsLocked) {
@@ -422,8 +448,13 @@
       document.body.style.top = '-' + lockedScrollY + 'px';
     } else if (!shouldLock && scrollIsLocked) {
       scrollIsLocked = false;
+      // Blur first: keyboard closes before unlock, so its viewport resize
+      // cannot clamp/drift the restored position afterwards.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       document.body.style.top = '';
-      window.scrollTo(0, lockedScrollY);
+      document.body.classList.remove('has-sheet');
+      window.scrollTo({ top: lockedScrollY, left: 0, behavior: 'instant' });
+      pinScroll(lockedScrollY);
     }
     document.body.classList.toggle('has-sheet', shouldLock);
   };
@@ -1171,7 +1202,7 @@
     open.forEach(k => { const n = find(k); if (n?.tagName === 'DETAILS') n.open = true; else n?.classList.add('is-open'); });
     values.forEach((v, k) => { const n = find(k); if (n && document.activeElement !== n) n.value = v; });
     scrollers.forEach(([t, l], k) => { const n = find(k); if (n) { n.scrollTop = t; n.scrollLeft = l; } });
-    if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' });
     if (focusKey) { const n = find(focusKey); if (n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
     return true;
   }

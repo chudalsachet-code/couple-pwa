@@ -21,7 +21,7 @@
       document.body.style.position = '';
       document.body.style.top = '';
       document.body.style.width = '';
-      window.scrollTo(0, aiScrollY);
+      window.scrollTo({ top: aiScrollY, left: 0, behavior: 'instant' });
     }
   }
 
@@ -194,7 +194,7 @@
         await renderTab(active, { refresh: true });
       }
       lastDataAt = Date.now();
-      if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo(0, keepY);
+      if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo({ top: keepY, left: 0, behavior: 'instant' });
       showSyncState();
     } catch (err) {
       console.error('Refresh failed:', err);
@@ -453,7 +453,7 @@
       pendingTables.clear();
       try {
         if (tables.includes('settings')) await window.DB.pullSettings();
-        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) { const y = window.scrollY; await renderTab(currentTab, { refresh: true }); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
+        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) { const y = window.scrollY; await renderTab(currentTab, { refresh: true }); if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
       } catch (err) {
         console.warn('Live update failed:', err);
       }

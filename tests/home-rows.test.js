@@ -2,8 +2,8 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const themes=read('themes.css'),layer=themes.slice(themes.indexOf('Home rows ('));
-test('home rows explicit grid areas icon|copy|amount, SW v141',()=>{
- assert.match(read('sw.js'),/couple-pwa-v141/);
+test('home rows explicit grid areas icon|copy|amount, SW v142',()=>{
+ assert.match(read('sw.js'),/couple-pwa-v142/);
  assert.match(layer,/\.hm-recent-row\{[^}]*grid-template-columns:40px minmax\(0,1fr\) auto;[^}]*grid-template-areas:"icon copy amount"/);
  assert.match(layer,/\.hm-event\{[^}]*grid-template-areas:"icon copy away"/);
  assert.match(layer,/\.hm-due-row\{[^}]*grid-template-areas:"icon date amount" "icon copy paid"/);

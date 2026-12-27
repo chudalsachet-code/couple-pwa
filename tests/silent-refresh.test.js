@@ -8,7 +8,7 @@ test('setHTML skips identical markup and restores state when changed', () => {
   assert.match(ui, /function setHTML\(el, html\)/);
   assert.match(ui, /if \(el\.__html === html\) return false;/);
   assert.match(ui, /details\[open\], \[aria-expanded="true"\], \.is-open/);
-  assert.match(ui, /window\.scrollTo\(0, y\)/);
+  assert.match(ui, /window\.scrollTo\(\{ top: y, left: 0, behavior: 'instant' \}\)/);
   assert.match(ui, /focus\(\{ preventScroll: true \}\)/);
   assert.match(ui, /setHTML, toggleAmounts/);
 });
@@ -48,7 +48,7 @@ test('tapping the current tab does nothing; realtime coalesces', () => {
   assert.match(app, /setTimeout\(flushRealtime, 800\)/);
 });
 
-test('SW v141', () => {
-  assert.match(read('sw.js'), /couple-pwa-v141/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v141'/);
+test('SW v142', () => {
+  assert.match(read('sw.js'), /couple-pwa-v142/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v142'/);
 });
