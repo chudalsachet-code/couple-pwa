@@ -21,11 +21,6 @@ create policy food_log_own on public.food_log
   for all to authenticated
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
-
--- Same protections as the other household tables: no anonymous or TRUNCATE
--- access, and suspended accounts are blocked.
-revoke all on public.food_log from public, anon;
-revoke truncate, references, trigger on public.food_log from authenticated;
-drop policy if exists account_active_guard on public.food_log;
-create policy account_active_guard on public.food_log as restrictive for all to authenticated
-  using (private.account_is_active()) with check (private.account_is_active());
+-- Table privileges (RLS above still restricts which rows each person sees).
+revoke all on public.food_log from anon;
+grant select, insert, update, delete on public.food_log to authenticated;

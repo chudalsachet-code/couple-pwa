@@ -28,7 +28,8 @@ test('v142 sheets close on tab switch, keyboard never auto-opens', () => {
 test('v141 sign-in never flashes with a stored session', () => {
   const html = read('index.html'), app = read('js/app.js');
   assert.match(html, /id="boot-splash"/);
-  assert.match(html, /auth-token/);
+  assert.match(html, /js\/boot\.js/);
+  assert.match(read('js/boot.js'), /auth-token/);
   assert.match(layer, /html\[data-booting\] #auth-screen \{ display: none !important; \}/);
   assert.match(app, /getElementById\('boot-splash'\)\?\.remove\(\)/);
 });

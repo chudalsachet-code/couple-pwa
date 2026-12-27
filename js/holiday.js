@@ -23,9 +23,15 @@
       .map(([date, name]) => ({ date, name, inDays: Math.round((parse(date) - parse(todayStr)) / 86400000) }));
   }
 
-  // Free stretches (>=2 days) in the next 90 days from busy shift dates.
+  // Free stretches (>=2 days) only inside the roster-known range: from
+  // today to the last rostered shift date. Days after the roster ends are
+  // unknown, not free (previously one test shift made "89 days free").
   function freeStretches(busy, todayStr, horizon = 90, limit = 3) {
     if (!busy || !busy.size) return [];
+    const lastKnown = [...busy].sort().at(-1);
+    const knownDays = Math.round((parse(lastKnown) - parse(todayStr)) / 86400000);
+    if (!(knownDays >= 1)) return [];
+    horizon = Math.min(horizon, knownDays + 1);
     const out = []; let start = null;
     for (let i = 0; i <= horizon; i++) {
       const date = iso(addDays(parse(todayStr), i));

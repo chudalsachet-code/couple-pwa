@@ -78,6 +78,45 @@
     return { description: String(json.description || text || 'Meal').slice(0, 80), kcal: Math.round(json.kcal), protein: Math.round(json.protein || 0), carbs: Math.round(json.carbs || 0), fat: Math.round(json.fat || 0), approx: true };
   }
 
+
+  // Shrink any photo on-device before sending: max 1280px, JPEG, smaller
+  // until it fits easily. The photo itself is never stored anywhere —
+  // not in the database, not in localStorage, not in app state. It exists
+  // only in memory for the estimate request, then every reference is
+  // dropped (object URL revoked, bitmap closed, canvas cleared).
+  async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    let bitmap = null, img = null;
+    try {
+      try { bitmap = await createImageBitmap(file); }
+      catch (_) {
+        img = new Image();
+        await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
+      }
+      const src = bitmap || img;
+      let w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+      if (!w || !h) throw new Error('unreadable');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      let quality = 0.82, dataUrl = '';
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const scale = Math.min(1, 1280 / Math.max(w, h));
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+        dataUrl = canvas.toDataURL('image/jpeg', quality);
+        if (dataUrl.length < 1800000) break; // ~1.35 MB binary, well under limits
+        w = Math.round(w * 0.7); h = Math.round(h * 0.7); quality = Math.max(0.5, quality - 0.1);
+      }
+      canvas.width = 0; canvas.height = 0; // release the pixels
+      return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] };
+    } finally {
+      URL.revokeObjectURL(url);
+      if (bitmap?.close) bitmap.close();
+      if (img) img.src = '';
+    }
+  }
+
   // ---- Sheet ----
   let sheetEl = null, pending = null;
   function ring(pct) {
@@ -153,24 +192,27 @@
   }
   async function addPhoto(file) {
     if (!file) return;
-    const rejected = window.AIGuard?.checkImage?.(file); // '' means the photo is fine
-    if (rejected) return status(rejected);
-    status('Looking at your meal…');
+    if (!/^image\//.test(file.type || '')) return status('That file is not a photo.');
+    status(file.size > 5.5 * 1024 * 1024 ? 'Shrinking your photo, then looking at your meal…' : 'Looking at your meal…');
+    let imagePart = null;
     try {
-      const base64 = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1]); r.onerror = reject; r.readAsDataURL(file); });
-      const est = await estimateAI('', { inlineData: { mimeType: file.type, data: base64 } });
-      showConfirm(est, 'photo'); status('Check it looks right, then Log it.');
+      imagePart = { inlineData: await shrinkPhoto(file) };
+      const est = await estimateAI('', imagePart);
+      showConfirm(est, 'photo'); status('Check it looks right, then Log it. Photo not saved anywhere.');
     } catch (_) { status('Could not read that photo — type it instead.'); }
+    finally {
+      // Work done: drop the photo completely. Nothing was written to the
+      // database or local storage; only the estimate text remains.
+      if (imagePart) { imagePart.inlineData.data = ''; imagePart = null; }
+      file = null;
+    }
   }
 
   function bind() {
     if (!sheetEl) return;
     sheetEl.querySelector('[data-food-add]')?.addEventListener('click', addTyped);
     sheetEl.querySelector('[data-food-text]')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
-    // Both pickers (camera and library). Reset the value so the same photo can be retried.
-    sheetEl.querySelectorAll('[data-food-photo]').forEach(input => input.addEventListener('change', () => {
-      const file = input.files?.[0]; input.value = ''; addPhoto(file);
-    }));
+    sheetEl.querySelectorAll('[data-food-photo]').forEach(inp => inp.addEventListener('change', e => { const f = e.target.files?.[0]; e.target.value = ''; addPhoto(f); }));
     sheetEl.querySelector('[data-food-goal]')?.addEventListener('click', async () => {
       const box = sheetEl.querySelector('[data-food-confirm]');
       box.innerHTML = `<div class="food-confirm"><strong>Daily goal (kcal)</strong>
@@ -228,5 +270,5 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.food-home')) { e.preventDefault(); open(); }
   });
 
-  window.FoodView = { open, homeCardHtml, estimateLocal, totals, load, goal, refreshHome };
+  window.FoodView = { open, homeCardHtml, estimateLocal, totals, load, goal, refreshHome, shrinkPhoto };
 })();

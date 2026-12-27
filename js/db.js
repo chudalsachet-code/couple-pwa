@@ -395,8 +395,17 @@
           .select('user_id,amount,anchor_date').eq('household_id', this.currentHouseholdId);
         if (error || !Array.isArray(data)) return local;
         const rows = data.map(r => ({ user_id: r.user_id, amount: Number(r.amount) || 0, anchor_date: r.anchor_date || '' }));
-        // A just-saved local value wins until the table catches up.
-        if (local.length && !rows.some(r => r.user_id === local[0].user_id)) rows.push(local[0]);
+        // Table exists but has no row for me yet (e.g. just created):
+        // push my on-device income up once so my partner can see it
+        // read-only without me having to re-save.
+        if (local.length && !rows.some(r => r.user_id === local[0].user_id)) {
+          rows.push(local[0]);
+          client.from('member_income').upsert({
+            household_id: this.currentHouseholdId, user_id: local[0].user_id,
+            amount: local[0].amount, anchor_date: local[0].anchor_date || null,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'household_id,user_id' }).then(() => {}, () => {});
+        }
         return rows;
       } catch (_) { return local; }
     },
@@ -520,7 +529,10 @@
       // device so the next person to use it cannot read it.
       try {
         Object.keys(localStorage)
-          .filter((k) => k.startsWith('sb-') || k.includes('supabase') || k.startsWith('couple_pwa_'))
+          // Keep only my_income (scoped to that user+household, unreadable by
+          // the next sign-in) so income survives logout until/unless the
+          // member_income table exists; everything else cached is wiped.
+          .filter((k) => (k.startsWith('sb-') || k.includes('supabase') || k.startsWith('couple_pwa_')) && !k.endsWith('_my_income'))
           .forEach((k) => localStorage.removeItem(k));
       } catch (_) {}
     },

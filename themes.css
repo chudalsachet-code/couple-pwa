@@ -3972,18 +3972,3 @@ body { -webkit-overflow-scrolling: touch; }
 
 /* v203: inputs at least 16px, Safari never zooms on tap */
 input, textarea, select { font-size: max(1rem, 16px); }
-
-/* v204: the typed-meal box was squeezed to nothing beside the two photo buttons */
-.food-add { flex-wrap: wrap; }
-.food-add input[type="text"] { order: -2; flex: 1 1 60%; }
-.food-add .food-add-btn { order: -1; flex: 0 0 auto; }
-.food-add .food-photo-btn { flex: 1 1 40%; justify-content: center; }
-
-/* v204: long names or amounts must never widen Home past a small phone */
-@media (max-width: 899px) {
-  #view-home .home-page { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 360px) {
-  .home-stat span { letter-spacing: 0; white-space: normal; text-wrap: balance; }
-  .home-stat--left { padding-right: var(--space-2); }
-}

@@ -44,3 +44,8 @@ verify_jwt = true
 # the caller is the app owner.
 [functions.owner-delete-user]
 verify_jwt = true
+
+# Owner deleting a household + all its users. JWT ON; the function
+# additionally checks the caller is the app owner and re-authenticates.
+[functions.owner-delete-household]
+verify_jwt = true

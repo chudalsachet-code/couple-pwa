@@ -11,7 +11,7 @@ const APP_SHELL = [
   './manifest.json', './icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './js/vendor/supabase-js-2.95.0.js',
-  './js/config.js', './js/ui.js', './js/icons.js', './js/region.js', './js/offline-queue.js',
+  './js/boot.js', './js/config.js', './js/ui.js', './js/icons.js', './js/region.js', './js/offline-queue.js',
   './js/db.js',
   './js/household-admin.js',
   './js/ics.js', './js/weather.js', './js/roster.js', './js/home.js',

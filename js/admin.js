@@ -38,7 +38,7 @@
       const list = (x.households || []).filter((h) => !q || `${h.name} ${(h.people || []).map((p) => p.name).join(' ')}`.toLowerCase().includes(q));
       return list.map((h) => `<details class="account-card admin-house"><summary><strong>${esc(h.name)}</strong><small>${esc(h.members)} member${h.members === 1 ? '' : 's'} · ${esc(h.active_week)} active this week · ${esc(h.shifts_30d)} shifts added in 30 days</small></summary>
           ${(h.people || []).map((p) => `<div class="account-row"><i class="member-dot" style="background:${window.DB.memberColors[p.color_index] || '#888'}"></i><span>${esc(p.name || 'Member')} <small>${esc(p.role || '')}</small></span><small>${esc(when(p.last_seen))}</small></div>`).join('') || '<p class="label-hint">No members.</p>'}
-          <small>Created ${esc(when(h.created_at))}</small><div class="account-actions"><button type="button" class="account-btn is-danger" data-delete-household="${esc(h.id)}" data-name="${esc(h.name)}">Delete household</button></div></details>`).join('') || '<p class="label-hint">No households match.</p>';
+          <small>Created ${esc(when(h.created_at))}</small><div class="account-actions"><button type="button" class="account-btn is-danger" data-delete-household="${esc(h.id)}" data-name="${esc(h.name)}">Delete household + all users</button></div></details>`).join('') || '<p class="label-hint">No households match.</p>';
     },
     accounts({ data: d, extra: x }) {
       const q = state.search.toLowerCase();
@@ -159,11 +159,22 @@
     if (section) { state.section = section; state.search = ''; paint(); return; }
     if ('export' in button.dataset) { exportAccounts(); return; }
     if (deleteHousehold) {
-      const typed = window.prompt('This permanently deletes the household and its household data. Type the exact household name to continue: ' + name);
+      const typed = window.prompt('This permanently deletes the household, ALL its data, and EVERY member account in it (their logins too, even if they are in another household). This cannot be undone. Type the exact household name to continue: ' + name);
       if (typed === null) return;
+      if (typed.trim() !== String(name || '').trim()) { window.UI.notify('Household name confirmation did not match.'); return; }
+      const password = await askPassword('Enter your password to confirm deleting household ' + name + ' and all its users.');
+      if (!password) return;
       button.disabled = true;
-      try { await rpc('owner_delete_household', { p_household: deleteHousehold, p_confirm_name: typed }); await load(); }
-      catch (err) { button.disabled = false; window.UI.notify(err.message); }
+      try {
+        const { data, error } = await window.supabaseClient.functions.invoke('owner-delete-household', { body: { household_id: deleteHousehold, confirm_name: typed.trim(), password } });
+        if (error) {
+          const detail = await error.context?.json?.().catch(() => null);
+          if (!detail && /404|not found|failed to send/i.test(error.message || '')) throw new Error('Household deletion is not set up in Supabase yet (owner-delete-household function). Nothing was deleted — see docs/APPLY_OWNER_DELETE_HOUSEHOLD.md.');
+          throw new Error(detail?.error || error.message || 'Household deletion failed.');
+        }
+        window.UI.notify(data?.error || `Household and ${data?.users_deleted ?? 0} user account(s) deleted.`);
+        await load();
+      } catch (err) { button.disabled = false; window.UI.notify(err.message); }
       return;
     }
     if (deleteUser) {

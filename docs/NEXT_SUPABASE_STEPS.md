@@ -12,7 +12,7 @@ stop halfway. Total time: about 20–30 minutes. Do them in this order.
 - If anything shows a red error: **stop, copy the exact error, and send
   it to Muse.** Do not keep going to the next step.
 
-## Step A — Redeploy the 5 Edge Functions (10 min)
+## Step A — Redeploy the Edge Functions (10 min)
 For **each** function in the table:
 1. Supabase Dashboard → **Edge Functions** (left menu).
 2. Click the function name (the "Deploy as" name in the table).
@@ -30,8 +30,9 @@ For **each** function in the table:
 | `supabase/functions/weekly-briefing/` | `weekly-briefing` | **OFF** |
 | `supabase/functions/delete-account/` | `delete-account` | **ON** |
 | `supabase/functions/owner-delete-user/` | `owner-delete-user` | **ON** |
+| `supabase/functions/owner-delete-household/` | `owner-delete-household` (create new, Via Editor) | **ON** |
 
-**Stop-and-report:** after all 5, tell Muse "functions deployed"
+**Stop-and-report:** after all 6, tell Muse "functions deployed"
 (or send any error exactly as shown).
 
 ## Step B — Apply 4 database updates, one by one (10 min)
@@ -71,6 +72,45 @@ supabase migration list --linked
 ```
 Send Muse `couple-pwa-baseline.sql` + migration-list output.
 Do **not** apply the dump anywhere.
+
+## Step E — Four optional upgrades, in this order (3 min each, no rush)
+The app works without all four. Do one, some, or none — one at a time,
+same taps each: GitHub file → copy everything → Supabase **SQL Editor**
+→ **New query** → paste → **Run**. Success = "Success. No rows returned".
+Red error = stop, screenshot, send to Muse. Never `supabase db push`.
+
+1. **Installments** — proper storage for installment plans instead of a
+   hidden tag on the bill name.
+   File: `supabase/migrations/20261227090000_installment_plans.sql`
+   (Guide: `docs/APPLY_INSTALLMENTS.md`)
+2. **Split / Paid by** — the database itself enforces "Paid by is always
+   you, split is optional, nobody edits someone else's bill".
+   File: `supabase/migrations/20261227130000_own_behalf_split_paid_by.sql`
+   (Guide: `docs/APPLY_SPLIT_PAID_BY.md`)
+3. **My income** — your fortnightly income survives logout and phone
+   changes, and your partner sees it read-only. Only you can change yours.
+   File: `supabase/migrations/20261227180000_member_income.sql`
+   (Guide: `docs/APPLY_INCOME.md`)
+   After running it, open the app → Bills once: your saved income uploads
+   by itself, no re-typing.
+4. **Food & calories** — prepares food entries to sync across phones
+   later. Until then they stay on your phone. Meal photos are never
+   stored anywhere, with or without this step.
+   File: `supabase/migrations/20261227190000_food_log.sql`
+   (Guide: `docs/APPLY_FOOD.md`)
+
+## Step F — Owner: delete a household + all its users
+Needs the new `owner-delete-household` Edge Function from Step A
+(JWT **ON**). Full beginner guide: `docs/APPLY_OWNER_DELETE_HOUSEHOLD.md`.
+Until it is deployed, the Admin button deletes nothing and says so.
+A household containing an app owner (including you) cannot be deleted
+this way, so you can never lock yourself out.
+
+## Note — leaked-password protection
+Supabase's leaked-password protection needs a paid plan; if yours does
+not allow it, leave it off. The app now asks new accounts for a 12+
+character password that is not used anywhere else — that is the
+protection that matters most. Nothing for you to do here.
 
 ## Already done (do not redo)
 - Push-retry migration applied; `send-reminder-push` v8 deployed (JWT on).

@@ -797,6 +797,12 @@
     const btn = $('signup-btn');
     const password = $('signup-password')?.value || '';
     const confirmPassword = $('signup-confirm-password')?.value || '';
+    const weak = ['password','password1','12345678','123456789','qwerty123','letmein123','iloveyou','admin123'];
+    if (password.length < 12 || weak.includes(password.toLowerCase())) {
+      if (msg) msg.textContent = 'Use a longer password (12+ characters) that you do not use anywhere else. A short phrase of a few words works well.';
+      $('signup-password')?.focus();
+      return;
+    }
     if (password !== confirmPassword) {
       if (msg) msg.textContent = 'Your passwords do not match. Please check both fields.';
       $('signup-confirm-password')?.focus();

@@ -50,7 +50,8 @@ test('6: config.toml documents JWT per function, weekly-briefing only off', () =
     'send-reminder-push': true,
     'weekly-briefing': false,
     'delete-account': true,
-    'owner-delete-user': true
+    'owner-delete-user': true,
+    'owner-delete-household': true
   });
   // Every function folder is covered, and nothing else is configured.
   const folders = fs.readdirSync(path.join(root, 'supabase/functions')).sort();
