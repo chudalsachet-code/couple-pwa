@@ -7,8 +7,11 @@
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
     filterPerson: 'All', // 'All' or a member name
-    shifts: []
+    shifts: [],
+    ratesMode: null // null = auto (collapsed once set), 'shown', 'editing'
   };
+  const ratesPref = () => { try { return localStorage.getItem('couple_pwa_rates_view'); } catch { return null; } };
+  const setRatesPref = v => { try { localStorage.setItem('couple_pwa_rates_view', v); } catch {} };
 
     function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
 
@@ -162,7 +165,7 @@
     const scheduleSummary = configuredSchedules.map(x => {
       const period=payPeriod(x);
       const amount=state.shifts.filter(s=>s.person===x.person && String(s.company||'').trim().toLowerCase()===String(x.company||'').trim().toLowerCase() && s.shift_date>=period.from && s.shift_date<=period.to && (s.entry_type||'Shift')==='Shift').reduce((sum,s)=>sum+calcDurationHours(s.start_time,s.end_time)*(window.DB.getRateForCompany?.(s.company,getDayType(s.shift_date))||0),0);
-      return {...x,...period,amount};
+      return {...x,...period,amount,color:companyMap.get(String(x.company||'').trim().toLowerCase())?.color || window.DB.getSavedColorForCompany?.(x.company, state.shifts) || '#2563eb'};
     }).sort((a,b)=>a.next.localeCompare(b.next));
 
     const totalPay = monthShifts.reduce((sum, s) => sum + s._displayPay, 0);
@@ -186,6 +189,9 @@
       stat.rate = stat.hours > 0 ? stat.pay / stat.hours : 0;
     }
     const companyStats = Array.from(compStatsMap.values()).sort((a, b) => b.pay - a.pay || b.hours - a.hours);
+    const ratesAllSet = allCompanies.length > 0 && allCompanies.every(c => window.DB.getRateForCompany(c.name, 'weekday') > 0);
+    const ratesMode = !ratesAllSet ? 'editing' : (state.ratesMode || (ratesPref() === 'shown' ? 'shown' : 'collapsed'));
+    const ratesLocked = ratesMode !== 'editing';
 
     const __html = `
       <div class="pay-hero-card">
@@ -214,8 +220,8 @@
           const short=v=>new Date(v+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'});
           const next=new Date(x.next+'T12:00:00');
           const away=Math.round((next-new Date(localDateOnly(new Date())+'T12:00:00'))/86400000);
-          return `<article class="pd-item"><div class="pd-date"><b>${next.getDate()}</b><span>${next.toLocaleDateString('en-AU',{month:'short'})}</span></div>
-            <div class="pd-info"><strong>${escapeHtml(x.company)}</strong><span>${escapeHtml(x.frequency[0].toUpperCase()+x.frequency.slice(1))}</span><span>${short(x.from)} to ${short(x.to)}</span></div>
+          return `<article class="pd-item"><div class="pd-date" style="${window.UI.companyVars(x.color)}"><b>${next.getDate()}</b><span>${next.toLocaleDateString('en-AU',{month:'short'})}</span></div>
+            <div class="pd-info"><strong><span class="company-pill" style="${window.UI.companyVars(x.color)}">${escapeHtml(x.company)}</span></strong><span>${escapeHtml(x.frequency[0].toUpperCase()+x.frequency.slice(1))}</span><span>${short(x.from)} to ${short(x.to)}</span></div>
             <div class="pd-amt"><b>${fmtMoney(x.amount)}</b><em>${away===0?'Today':away===1?'Tomorrow':'in '+away+' days'}</em></div></article>`;
         }).join('') : '<p class="pay-schedule-empty">No paydays yet. Set a pay cycle under your company below.</p>'}
       </section>
@@ -239,10 +245,12 @@
         <div class="pay-rates-head">
           <h3 class="pay-card-title">Your Company Hourly Rates</h3>
           <span class="pay-saved-badge">Saved Forever</span>
+          ${ratesMode === 'collapsed' ? '<button type="button" class="btn-ghost lock-toggle" id="rates-show">Show</button>' : ''}
+          ${ratesMode === 'shown' ? '<span class="lock-actions"><button type="button" class="btn-ghost lock-toggle" id="rates-edit">Edit</button><button type="button" class="btn-ghost lock-toggle" id="rates-hide">Hide</button></span>' : ''}
         </div>
-        <p class="pay-card-sub">Only companies in your own roster are shown here. Set your weekday, weekend and public holiday rates.</p>
+        ${ratesMode === 'collapsed' ? '<p class="pay-card-sub">Rates are set and locked. Tap Show to view.</p>' : `<p class="pay-card-sub">Only companies in your own roster are shown here. ${ratesMode === 'shown' ? 'Locked — tap Edit to change.' : 'Set your weekday, weekend and public holiday rates.'}</p>
 
-        <div class="pay-rates-list">
+        <div class="pay-rates-list" ${ratesLocked ? 'aria-readonly="true"' : ''}>
           ${allCompanies.length
         ? allCompanies
           .map((c) => {
@@ -253,15 +261,15 @@
                       <div class="pay-rate-row">
                         <span class="pay-comp-name company-pill" style="${window.UI.companyVars(c.color)}">${escapeHtml(c.name)}</span>
                         <div class="pay-rate-fields">
-                          <label class="pay-rate-field"><span>Weekday</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" aria-label="Weekday hourly rate for ${escapeHtml(c.name)}" value="${wd > 0 ? wd : ''}" placeholder="0.00" /></span>
+                          <label class="pay-rate-field"><span>Weekday</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekday" enterkeyhint="done" ${ratesLocked ? 'disabled readonly' : ''} aria-label="Weekday hourly rate for ${escapeHtml(c.name)}" value="${wd > 0 ? wd : ''}" placeholder="0.00" /></span>
                           </label>
-                          <label class="pay-rate-field"><span>Weekend</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" aria-label="Weekend hourly rate for ${escapeHtml(c.name)}" value="${we > 0 ? we : ''}" placeholder="0.00" /></span>
+                          <label class="pay-rate-field"><span>Weekend</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="weekend" enterkeyhint="done" ${ratesLocked ? 'disabled readonly' : ''} aria-label="Weekend hourly rate for ${escapeHtml(c.name)}" value="${we > 0 ? we : ''}" placeholder="0.00" /></span>
                           </label>
-                          <label class="pay-rate-field"><span>Holiday</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" aria-label="Holiday hourly rate for ${escapeHtml(c.name)}" value="${ph > 0 ? ph : ''}" placeholder="0.00" /></span>
+                          <label class="pay-rate-field"><span>Holiday</span><span class="pay-rate-control"><i aria-hidden="true">$</i><input type="number" step="0.01" min="0" inputmode="decimal" class="pay-rate-input" data-company="${escapeHtml(c.name)}" data-daytype="holiday" enterkeyhint="done" ${ratesLocked ? 'disabled readonly' : ''} aria-label="Holiday hourly rate for ${escapeHtml(c.name)}" value="${ph > 0 ? ph : ''}" placeholder="0.00" /></span>
                           </label>
                         </div>
                         <div class="company-pay-schedules">
-                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><div class="company-pay-fields"><label class="pay-frequency-label"><span>Pay cycle</span><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select></label><label class="pay-anchor-label"><span>Choose the pay date</span><input type="date" class="pay-anchor-date" data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'One actual payday = 14-day anchor.':'Reference payday / anchor.'}</small></div>`;}).join('')}
+                          ${[currentPerson].map(person=>{const k=`${person.toLowerCase()}|${c.name.toLowerCase()}`;const saved=paySchedules[k]||{};return `<div class="company-pay-schedule" data-schedule-key="${escapeHtml(k)}"><div class="company-pay-fields"><label class="pay-frequency-label"><span>Pay cycle</span><select class="pay-frequency" aria-label="Pay cycle for ${escapeHtml(c.name)}" ${ratesLocked ? 'disabled' : ''} data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}"><option value="" ${!saved.frequency?'selected':''}>Not set</option><option value="daily" ${saved.frequency==='daily'?'selected':''}>Daily</option><option value="weekly" ${saved.frequency==='weekly'?'selected':''}>Weekly</option><option value="fortnightly" ${saved.frequency==='fortnightly'?'selected':''}>Fortnightly</option><option value="monthly" ${saved.frequency==='monthly'?'selected':''}>Monthly</option></select></label><label class="pay-anchor-label"><span>Choose the pay date</span><input type="date" class="pay-anchor-date" ${ratesLocked ? 'disabled readonly' : ''} data-person="${escapeHtml(person)}" data-company="${escapeHtml(c.name)}" value="${escapeHtml(saved.anchorDate||'')}" aria-label="Choose the pay date for ${escapeHtml(c.name)}" /></label></div><small>${saved.frequency==='fortnightly'?'One actual payday = 14-day anchor.':'Reference payday / anchor.'}</small></div>`;}).join('')}
                         </div>
                       </div>
                     `;
@@ -270,6 +278,7 @@
         : '<p class="pay-empty">Add a shift in Roster or add a company below to set its hourly rate.</p>'
       }
         </div>
+        ${ratesMode === 'editing' ? '<div class="expense-form-actions lock-save-row"><button type="button" class="btn-ghost" id="rates-cancel">Cancel</button><button type="button" class="btn-primary" id="rates-save">Save</button></div>' : ''}`}
 
       </div>
 
@@ -365,27 +374,6 @@
       }
     };
 
-    container.querySelectorAll('.pay-rate-input').forEach(input => {
-      input.addEventListener('change', async () => {
-        const company = input.dataset.company || '';
-        const dayType = input.dataset.daytype || 'weekday';
-        if (input.dataset.saving === 'true') return;
-        input.dataset.saving = 'true';
-        input.disabled = true;
-        input.setAttribute('aria-busy', 'true');
-        try {
-          await window.DB.setPayRate(company, { [dayType]: input.value });
-          await render();
-        } catch (error) {
-          window.UI.shakeFields?.([input], error?.message || 'Could not sync pay rate.');
-          window.UI.notify(error?.message || 'Could not sync pay rate.');
-          input.disabled = false;
-        } finally {
-          delete input.dataset.saving;
-          input.removeAttribute('aria-busy');
-        }
-      });
-    });
 
     const savePaySchedule = async (person, company, frequency, anchorDate) => {
       if (!frequency) {
@@ -408,8 +396,35 @@
       if (!frequency && control.classList.contains('pay-anchor-date')) return;
       await saveControl(group, control, () => savePaySchedule(person, company, frequency, anchorDate), 'Could not save pay cycle.');
     };
-    container.querySelectorAll('.pay-frequency,.pay-anchor-date').forEach(control => {
-      control.addEventListener('change', () => runScheduleSave(control));
+
+    container.querySelector('#rates-show')?.addEventListener('click', () => { state.ratesMode = 'shown'; setRatesPref('shown'); render(); });
+    container.querySelector('#rates-hide')?.addEventListener('click', () => { state.ratesMode = 'collapsed'; setRatesPref('collapsed'); render(); });
+    container.querySelector('#rates-edit')?.addEventListener('click', () => { state.ratesMode = 'editing'; render(); });
+    container.querySelector('#rates-cancel')?.addEventListener('click', () => { state.ratesMode = ratesAllSet ? 'shown' : null; render(); });
+    container.querySelector('#rates-save')?.addEventListener('click', async event => {
+      const btn = event.currentTarget;
+      const inputs = Array.from(container.querySelectorAll('.pay-rate-input'));
+      const input = inputs.find(i => i.value !== '' && !(Number(i.value) >= 0));
+      if (input) { window.UI.shakeFields?.([input], 'Enter a valid rate.'); return; }
+      const schedules = Array.from(container.querySelectorAll('.company-pay-schedule')).map(g => ({
+        person: g.querySelector('.pay-frequency')?.dataset.person,
+        company: g.querySelector('.pay-frequency')?.dataset.company,
+        frequency: g.querySelector('.pay-frequency')?.value || '',
+        anchor: g.querySelector('.pay-anchor-date')?.value || ''
+      }));
+      const badSched = schedules.find(x => x.frequency && !x.anchor);
+      if (badSched) { window.UI.notify('Choose a confirmed reference payday to anchor this pay cycle.'); return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        for (const i of inputs) await window.DB.setPayRate(i.dataset.company, { [i.dataset.daytype]: i.value });
+        for (const x of schedules) await savePaySchedule(x.person, x.company, x.frequency, x.anchor);
+        state.ratesMode = 'collapsed'; setRatesPref('collapsed');
+        window.UI.notify('Rates saved and locked.');
+        await render();
+      } catch (error) {
+        window.UI.notify(error?.message || 'Could not sync pay rate.');
+        btn.disabled = false; btn.textContent = 'Save';
+      }
     });
 
     container.querySelector('#pay-add-company-form')?.addEventListener('submit', async event => {

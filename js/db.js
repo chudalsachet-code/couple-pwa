@@ -272,6 +272,25 @@
       await this.syncSetting('pay_schedules',map); return map[key];
     },
 
+    // Perceptual-ish RGB distance; <64 reads as the same colour family.
+    colorDistance(a, b) {
+      const rgb = h => { const m = String(h || '').trim().match(/^#([0-9a-f]{6})$/i); return m ? [0,2,4].map(i => parseInt(m[1].slice(i, i+2), 16)) : null; };
+      const x = rgb(a), y = rgb(b);
+      if (!x || !y) return Infinity;
+      return Math.hypot(x[0]-y[0], x[1]-y[1], x[2]-y[2]);
+    },
+    // Other company using this exact colour (or too close a shade), or null.
+    companyColorConflict(hex, company, companies = []) {
+      const mine = String(company || '').trim().toLowerCase();
+      for (const c of companies) {
+        const name = String(c?.name || '').trim();
+        if (!name || name.toLowerCase() === mine || !isHexColor(c.hex)) continue;
+        const d = this.colorDistance(hex, c.hex);
+        if (d < 64) return { name, hex: c.hex, exact: d === 0 };
+      }
+      return null;
+    },
+
     getCompanyColors() {
       return readLocalObject('company_colors');
     },

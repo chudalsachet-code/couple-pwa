@@ -958,14 +958,22 @@
 
     const usual = setSlot(card.querySelector('[data-add="usual"]'), usualTimes.length ? `<div class="field full" data-time-field><label>Your usual times</label><div class="usual-times">${usualTimes.map(t => `<button type="button" data-usual="${escapeHtml(t.start + '|' + t.end)}">${escapeHtml(compactUsualTime(t.start))} – ${escapeHtml(compactUsualTime(t.end))}</button>`).join('')}</div></div>` : '');
 
-    card.querySelectorAll('.color-swatch').forEach(swatch => {
-      const color = PRESET_COLORS.find(c => c.hex === swatch.dataset.color);
-      const owner = window.DB.colorOwner(color.hex, myName);
-      const label = owner ? `${color.name}: reserved for ${owner}` : color.name;
-      swatch.disabled = Boolean(owner);
-      swatch.title = label;
-      swatch.setAttribute('aria-label', label);
-    });
+    const paintSwatches = () => {
+      const currentCompany = card.querySelector('#shift-company')?.value || '';
+      card.querySelectorAll('.color-swatch').forEach(swatch => {
+        const color = PRESET_COLORS.find(c => c.hex === swatch.dataset.color);
+        const owner = window.DB.colorOwner(color.hex, myName);
+        const clash = window.DB.companyColorConflict?.(color.hex, currentCompany, uniqueCompanies);
+        const label = owner ? `${color.name}: reserved for ${owner}`
+          : clash ? `${color.name}: ${clash.exact ? 'used by' : 'too close to'} ${clash.name}` : color.name;
+        swatch.disabled = Boolean(owner || clash);
+        swatch.classList.toggle('is-taken', Boolean(clash));
+        swatch.title = label;
+        swatch.setAttribute('aria-label', label);
+      });
+    };
+    paintSwatches();
+    card.querySelector('#shift-company')?.addEventListener('input', paintSwatches);
     if (chips || usual) applyAddFormType(false);
   }
 
@@ -1265,6 +1273,8 @@
       await render();
       return;
     }
+    const clashError = entry_type === 'Shift' ? colorClashError(company, (typeof window.DB.getSavedColorForCompany === 'function' ? window.DB.getSavedColorForCompany(company, state.shifts) : null) || state.selectedColor) : null;
+    if (clashError) { showRosterError(clashError); return; }
     state.saving = true;
     const saveBtn = container.querySelector('#shift-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
 
@@ -1304,6 +1314,19 @@
     }
   }
 
+  function colorClashError(company, color, alsoExclude = '') {
+    const known = new Map();
+    for (const sh of state.shifts) {
+      const name = String(sh.company || '').trim();
+      if (name && sh.color) known.set(name.toLowerCase(), { name, hex: sh.color });
+    }
+    for (const [key, hex] of Object.entries(window.DB.getCompanyColors() || {})) {
+      if (!known.has(key)) known.set(key, { name: key.replace(/\b\w/g, l => l.toUpperCase()), hex });
+    }
+    const clash = window.DB.companyColorConflict?.(color, company, [...known.values()].filter(c => c.name.toLowerCase() !== String(alsoExclude).trim().toLowerCase()));
+    return clash ? new Error(`That colour is ${clash.exact ? 'already used by' : 'too close to'} ${clash.name}. Pick a different colour for ${company}.`) : null;
+  }
+
   async function submitEdit(e, form) {
     e.preventDefault();
     const id = form.dataset.id;
@@ -1323,6 +1346,7 @@
         return;
       }
     }
+    if (entry_type === 'Shift') { const clashError = colorClashError(company, color, state.shifts.find(x => String(x.id) === String(id))?.company || ''); if (clashError) { showRosterError(clashError); return; } }
     const saveBtn = form.querySelector('.edit-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
 
     try {

@@ -25,6 +25,9 @@
   let memorizedCategories = [];
   let moneyPeriod = 'fortnight'; // Money in, money out period — survives re-renders
   let incomeFormOpen = false;
+  let incomeMode = null; // null = auto (collapsed once set), 'shown', 'editing'
+  const incomePref = () => { try { return localStorage.getItem('couple_pwa_income_view'); } catch { return null; } };
+  const setIncomePref = v => { try { localStorage.setItem('couple_pwa_income_view', v); } catch {} };
 
   function billStatus(bill, today) {
     if (bill.is_active === false) return { badge: '', label: 'Paused' };
@@ -216,6 +219,8 @@
     // Money in, money out: fortnightly income vs spending + savings.
     const myId = String(window.DB.currentUser?.id || '');
     const myIncome = incomes.find(i => String(i.user_id) === myId) || null;
+    const incomeSet = !!(myIncome && Number(myIncome.amount) > 0);
+    const incMode = incomeFormOpen ? 'editing' : (!incomeSet ? 'shown' : (incomeMode || (incomePref() === 'shown' ? 'shown' : 'collapsed')));
     const billKind = new Map(bills.map(b => [b.id, window.Settle.isInstallment(b) ? 'installment' : 'regular']));
     const moneyDash = window.Money ? window.Money.summarize({
       rows: spending, members, incomes, period: moneyPeriod, today,
@@ -235,7 +240,10 @@
         <div class="cal-segmented money-period" data-slide-pill role="tablist" aria-label="Period">
           ${[['fortnight','Fortnight'],['month','Month'],['year','Year']].map(([v,l]) => `<button type="button" data-money-period="${v}" class="${moneyPeriod===v?'is-on':''}" aria-selected="${moneyPeriod===v}">${l}</button>`).join('')}
         </div>
-        ${members.length ? members.map(incomeRow).join('') : incomeRow({ user_id: myId, display_name: 'My income' })}
+        ${incMode === 'collapsed'
+          ? `<div class="money-person"><span class="money-person-main"><strong>My income</strong><small>Set and locked</small></span><button type="button" class="btn-ghost money-edit" id="income-show">Show</button></div>`
+          : `${members.length ? members.map(incomeRow).join('') : incomeRow({ user_id: myId, display_name: 'My income' })}
+        ${incMode === 'shown' && incomeSet ? '<div class="lock-actions-row"><button type="button" class="btn-ghost lock-toggle" id="income-hide">Hide</button></div>' : ''}
         <form id="income-form" class="expense-form money-form" ${incomeFormOpen ? '' : 'hidden'}>
           <div class="expense-form-grid">
             <label class="expense-field"><span>Income each fortnight (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="income-amount" type="number" min="0" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0.00" value="${myIncome && Number(myIncome.amount) > 0 ? esc(myIncome.amount) : ''}" required /></div></label>
@@ -243,7 +251,7 @@
           </div>
           <p class="expense-feedback" id="income-feedback" role="status" aria-live="polite"></p>
           <div class="expense-form-actions"><button type="button" class="btn-ghost" id="income-cancel">Cancel</button><button type="submit" class="btn-primary" id="income-save">Save</button></div>
-        </form>
+        </form>`}
         ${moneyDash.hasIncome ? `
         <div class="money-hero-row">
           <span class="dash-ring money-ring ${moneyDash.savedCents < 0 ? 'is-over' : ''}" style="--pct:${Math.max(0, Math.min(100, moneyDash.rate || 0))}" role="img" aria-label="${moneyDash.rate}% saved"><span>${moneyDash.rate}%</span></span>
@@ -408,8 +416,10 @@
     root.querySelectorAll('[data-money-period]').forEach(btn => btn.addEventListener('click', () => {
       if (moneyPeriod !== btn.dataset.moneyPeriod) { moneyPeriod = btn.dataset.moneyPeriod; render(); }
     }));
-    $('#income-edit',root)?.addEventListener('click', () => { incomeFormOpen = !incomeFormOpen; render(); });
-    $('#income-cancel',root)?.addEventListener('click', () => { incomeFormOpen = false; render(); });
+    $('#income-show',root)?.addEventListener('click', () => { incomeMode = 'shown'; setIncomePref('shown'); render(); });
+    $('#income-hide',root)?.addEventListener('click', () => { incomeMode = 'collapsed'; setIncomePref('collapsed'); incomeFormOpen = false; render(); });
+    $('#income-edit',root)?.addEventListener('click', () => { incomeFormOpen = !incomeFormOpen; incomeMode = incomeFormOpen ? 'editing' : 'shown'; render(); });
+    $('#income-cancel',root)?.addEventListener('click', () => { incomeFormOpen = false; incomeMode = 'shown'; render(); });
     $('#income-form',root)?.addEventListener('submit', async event => {
       event.preventDefault();
       const amount = Number($('#income-amount',root).value);
@@ -419,8 +429,8 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor)) { feedback.textContent = 'Pick your pay day.'; return; }
       try {
         const saved = await window.DB.saveIncome(amount, anchor);
-        incomeFormOpen = false;
-        window.UI.notify(saved?.shared ? 'Income saved.' : 'Income saved on this device.');
+        incomeFormOpen = false; incomeMode = 'collapsed'; setIncomePref('collapsed');
+        window.UI.notify(saved?.shared ? 'Income saved and locked.' : 'Income saved on this device and locked.');
         render();
       } catch (err) { feedback.textContent = err.message; }
     });

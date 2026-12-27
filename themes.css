@@ -3233,3 +3233,16 @@ html { scroll-behavior: auto !important; }
 .money-bar { height:10px; border-radius:var(--radius-chip); background:var(--sun-recess); overflow:hidden; }
 .money-bar i { display:block; height:100%; border-radius:var(--radius-chip); background:var(--accent-fill, var(--sun-terra-fill)); }
 @media (max-width:380px){ .money-cat{grid-template-columns:minmax(70px,1fr) minmax(44px,1.4fr) auto 34px; gap:7px} }
+
+/* v147: locked settings sections (Pay rates, My income) */
+.lock-toggle { min-height: 40px; padding: 0 16px; }
+.lock-actions { display: inline-flex; gap: 8px; margin-left: auto; }
+.lock-actions-row { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+.lock-save-row { margin-top: 12px; }
+.pay-rates-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pay-rates-head .lock-toggle { margin-left: auto; }
+.pay-rates-head .lock-actions .lock-toggle { margin-left: 0; }
+.pay-rates-list[aria-readonly="true"] input:disabled,
+.pay-rates-list[aria-readonly="true"] select:disabled { opacity: .75; }
+.pd-date { background: var(--company, var(--accent-fill)); color: var(--on-company, var(--on-accent)); }
+.color-swatch.is-taken { opacity: .35; cursor: not-allowed; }
