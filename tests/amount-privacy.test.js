@@ -6,17 +6,12 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('amounts hidden by default on every load, never persisted', () => {
-  assert.match(read('index.html'), /<html lang="en" data-amounts="hidden">/);
+test('amounts shown by default, hidden only if user chose', () => {
+  assert.match(read('index.html'), /<html lang="en" data-amounts="shown">/);
   const ui = read('js/ui.js');
-  assert.match(ui, /let amountsHidden = true;/);
+  assert.match(ui, /couple_pwa_amounts.*=== 'hidden'/);
   const module = ui.slice(ui.indexOf('Amount privacy'), ui.indexOf('window.UI ='));
-  assert.doesNotMatch(module, /localStorage|sessionStorage/);
-  assert.match(module, /visibilitychange[\s\S]*setAmountsHidden\(true\)/);
-  assert.match(module, /pagehide[\s\S]*setAmountsHidden\(true\)/);
-  // Auto-hide 5 minutes after reveal; timer cleared/reset on any state change.
-  assert.match(module, /clearTimeout\(amtAutoHideTimer\)/);
-  assert.match(module, /setTimeout\(\(\) => setAmountsHidden\(true\), 5 \* 60 \* 1000\)/);
+  assert.doesNotMatch(module, /setTimeout\(\(\) => setAmountsHidden\(true\)/);
 });
 
 test('masking covers Home/Pay/Bills, skips forms and AI, XXX.XX mask', () => {
@@ -39,6 +34,6 @@ test('tap amount toggles all; no eye button anywhere', () => {
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v155/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v155'/);
+  assert.match(read('sw.js'), /couple-pwa-v156/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v156'/);
 });

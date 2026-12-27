@@ -1131,7 +1131,7 @@
   // tap again to hide. No eye button — the amount itself is the toggle. Reveal is memory-only — never
   // persisted — and re-hides when the app is backgrounded. Forms, inputs
   // and AI chat are never masked.
-  let amountsHidden = true;
+  let amountsHidden = (() => { try { return localStorage.getItem('couple_pwa_amounts') === 'hidden'; } catch { return false; } })();
   let amtAutoHideTimer = null;
   const AMT_RE = /((?:[~+\-]\s*)?[$£€¥₹]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
   const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
@@ -1206,10 +1206,7 @@
   }
   const setAmountsHidden = (hidden) => {
     amountsHidden = hidden;
-    clearTimeout(amtAutoHideTimer); amtAutoHideTimer = null;
-    // Banking style: a reveal lasts 5 minutes, then amounts hide again.
-    // Re-revealing resets the timer; a manual tap hides immediately.
-    if (!hidden) amtAutoHideTimer = setTimeout(() => setAmountsHidden(true), 5 * 60 * 1000);
+    try { localStorage.setItem('couple_pwa_amounts', hidden ? 'hidden' : 'shown'); } catch {}
     flipAmounts();
   };
   const toggleAmounts = () => setAmountsHidden(!amountsHidden);
@@ -1219,8 +1216,6 @@
       e.preventDefault(); e.stopPropagation(); toggleAmounts();
     }
   }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !amountsHidden) setAmountsHidden(true); });
-  window.addEventListener('pagehide', () => { if (!amountsHidden) setAmountsHidden(true); });
   let amtQueued = false;
   const amtPending = new Set();
   const queueAmounts = (roots) => {
