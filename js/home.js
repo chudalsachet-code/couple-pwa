@@ -99,7 +99,7 @@
     const item = (action, name, label, add) => `<button type="button" data-go="${action}"${add ? ` data-add="${add}"` : ''}><span>${icon(name, 22)}</span>${label}</button>`;
     return `<section class="hm-actions" aria-label="Quick actions">
       ${item('roster', 'calendar', 'Add shift', 'shift')}${item('shopping', 'cart', 'Shopping', 'shopping')}${item('expenses', 'wallet', 'Expense', 'expense')}
-      ${item('reminders', 'bell', 'Reminder', 'reminder')}${item('chat', 'chat', 'Chat')}${item('ai', 'sparkle', 'Ask AI')}
+      ${item('reminders', 'bell', 'Reminder', 'reminder')}<button type="button" data-open-food><span>${icon('sparkle', 22)}</span>Food</button>${item('ai', 'sparkle', 'Ask AI')}
     </section>`;
   }
 
@@ -205,7 +205,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    if (!window.UI.setHTML(root, `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`)) return;
+    if (!window.UI.setHTML(root, `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${window.FoodView?.homeCardHtml?.() || ''}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`)) return;
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
       const { go, add, date } = button.dataset;

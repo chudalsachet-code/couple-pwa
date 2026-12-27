@@ -3292,3 +3292,35 @@ html { scroll-behavior: auto !important; }
 #view-roster .roster-calendar-main .has-entries::after { content: none; }
 #view-roster .roster-calendar-main .yr-dots { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; gap: 2px; }
 #view-roster .roster-calendar-main .yr-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
+
+/* v153: Food & calories */
+.food-sheet-trigger { display: none !important; }
+.food-home { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.food-home-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.food-home-copy small { color: var(--sun-ink-2); }
+.food-home-add { color: var(--sun-terra-text, var(--sun-ink)); }
+.food-ring { width: 56px; height: 56px; flex: 0 0 56px; transform: rotate(-90deg); }
+.food-ring circle { fill: none; stroke-width: 7; }
+.food-ring-track { stroke: var(--sun-recess); }
+.food-ring-fill { stroke: var(--accent-fill, var(--sun-terra-fill)); stroke-linecap: round; }
+.food-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.food-hero > span { flex: 1 1 auto; display: grid; gap: 2px; }
+.food-hero strong { font-size: 24px; }
+.food-hero small { color: var(--sun-ink-2); }
+.food-goal-btn { min-height: 40px; padding: 0 14px; border: var(--border-card); border-radius: var(--radius-chip); background: var(--sun-recess); color: var(--sun-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.food-add { display: flex; gap: 8px; align-items: stretch; }
+.food-add input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.food-photo-btn { display: inline-flex; align-items: center; min-height: var(--input-h); padding: 0 14px; border: var(--border-card); border-radius: var(--radius-control); background: var(--sun-recess); color: var(--sun-ink); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.food-add-btn { min-height: var(--input-h); padding: 0 18px; }
+.food-status { min-height: 20px; margin: 8px 0 0; color: var(--sun-ink-2); font-size: var(--font-small); }
+.food-confirm { display: grid; gap: 10px; margin: 10px 0; padding: var(--card-pad); border: var(--border-card); border-radius: var(--radius-card); background: var(--sun-recess); }
+.food-confirm label { display: grid; gap: 6px; font-size: var(--font-label); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.food-confirm-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.food-confirm-btns button { min-height: 44px; padding: 0 18px; border-radius: var(--radius-chip); font: inherit; font-weight: 700; cursor: pointer; }
+.food-list { display: grid; gap: 8px; margin-top: 6px; }
+.food-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: var(--border-card); border-radius: var(--radius-control); background: var(--sun-card); }
+.food-row-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.food-row-copy small { color: var(--sun-ink-2); }
+.food-kcal { border: 0; background: none; color: var(--sun-ink); font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; min-height: 44px; }
+.food-del { border: 0; background: none; color: var(--danger, var(--sun-terra-text)); font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+.food-note { display: block; margin-top: 12px; color: var(--sun-ink-2); }
