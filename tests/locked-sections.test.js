@@ -27,7 +27,7 @@ test('my income hides once set with Show/Edit', () => {
   assert.match(exp, /incomeMode = 'collapsed'; setIncomePref\('collapsed'\)/);
 });
 
-test('sw v177', () => assert.match(sw, /v177/));
+test('sw v179', () => assert.match(sw, /v179/));
 
 test('company colours exact everywhere, duplicates blocked', () => {
   const db = fs.readFileSync('js/db.js', 'utf8');

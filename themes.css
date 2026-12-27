@@ -3476,7 +3476,7 @@ select, textarea { padding: var(--space-2) var(--space-3); }
 .home-page .hm-stat:first-child { text-align: left; justify-items: start; padding-left: var(--card-pad) !important; }
 .home-page .hm-stat:nth-child(2) { text-align: center; justify-items: center; border-left: 1px solid var(--sun-line) !important; }
 .home-page .hm-stat:last-child { text-align: right; justify-items: end; padding-right: var(--card-pad) !important; border-left: 1px solid var(--sun-line) !important; }
-.home-page .hm-stat span {
+.home-page .hm-stat > span {
   display: block; min-height: 0; white-space: nowrap;
   font-size: var(--font-label); line-height: 1.2;
   text-transform: uppercase; letter-spacing: .04em; color: var(--sun-ink-2);
@@ -3619,41 +3619,62 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
   ::view-transition-old(expense-sheet), ::view-transition-new(expense-sheet) { animation: none; }
 }
 
-/* v174: Adaptive Contrast — bold colour blocks, text adapts via
+/* v174: Adaptive Contrast — deep violet heroes, text adapts via
    contrast-color() with fixed fallback first. Company colours exact. */
 :root[data-palette="contrast"] {
   --sun-paper:#FFF6E0; --sun-card:#FFFFFF; --sun-recess:#F3E8FF; --sun-recess-2:#E4D4FF;
   --sun-ink:#1B0533; --sun-ink-2:#4A2A6B; --sun-terra:#5B21B6; --sun-terra-deep:#3B0F7A;
-  --sun-sage:#047857; --sun-sage-deep:#065F46; --sun-mustard:#B45309; --sun-mustard-soft:#FFD60A;
+  --sun-sage:#047857; --sun-sage-deep:#065F46; --sun-mustard:#B45309; --sun-mustard-soft:#E4D4FF;
   --sun-night:#1D4ED8; --sun-line:rgba(59,15,122,.18); --sun-line-2:rgba(59,15,122,.38);
-  --sun-wash:rgba(91,33,182,.09); --sun-wash-2:rgba(255,214,10,.22);
+  --sun-wash:rgba(91,33,182,.09); --sun-wash-2:rgba(91,33,182,.12);
   --sun-shadow:0 2px 0 rgba(59,15,122,.9),0 12px 28px rgba(59,15,122,.16);
-  --accent-fill:#5B21B6; --block:#FFD60A; --hero-bg:#FFD60A;
-  --hero-ink:#1B0533; --hero-ink-2:#3B0F7A; --on-accent:#FFFFFF; --radius:18px;
+  --accent-fill:#5B21B6; --block:#4C1D95;
+  --hero-bg:linear-gradient(145deg,#5B21B6,#2E1065);
+  --hero-ink:#FFFFFF; --hero-ink-2:#E4D4FF; --hero-panel:rgba(24,8,48,.55);
+  --on-accent:#FFFFFF; --radius:18px;
   --sun-terra-text:#4C1D95; --sun-sage-text:#065F46; --sun-mustard-text:#92400E; --sun-night-text:#1E40AF;
   --sun-terra-fill:#5B21B6; --success-fill:#047857; --warn:#92400E; --danger:#B91C1C; --danger-fill:#B91C1C;
 }
 :root[data-palette="contrast"][data-theme="dark"] {
   --sun-paper:#12081F; --sun-card:#21103A; --sun-recess:#2D1750; --sun-recess-2:#3B0F7A;
   --sun-ink:#FFF6E0; --sun-ink-2:#E4D4FF; --sun-terra:#C4B5FD; --sun-terra-deep:#5B21B6;
-  --sun-sage:#6EE7B7; --sun-sage-deep:#A7F3D0; --sun-mustard:#FCD34D; --sun-mustard-soft:#FFD60A;
+  --sun-sage:#6EE7B7; --sun-sage-deep:#A7F3D0; --sun-mustard:#FCD34D; --sun-mustard-soft:#4C1D95;
   --sun-night:#93C5FD; --sun-line:rgba(196,181,253,.22); --sun-line-2:rgba(196,181,253,.45);
-  --sun-wash:rgba(196,181,253,.10); --sun-wash-2:rgba(255,214,10,.14);
+  --sun-wash:rgba(196,181,253,.10); --sun-wash-2:rgba(124,58,237,.16);
   --sun-shadow:0 2px 0 rgba(0,0,0,.9),0 14px 34px rgba(0,0,0,.5);
-  --accent-fill:#7C3AED; --block:#FFD60A; --hero-bg:#FFD60A;
-  --hero-ink:#1B0533; --hero-ink-2:#3B0F7A; --on-accent:#FFFFFF;
+  --accent-fill:#7C3AED; --block:#2D1750;
+  --hero-bg:linear-gradient(145deg,#3B1470,#1B0B33);
+  --hero-ink:#FFFFFF; --hero-ink-2:#E4D4FF; --hero-panel:rgba(10,3,24,.55);
+  --on-accent:#FFFFFF;
   --sun-terra-text:#DDD6FE; --sun-sage-text:#6EE7B7; --sun-mustard-text:#FCD34D; --sun-night-text:#BFDBFE;
   --sun-terra-fill:#6D28D9; --success-fill:#047857; --warn:#FCD34D; --danger:#FCA5A5; --danger-fill:#B91C1C;
   --scrim:rgba(5,0,15,.72);
 }
 :root[data-palette="contrast"] .hm-hero, :root[data-palette="contrast"] .money-hero,
 :root[data-palette="contrast"] .expense-hero, :root[data-palette="contrast"] .pay-hero-card {
-  background: var(--block); color: #1B0533; color: contrast-color(var(--block));
-  border: 2px solid var(--sun-ink);
+  background: var(--hero-bg); color: #FFFFFF; color: contrast-color(var(--block));
+  border: 1px solid var(--sun-line-2);
 }
 :root[data-palette="contrast"] .hm-hero h1, :root[data-palette="contrast"] .money-hero h2,
 :root[data-palette="contrast"] .expense-hero h2, :root[data-palette="contrast"] .pay-hero-card .pay-hero-amount {
-  color: #1B0533; color: contrast-color(var(--block));
+  color: #FFFFFF; color: contrast-color(var(--block));
+}
+/* Next-shift panel inside the violet hero: translucent dark purple,
+   white text, readable countdown pill (never brown-on-yellow). */
+:root[data-palette="contrast"] .home-page .hm-next {
+  background: var(--hero-panel) !important; color: #FFFFFF !important;
+  border: 1px solid rgba(228,212,255,.35) !important;
+}
+:root[data-palette="contrast"] .home-page .hm-next .hm-next-label {
+  color: #E4D4FF !important;
+}
+:root[data-palette="contrast"] .home-page .hm-next strong,
+:root[data-palette="contrast"] .home-page .hm-next .hm-next-when {
+  color: #FFFFFF !important;
+}
+:root[data-palette="contrast"] .home-page .hm-next .hm-next-countdown {
+  background: rgba(255,255,255,.16) !important; color: #FFFFFF !important;
+  border: 1px solid rgba(228,212,255,.45) !important;
 }
 :root[data-palette="contrast"] .btn-primary, :root[data-palette="contrast"] .mini-add,
 :root[data-palette="contrast"] .cat-chip.is-selected {
@@ -3731,3 +3752,5 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 .header-more-popover .bot-card-name {
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+
+.home-page .hm-stat strong .amt { font-size: inherit; }
