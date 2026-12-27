@@ -3327,3 +3327,98 @@ html { scroll-behavior: auto !important; }
 .hm-day-dots { position: absolute; top: -11px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
 .hm-stats .hm-stat:last-child { text-align: right; align-items: flex-end; }
 .hm-day-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+
+/* v161: uniform spacing — one scale for every gap, pad and margin */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --gap-card: var(--space-3);
+  --gap-section: var(--section-gap);
+  --page-pad: var(--space-4);
+}
+/* Page: same side/top rhythm on every tab (bottom clearance untouched) */
+.tab-view {
+  padding-top: var(--space-3);
+  padding-left: max(var(--page-pad), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--page-pad), env(safe-area-inset-right, 0px));
+}
+.app-header { padding-left: max(var(--page-pad), env(safe-area-inset-left, 0px)); padding-right: max(var(--page-pad), env(safe-area-inset-right, 0px)); }
+/* Sections and cards: equal space between, equal padding inside */
+.mini-section, .inst-section, .loan-section, .hm-card, .card,
+.hm-hero, .expense-hero, .money-hero, .pay-hero-card, .mini-hero, .wx,
+.hm-stats, .hm-actions, .food-home { margin-bottom: var(--gap-section); }
+.tab-view > :last-child { margin-bottom: 0; }
+.card, .auth-card, .hm-card, .mini-card, .bill-card, .recurring-card,
+.inst-card, .loan-card, .reminder-card, .shopping-card, .account-card,
+.pay-person-card, .pay-rates-card, .pd-card, .expense-history-card,
+.hm-dues-card, .hm-next7-card, .roster-day-panel, .email-confirmed-card,
+.hm-hero, .expense-hero, .money-hero, .pay-hero-card, .mini-hero, .wx {
+  padding: var(--card-pad) !important;
+}
+.stat-card, .dash-tile, .hm-stat, .home-page .hm-stat { padding: var(--space-3) !important; }
+/* Heads and text: same gap under every title, no stray margins */
+.hm-card-head, .mini-head, .page-heading, .pay-rates-head,
+.roster-insights-head, .expense-section-head, .money-dash .money-head {
+  display: flex; align-items: center; gap: var(--gap-card);
+  margin-bottom: var(--space-3);
+}
+.hm-card-head h2, .hm-card-head h3, .mini-head h2, .mini-head h3,
+.page-heading h2, .pay-rates-head h2, .pay-rates-head h3,
+.tab-view h2, .tab-view h3 { margin-top: 0; margin-bottom: var(--space-2); }
+.hm-card-head h2, .hm-card-head h3, .mini-head h2, .mini-head h3,
+.page-heading h2 { margin-bottom: 0; }
+.tab-view p { margin-top: 0; margin-bottom: var(--space-2); }
+.tab-view p:last-child { margin-bottom: 0; }
+/* Grids: one gap for stats, actions, tiles and forms */
+.hm-stats, .hm-actions, .dash-stats, .money-stats, .mini-stats,
+.pay-hero-stats, .expense-form-grid, .company-pay-fields {
+  gap: var(--gap-card) !important;
+}
+.hm-week { gap: var(--space-2); margin-top: var(--space-3); }
+.cal-grid { gap: var(--space-1); }
+/* Lists and rows: same row gap, same row padding */
+.hm-list, .expense-list, .food-list, #view-shopping .shopping-items {
+  display: grid; gap: var(--space-2);
+}
+.mini-row, .hx-row, .reminder-row, .shift-row, .dash-tl-row,
+.hm-due-row, .hm-recent-row, .hm-row, .account-row, .pay-shift-item,
+.food-row, #view-shopping .shop-row {
+  gap: var(--gap-card);
+  padding-top: var(--space-3) !important;
+  padding-bottom: var(--space-3) !important;
+}
+.expense-row, .food-row { padding-left: var(--space-3); padding-right: var(--space-3); }
+#view-shopping .shop-row { padding-left: var(--space-3); padding-right: var(--space-3); }
+/* Buttons and chips: same side padding, same gap in groups */
+.btn-primary, .login-btn, .signup-btn, .shift-save-btn, .edit-save-btn,
+.shop-add-btn, .add-transaction-btn, .push-enable-btn,
+.food-add-btn, #view-shopping .shopping-add-form button { padding-left: var(--space-4); padding-right: var(--space-4); }
+.btn-ghost, .mini-btn, .account-btn, .cal-today-btn, .logout-btn,
+.food-goal-btn, .food-photo-btn, .money-dash .money-toggle { padding-left: var(--space-3); padding-right: var(--space-3); }
+.cat-chip, .type-chip, .dash-chip, .company-chip { padding-left: var(--space-3); padding-right: var(--space-3); }
+.expense-form-actions, .mini-actions, .lock-actions, .lock-actions-row,
+.food-confirm-btns, .pay-export-actions, .food-add, .cat-chips {
+  gap: var(--space-2);
+}
+/* Forms: label sits the same distance above every input */
+.expense-form-grid label, .food-confirm label, .field { display: grid; gap: var(--space-1); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+select, textarea { padding: var(--space-2) var(--space-3); }
+.field-error { margin-top: var(--space-1); }
+/* Sheets and More menu: same padding, same row rhythm */
+.form-sheet.is-open, .edit-shift-form, .theme-sheet, .account-sheet,
+.label-sheet, .time-sheet, .ui-confirm { padding: var(--card-pad); }
+.header-more-popover { padding: var(--space-2); }
+.header-menu-item, .theme-row { gap: var(--gap-card); padding-left: var(--space-3); padding-right: var(--space-3); }
+/* Food / Money / Shop outliers onto the scale */
+.food-home, .food-hero { gap: var(--gap-card); }
+.food-hero { margin-bottom: var(--space-3); }
+.food-confirm { gap: var(--space-2); margin-top: var(--space-2); margin-bottom: var(--space-2); }
+.food-status { margin-top: var(--space-2); }
+.food-note { margin-top: var(--space-3); }
+.money-dash .money-period { margin-top: var(--space-1); margin-bottom: var(--space-2); }
+.money-dash .money-year { gap: var(--space-2) var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); }
+#view-shopping .shopping-card { padding: var(--card-pad) !important; }
