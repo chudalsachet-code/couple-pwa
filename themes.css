@@ -1443,6 +1443,10 @@ input:focus, select:focus, textarea:focus {
 #view-roster .roster-calendar-main .cal-day .ad-num .hol-dot {
   position:absolute; top:1px; right:1px;
 }
+#view-roster .roster-calendar-main .cal-day { position: relative; }
+#view-roster .roster-calendar-main .cal-symbols { position: absolute; top: 2px; right: 3px; font-size: 11px; line-height: 1; }
+#view-roster .roster-calendar-main .yr-day { position: relative; }
+#view-roster .roster-calendar-main .yr-symbols { position: absolute; top: 0; right: 1px; font-size: 8px; line-height: 1; }
 /* Today = filled accent circle; selected = ring; both = filled + outer ring. */
 #view-roster .roster-calendar-main .cal-day.is-today .ad-num {
   background:var(--sun-terra-fill); color:var(--on-accent); font-weight:700;

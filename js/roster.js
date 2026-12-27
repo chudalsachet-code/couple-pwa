@@ -144,6 +144,13 @@
     return colors;
   }
   const dotColors = entries => dotColorsFor(entries, state.filterPerson, n => window.DB.memberColor(n), e => window.DB.entryColor(e));
+  // Event/birthday symbols for a date; birthdays recur every year (month/day).
+  function symbolsFor(dateStr, entries) {
+    const types = new Set((entries || []).filter(e => !isWorkShift(e)).map(e => e.entry_type || 'Event'));
+    const md = String(dateStr).slice(5);
+    if (state.shifts.some(e => e.entry_type === 'Birthday' && String(e.shift_date).slice(5) === md && window.PayUtils.matchesPerson(e, state.filterPerson))) types.add('Birthday');
+    return [...types].slice(0, 2).map(t => typeMeta(t).icon);
+  }
 
   // ---------- Bikram Sambat (BS) conversion ----------
   // Month lengths BS 2000-2099, compact: each digit = days-29 for Baisakh..Chaitra.
@@ -575,7 +582,7 @@
       const holidayName = window.Region.holidayName(dateStr);
       const allDayEntries = allByDate[dateStr] || [];
       const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
-      const specialEntry = visibleEntries.find(e => !isWorkShift(e));
+      const symbols = symbolsFor(dateStr, visibleEntries);
       const dots = dotColors(visibleEntries).slice(0, 3)
         .map(c => `<span class="dot" style="background:${escapeHtml(c)}"></span>`).join('');
       const bs = state.showBs ? adToBs(dateStr) : null;
@@ -596,6 +603,7 @@
       return `<button type="button" class="${cls}" data-date="${dateStr}" aria-label="${escapeHtml(aria)}">
           <span class="ad-num">${date.getDate()}${holidayName ? '<span class="hol-dot" aria-hidden="true"></span>' : ''}</span>
           ${bs ? `<span class="bs-shadow" aria-hidden="true">${bs.day}</span>` : ''}
+          ${symbols.length ? `<span class="cal-symbols" aria-hidden="true">${symbols.join('')}</span>` : ''}
           <span class="cal-dots" aria-hidden="true">${dots}</span>
         </button>`;
     };
@@ -693,11 +701,12 @@
         const dayEntries = model.filteredByDate[ds] || [];
         const count = dayEntries.length;
         const yrDots = dotColors(dayEntries).slice(0, 3).map(c => `<i style="background:${escapeHtml(c)}"></i>`).join('');
+        const yrSymbols = symbolsFor(ds, dayEntries);
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
         const holidayName = window.Region.holidayName(ds);
         const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun is-weekend' : dow === 6 ? 'is-sat is-weekend' : '', holidayName ? 'is-holiday' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}${yrDots ? `<span class="yr-dots" aria-hidden="true">${yrDots}</span>` : ''}</button>`;
+        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}${yrSymbols.length ? `<span class="yr-symbols" aria-hidden="true">${yrSymbols[0]}</span>` : ''}${yrDots ? `<span class="yr-dots" aria-hidden="true">${yrDots}</span>` : ''}</button>`;
       }
       return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="wknd-sat">S</span><span class="wknd-sun">S</span></div><div class="yr-grid">${cells}</div></section>`;
     }).join('');
@@ -728,7 +737,7 @@
     const legendEntries = filtered
       ? companyList(new Map(state.shifts.filter(x => isWorkShift(x) && window.PayUtils.matchesPerson(x, state.filterPerson) && x.company).map(x => [x.company.trim(), window.DB.entryColor(x)])))
       : model.personNames.map(name => ({ name, hex: window.DB.memberColor(name) }));
-    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span><span class="legend-item"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' + legendEntries.slice(0, 8)
+    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span><span class="legend-item"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span><span class="legend-item">🎂 Birthday</span><span class="legend-item">🎉 Event</span>' + legendEntries.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
       .join('') + (legendEntries.length > 8 ? `<span class="legend-item legend-more">+${legendEntries.length - 8} more</span>` : '');
     const slot = slotOf(container, 'calendar');
