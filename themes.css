@@ -2962,3 +2962,9 @@ html[data-refreshing] .tab-view:not(.hidden) .home-page > * {
 #view-roster .roster-calendar-main .cal-topbar { justify-content: space-between !important; }
 #view-roster .roster-calendar-main .cal-month-title { flex: 0 1 auto !important; margin-right: auto !important; justify-content: flex-start !important; text-align: left !important; }
 #view-roster .roster-calendar-main .cal-title-main { margin: 0 auto 0 0 !important; text-align: left !important; }
+
+/* v140: relative tag under Month Year */
+#view-roster .roster-calendar-main .cal-month-title { flex-direction: column !important; align-items: flex-start !important; gap: 3px; }
+#view-roster .roster-calendar-main .cal-title-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1; background: var(--sun-recess, var(--sun-card)); color: var(--sun-ink-2); border: 1px solid var(--sun-line); }
+#view-roster .roster-calendar-main .cal-title-tag.is-today { background: var(--accent-fill, var(--sun-terra-fill)); color: var(--on-accent); border-color: transparent; }
+#view-roster .roster-calendar-main .cal-title-tag.is-future { color: var(--sun-terra-text, var(--sun-ink)); }

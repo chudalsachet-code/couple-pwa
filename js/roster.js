@@ -478,7 +478,7 @@
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar cal-topbar">
-          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span></button>
+          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span><span class="cal-title-tag"></span></button>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-today" class="cal-today-btn">Today</button>
             <details class="cal-menu"><summary class="cal-nav-btn cal-menu-btn" aria-label="Calendar options">⋯</summary>
@@ -690,6 +690,8 @@
     const title = container.querySelector('.cal-month-title');
     const yearly = state.view === 'year';
     title.querySelector('.cal-title-main').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' }) + ' ' + state.year;
+    const tag = title.querySelector('.cal-title-tag');
+    if (tag) { tag.textContent = relativeDayLabel(state.selectedDate, model.todayStr); tag.className = 'cal-title-tag ' + (state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'); }
     container.querySelectorAll('[data-cal-view]').forEach(b => {
       const on = b.dataset.calView === state.view;
       b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));

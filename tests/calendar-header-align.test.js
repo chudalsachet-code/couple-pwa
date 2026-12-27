@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const read = p => fs.readFileSync(p, 'utf8');
 
-test('v139: no arrow buttons; swipe, mouse drag, wheel, keyboard step months', () => {
+test('v140: no arrow buttons; swipe, mouse drag, wheel, keyboard step months', () => {
   const js = read('js/roster.js');
   assert.doesNotMatch(js, /cal-prev|cal-next/);
   assert.doesNotMatch(js, /Previous month|Next month/);
@@ -16,7 +16,7 @@ test('v139: no arrow buttons; swipe, mouse drag, wheel, keyboard step months', (
   assert.match(js, /class="cal-month-title" data-open-date-picker/);
 });
 
-test('v139: header rows aligned, 44px controls, September fits', () => {
+test('v140: header rows aligned, 44px controls, September fits', () => {
   const css = read('themes.css');
   const layer = css.slice(css.indexOf('v138: calendar header'));
   assert.match(layer, /\.cal-topbar \{[^}]*flex-wrap: nowrap/);
@@ -30,5 +30,5 @@ test('v139: header rows aligned, 44px controls, September fits', () => {
   assert.match(layer, /\.cal-weekdays \{[^}]*grid-template-columns: repeat\(7/);
   assert.match(layer, /\.legend-item \{[^}]*text-transform: capitalize/);
   assert.match(layer, /max-width: 340px[\s\S]*cal-title-main \{ font-size: 16\.5px/);
-  assert.match(read('sw.js'), /couple-pwa-v139/);
+  assert.match(read('sw.js'), /couple-pwa-v140/);
 });
