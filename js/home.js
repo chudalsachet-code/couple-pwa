@@ -149,7 +149,7 @@
       ${summary.upcoming.length ? `<div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
       <div class="hm-dues-pace">${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day).` : 'Your upcoming bills are covered.'}</div>` : ''}
       ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
-        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${window.Settle.isInstallment(item) ? `Installment ${window.Settle.installmentInfo(item).paymentsMade+1} of ${window.Settle.installmentInfo(item).paymentsTotal}` : esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
+        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${window.Settle.isInstallment(item) ? `Installment ${window.Settle.installmentInfo(item).paymentsMade+1} of ${window.Settle.installmentInfo(item).paymentsTotal}` : esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' saved':''}</small></span>
         <strong class="hm-due-amount">${money(window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button><button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-recurring="${esc(item.id)}" aria-label="Delete ${esc(item.description)}">Delete</button>
       </div>`).join('') : '<p class="hm-empty hm-dues-empty">No active bills due · Next 30 days</p>'}
       ${summary.upcoming.length ? '<small class="hm-dues-note">Next 30 days</small>' : ''}
@@ -222,7 +222,7 @@
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;
-      if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(item.amount)}) as paid for ${item.next_due}?`,'Mark paid'))return;
+      const amt=window.Settle.isInstallment(item)?window.Settle.installmentInfo(item).nextAmountCents/100:item.amount; if(!await window.UI.confirm(`Mark ${item.description} (${window.Region.money(amt)}) as paid for ${item.next_due}?`,'Mark paid'))return;
       button.disabled=true;
       try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
       catch(err) { window.UI.notify(err.message); button.disabled=false; }

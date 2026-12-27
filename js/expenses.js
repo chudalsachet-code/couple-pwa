@@ -109,17 +109,17 @@
       const variable = isVariable(bill);
       const covered = Math.min(cents(bill.amount), Math.max(0, cents(bill.covered_amount)));
       const progress = cents(bill.amount) ? Math.round(covered / cents(bill.amount) * 100) : 0;
-      const pill = bill.is_active === false ? 'Paused' : status.label === 'Paid' ? 'Paid' : status.badge === 'is-overdue' ? 'Overdue' : 'Due';
+      const pill = bill.is_active === false ? 'Paused' : status.badge === 'is-overdue' ? 'Overdue' : status.label === 'Due today' ? 'Due today' : status.label.startsWith('Due in') ? status.label : 'Due';
       return `<article class="bill-card mini-card">
         <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(bill.description)}, ${money(bill.amount)}">
           <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(bill.category)}</span>
           <span class="mini-main"><strong>${esc(bill.description)}</strong><small>Due ${dateLabel(bill.next_due)} · ${variable ? 'Varies' : 'Fixed'}</small></span>
-          <span class="mini-end"><strong>${variable ? '~' : ''}${money(bill.amount)}</strong><span class="bill-badge ${status.badge}">${pill}</span></span>
+          <span class="mini-end"><strong>${variable ? '~' : ''}${money(bill.amount)}</strong><span class="bill-badge ${status.badge === 'is-paid' ? '' : status.badge}">${pill}</span></span>
           <span class="mini-chevron" aria-hidden="true">›</span>
         </button>
         <div class="mini-actions" hidden>
           <small>${esc(howOftenLabel(bill.billing_cycle))} · ${esc(bill.paid_by || 'Household')}${bill.pending ? ' · Syncing' : ''}</small>
-          ${isMine(bill) ? `<label class="recurring-cover"><span>Set aside</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" inputmode="decimal" enterkeyhint="done" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Set aside for ${esc(bill.description)}" /><small>${progress}%</small></label>` : ''}
+          ${isMine(bill) ? `<label class="recurring-cover"><span>Saved for this bill</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" inputmode="decimal" enterkeyhint="done" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Saved for ${esc(bill.description)}" /><small>${progress}% of ${money(bill.amount)}</small></label>` : ''}
           ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" enterkeyhint="done" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
           <div class="mini-btns">
             <button type="button" class="btn-primary mini-pay" data-pay-recurring="${esc(bill.id)}" ${bill.is_active===false?'disabled':''}>Pay</button>
@@ -228,7 +228,7 @@
         <div class="mini-stats dash-stats">
           ${dueTile('Due in 7 days', dash.due7)}
           ${dueTile('Due in 30 days', dash.due30)}
-          <div class="dash-tile"><span>Everyday</span><strong>${money(everydayMonth)}</strong><small>this month</small></div>
+          <div class="dash-tile"><span>Everyday</span><strong>${money(everydayMonth)}</strong><small>one-time spending this month</small></div>
           ${Array.isArray(loans)
             ? `<div class="dash-tile"><span>Money lent</span><strong>${money(loansOutstanding)}</strong><small>left to come back</small></div>`
             : `<div class="dash-tile"><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong><small>this month</small></div>`}
@@ -300,10 +300,10 @@
         ${plans.length ? activePlans.map(planCard).join('') + donePlans.map(planCard).join('') : '<p class="mini-empty">No installments yet.</p>'}
       </section>
       <section class="card recurring-card mini-section">
-        <div class="mini-head"><h3>Regular bills</h3><span>${money(billsStillToPay)} due</span></div>
+        <div class="mini-head"><h3>Regular bills</h3><span>${money(sum(plainBills.filter(b=>b.is_active!==false && b.next_due <= new Date(new Date(today+'T00:00:00Z').getTime()+30*86400000).toISOString().slice(0,10))))} due in 30 days</span></div>
         ${plainBills.length ? billGroup('Due now', dueNow) + billGroup('Coming up', comingUp) + billGroup('Paused', paused)
           : '<p class="mini-empty">No bills yet.</p>'}
-        ${billPayments.length ? `<div class="bill-group"><h4>Paid</h4>${billPayments.slice(0,5).map(r=>`<div class="mini-paid-row"><span>${esc(r.description)} · ${dateLabel(r.spent_on)}</span><strong>${money(r.amount)}</strong>${isMine(r) ? `<button type="button" class="expense-edit" data-edit="${esc(r.id)}">Edit</button><button type="button" class="expense-delete" data-delete="${esc(r.id)}" aria-label="Delete ${esc(r.description)}">×</button>` : ''}</div>`).join('')}</div>` : ''}
+        ${billPayments.length ? `<div class="bill-group"><h4>Paid</h4>${billPayments.slice(0,5).map(r=>{const nm=r.description || bills.find(b=>b.id===r.recurring_id)?.description || r.category || 'Bill payment';return `<div class="mini-paid-row"><span>${esc(nm)} · ${dateLabel(r.spent_on)}</span><strong>${money(r.amount)}</strong>${isMine(r) ? `<button type="button" class="expense-edit" data-edit="${esc(r.id)}">Edit</button><button type="button" class="expense-delete swipe-source" tabindex="-1" aria-hidden="true" data-delete="${esc(r.id)}" aria-label="Delete ${esc(nm)}">Delete</button>` : ''}</div>`;}).join('')}</div>` : ''}
       </section>` : ''}
       <section class="card expense-history-card mini-section">
         <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span></div>
@@ -561,7 +561,7 @@
     }));
     root.querySelectorAll('[data-settle]').forEach(btn=>btn.addEventListener('click',async()=>{
       const t=owed[Number(btn.dataset.settle)];
-      if(!await window.UI.confirm(`Record that ${memberName(t.from)} paid ${memberName(t.to)} ${money(t.cents/100)}?`,'Record'))return;
+      if(!await window.UI.confirm(`Mark paid: ${memberName(t.from)} pays ${memberName(t.to)} ${money(t.cents/100)} today (${dateLabel(today)})?`,'Mark paid'))return;
       btn.disabled=true; btn.classList.add('is-confirming'); try { await window.DB.recordSettlement(t); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
     root.querySelectorAll('[data-stop]').forEach(btn=>btn.addEventListener('click',async()=>{

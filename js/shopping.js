@@ -22,7 +22,7 @@
           ${loadError ? `<div class="shopping-empty" role="alert"><strong>Shopping list could not be synced</strong><p>${escapeHtml(loadError)}</p><button type="button" id="shop-retry" class="btn-ghost">Try again</button></div>` : items.length ? items.map(item => `
             <div class="shop-row ${item.checked ? 'done' : ''}">
               <label class="shop-item-main"><input type="checkbox" class="shop-check" data-id="${String(item.id).replace(/[^a-zA-Z0-9-]/g,'')}" ${item.checked ? 'checked' : ''}/><span class="shop-item-text">${escapeHtml(item.name)}</span></label>
-              <button type="button" class="shop-delete" data-delete-id="${String(item.id).replace(/[^a-zA-Z0-9-]/g,'')}" aria-label="Delete ${escapeHtml(item.name)}" title="Delete item">×</button>
+              <button type="button" class="shop-delete swipe-source" tabindex="-1" aria-hidden="true" data-delete-id="${String(item.id).replace(/[^a-zA-Z0-9-]/g,'')}" aria-label="Delete ${escapeHtml(item.name)}" >Delete</button>
             </div>`).join('') : '<div class="shopping-empty"><span class="shopping-empty-icon">' + (window.UIIcons?.cart?.(34) || '') + '</span><strong>Your list is clear</strong><p>Add something you need and it will appear on both devices.</p></div>'}
         </div>
         ${items.some(i => i.checked) ? '<button type="button" id="shop-clear" class="btn-ghost shop-clear">Remove ticked items</button>' : ''}

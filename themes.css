@@ -3206,3 +3206,6 @@ html { scroll-behavior: auto !important; }
 .transfer-list .header-menu-item { justify-content: space-between; }
 .transfer-status { width: 18px; text-align: center; font-weight: 800; color: var(--sun-terra-text, var(--sun-ink)); }
 [data-transfer][data-state="busy"] { opacity: .55; pointer-events: none; }
+
+/* v145: no visible X delete - swipe reveals Delete */
+.swipe-source { position:absolute !important; width:1px !important; height:1px !important; min-width:0 !important; min-height:0 !important; overflow:hidden; opacity:0; pointer-events:none; }
