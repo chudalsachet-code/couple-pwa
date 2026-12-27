@@ -113,6 +113,8 @@
   #view-roster .cal-grid { grid-auto-rows: 66px; }
   #view-roster .cal-grid:has(.bs-shadow) { grid-auto-rows: 74px; }
   #view-roster .cal-grid:has(.bs-shadow) .cal-day { height: 74px; min-height: 74px; }
+  #view-roster .roster-calendar-main .cal-day { height: 66px; min-height: 66px; }
+  #view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) .cal-day { height: 74px; min-height: 74px; }
   #view-roster .yr-year, #view-roster [data-slot="calendar"] .yr-year {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
   }
@@ -877,4 +879,3 @@
   #view-shopping .shopping-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-

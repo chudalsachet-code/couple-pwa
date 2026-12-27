@@ -64,7 +64,8 @@ test('ui.js publishes visualViewport vars for sheets', () => {
   assert.match(ui, /setProperty\('--vv-top'/);
   assert.match(ui, /setProperty\('--kb-inset'/);
   assert.match(ui, /visualViewport\?\.addEventListener\('resize', syncVisualViewport/);
-  assert.match(ui, /visualViewport\?\.addEventListener\('scroll', syncVisualViewport/);
+  assert.doesNotMatch(ui, /visualViewport\?\.addEventListener\('scroll', syncVisualViewport/, 'scroll bursts must not rewrite sheet geometry');
+  assert.match(ui, /if \(next === vvLast\) return/, 'unchanged viewport writes nothing');
   assert.match(ui, /scale \|\| 1\) > 1\.01/, 'pinch-zoom is not mistaken for the keyboard');
 });
 

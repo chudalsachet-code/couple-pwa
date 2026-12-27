@@ -53,6 +53,7 @@
     shifts: [],
     colorInitialized: false,
     weather: {},
+    weatherPlace: null,
     weatherStatus: 'off',
     weatherEnabled: (() => { try { return localStorage.getItem('roster_calendar_weather') !== '0'; } catch (_) { return true; } })(),
     legacyMarks: (() => { try { return JSON.parse(localStorage.getItem('roster_calendar_marks') || '{}') || {}; } catch (_) { return {}; } })(),
@@ -323,10 +324,10 @@
   async function loadWeather({ manual = false } = {}) {
     state.weatherStatus = 'loading';
     try {
-      const { days, at } = await window.Weather.load({ manual });
-      state.weather = days; state.weatherAt = at; state.weatherStatus = 'ready';
+      const { days, at, place } = await window.Weather.load({ manual });
+      state.weather = days; state.weatherAt = at; state.weatherPlace = place || null; state.weatherStatus = 'ready';
     } catch (error) {
-      state.weather = {}; state.weatherStatus = error?.denied ? 'denied' : 'error';
+      state.weather = {}; state.weatherPlace = null; state.weatherStatus = error?.denied ? 'denied' : 'error';
       if (manual) window.UI.notify(error?.message || 'Could not load weather forecast.');
     }
   }
@@ -345,8 +346,10 @@
     const clock = v => v ? new Date(v).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : '—';
     const at = d => new Date(d + 'T12:00:00');
     const label = shown === todayStr ? 'Today' : at(shown).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
+    const place = state.weatherPlace;
+    const placeHtml = place?.line1 ? `<div class="wx-place"><strong>${escapeHtml(place.line1)}</strong><span>${escapeHtml(place.line2 || '')}</span></div>` : '';
     return `<section class="wx wx-${wx.kind}" aria-label="Local weather">
-      <div class="wx-now"><div><small>${escapeHtml(label)}</small><strong>${n(wx.temp, '°')}</strong><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
+      <div class="wx-now"><div class="wx-now-main"><small>${escapeHtml(label)}</small><div class="wx-temp-row"><strong class="wx-temp">${n(wx.temp, '°')}</strong>${placeHtml}</div><span>${escapeHtml(wx.description)} · low ${n(wx.min, '°')} · feels ${n(wx.feels, '°')}</span></div><i>${wx.icon}</i></div>
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
       <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
@@ -475,7 +478,7 @@
       <div class="roster-calendar-layout">
       <div class="card roster-calendar-main">
         <div class="filter-bar cal-topbar">
-          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span><span class="cal-title-chev" aria-hidden="true">⌄</span></button>
+          <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span></button>
           <div class="calendar-filter-tools">
             <button type="button" id="cal-prev" class="cal-nav-btn" aria-label="Previous month">‹</button>
             <button type="button" id="cal-next" class="cal-nav-btn" aria-label="Next month">›</button>
@@ -676,8 +679,9 @@
         const dotColor = count ? window.DB.entryColor(dayEntries[0]) : '';
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
-        const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun' : dow === 6 ? 'is-sat' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-        cells += `<button type="button" class="${cls}" data-year-date="${ds}"${dotColor ? ` style="--yr-dot:${escapeHtml(dotColor)}"` : ''} aria-label="${ds}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
+        const holidayName = window.Region.holidayName(ds);
+        const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun is-weekend' : dow === 6 ? 'is-sat is-weekend' : '', holidayName ? 'is-holiday' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
+        cells += `<button type="button" class="${cls}" data-year-date="${ds}"${dotColor ? ` style="--yr-dot:${escapeHtml(dotColor)}"` : ''} aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
       }
       return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="wknd-sat">S</span><span class="wknd-sun">S</span></div><div class="yr-grid">${cells}</div></section>`;
     }).join('');
@@ -705,7 +709,7 @@
     toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? 'Weather…' : state.weatherEnabled ? 'Weather on' : 'Weather off';
 
     const monthCompanies = companyList(model.monthLegend || model.companyLegend);
-    const legendItems = monthCompanies.slice(0, 8)
+    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span><span class="legend-item"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' + monthCompanies.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
       .join('') + (monthCompanies.length > 8 ? `<span class="legend-item legend-more">+${monthCompanies.length - 8} more</span>` : '');
     const slot = slotOf(container, 'calendar');

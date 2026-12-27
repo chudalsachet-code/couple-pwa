@@ -2417,3 +2417,147 @@ input[type="time"]::-webkit-date-and-time-value{
   #view-expenses .dash-chip{display:none}
   #view-expenses .dash-next-end>strong{font-size:17px}
 }
+
+/* ---------- v129: boxed calendar, weekend/holiday, weather place, calm sheets ---------- */
+/* Reserve the scrollbar track always: locking the body for a sheet can no
+   longer change the page width and shift everything sideways. */
+html { scrollbar-gutter: stable; }
+
+/* Form sheets: gentle rise, no slo-mo overshoot shake. Menus keep spatial. */
+.form-sheet.spatial-pop.spatial-pop.spatial-pop,
+.edit-shift-form.spatial-pop.spatial-pop.spatial-pop {
+  animation: sheet-calm-in .32s cubic-bezier(.22,.9,.3,1) both;
+}
+@keyframes sheet-calm-in {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.form-sheet.spatial-closing.spatial-closing.spatial-closing,
+.edit-shift-form.spatial-closing.spatial-closing.spatial-closing {
+  animation: sheet-calm-out .22s ease-in both !important;
+}
+@keyframes sheet-calm-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(10px) scale(.99); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-sheet.spatial-pop, .edit-shift-form.spatial-pop,
+  .form-sheet.spatial-closing, .edit-shift-form.spatial-closing { animation: none !important; }
+}
+
+/* Weather: precise place in 2 lines, right of the temperature. */
+.wx-now-main { min-width: 0; }
+.wx-temp-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.wx-place { display: grid; gap: 1px; min-width: 0; }
+.wx-place strong {
+  font-size: 15px; font-weight: 750; line-height: 1.2; letter-spacing: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wx-place span {
+  font-size: 12.5px; font-weight: 600; line-height: 1.2; opacity: .85;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wx-now > i { flex: 0 0 auto; font-size: 46px; }
+@media (max-width: 380px) { .wx-now > i { font-size: 36px; } .wx-place strong { font-size: 13.5px; } }
+
+/* Calendar: systematic bordered boxes, gap 4. Weekend = faded yellow,
+   public holiday = distinct red tint + dot (holiday wins over weekend). */
+#view-roster .roster-calendar-main .cal-weekdays { gap: 4px; margin-bottom: 4px; }
+#view-roster .roster-calendar-main .cal-weekdays .wknd {
+  color: color-mix(in srgb, #B8860B 72%, var(--sun-ink));
+}
+#view-roster .roster-calendar-main .cal-grid { gap: 4px; grid-auto-rows: 56px; }
+#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) { grid-auto-rows: 64px; }
+#view-roster .roster-calendar-main .cal-day,
+#view-roster .roster-calendar-main .cal-day.is-weekend,
+#view-roster .roster-calendar-main .cal-day.is-holiday,
+#view-roster .roster-calendar-main .cal-day.is-selected,
+#view-roster .roster-calendar-main .cal-day.is-today {
+  height: 56px; min-height: 56px; padding: 4px 1px 5px; gap: 1px;
+  border: 1px solid var(--sun-line); border-radius: 12px;
+  background: color-mix(in srgb, var(--sun-card) 72%, var(--sun-recess));
+  box-shadow: none; overflow: hidden;
+}
+#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) .cal-day { height: 64px; min-height: 64px; }
+#view-roster .roster-calendar-main .cal-day .ad-num { width: 30px; height: 30px; min-width: 30px; flex: 0 0 30px; font-size: 16px; }
+#view-roster .roster-calendar-main .cal-day.is-weekend {
+  background: color-mix(in srgb, #E3B93E 20%, var(--sun-card));
+  border-color: color-mix(in srgb, #B8860B 38%, var(--sun-line));
+}
+#view-roster .roster-calendar-main .cal-day.is-weekend .ad-num {
+  color: color-mix(in srgb, #8A6508 78%, var(--sun-ink)); font-weight: 700;
+}
+#view-roster .roster-calendar-main .cal-day.is-holiday {
+  background: color-mix(in srgb, var(--danger) 15%, var(--sun-card));
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--sun-line));
+}
+#view-roster .roster-calendar-main .cal-day.is-holiday .ad-num { color: var(--danger); font-weight: 800; }
+#view-roster .roster-calendar-main .cal-day.is-other { opacity: .52; }
+#view-roster .roster-calendar-main .cal-day.is-other .ad-num { opacity: 1; }
+#view-roster .roster-calendar-main .cal-day.is-selected,
+#view-roster .roster-calendar-main .cal-grid.has-slide-pill .cal-day.is-selected {
+  background: color-mix(in srgb, var(--sun-terra) 12%, var(--sun-card)) !important;
+  border-color: var(--sun-terra-text);
+  box-shadow: inset 0 0 0 1px var(--sun-terra-text);
+}
+#view-roster .roster-calendar-main .cal-day.is-today { border-color: var(--sun-terra-text); }
+#view-roster .roster-calendar-main .cal-day.is-today .ad-num {
+  background: var(--sun-terra-fill); color: var(--on-accent); font-weight: 800;
+}
+#view-roster .roster-calendar-main .cal-day.is-today.is-selected .ad-num {
+  box-shadow: 0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
+}
+#view-roster .roster-calendar-main .cal-day:active { transform: none; }
+#view-roster .roster-calendar-main .legend-swatch {
+  width: 12px; height: 12px; flex: 0 0 12px; border-radius: 4px; display: inline-block;
+  border: 1px solid var(--sun-line);
+}
+#view-roster .roster-calendar-main .legend-weekend {
+  background: color-mix(in srgb, #E3B93E 28%, var(--sun-card));
+  border-color: color-mix(in srgb, #B8860B 45%, var(--sun-line));
+}
+#view-roster .roster-calendar-main .legend-holiday {
+  background: color-mix(in srgb, var(--danger) 20%, var(--sun-card));
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--sun-line));
+}
+
+/* Year mini-grid: same boxes, smaller. */
+#view-roster .roster-calendar-main .yr-weekdays,
+#view-roster .roster-calendar-main .yr-grid { gap: 3px; }
+#view-roster .roster-calendar-main .yr-weekdays .wknd-sat,
+#view-roster .roster-calendar-main .yr-weekdays .wknd-sun {
+  color: color-mix(in srgb, #B8860B 72%, var(--sun-ink));
+}
+#view-roster .roster-calendar-main .yr-day {
+  min-height: 34px; padding: 2px 0 7px; border: 1px solid var(--sun-line);
+  border-radius: 9px; background: color-mix(in srgb, var(--sun-card) 72%, var(--sun-recess));
+}
+#view-roster .roster-calendar-main .yr-day.has-bs { min-height: 42px; }
+#view-roster .roster-calendar-main .yr-empty {
+  border: 1px solid color-mix(in srgb, var(--sun-line) 45%, transparent);
+  border-radius: 9px; background: transparent;
+}
+#view-roster .roster-calendar-main .yr-day.is-weekend {
+  background: color-mix(in srgb, #E3B93E 20%, var(--sun-card));
+  border-color: color-mix(in srgb, #B8860B 38%, var(--sun-line));
+  color: color-mix(in srgb, #8A6508 78%, var(--sun-ink)); font-weight: 700;
+}
+#view-roster .roster-calendar-main .yr-day.is-holiday {
+  background: color-mix(in srgb, var(--danger) 15%, var(--sun-card));
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--sun-line));
+  color: var(--danger); font-weight: 800;
+}
+#view-roster .roster-calendar-main .yr-day.is-selected,
+#view-roster .roster-calendar-main .yr-year.has-slide-pill .yr-day.is-selected {
+  background: color-mix(in srgb, var(--sun-terra) 14%, var(--sun-card)) !important;
+  border-color: var(--sun-terra-text); color: var(--sun-terra-text);
+  box-shadow: inset 0 0 0 1px var(--sun-terra-text);
+}
+#view-roster .roster-calendar-main .yr-day.is-today {
+  background: var(--sun-terra-fill); color: var(--on-accent); font-weight: 800;
+  border-color: var(--sun-terra-fill);
+}
+#view-roster .roster-calendar-main .yr-day.is-today.is-selected {
+  background: var(--sun-terra-fill) !important; color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
+}

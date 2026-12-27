@@ -122,19 +122,27 @@
   // also shrinks visualViewport.height, so ignore it for the keyboard inset.
   // app.js publishes the same numbers as --ai-* for the chat panel; sheets
   // use these generic names so they work even before app.js runs.
+  let vvFrame = 0, vvLast = '';
   function syncVisualViewport() {
-    const viewport = window.visualViewport;
-    const height = viewport?.height || window.innerHeight || root.clientHeight;
-    const top = viewport?.offsetTop || 0;
-    const zoomed = (viewport?.scale || 1) > 1.01;
-    const keyboard = viewport && !zoomed ? Math.max(0, window.innerHeight - height - top) : 0;
-    root.style.setProperty('--vv-height', `${Math.round(height)}px`);
-    root.style.setProperty('--vv-top', `${Math.round(zoomed ? 0 : top)}px`);
-    root.style.setProperty('--kb-inset', `${Math.round(keyboard)}px`);
+    if (vvFrame) return; // coalesce resize/scroll bursts into one frame
+    vvFrame = requestAnimationFrame(() => {
+      vvFrame = 0;
+      const viewport = window.visualViewport;
+      const height = viewport?.height || window.innerHeight || root.clientHeight;
+      const top = viewport?.offsetTop || 0;
+      const zoomed = (viewport?.scale || 1) > 1.01;
+      const keyboard = viewport && !zoomed ? Math.max(0, window.innerHeight - height - top) : 0;
+      const next = `${Math.round(height)}|${Math.round(zoomed ? 0 : top)}|${Math.round(keyboard)}`;
+      if (next === vvLast) return; // no geometry change: no style write, no sheet jitter
+      vvLast = next;
+      const [h, t, k] = next.split('|');
+      root.style.setProperty('--vv-height', `${h}px`);
+      root.style.setProperty('--vv-top', `${t}px`);
+      root.style.setProperty('--kb-inset', `${k}px`);
+    });
   }
   syncVisualViewport();
   window.visualViewport?.addEventListener('resize', syncVisualViewport, { passive: true });
-  window.visualViewport?.addEventListener('scroll', syncVisualViewport, { passive: true });
   window.addEventListener('resize', syncVisualViewport, { passive: true });
   window.addEventListener('orientationchange', syncVisualViewport, { passive: true });
 
@@ -406,8 +414,8 @@
   const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet, .theme-sheet-backdrop, .patro-picker-backdrop';
   let lockedScrollY = 0;
   let scrollIsLocked = false;
-  const syncLock = () => {
-    const shouldLock = Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form, ' + OVERLAYS));
+  const syncLock = (force) => {
+    const shouldLock = force === true || Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form, ' + OVERLAYS));
     if (shouldLock && !scrollIsLocked) {
       lockedScrollY = window.scrollY || window.pageYOffset || 0;
       scrollIsLocked = true;
@@ -472,18 +480,29 @@
     card.before(trigger, scrim);
     let returnFocusTo = null;
     let closeTimer = null;
-    const show = (on, { focus = true } = {}) => {
+    let pendingClose = null;
+    const show = (on, { focus = true, after = null } = {}) => {
       const wasOpen = card.classList.contains('is-open');
       if (on) openSheets.add(id); else openSheets.delete(id);
+      if (on && !wasOpen) syncLock(true); // freeze the page before the sheet paints: no scroll jump
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; card.classList.remove('spatial-closing'); scrim.classList.remove('spatial-closing'); }
       if (!on && wasOpen && focus && !reducedMotion()) {
-        // Shrink back into the button that opened it, then hide.
+        // Shrink back into the button that opened it, then hide. onClose
+        // (which may re-render the page) and focus return wait until the
+        // sheet is gone and scroll is restored, so nothing shakes behind it.
+        pendingClose = after;
         card.classList.remove('spatial-pop'); card.classList.add('spatial-closing');
         scrim.classList.add('spatial-closing');
         closeTimer = setTimeout(() => {
           closeTimer = null;
-          if (!openSheets.has(id)) { card.classList.remove('is-open', 'spatial-closing'); scrim.hidden = true; scrim.classList.remove('spatial-closing'); syncLock(); }
-        }, 300);
+          if (!openSheets.has(id)) {
+            card.classList.remove('is-open', 'spatial-closing'); scrim.hidden = true; scrim.classList.remove('spatial-closing');
+            syncLock();
+            if (returnFocusTo?.isConnected) returnFocusTo.focus({ preventScroll: true });
+            returnFocusTo = null;
+            const done = pendingClose; pendingClose = null; done?.();
+          }
+        }, 230);
       } else {
         if (!on) card.classList.remove('spatial-pop', 'spatial-closing');
         if (on) card.classList.remove('spatial-closing');
@@ -495,19 +514,20 @@
       const at = sheetStack.findIndex(entry => entry.close === close);
       if (on && at === -1) sheetStack.push({ close, card });
       if (!on && at !== -1) sheetStack.splice(at, 1);
-      syncLock();
+      syncLock(on ? true : undefined);
+      if (!on && after && !(wasOpen && focus && !reducedMotion())) after();
       if (!focus || on === wasOpen) return;
       if (on) {
         // Never focus a field on open: that pops the keyboard and jumps the
         // sheet before the person has chosen what to type. Focus returns to
         // the opener on close (a button, so no keyboard there either).
         returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : trigger;
-      } else if (returnFocusTo?.isConnected) {
+      } else if (!closeTimer && returnFocusTo?.isConnected) {
         returnFocusTo.focus({ preventScroll: true });
         returnFocusTo = null;
       }
     };
-    const close = () => { show(false); onClose?.(); };
+    const close = () => show(false, { after: onClose });
     trigger.addEventListener('click', () => show(true));
     scrim.addEventListener('click', close);
     bar.querySelector('.sheet-close').addEventListener('click', close);
