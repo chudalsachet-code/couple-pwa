@@ -3929,3 +3929,9 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 
 /* v193: tabular digits on amounts only */
 .amt, .dash-tile strong, .hm-stat strong, .money-total, .expense-total, .stat-value { font-variant-numeric: tabular-nums; }
+
+/* v195: edge text, no side padding holding it back */
+#view-expenses .bills-dash .dash-tile.tile-left { padding-left: var(--space-3) !important; }
+#view-expenses .bills-dash .dash-tile.tile-right { padding-right: var(--space-3) !important; }
+#view-home .home-page .hm-stat:last-child { padding-right: var(--space-3) !important; }
+#view-home .home-page .hm-stat:first-child { padding-left: var(--space-3) !important; }
