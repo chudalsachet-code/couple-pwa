@@ -3507,3 +3507,47 @@ select, textarea { padding: var(--space-2) var(--space-3); }
 .home-page .hm-day.is-today { background: color-mix(in srgb, var(--sun-terra) 18%, var(--sun-card)); border-color: var(--sun-terra-text); }
 .home-page .hm-day.is-today small, .home-page .hm-day.is-today b { color: var(--sun-terra-text); }
 .home-page .hm-day-dots { position: absolute; top: -11px; left: 0; right: 0; display: flex; justify-content: center; gap: var(--space-1); }
+
+/* v168: text-box trim, progressive enhancement only.
+   Single-line headings, labels, buttons and stat values: padding and gaps
+   are measured from the letters (cap height to baseline) instead of the
+   font's hidden half-leading, so the spacing scale reads true to the pixel.
+   Browsers without support keep today's spacing exactly. Multi-line body
+   text, form fields and calendar date cells are deliberately excluded:
+   trimming there would cramp wrapped lines and fixed-height date boxes.
+   Heading margins stay on the spacing scale unchanged; the one tuned gap
+   that relied on hidden leading (stat label to value) steps up one token. */
+@supports (text-box: trim-both cap alphabetic) {
+  /* Headings and card titles */
+  .app-header h1, .app-header h2, .page-title,
+  .tab-view h1, .tab-view h2, .tab-view h3,
+  .expense-section-title h3, .pay-card-title, .shopping-heading,
+  .bot-settings-title, .time-modal-head h3, .account-body h3,
+  .account-body h4, .bill-group h4, .money-sub,
+  .roster-insights-head strong {
+    text-box: trim-both cap alphabetic;
+  }
+  /* Single-line labels and eyebrows */
+  .eyebrow, .roster-insights-eyebrow, .hm-next-label, .expense-kicker,
+  .pay-hero-label, .mini-hero-label, .stat-label, .field-label,
+  .time-modal-label, .home-page .hm-stat span, .dash-tile span {
+    text-box: trim-both cap alphabetic;
+  }
+  /* Buttons and chips (fixed min-heights, so no layout shift) */
+  .btn-primary, .btn-ghost, .mini-btn, .account-btn, .login-btn,
+  .signup-btn, .shift-save-btn, .edit-save-btn, .shop-add-btn,
+  .add-transaction-btn, .push-enable-btn, .logout-btn, .cal-today-btn,
+  .cat-chip, .type-chip, .dash-chip, .company-chip,
+  .mini-chip, .bill-badge, .home-page .hm-next7-count {
+    text-box: trim-both cap alphabetic;
+  }
+  /* Stat and hero values */
+  .home-page .hm-stat strong, .dash-tile strong, .stat-value,
+  .pay-hero-amount, .roster-insights-total {
+    text-box: trim-both cap alphabetic;
+  }
+  /* Compensation: label-to-value gap was tuned with hidden leading inside
+     it; one token up keeps the same visual separation, now measured
+     letter to letter. Card min-height is fixed, so nothing grows. */
+  .home-page .hm-stat { gap: var(--space-2); }
+}
