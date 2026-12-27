@@ -83,8 +83,8 @@ test('dashboard markup: next payment, due tiles, settle, timeline', () => {
   assert.match(js, /Next payment ·/);
   assert.match(js, /dash-ring" style="--pct:/);
   assert.match(js, /isMine\(nextPay\.bill\) \? `<button[^>]*data-pay-recurring=/, 'pay action own only');
-  assert.match(js, /dueTile\('Due in 7 days', dash\.due7\)/);
-  assert.match(js, /dueTile\('Due in 30 days', dash\.due30\)/);
+  assert.match(js, /dueTile\('Due in 7 days', dash\.due7, 'right'\)/);
+  assert.match(js, /dueTile\('Due in 30 days', dash\.due30, 'left'\)/);
   assert.match(js, /<span>Everyday<\/span>/);
   assert.match(js, /<span>Money lent<\/span>/);
   assert.match(js, /Everyone is square/);
@@ -104,5 +104,5 @@ test('dashboard CSS: full-width sections, theme-token decoration', () => {
   const desk = read('desktop.css');
   assert.match(desk, /\.dash-stats \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
   assert.match(desk, /\.dash-upcoming \{ grid-column: 1 \/ -1; \}/);
-  assert.match(read('sw.js'), /couple-pwa-v149/);
+  assert.match(read('sw.js'), /couple-pwa-v150/);
 });

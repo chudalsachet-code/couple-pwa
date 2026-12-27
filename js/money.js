@@ -1,5 +1,6 @@
 // Money in, money out: pure calculations for the income + savings
 // dashboard. All sums in cents. Income is entered per fortnight;
+// a week counts half a fortnight,
 // a month counts 26/12 fortnights and a year counts 26.
 (() => {
   'use strict';
@@ -24,14 +25,15 @@
       const y = Number(today.slice(0, 4));
       return { start: `${y}-01-01`, end: `${y}-12-31`, prevStart: `${y - 1}-01-01`, prevEnd: `${y - 1}-12-31` };
     }
+    const days = period === 'week' ? 7 : 14;
     const base = isRealDate(anchor) ? anchor : today;
-    const blocks = Math.floor((toMs(today) - toMs(base)) / (14 * DAY));
-    const start = addDays(base, blocks * 14);
-    return { start, end: addDays(start, 13), prevStart: addDays(start, -14), prevEnd: addDays(start, -1) };
+    const blocks = Math.floor((toMs(today) - toMs(base)) / (days * DAY));
+    const start = addDays(base, blocks * days);
+    return { start, end: addDays(start, days - 1), prevStart: addDays(start, -days), prevEnd: addDays(start, -1) };
   }
 
   const incomeCents = (fortnightlyCents, period) =>
-    Math.round(Math.max(0, fortnightlyCents || 0) * (period === 'year' ? 26 : period === 'month' ? 26 / 12 : 1));
+    Math.round(Math.max(0, fortnightlyCents || 0) * (period === 'year' ? 26 : period === 'month' ? 26 / 12 : period === 'week' ? 0.5 : 1));
 
   // One person's share of a row, same maths as Settle.balances: split
   // equally between split_between (remainder cents to the first names),

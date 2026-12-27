@@ -21,7 +21,14 @@ test('month and year boundaries, previous period', () => {
     { start: '2026-01-01', end: '2026-12-31', prevStart: '2025-01-01', prevEnd: '2025-12-31' });
 });
 
-test('income scales: fortnight x1, month 26/12, year x26', () => {
+test('week blocks run 7 days from the pay-day anchor', () => {
+  assert.deepEqual(Money.periodRange('week', '2026-12-27', '2026-12-18'),
+    { start: '2026-12-25', end: '2026-12-31', prevStart: '2026-12-18', prevEnd: '2026-12-24' });
+  assert.equal(Money.periodRange('week', '2026-12-27', '2027-01-01').start, '2026-12-25');
+});
+
+test('income scales: week /2, fortnight x1, month 26/12, year x26', () => {
+  assert.equal(Money.incomeCents(200000, 'week'), 100000);
   assert.equal(Money.incomeCents(200000, 'fortnight'), 200000);
   assert.equal(Money.incomeCents(200000, 'month'), 433333);
   assert.equal(Money.incomeCents(200000, 'year'), 5200000);
@@ -70,16 +77,32 @@ test('no income yet: hasIncome false, rate null', () => {
   assert.equal(out.rate, null);
 });
 
-test('wiring: dashboard, storage fallback, migration, SW v149', () => {
+test('wiring: dashboard, storage fallback, migration, SW v150', () => {
   const exp = fs.readFileSync('js/expenses.js', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(exp, /Money in, money out/);
   assert.match(exp, /Add your fortnightly income/);
   assert.match(exp, /data-money-period/);
+  assert.match(exp, /\['week','Weekly'\],\['fortnight','Fortnightly'\],\['month','Monthly'\]/);
+  assert.doesNotMatch(exp, /\['year','Year'\]/);
+  assert.match(exp, /This year/);
+  assert.match(exp, /couple_pwa_money_view/);
+  assert.match(exp, /id="money-show"/);
+  assert.match(exp, /id="money-hide"/);
+  assert.match(exp, /Income \/ fortnight/);
+  assert.match(exp, /dueTile\('Due in 7 days', dash\.due7, 'right'\)/);
+  assert.match(exp, /dueTile\('Due in 30 days', dash\.due30, 'left'\)/);
+  const css = fs.readFileSync('themes.css', 'utf8');
+  const layer = css.slice(css.indexOf('v150: mirrored'));
+  assert.match(layer, /tile-right \{ text-align: right/);
+  assert.match(layer, /tile-left \{ text-align: left/);
+  assert.match(layer, /money-period button\.is-on/);
+  assert.match(layer, /money-form\[hidden\] \{ display: none !important; \}/);
+  assert.match(layer, /expense-money-input input \{[^}]*border: 0 !important/);
   assert.match(db, /member_income/);
   assert.match(db, /my_income/);
   assert.match(fs.readFileSync('index.html', 'utf8'), /js\/money\.js/);
-  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v149/);
+  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v150/);
   assert.match(fs.readFileSync('sw.js', 'utf8'), /money\.js/);
   const sql = fs.readFileSync('supabase/migrations/20261227180000_member_income.sql', 'utf8');
   assert.match(sql, /enable row level security/);
