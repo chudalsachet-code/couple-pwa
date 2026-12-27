@@ -1961,7 +1961,7 @@ input:focus, select:focus, textarea:focus {
 .home-page .hm-week { gap: 6px; }
 .home-page .hm-day small { font-size: 10px; }
 .home-page .hm-day b { font-size: 17px; line-height: 1.1; }
-.home-page .hm-day { min-height: 58px; padding: 5px 1px; border-radius: 14px; gap: 1px; box-sizing: border-box; }
+.home-page .hm-day { min-height: 50px; padding: 4px 1px; border-radius: 14px; gap: 1px; box-sizing: border-box; }
 @media (max-width: 620px) {
   .home-page .hm-hero { padding: 16px; }
   .home-page .hm-stat { padding: 10px; }
@@ -3352,7 +3352,8 @@ html { scroll-behavior: auto !important; }
 .hm-day { position: relative; overflow: visible; }
 .hm-week { margin-top: 10px; }
 .hm-day-dots { position: absolute; top: -11px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
-.hm-stats .hm-stat:last-child { text-align: right; align-items: flex-end; }
+.hm-stats .hm-stat:last-child { text-align: right; justify-items: end; }
+.home-page .hm-stat strong { font-size: 20px !important; }
 .hm-day-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
 
 /* v161: uniform spacing — one scale for every gap, pad and margin */

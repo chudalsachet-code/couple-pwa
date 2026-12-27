@@ -964,7 +964,7 @@ select:focus {
 .home-page .hm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .home-page .hm-day {
   display: grid; justify-items: center; align-content: center; gap: 3px;
-  min-height: 58px; padding: 5px 1px; border-radius: 14px; gap: 1px; box-sizing: border-box;
+  min-height: 50px; padding: 4px 1px; border-radius: 14px; gap: 1px; box-sizing: border-box;
 }
 .home-page .hm-list { display: grid; gap: 8px; }
 .home-page .hm-summary { margin: 0 0 10px; font-size: 13px; }
