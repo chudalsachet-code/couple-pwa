@@ -25,7 +25,7 @@
   // "Mine" is always the signed-in person, never the other household member.
   function isMine(s) {
     const id = window.DB.currentUser?.id;
-    return s.owner_id ? s.owner_id === id : s.person === window.DB.currentPersonName;
+    return (s.owner_id && s.owner_id === id) || String(s.person || '').trim().toLowerCase() === String(window.DB.currentPersonName || '').trim().toLowerCase();
   }
 
   // Start/end of a shift as real Date objects, so overnight shifts still count while running.
@@ -114,7 +114,7 @@
       let date = s.shift_date;
       // Birthdays come round every year.
       if (s.entry_type === 'Birthday') { const md = s.shift_date.slice(4); const inYear = (y) => { const d = y + md; return Number.isNaN(Date.parse(d + 'T12:00:00')) || new Date(d + 'T12:00:00').getMonth() !== Number(md.slice(1, 3)) - 1 ? y + '-02-28' : d; }; let y = Number(today.slice(0, 4)); date = inYear(y); if (date < today) date = inYear(y + 1); }
-      return { id: s.id, own: isMine(s), date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) };
+      return { id: s.id, own: isMine(s), date, rawDate: s.shift_date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) + (isMine(s) ? '' : ' · View only') };
     }).filter(x => x.date >= today);
     const holidays = Object.entries(window.Region?.holidays() || {}).filter(([d]) => d >= today).sort().slice(0, 2)
       .map(([date, name]) => ({ date, name, kind: 'holiday', go: 'roster', meta: 'Public holiday' }));
@@ -126,7 +126,7 @@
     const away = date => { const n = Math.round((at(date) - at(today)) / 86400000); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; };
     return `<section class="hm-card">
       <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders" data-add="reminder">+ Reminder</button></div>
-      ${items.length ? shown.map(x => `<div class="hm-event is-${x.kind}" role="button" tabindex="0" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${esc(x.date)}"` : ''}>
+      ${items.length ? shown.map(x => `<div class="hm-event is-${x.kind}" role="button" tabindex="0" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${esc(x.date)}"` : ''} ${x.kind === 'event' && x.own ? `data-event-id="${esc(x.id)}" data-event-date="${esc(x.rawDate)}" aria-label="${esc(x.name)}. Tap to edit, swipe left to delete."` : ''}>
           <span class="hm-date-badge"><b>${at(x.date).getDate()}</b><small>${at(x.date).toLocaleDateString('en-AU', { month: 'short' })}</small></span>
           <span class="hm-event-text"><strong>${esc(x.name)}</strong><small>${esc(x.meta)}${x.date.slice(0, 4) !== today.slice(0, 4) ? ' · ' + x.date.slice(0, 4) : ''}</small></span>
           <em>${away(x.date)}</em>${(x.kind === 'reminder' || (x.kind === 'event' && x.own)) ? `<button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-upcoming="${esc(x.kind)}:${esc(x.id)}" aria-label="Delete ${esc(x.name)}">Delete</button>` : ''}</div>`).join('')
@@ -217,6 +217,7 @@
       else if (add === 'expense') window.ExpensesView?.openAdd?.();
       else if (add === 'recurring') window.ExpensesView?.openRecurring?.();
       else if (add === 'reminder') window.RemindersView?.openAdd?.();
+      else if (button.dataset.eventId) window.RosterView?.openEdit?.(button.dataset.eventDate || date, button.dataset.eventId);
       else if (date) window.RosterView?.goTo?.(date);
       // No auto-focus: the keyboard opens only when they tap into a field.
       document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();

@@ -1799,6 +1799,7 @@
   }
 
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
+  const openEdit = (date, id) => { goTo(date); state.selectedShiftId = id; state.editingShiftId = id; if (document.querySelector('#view-roster [data-slot="calendar"]')) paint(); };
 
   // "Show BS dates" lives only in the header More menu (index.html), never in Roster.
   function setShowBs(on) {
@@ -1816,5 +1817,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();
