@@ -2621,3 +2621,155 @@ body.has-sheet .bottom-nav { z-index: 30; }
 .hm-stat-wrap { position: relative; display: block; min-width: 0; }
 .hm-stat-wrap .hm-stat { width: 100%; height: 100%; }
 .hm-stat-wrap .amt-eye { position: absolute; top: 0; right: 0; width: 40px; height: 40px; margin: 0; }
+
+/* ---------- v134: one design system, every page, every theme ----------
+   Audit found the drift: card radii 12/14/16/18/20/24/26px across
+   styles/ui-refresh/ios/mobile/pay/sunlit/themes, four shadow token
+   families (--shadow/--sun-shadow/--lift/--luxe-shadow), card padding
+   12-22px, ad-hoc fonts 9-23px, buttons 34-56px, inputs 44-52px,
+   icon chips 32-48px. This final layer defines ONE token set derived
+   from each palette's own --radius/--sun-* colours (so Kyoto stays
+   sharp, Patro stays round) and applies it everywhere. Company exact
+   colours, weekend yellow, holiday red, calendar boxes, robot and
+   amount-privacy rules above are untouched. */
+:root {
+  --radius-card: var(--radius, 18px);
+  --radius-hero: calc(var(--radius-card) + 4px);
+  --radius-control: max(10px, calc(var(--radius-card) - 4px));
+  --radius-chip: 999px;
+  --card-pad: 16px;
+  --section-gap: 14px;
+  --shadow-card: var(--sun-shadow);
+  --shadow-hero: var(--sun-shadow-lift, var(--sun-shadow));
+  --border-card: 1px solid var(--sun-line);
+  --font-page: 22px;
+  --font-h: 17px;
+  --font-body: 15px;
+  --font-small: 13px;
+  --font-label: 12px;
+  --btn-h: 48px;
+  --btn-h-2: 44px;
+  --chip-h: 40px;
+  --input-h: 48px;
+  --icon-chip: 40px;
+  --row-min-h: 56px;
+}
+@media (min-width: 900px) {
+  :root { --card-pad: 20px; --section-gap: 18px; }
+}
+
+/* Page rhythm + type scale */
+.tab-view { font-size: var(--font-body); color: var(--sun-ink); }
+.app-header h1, .app-header h2, .page-title { font-size: var(--font-page); line-height: 1.15; }
+.tab-view h3, .mini-head h3, .hm-card-head h3, .expense-section-title,
+.pay-card-title, .roster-insights-head h3, .account-body h3 {
+  font-size: var(--font-h); line-height: 1.25; font-weight: 700; color: var(--sun-ink);
+}
+.tab-view small, .muted { font-size: var(--font-small); }
+.eyebrow, .hm-next-label, .expense-kicker, .pay-hero-label, .mini-hero-label,
+.stat-label, .account-body h4, .field-label, label > span:first-child {
+  font-size: var(--font-label); letter-spacing: .04em;
+}
+
+/* Cards: same radius, padding, border, shadow on every page */
+.card, .auth-card, .stat-card, .hm-card, .mini-card, .bill-card,
+.recurring-card, .inst-card, .loan-card, .reminder-card, .shopping-card,
+.account-card, .pay-person-card, .pay-rates-card, .pd-card,
+.expense-history-card, .hm-dues-card, .hm-next7-card, .roster-day-panel,
+.email-confirmed-card, .dash-tile, .hm-stat {
+  border: var(--border-card) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--shadow-card);
+  background: var(--sun-card);
+  color: var(--sun-ink);
+}
+.card, .auth-card, .hm-card, .mini-card, .bill-card, .recurring-card,
+.inst-card, .loan-card, .reminder-card, .account-card, .pay-person-card,
+.pay-rates-card, .pd-card, .expense-history-card, .hm-dues-card,
+.hm-next7-card, .roster-day-panel, .email-confirmed-card {
+  padding: var(--card-pad) !important;
+}
+.stat-card, .dash-tile, .hm-stat { padding: 14px !important; }
+.shopping-card { padding: 6px var(--card-pad) !important; }
+.mini-section, .inst-section, .loan-section, .hm-card, .card {
+  margin-bottom: var(--section-gap);
+}
+
+/* Heroes: one shape everywhere (colours already theme-derived above) */
+.hm-hero, .expense-hero, .money-hero, .pay-hero-card, .mini-hero, .wx {
+  border: var(--border-card);
+  border-radius: var(--radius-hero) !important;
+  box-shadow: var(--shadow-hero);
+  padding: 18px !important;
+  margin-bottom: var(--section-gap);
+}
+
+/* Rows: same height/padding/dividers */
+.mini-row, .account-row, .hx-row, .reminder-row, .shop-row, .shift-row,
+.hm-due-row, .hm-recent-row, .hm-row, .dash-tl-row, .expense-row,
+.pay-shift-item, .header-menu-item, .theme-row {
+  min-height: var(--row-min-h);
+  font-size: var(--font-body);
+}
+.mini-row, .hx-row, .reminder-row, .shift-row, .expense-row, .dash-tl-row {
+  padding-top: 12px !important; padding-bottom: 12px !important;
+  border-bottom: 1px solid var(--sun-line);
+}
+.header-menu-item, .theme-row { min-height: var(--btn-h); padding: 0 14px; }
+
+/* Buttons: primary 48, secondary 44, chips 40 — everywhere */
+.btn-primary, .login-btn, .signup-btn, .shift-save-btn, .edit-save-btn,
+.shop-add-btn, .add-transaction-btn, .push-enable-btn {
+  min-height: var(--btn-h); border-radius: var(--radius-control) !important;
+  font-size: var(--font-body); font-weight: 700;
+}
+.btn-ghost, .mini-btn, .account-btn, .cal-today-btn, .cal-menu-btn,
+.pay-nav-btn, .cal-nav-btn, .logout-btn {
+  min-height: var(--btn-h-2); border-radius: var(--radius-control) !important;
+  font-size: var(--font-body); font-weight: 600;
+}
+.cat-chip, .type-chip, .dash-chip, .company-chip, .mini-chip, .bill-badge {
+  min-height: var(--chip-h); border-radius: var(--radius-chip) !important;
+  font-size: var(--font-small); font-weight: 600;
+  display: inline-flex; align-items: center; padding: 0 14px;
+}
+.bill-badge, .mini-chip { min-height: 28px; padding: 0 10px; font-size: var(--font-label); }
+
+/* Inputs: one height/radius/fill (16px font stops iOS zoom) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+select, textarea {
+  min-height: var(--input-h) !important;
+  border-radius: var(--radius-control) !important;
+  border: var(--border-card);
+  background-color: var(--sun-recess);
+  color: var(--sun-ink);
+  font-size: 16px;
+  padding: 10px 14px;
+}
+textarea { min-height: 72px !important; }
+
+/* Icon chips: one size/shape */
+.expense-row-icon, .add-option-icon, .dash-next-icon, .hm-row-icon,
+.mini-row-icon, .page-heading-icon {
+  width: var(--icon-chip); height: var(--icon-chip); flex: 0 0 var(--icon-chip);
+  border-radius: var(--radius-control);
+  display: inline-grid; place-items: center;
+}
+
+/* Sheets, popovers, menus: same top radius + surface */
+.form-sheet.is-open, .edit-shift-form, .theme-sheet, .account-sheet,
+.label-sheet, .time-sheet, .header-more-popover, .cal-menu,
+.roster-date-popover, .ui-confirm {
+  border-radius: var(--radius-hero) var(--radius-hero) 0 0 !important;
+  background: var(--sun-card); color: var(--sun-ink);
+  box-shadow: var(--shadow-hero);
+}
+@media (min-width: 760px) {
+  .form-sheet.is-open, .edit-shift-form, .theme-sheet, .account-sheet,
+  .label-sheet, .time-sheet, .header-more-popover, .cal-menu,
+  .roster-date-popover, .ui-confirm { border-radius: var(--radius-hero) !important; }
+}
+.theme-card, .bot-card {
+  border: var(--border-card); border-radius: var(--radius-card) !important;
+  box-shadow: var(--shadow-card);
+}

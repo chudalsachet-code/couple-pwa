@@ -41,7 +41,7 @@ test('tap amount or eye toggles all; eye on hero cards, keyboard accessible', ()
   assert.match(read('themes.css'), /\.amt-eye \{[^}]*width: 44px; height: 44px;/s);
 });
 
-test('SW v133', () => {
-  assert.match(read('sw.js'), /couple-pwa-v133/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v133'/);
+test('SW v134', () => {
+  assert.match(read('sw.js'), /couple-pwa-v134/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v134'/);
 });
