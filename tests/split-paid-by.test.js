@@ -4,15 +4,20 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = f => fs.readFileSync(f, 'utf8');
 
-test('expense form: paid by locked to you, split default none, explicit choice shakes', () => {
+test('expense form: paid by locked to you, split optional with others only', () => {
   const ui = read('js/expenses.js');
   assert.match(ui, /expense-payer-locked/);
   assert.doesNotMatch(ui, /<select id="expense-payer">/);
-  assert.match(ui, /Split — choose who/);
-  // No split checkbox is pre-checked in the form markup.
+  assert.match(ui, /Split with \(optional\)/);
+  // Options are other household members only — never yourself.
+  assert.match(ui, /otherMembers = members\.filter\(m => String\(m\.user_id\) !== String\(window\.DB\.currentUser/);
+  assert.match(ui, /otherMembers\.map\(m=>`<label><input type="checkbox" name="split"/);
+  // No split checkbox is pre-checked, and none ticked is valid (just payer):
+  // no mandatory-choice shake/error anywhere in the form.
   assert.doesNotMatch(ui, /checkbox name=.split.[^>]* checked/);
-  assert.match(ui, /Choose who to split with/);
-  assert.match(ui, /shakeFields\?\.\(boxes, 'Choose who to split with'\)/);
+  assert.doesNotMatch(ui, /Choose who to split with/);
+  assert.match(ui, /Just you pay/);
+  assert.match(ui, /Each pays .*split \$\{n\} ways/);
   // Opening a new form resets split to none and payer to the signed-in user.
   assert.match(ui, /resetPayerSplit/);
   assert.match(ui, /box\.checked = false/);
@@ -67,23 +72,26 @@ function createDb() {
   return { window, DB };
 }
 
-test('db: split required, household-only, payer forced to signed-in user', async () => {
+test('db: split optional (empty = just payer), household-only, payer forced', async () => {
   const { window, DB } = createDb();
   const inserts = [];
   window.supabaseClient = { from: () => ({ insert: async v => { inserts.push(v); return { error: null }; } }) };
-  await assert.rejects(
-    DB.saveExpense({ description: 'X', amount: 10, paid_by: 'Ben' }),
-    /Choose who to split with/);
+  // Nobody ticked: saves as just the payer, no error.
+  const solo = await DB.saveExpense({ description: 'Solo', amount: 10, paid_by: 'Ben', split_between: [] });
+  assert.deepEqual([...solo.split_between], ['user-a']);
+  const omitted = await DB.saveExpense({ description: 'Omitted', amount: 10 });
+  assert.deepEqual([...omitted.split_between], ['user-a']);
   await assert.rejects(
     DB.saveExpense({ description: 'X', amount: 10, split_between: ['outsider'] }),
     /people in this household/);
+  // Ticking another member shares payer + them; payer claim is forced.
   const saved = await DB.saveExpense({
-    description: 'X', amount: 10, paid_by: 'Ben', paid_by_id: 'user-b', split_between: ['user-a'],
+    description: 'X', amount: 10, paid_by: 'Ben', paid_by_id: 'user-b', split_between: ['user-b'],
   });
   assert.equal(saved.paid_by, 'Asha');
   assert.equal(saved.paid_by_id, 'user-a');
-  assert.deepEqual([...saved.split_between], ['user-a']);
-  assert.equal(inserts.length, 1);
+  assert.deepEqual([...saved.split_between], ['user-a', 'user-b']);
+  assert.equal(inserts.length, 3);
 });
 
 test('db: editing a partner expense is refused, own edit keeps payer and split', async () => {
@@ -130,10 +138,12 @@ test('db: reminders forced to self, settlement only by the payer', async () => {
 test('migration enforces own-behalf rules server-side, guide exists', () => {
   const sql = read('supabase/migrations/20261227130000_own_behalf_split_paid_by.sql');
   assert.match(sql, /new\.paid_by_id := v_uid/);
-  assert.match(sql, /Choose who to split with/);
+  // Empty split becomes payer-only in the database too; never mandatory.
+  assert.doesNotMatch(sql, /Choose who to split with/);
+  assert.match(sql, /new\.split_between := array\[coalesce\(new\.paid_by_id, new\.created_by, v_uid\)\]/);
   assert.match(sql, /Split choices must be people in this household/);
   assert.match(sql, /only edit your own/);
   assert.ok(fs.existsSync('supabase/rollback/20261227130000_own_behalf_split_paid_by.down.sql'));
   assert.match(read('docs/APPLY_SPLIT_PAID_BY.md'), /SQL Editor/);
-  assert.match(read('sw.js'), /couple-pwa-v129/);
+  assert.match(read('sw.js'), /couple-pwa-v130/);
 });

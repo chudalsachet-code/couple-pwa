@@ -1,14 +1,15 @@
 -- Own-behalf money rules, enforced in the database.
 --
--- The app now: paid-by is always the signed-in user, split must be chosen
--- explicitly and may only name current household members, and nobody can
+-- The app now: paid-by is always the signed-in user, split is optional
+-- (empty means just the payer; ticked names are other household members),
+-- and nobody can
 -- edit another member's expense/bill. This migration makes those rules hold
 -- even if a client is tampered with:
 --   * INSERT: created_by / paid_by_id are forced to auth.uid(), paid_by is
 --     forced to that member's display name.
---   * INSERT/UPDATE: split_between must be non-empty (when the household
---     has more than one member; settlement rows excepted) and every id must
---     be a current member of the same household.
+--   * INSERT/UPDATE: split_between empty/null becomes just the payer, the
+--     payer is always included, and every id must be a current member of
+--     the same household (settlement rows excepted).
 --   * UPDATE: only the creator/payer may change a row, and who paid can
 --     never change. Marking rows settled (settled_at only) stays allowed.
 --   * Reminders: created_by and for_person are forced to the signed-in user.
@@ -69,8 +70,11 @@ begin
     return new;
   end if;
 
-  if v_members > 1 and coalesce(array_length(new.split_between, 1), 0) = 0 then
-    raise exception 'Choose who to split with';
+  -- Split is optional: nobody ticked means just the payer.
+  if coalesce(array_length(new.split_between, 1), 0) = 0 then
+    new.split_between := array[coalesce(new.paid_by_id, new.created_by, v_uid)];
+  elsif new.paid_by_id is not null and not (new.paid_by_id = any(new.split_between)) then
+    new.split_between := array[new.paid_by_id] || new.split_between;
   end if;
 
   if new.split_between is not null then
@@ -148,8 +152,11 @@ begin
         end if;
         select count(*) into v_members
           from public.household_members where household_id = new.household_id;
-        if v_members > 1 and coalesce(array_length(new.split_between, 1), 0) = 0 then
-          raise exception 'Choose who to split with';
+        -- Split is optional: nobody ticked means just the payer.
+        if coalesce(array_length(new.split_between, 1), 0) = 0 then
+          new.split_between := array[coalesce(new.paid_by_id, new.created_by, v_uid)];
+        elsif new.paid_by_id is not null and not (new.paid_by_id = any(new.split_between)) then
+          new.split_between := array[new.paid_by_id] || new.split_between;
         end if;
         if new.split_between is not null then
           select count(*) into v_bad

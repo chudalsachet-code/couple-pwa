@@ -1,8 +1,9 @@
 # Apply the Split / Paid-by update in Supabase (beginner guide)
 
 **What this does, in plain words:** in the app, "Paid by" is now always
-you, split is never pre-selected (you choose who, only people in your
-household), and nobody can edit someone else's expense or bill. The app
+you, split is optional and never pre-selected (tick other household
+members only if you want to share; nobody ticked means just you), and
+nobody can edit someone else's expense or bill. The app
 already enforces this. This one SQL file makes the database enforce it
 too, so it holds even against a tampered client.
 
@@ -43,7 +44,7 @@ the error and send it to Muse.
 ## Check it worked (optional, 30 seconds)
 
 In the app: Bills → **+ Add transaction** → **One-time**. "Paid by"
-should show your name with no dropdown, and no split name should be
-ticked. Tap Save without ticking anyone — it should shake and say
-"Choose who to split with". Tick just yourself and save a $1 test,
+should show your name with no dropdown, and "Split with (optional)"
+should list only the other household members, none ticked. Save a $1
+test without ticking anyone — it should save as just you, no error —
 then delete it.

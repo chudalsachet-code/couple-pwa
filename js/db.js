@@ -723,19 +723,20 @@
         === String(this.currentPersonName || '').trim().toLowerCase();
     },
 
-    // Split choices must be explicit and only current household members.
-    // Returns the cleaned id list, or null for a solo household/no split.
-    async validateSplitBetween(ids, { required = true } = {}) {
+    // Split is optional: no choice means just the payer. Ticked ids are
+    // the OTHER household members sharing it; the payer is always first.
+    // Outsiders/former members are rejected.
+    async validateSplitBetween(ids, { payerId } = {}) {
       const members = await this.householdMembers();
       const memberIds = new Set(members.map(m => String(m.user_id)));
       const clean = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))];
       if (memberIds.size && clean.some(id => !memberIds.has(id))) {
         throw new Error('Split choices must be people in this household. Refresh and try again.');
       }
-      if (required && members.length > 1 && !clean.length) {
-        throw new Error('Choose who to split with.');
-      }
-      return clean.length ? clean : null;
+      const payer = String(payerId || this.currentUser?.id || '');
+      const others = clean.filter(id => id !== payer);
+      const result = payer ? [payer, ...others] : others;
+      return result.length ? result : null;
     },
 
     // Best-effort read of an existing row for ownership checks. Returns null
@@ -1172,7 +1173,7 @@
       }
     },
 
-    async saveExpense(expense, { allowLegacySplit = false } = {}) {
+    async saveExpense(expense, _options = {}) {
       const client = window.supabaseClient;
       if (!client) throw new Error('Sign in to save an expense.');
       const household_id = await this.requireHousehold();
@@ -1203,14 +1204,13 @@
       if (!record.paid_by) throw new Error('Please sign in again before saving.');
       if (!isRealDate(record.spent_on)) throw new Error('Choose a valid expense date.');
       if (record.notes.length > 1000) throw new Error('Keep the note under 1,000 characters.');
-      // Split must be chosen explicitly (just yourself is a valid choice)
-      // and may only name current household members. An edit that does not
-      // mention the split keeps the existing one.
-      if (expense.split_between === undefined && update && existing) {
-        record.split_between = existing.split_between || null;
-      } else {
-        record.split_between = await this.validateSplitBetween(expense.split_between, { required: !allowLegacySplit });
-      }
+      // Split is optional: empty means just the payer. An edit that does
+      // not mention the split keeps the existing one.
+      const splitPayerId = update && existing ? (existing.paid_by_id || this.currentUser.id) : this.currentUser.id;
+      record.split_between = await this.validateSplitBetween(
+        expense.split_between === undefined && update && existing
+          ? existing.split_between : expense.split_between,
+        { payerId: splitPayerId });
       const data = { ...record };
       if (update) delete data.created_by;
       const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, data }, async () => {
@@ -1348,7 +1348,7 @@
         household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
         amount: paidAmount, paid_by: this.currentPersonName,
         paid_by_id: this.currentUser.id,
-        split_between: await this.validateSplitBetween(item.split_between, { required: false }), spent_on: item.next_due,
+        split_between: await this.validateSplitBetween(item.split_between), spent_on: item.next_due,
         notes: info ? `Installment ${info.paymentsMade + 1} of ${info.paymentsTotal}` : 'Regular bill marked paid',
         recurring_id: item.id, old_due: item.next_due, next_due,
         ...(info ? { installment: { description: item.description, total_cents: info.totalCents,
@@ -1393,7 +1393,7 @@
         patch.day_of_month = Number(String(patch.anchor_date).slice(8, 10));
       }
       // Who paid is locked: edits never change the payer.
-      if (item.split_between !== undefined) patch.split_between = await this.validateSplitBetween(item.split_between);
+      if (item.split_between !== undefined) patch.split_between = await this.validateSplitBetween(item.split_between, { payerId: existing?.paid_by_id || this.currentUser.id });
       if (item.kind !== undefined) patch.kind = item.kind === 'installment' ? 'installment' : 'bill';
       if (item.total_amount !== undefined) patch.total_amount = item.total_amount === null ? null : Math.round(Number(item.total_amount) * 100) / 100;
       if (item.payments_made !== undefined) patch.payments_made = Math.max(0, Math.floor(Number(item.payments_made) || 0));

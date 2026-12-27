@@ -862,13 +862,16 @@
 
       case 'add_expense': {
         const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General');
-        // Paid by is always the signed-in user. Split only with household
-        // members the user explicitly named; otherwise just themselves.
-        const splitNames = Array.isArray(args.split_with) ? args.split_with.map(n => String(n).trim().toLowerCase()) : [];
-        const split_between = splitNames.length
-          ? db.members.filter(m => splitNames.includes(String(m.display_name || '').trim().toLowerCase()) || splitNames.includes('me') && String(m.user_id) === String(db.currentUser?.id)).map(m => m.user_id)
-          : [db.currentUser?.id].filter(Boolean);
-        if (splitNames.length && !split_between.length) throw new Error('Split choices must be people in this household.');
+        // Paid by is always the signed-in user. Split is optional: only
+        // OTHER household members the user explicitly named share it;
+        // no names (or just "me") means just the payer.
+        const splitNames = Array.isArray(args.split_with) ? args.split_with.map(n => String(n).trim().toLowerCase()).filter(Boolean) : [];
+        const selfName = String(db.currentPersonName || '').trim().toLowerCase();
+        const otherNames = splitNames.filter(n => n !== 'me' && n !== selfName);
+        const others = db.members.filter(m => String(m.user_id) !== String(db.currentUser?.id)
+          && otherNames.includes(String(m.display_name || '').trim().toLowerCase()));
+        if (otherNames.length && others.length !== new Set(otherNames).size) throw new Error('Split choices must be people in this household.');
+        const split_between = [db.currentUser?.id, ...others.map(m => m.user_id)].filter(Boolean);
         if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
         const saved=await db.saveExpense({description,amount,spent_on,category,paid_by:db.currentPersonName,split_between,notes:String(args.notes||'').slice(0,1000)});
         refreshViews(); return {
@@ -1085,7 +1088,7 @@
     { name: 'compare_payslip', description: 'Compare figures read from a payslip with the signed-in person\'s estimated pay for the same dates. The app shows the table.', parameters: { type: 'OBJECT', properties: { start_date: { type: 'STRING', description: 'YYYY-MM-DD' }, end_date: { type: 'STRING', description: 'YYYY-MM-DD' }, payslip_gross: { type: 'NUMBER' }, payslip_hours: { type: 'NUMBER' } }, required: ['start_date', 'end_date'] } },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
-    { name: 'add_expense', description: 'Add an expense paid by the signed-in user. Split only with household members the user explicitly named in split_with (include me for themselves); with no split_with it is just themselves. Never record someone else as payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, split_with: { type: 'ARRAY', items: { type: 'STRING' } }, notes: { type: 'STRING' } }, required: ['description','amount'] } },
+    { name: 'add_expense', description: 'Add an expense paid by the signed-in user. Split is optional: split_with names OTHER household members to share with; omit it (or leave empty) when it is just the payer — never include the payer themselves. Never record someone else as payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, split_with: { type: 'ARRAY', items: { type: 'STRING' } }, notes: { type: 'STRING' } }, required: ['description','amount'] } },
     { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
     { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },

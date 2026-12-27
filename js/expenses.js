@@ -70,6 +70,9 @@
     const members = memberSource.filter(m => m && m.user_id
       && (!m.household_id || !window.DB.currentHouseholdId || m.household_id === window.DB.currentHouseholdId));
     const shared = members.length > 1;
+    // Split is optional and only ever with OTHER household members: the
+    // bill is already in the payer's name, so they never tick themselves.
+    const otherMembers = members.filter(m => String(m.user_id) !== String(window.DB.currentUser?.id || ''));
     const isMine = r => window.DB.isOwnRecord ? window.DB.isOwnRecord(r)
       : String(r?.created_by || r?.paid_by_id || '') === String(window.DB.currentUser?.id || '');
     const memberName = id => members.find(m => m.user_id === id)?.display_name || 'Former member';
@@ -281,7 +284,7 @@
             <label class="expense-field"><span>Repeats</span><select id="expense-cadence">${HOW_OFTEN.map(([value,label])=>`<option value="${value}" ${value==='monthly'?'selected':''}>${label}</option>`).join('')}</select></label>
             <p class="expense-cadence-preview" id="expense-next-preview"></p>
           </div>
-          ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split — choose who</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
+          ${otherMembers.length ? `<fieldset class="expense-split-pick expense-wide"><legend>Split with (optional)</legend>${otherMembers.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
           <p class="expense-split-preview expense-wide" id="expense-split-preview" role="status" aria-live="polite"></p>
           <label class="expense-field expense-wide" id="expense-notes-wrap" ${formKind!=='everyday' && !editingId ? 'hidden' : ''}><span>Note</span><input id="expense-notes" maxlength="1000" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Optional" /></label>
           <p class="expense-feedback" id="expense-feedback" role="status" aria-live="polite"></p>
@@ -465,29 +468,23 @@
       const el = $('#expense-split-preview',root); if (!el) return;
       const amount = Number($('#expense-amount',root)?.value);
       const boxes = [...root.querySelectorAll('[name="split"]:checked')];
-      const n = boxes.length;
-      el.textContent = !n
-        ? 'Choose who to split with'
-        : Number.isFinite(amount) && amount > 0
-        ? (n > 1 ? `Each pays ${money(amount / n)} · split ${n} ways` : `1 person pays ${money(amount)}`)
-        : '';
+      const n = boxes.length + 1; // payer + ticked others
+      el.textContent = !Number.isFinite(amount) || amount <= 0
+        ? ''
+        : boxes.length
+        ? `Each pays ${money(amount / n)} · split ${n} ways`
+        : `Just you pay ${money(amount)}`;
     };
     $('#expense-amount',root)?.addEventListener('input', updateSplitPreview);
     root.querySelectorAll('[name="split"]').forEach(box=>box.addEventListener('change', updateSplitPreview));
     updateSplitPreview();
     $('#expense-form',root).addEventListener('submit', async e=>{
       e.preventDefault(); if (e.currentTarget.dataset.saving === 'true') return;
-      if (shared && !root.querySelectorAll('[name="split"]:checked').length) {
-        const boxes = [...root.querySelectorAll('[name="split"]')];
-        $('#expense-feedback',root).textContent = 'Choose who to split with';
-        window.UI.shakeFields?.(boxes, 'Choose who to split with');
-        return;
-      }
       e.currentTarget.dataset.saving = 'true';
       const btn=$('#expense-save',root); btn.disabled=true; btn.classList.add('is-confirming'); btn.textContent='Saving…';
       try {
         const entry={id:editingId,description:$('#expense-description',root).value,amount:$('#expense-amount',root).value,spent_on:$('#expense-date',root).value,category:$('#expense-category',root).value,paid_by:window.DB.currentPersonName,notes:$('#expense-notes',root).value};
-        if (shared) entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
+        entry.split_between=[...root.querySelectorAll('[name="split"]:checked')].map(box=>box.value);
         let result;
         const instFields = formKind === 'installment' ? { kind:'installment',
           total_amount: $('#expense-total-amount',root)?.value,
