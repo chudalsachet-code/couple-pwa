@@ -1,0 +1,247 @@
+/* Desktop layout (>=900px). EVERY rule in this file is inside a
+   min-width media query, so iPhone/mobile rendering is byte-identical:
+   this sheet cannot match below 900px. Colours come only from the
+   active theme tokens (--sun-* / --nav-active-* / --accent-fill), so
+   all 11 themes, light and dark, keep their own family. */
+
+@media (min-width: 900px) {
+  :root {
+    --desk-side: 232px;
+    --desk-max: 1180px;
+    --desk-pad: clamp(24px, 3.5vw, 44px);
+  }
+
+  html { scrollbar-width: thin; scrollbar-color: var(--sun-line-2) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--sun-line-2); border-radius: 8px;
+    border: 2px solid transparent; background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  body { font-size: 16px; overflow-x: hidden; }
+
+  /* ---- Shell: content clears the sidebar, column centred ---- */
+  .app-shell {
+    max-width: none; margin: 0 0 0 var(--desk-side);
+    padding-bottom: 56px; min-height: 100dvh;
+  }
+  .app-header, .tab-view, .tab-view:not(.hidden), #app-announcement {
+    max-width: var(--desk-max); margin-left: auto; margin-right: auto;
+    width: 100%; box-sizing: border-box;
+  }
+  .app-header {
+    padding: 26px var(--desk-pad) 10px;
+    align-items: center;
+  }
+  .app-header h2 { font-size: 34px; }
+  .header-date { font-size: 12.5px; }
+  .tab-view, .tab-view:not(.hidden) { padding: 14px var(--desk-pad) 40px; }
+  #app-announcement { padding: 0 var(--desk-pad); }
+  #app-announcement:empty { padding: 0; }
+
+  /* ---- Sidebar: the bottom nav, restyled vertical ---- */
+  :root .app-shell .bottom-nav,
+  :root .app-shell .bottom-nav.bottom-nav-6 {
+    position: fixed; left: 0; right: auto; top: 0; bottom: 0;
+    transform: none; width: var(--desk-side); max-width: var(--desk-side);
+    margin: 0; padding: 96px 16px 28px;
+    display: flex; flex-direction: column; gap: 6px;
+    align-items: stretch; justify-content: flex-start;
+    border: 0; border-right: 1px solid var(--sun-line);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--sun-card) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow: none; z-index: 30;
+  }
+  :root[data-palette="glass"] .app-shell .bottom-nav {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+  .app-shell .bottom-nav::before {
+    content: "Our Roster"; display: block; padding: 4px 14px 22px;
+    margin-top: -64px; font-size: 21px; font-weight: 750;
+    letter-spacing: -.02em; color: var(--sun-ink);
+  }
+  .bottom-nav .nav-item {
+    flex-direction: row; justify-content: flex-start; align-items: center;
+    gap: 12px; min-height: 52px; padding: 8px 14px; margin: 0;
+    border-radius: 16px; text-align: left; width: 100%;
+  }
+  .bottom-nav .nav-item > .nav-ico {
+    width: 34px; height: 34px; flex: 0 0 auto;
+    display: grid; place-items: center; border-radius: 12px;
+  }
+  .bottom-nav .nav-item > span:last-child {
+    font-size: 15.5px; font-weight: 650; letter-spacing: 0;
+  }
+  .bottom-nav .nav-item:hover { background: color-mix(in srgb, var(--sun-terra) 10%, transparent); }
+  .bottom-nav .nav-item.active,
+  .bottom-nav .nav-item[aria-current="page"] {
+    background: var(--nav-active-bg, color-mix(in srgb, var(--sun-terra) 16%, var(--sun-card)));
+    color: var(--nav-active-ink, var(--sun-terra-text));
+  }
+
+  /* More-menu popover: wider, robot picker roomier */
+  .header-more-popover { width: min(380px, calc(100vw - 48px)); }
+  .bot-picker { gap: 8px; }
+  .bot-picker button { min-height: 76px; font-size: 12px; }
+  .bot-picker .ai-bot { width: 44px; height: 50px; }
+
+  /* ---- Home: two columns ---- */
+  #view-home .home-page {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px; align-items: start; padding-top: 6px;
+  }
+  #view-home .hm-hero { grid-column: 1 / -1; }
+  #view-home .hm-hero h1 { font-size: 38px; }
+  #view-home .hm-stats, #view-home .hm-actions { grid-column: 1 / -1; }
+  #view-home .hm-card { margin: 0; height: 100%; box-sizing: border-box; }
+  #view-home .hm-week { gap: 10px; }
+  #view-home .hm-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+
+  /* ---- Roster: calendar left, day detail right sticky ---- */
+  #view-roster .roster-calendar-layout {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    gap: 18px; align-items: start;
+  }
+  #view-roster .roster-day-panel {
+    position: sticky; top: 96px; max-height: calc(100dvh - 120px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  #view-roster .wx { margin-bottom: 18px; }
+  #view-roster .cal-grid { grid-auto-rows: 72px; }
+  #view-roster .cal-grid:has(.bs-shadow) { grid-auto-rows: 80px; }
+  #view-roster .cal-grid:has(.bs-shadow) .cal-day { height: 80px; min-height: 80px; }
+  #view-roster .yr-year, #view-roster [data-slot="calendar"] .yr-year {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+  }
+  #view-roster .roster-month-insights .roster-insights-people {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  }
+
+  /* ---- Bills: hero full width, sections two-up ---- */
+  #view-expenses:not(.hidden) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px; align-items: start;
+  }
+  #view-expenses .expense-hero, #view-expenses .expense-form-card {
+    grid-column: 1 / -1; margin: 0;
+  }
+  #view-expenses .mini-section { margin: 0; }
+  #view-expenses .mini-stats { grid-template-columns: repeat(2, minmax(0, 320px)); }
+  #view-expenses .expense-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-expenses .expense-form { max-width: 860px; }
+
+  /* ---- Pay: two columns ---- */
+  #view-pay:not(.hidden) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px; align-items: start;
+  }
+  #view-pay .pay-hero-card, #view-pay .pay-export-actions,
+  #view-pay .pay-overlap-warning, #view-pay .pay-person-strip,
+  #view-pay .pay-shift-details { grid-column: 1 / -1; margin: 0; }
+  #view-pay .card { margin: 0; }
+  #view-pay .pay-person-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  #view-pay .pay-shift-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  /* ---- Shop / Alerts / History / Admin: readable columns ---- */
+  #view-shopping .shopping-card { max-width: 760px; margin: 0 auto; }
+  #view-shopping .shopping-items {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px;
+  }
+  #view-reminders:not(.hidden) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 18px; align-items: start;
+  }
+  #view-reminders .card { margin: 0; }
+  #view-history .hx { max-width: 860px; margin: 0 auto; }
+  #view-history .hx-row:hover { background: color-mix(in srgb, var(--sun-terra) 7%, transparent); }
+  #view-admin .account-tiles {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+  }
+  #view-admin .admin-tabs { flex-wrap: wrap; }
+
+  /* Auth: centred card, a little wider */
+  .auth-wrapper { display: grid; place-items: center; min-height: 100dvh; padding: 40px 24px; box-sizing: border-box; }
+  .auth-card { width: min(460px, 100%); margin: 0 auto; }
+
+  /* ---- Sheets / modals: centred dialogs ---- */
+  .ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop,
+  .theme-sheet-backdrop, .patro-picker-backdrop {
+    display: grid; place-items: center; padding: 28px;
+  }
+  .form-sheet.is-open, .edit-shift-form {
+    /* already fixed + translateY(-50%) centred from ios.css >=760px */
+    width: min(560px, calc(100vw - 56px)); max-width: 560px;
+    max-height: calc(100dvh - 56px);
+    border-radius: 28px !important;
+  }
+  .theme-sheet, .patro-picker {
+    width: min(560px, 100%); max-width: 560px;
+    max-height: calc(100dvh - 56px);
+    border-radius: 28px; margin: auto;
+  }
+  .theme-sheet { width: min(720px, 100%); max-width: 720px; }
+  .theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .time-modal, .account-sheet, .label-sheet {
+    width: min(560px, 100%); max-width: 560px;
+    max-height: calc(100dvh - 56px); border-radius: 28px; margin: auto;
+  }
+  .account-sheet { height: auto; }
+  .ui-confirm { width: min(440px, 100%); border-radius: 24px; margin: auto; }
+  .sheet-scrim { display: grid; place-items: center; }
+  .time-sheet-grabber { display: none; }
+
+  /* ---- Chat: right-docked panel; robot bottom-right, clear of content ---- */
+  .ai-widget-root .ai-widget-panel {
+    right: 24px; bottom: 24px; top: auto; left: auto;
+    width: 420px; max-width: calc(100vw - 48px);
+    height: min(720px, calc(100dvh - 48px));
+    border-radius: 28px;
+  }
+  .ai-widget-root .ai-widget-launcher,
+  .ai-widget-root.is-robot1-pearl .ai-widget-launcher,
+  .ai-widget-root .bot-hands,
+  .ai-widget-root.is-robot1-pearl .bot-hands {
+    right: 22px;
+  }
+  .ai-widget-root .ai-widget-launcher { bottom: 10px; }
+  .ai-widget-root.is-robot1-pearl .ai-widget-launcher { bottom: 13px; }
+  .ai-widget-root .bot-hands { bottom: 18px; }
+  .ai-widget-root.is-robot1-pearl .bot-hands { bottom: 6px; }
+  .robot-peek-2 { right: 22px; bottom: 16px; }
+
+  /* ---- Pointer affordances ---- */
+  button, summary, .nav-item, .mini-row, .hm-day, .cal-day, label.type-option {
+    cursor: pointer;
+  }
+  .btn-primary:hover, .mini-add:hover { filter: brightness(1.06); }
+  .btn-ghost:hover, .header-menu-item:hover, .cal-nav-btn:hover,
+  .pay-nav-btn:hover, .mini-btns button:hover {
+    background: color-mix(in srgb, var(--sun-terra) 10%, transparent);
+  }
+  .card, .hm-card, .mini-card { transition: box-shadow .18s ease, transform .18s ease; }
+  .mini-card:hover, .hm-card:hover { box-shadow: var(--sun-shadow-lift, var(--sun-shadow)); }
+  :focus-visible {
+    outline: 3px solid var(--sun-terra-text); outline-offset: 2px;
+  }
+  input, select, textarea { font-size: 15.5px; }
+  h3 { font-size: 19px; }
+
+  /* Nothing may widen the page sideways */
+  .tab-view img, .tab-view svg, .tab-view table { max-width: 100%; }
+  .tab-view { overflow-x: clip; }
+}
+
+@media (min-width: 1280px) {
+  :root { --desk-side: 256px; }
+  #view-roster .yr-year, #view-roster [data-slot="calendar"] .yr-year {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #view-expenses .expense-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #view-shopping .shopping-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
