@@ -835,6 +835,15 @@
     flex: 0 0 52px; height: 52px; min-height: 52px; margin: 0;
   }
 
+  /* Swipe-to-delete: hover/focus reveals the Delete action */
+  .swipe-shell { margin-bottom: 0; }
+  #view-expenses .swipe-shell { margin-bottom: 10px; }
+  @media (hover: hover) and (pointer: fine) {
+    .swipe-shell:hover > .swipe-row,
+    .swipe-shell:has(> .swipe-row:focus-visible) > .swipe-row { transform: translateX(-84px); }
+    .swipe-shell.is-dragging > .swipe-row { transition: none; }
+  }
+
   /* Nothing may widen the page sideways */
   .tab-view img, .tab-view svg, .tab-view table { max-width: 100%; }
   .tab-view { overflow-x: clip; }

@@ -23,7 +23,7 @@ test('themes: 11 choices, Patro first/default, row above Dark mode, picker sheet
   // themes.css loads after sunlit.css; in SW shell; cache v97
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v114/);
+  assert.match(sw, /couple-pwa-v115/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);

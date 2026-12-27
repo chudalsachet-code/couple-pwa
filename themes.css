@@ -1735,3 +1735,54 @@ input:focus, select:focus, textarea:focus {
   .slide-pill-go { animation: none !important; }
   .has-slide-pill > :not(.slide-pill) { transition: none; }
 }
+
+/* ---------- Swipe-left-to-delete (v115) ----------
+   js/ui.js wraps deletable rows in .swipe-shell with a red Delete
+   action behind; the row follows the finger (resistance past 84px),
+   snaps open/closed, and a full swipe only opens the confirmation.
+   Danger fill + on-accent text keep contrast in every theme. */
+.swipe-shell {
+  position: relative; overflow: hidden; isolation: isolate;
+  border-radius: 18px; touch-action: pan-y;
+}
+.swipe-shell > .swipe-action {
+  position: absolute; inset: 0 0 0 auto; width: 84px; z-index: 0;
+  border: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--danger-fill, #B91F1F); color: var(--on-accent, #FFFFFF);
+  font: inherit; font-weight: 800; font-size: 15px;
+}
+.swipe-shell > .swipe-row {
+  position: relative; z-index: 1; margin: 0 !important; height: 100%;
+  box-sizing: border-box; touch-action: pan-y;
+  transition: transform .34s cubic-bezier(.34,1.45,.4,1);
+  will-change: transform; user-select: none; -webkit-user-select: none;
+}
+.swipe-shell.is-dragging > .swipe-row { transition: none; }
+.swipe-shell.is-collapsing {
+  opacity: 0; margin-bottom: 0 !important;
+  transition: height .32s ease, opacity .25s ease, margin .32s ease;
+}
+#view-expenses .swipe-shell { margin-bottom: 8px; }
+.swipe-shell > .reminder-row.swipe-row,
+.swipe-shell > .mini-paid-row.swipe-row,
+.swipe-shell > .roster-date-popover-item.swipe-row,
+.swipe-shell > .hm-due-row.swipe-row,
+.swipe-shell > .hm-recent-row.swipe-row,
+.swipe-shell > .hm-row.swipe-row,
+.swipe-shell > .hm-event.swipe-row {
+  background: var(--sun-card); padding-left: 12px; padding-right: 12px;
+  border-radius: 14px;
+}
+.swipe-shell .pay-shift-delete, .swipe-shell .hm-swipe-delete {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0;
+}
+.swipe-row:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--danger-fill, #B91F1F) 55%, transparent);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-shell > .swipe-row, .swipe-shell.is-collapsing { transition: none !important; }
+}
+.swipe-shell:has(> .hm-event.swipe-row) { margin-top: 8px; }
+.swipe-row input, .swipe-row textarea, .swipe-row select { user-select: text; -webkit-user-select: text; }

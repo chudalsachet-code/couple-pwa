@@ -44,7 +44,7 @@
           await render();
         } catch(err) { msg.textContent=err.message || 'Could not save reminder.'; b.disabled=false; }
       });
-      root.querySelectorAll('.reminder-delete').forEach(btn=>btn.addEventListener('click',async()=>{ if(!await window.UI.confirm('Delete this reminder?')) return; btn.disabled=true; try{await window.DB.deleteReminder(btn.dataset.id); await render();}catch(e){window.UI.notify(e.message);btn.disabled=false;} }));
+      root.querySelectorAll('.reminder-delete').forEach(btn=>btn.addEventListener('click',async()=>{ const item=pending.find(r=>String(r.id)===String(btn.dataset.id)); if(!await window.UI.confirm(`Delete “${item?.title || 'this'}” reminder?`)) return; btn.disabled=true; try{await window.DB.deleteReminder(btn.dataset.id); await render();}catch(e){window.UI.notify(e.message);btn.disabled=false;} }));
     } catch(err) { root.innerHTML=`<div class="card"><h3>Reminders unavailable</h3><p>${esc(err.message || 'Could not load reminders.')}</p><button type="button" class="btn-ghost" id="reminder-retry">Try again</button></div>`; $('reminder-retry')?.addEventListener('click',render); }
   }
   window.RemindersView = { render, openAdd: () => window.UI.setOpen('reminder') };

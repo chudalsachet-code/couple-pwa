@@ -614,5 +614,237 @@
   window.addEventListener('resize', () => refreshSlidePills(false));
   window.visualViewport?.addEventListener('resize', () => refreshSlidePills(false));
 
-  window.UI = { refreshSlidePills, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields };
+
+  // ---------- Swipe-left-to-delete (confirmation always required) ----------
+  // Rows that already expose a delete button are auto-enhanced: the row
+  // is wrapped in a shell with a red Delete action behind it. Reusing the
+  // existing button means existing permission guards, confirm dialogs
+  // (spatial grow, item named) and delete handlers stay authoritative.
+  // View-only rows have no delete button, so they never enhance.
+  const SWIPE_OPEN_X = 84;
+  const SWIPE_DELETE_ROWS = [
+    ['#view-expenses .mini-card', '[data-stop], [data-delete-loan], [data-delete]'],
+    ['#view-expenses .mini-paid-row', '[data-delete]'],
+    ['.shop-row', '[data-delete-id]'],
+    ['.reminder-row', '.reminder-delete'],
+    ['.shift-row', '.del-shift'],
+    ['.roster-date-popover-item', '[data-popover-delete]'],
+    ['.pay-shift-item', '[data-pay-delete-shift]'],
+    ['.hm-due-row', '[data-home-delete-recurring]'],
+    ['.hm-recent-row', '[data-home-delete-expense]'],
+    ['.hm-row', '[data-home-delete-shift]'],
+    ['.hm-event', '[data-home-delete-upcoming]'],
+  ];
+  const swipeSourceSel = SWIPE_DELETE_ROWS.map(([, sel]) => sel).join(', ');
+  // Resistance: right of closed rubber-bands at 25%; past the 84px snap
+  // point extra travel is damped to 35% so the row feels attached.
+  const swipeOffset = (dx, base = 0) => {
+    const raw = base + dx;
+    if (raw > 0) return raw * 0.25;
+    if (raw < -SWIPE_OPEN_X) return -SWIPE_OPEN_X + (raw + SWIPE_OPEN_X) * 0.35;
+    return raw;
+  };
+  // Release decision. A full swipe only opens the confirmation dialog;
+  // it never deletes directly.
+  const swipeRelease = (offset, width = 320, velocity = 0) => {
+    const full = -Math.max(160, width * 0.45);
+    if (offset <= full) return 'confirm';
+    if (offset <= -SWIPE_OPEN_X / 2 || velocity < -0.45) return 'open';
+    return 'close';
+  };
+  let openSwipeShell = null;
+  let swipeDrag = null;
+  let suppressSwipeClickUntil = 0;
+  const swipeRowOf = (shell) => shell?.querySelector(':scope > .swipe-row');
+  function setSwipeOffset(shell, x) {
+    const row = swipeRowOf(shell);
+    if (!row) return;
+    row.style.transform = x ? `translateX(${x}px)` : '';
+    shell.dataset.swipeOffset = String(Math.round(x));
+    shell.classList.toggle('is-swipe-open', x <= -SWIPE_OPEN_X + 1);
+    const action = shell.querySelector(':scope > .swipe-action');
+    if (action) action.setAttribute('aria-hidden', x <= -8 ? 'false' : 'true');
+  }
+  function closeSwipe(except = null) {
+    document.querySelectorAll('.swipe-shell.is-swipe-open').forEach(shell => {
+      if (shell !== except) setSwipeOffset(shell, 0);
+    });
+    if (openSwipeShell && openSwipeShell !== except) openSwipeShell = null;
+  }
+  function openSwipe(shell) {
+    closeSwipe(shell);
+    setSwipeOffset(shell, -SWIPE_OPEN_X);
+    openSwipeShell = shell;
+  }
+  // Collapse after the person confirms; if the delete then fails (the
+  // handler re-enables its button and the row is still here), restore.
+  function collapseSwipe(shell, source) {
+    if (!shell?.isConnected || shell.classList.contains('is-collapsing')) return;
+    shell.style.height = shell.offsetHeight + 'px';
+    requestAnimationFrame(() => {
+      shell.classList.add('is-collapsing');
+      shell.style.height = '0px';
+    });
+    const started = Date.now();
+    const poll = setInterval(() => {
+      if (!shell.isConnected) { clearInterval(poll); return; }
+      const failed = Date.now() - started > 700 && source?.isConnected &&
+        !source.disabled && !document.querySelector('.ui-confirm');
+      if (failed || Date.now() - started > 6000) {
+        clearInterval(poll);
+        shell.classList.remove('is-collapsing');
+        shell.style.height = '';
+        closeSwipe();
+      }
+    }, 200);
+  }
+  function requestSwipeDelete(shell) {
+    if (!shell || shell.dataset.swipeBusy === '1') return;
+    const source = shell.querySelector(swipeSourceSel);
+    if (!source || source.disabled) { closeSwipe(); return; }
+    shell.dataset.swipeBusy = '1';
+    openSwipe(shell);
+    // Watch for the existing confirmation dialog: cancel slides the row
+    // back, confirm collapses it while the handler deletes.
+    let settled = false;
+    const finish = (confirmed) => {
+      if (settled) return;
+      settled = true;
+      observer.disconnect();
+      delete shell.dataset.swipeBusy;
+      if (confirmed) collapseSwipe(shell, source);
+      else closeSwipe();
+    };
+    const observer = new MutationObserver(() => {
+      const dialog = document.querySelector('.ui-confirm');
+      if (!dialog || dialog.dataset.swipeWatched) return;
+      dialog.dataset.swipeWatched = '1';
+      dialog.addEventListener('click', (e) => {
+        if (e.target.closest('[data-ok]')) finish(true);
+        else if (e.target.closest('[data-cancel]')) finish(false);
+      }, true);
+      dialog.closest('.ui-sheet-backdrop')?.addEventListener('click', (e) => {
+        if (e.target.classList.contains('ui-sheet-backdrop')) finish(false);
+      }, true);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const escape = (e) => { if (e.key === 'Escape') { document.removeEventListener('keydown', escape, true); finish(false); } };
+    document.addEventListener('keydown', escape, true);
+    setTimeout(() => { document.removeEventListener('keydown', escape, true); if (!document.querySelector('.ui-confirm')) finish(false); }, 1200);
+    source.click(); // existing handler: confirm (named item) -> delete
+  }
+  function enhanceSwipeRows(scope = document) {
+    for (const [rowSel, sourceSel] of SWIPE_DELETE_ROWS) {
+      scope.querySelectorAll?.(rowSel).forEach(row => {
+        if (row.dataset.swipeReady || row.closest('.swipe-shell')) return;
+        if (row.dataset.swipeLocked === '1' || row.querySelector('[data-swipe-locked="1"]')) return;
+        const source = row.querySelector(sourceSel);
+        if (!source || source.disabled) return;
+        row.dataset.swipeReady = '1';
+        const shell = document.createElement('div');
+        shell.className = 'swipe-shell';
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.className = 'swipe-action';
+        action.tabIndex = -1;
+        action.setAttribute('aria-hidden', 'true');
+        const name = (row.querySelector('strong')?.textContent || '').trim();
+        action.setAttribute('aria-label', name ? `Delete ${name}` : 'Delete');
+        action.textContent = 'Delete';
+        action.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); requestSwipeDelete(shell); });
+        row.parentNode.insertBefore(shell, row);
+        shell.append(action, row);
+        row.classList.add('swipe-row');
+        if (!row.hasAttribute('tabindex')) row.tabIndex = 0;
+        if (!row.getAttribute('aria-label') && name) row.setAttribute('aria-label', `${name}. Swipe left or press Delete to delete.`);
+      });
+    }
+  }
+  let swipeEnhanceQueued = false;
+  const queueSwipeEnhance = () => {
+    if (swipeEnhanceQueued) return;
+    swipeEnhanceQueued = true;
+    requestAnimationFrame(() => { swipeEnhanceQueued = false; enhanceSwipeRows(); });
+  };
+  const startSwipeObserver = () => {
+    if (!document.body) return;
+    enhanceSwipeRows();
+    new MutationObserver(records => {
+      if (records.some(r => r.addedNodes.length)) queueSwipeEnhance();
+    }).observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.body) startSwipeObserver();
+  else document.addEventListener('DOMContentLoaded', startSwipeObserver);
+  document.addEventListener('pointerdown', (e) => {
+    const shell = e.target instanceof Element ? e.target.closest('.swipe-shell') : null;
+    if (!shell) { closeSwipe(); return; }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('.swipe-action')) return;
+    const interactive = e.target.closest('button, input, select, textarea, a, label, [contenteditable]');
+    const swipeableStart = interactive?.classList.contains('mini-row') || interactive?.classList.contains('shop-item-main');
+    if (interactive && !swipeableStart) return;
+    if (e.target.closest('input, select, textarea')) return;
+    closeSwipe(shell);
+    swipeDrag = {
+      shell, row: swipeRowOf(shell), pointerId: e.pointerId,
+      startX: e.clientX, startY: e.clientY,
+      base: shell.classList.contains('is-swipe-open') ? -SWIPE_OPEN_X : 0,
+      dx: 0, locked: null, lastX: e.clientX, lastT: performance.now(), velocity: 0,
+    };
+  });
+  document.addEventListener('pointermove', (e) => {
+    const drag = swipeDrag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+    if (!drag.locked) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      // Horizontal intent lock: vertical movement keeps scrolling.
+      drag.locked = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'h' : 'v';
+      if (drag.locked === 'v') { swipeDrag = null; return; }
+      drag.shell.classList.add('is-dragging');
+      try { drag.row.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    e.preventDefault();
+    const now = performance.now();
+    if (now > drag.lastT) drag.velocity = (e.clientX - drag.lastX) / (now - drag.lastT);
+    drag.lastX = e.clientX; drag.lastT = now; drag.dx = dx;
+    setSwipeOffset(drag.shell, swipeOffset(dx, drag.base));
+  }, { passive: false });
+  const endSwipeDrag = (e) => {
+    const drag = swipeDrag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    swipeDrag = null;
+    drag.shell.classList.remove('is-dragging');
+    if (drag.locked !== 'h') return;
+    suppressSwipeClickUntil = Date.now() + 350;
+    const offset = Number(drag.shell.dataset.swipeOffset || 0);
+    const decision = swipeRelease(offset, drag.shell.offsetWidth || 320, drag.velocity);
+    if (decision === 'confirm') requestSwipeDelete(drag.shell);
+    else if (decision === 'open') openSwipe(drag.shell);
+    else closeSwipe();
+  };
+  document.addEventListener('pointerup', endSwipeDrag);
+  document.addEventListener('pointercancel', endSwipeDrag);
+  document.addEventListener('click', (e) => {
+    const shell = e.target instanceof Element ? e.target.closest('.swipe-shell') : null;
+    if (!shell || e.target.closest('.swipe-action')) return;
+    if (Date.now() < suppressSwipeClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
+    // Tapping an open row (not its Delete action) slides it back.
+    if (shell.classList.contains('is-swipe-open') && (e.target.closest('.mini-row, .shift-row, .hm-event') || !e.target.closest('button, input, select, textarea, a, label'))) {
+      e.preventDefault(); e.stopPropagation(); closeSwipe();
+    }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeSwipe(); return; }
+    if (e.key !== 'Delete') return;
+    if (e.target.closest('input, select, textarea, [contenteditable]')) return;
+    const shell = e.target instanceof Element ? e.target.closest('.swipe-shell') : null;
+    if (!shell) return;
+    e.preventDefault();
+    requestSwipeDelete(shell);
+  });
+  window.addEventListener('scroll', () => { if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
+  window.addEventListener('resize', () => closeSwipe());
+
+  window.UI = { refreshSlidePills, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

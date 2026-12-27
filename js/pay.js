@@ -287,6 +287,7 @@
             const personClass = '';
             const color = window.DB.entryColor(s);
             const dayBadge = s._dayType === 'holiday' ? 'Holiday' : s._dayType === 'weekend' ? 'Weekend' : 'Weekday';
+            const canDeleteShift = s.person === currentPerson || (s.owner_id && s.owner_id === window.DB.currentUser?.id);
             return `
                       <div class="pay-shift-item ${personClass}" style="border-left:4px solid ${escapeHtml(color)}">
                         <div class="pay-shift-left">
@@ -297,6 +298,7 @@
                           <strong>${fmtMoney(s._displayPay)}</strong>
                           <span>${s._rate > 0 ? fmtMoney(s._rate) + '/hr' : 'Set rate'}</span>
                         </div>
+                        ${canDeleteShift ? `<button type="button" class="pay-shift-delete" tabindex="-1" aria-hidden="true" data-pay-delete-shift="${escapeHtml(s.id)}" aria-label="Delete ${escapeHtml(s.company || 'shift')} on ${escapeHtml(formatDateAU(s.shift_date))}">Delete</button>` : ''}
                       </div>
                     `;
           })
@@ -306,6 +308,15 @@
         </div>
       </details>
     `;
+
+    container.querySelectorAll('[data-pay-delete-shift]').forEach(btn => btn.addEventListener('click', async () => {
+      const target = monthShifts.find(x => String(x.id) === String(btn.dataset.payDeleteShift));
+      if (!target) return;
+      if (!await window.UI.confirm(`Delete “${target.company || 'Shift'}” on ${formatDateAU(target.shift_date)}?`)) return;
+      btn.disabled = true;
+      try { await window.DB.deleteShift(target); await render(); window.HistoryView?.render?.(); }
+      catch (error) { window.UI.notify(error?.message || 'Could not delete this shift.'); btn.disabled = false; }
+    }));
 
     container.querySelector('#pay-export-csv')?.addEventListener('click', () => PayUtils.exportCSV(monthShifts, 'our-pay-' + monthPrefix + '.csv'));
     container.querySelector('#pay-export-ics')?.addEventListener('click', () => PayUtils.exportICS(monthShifts, 'our-roster-' + monthPrefix + '.ics'));

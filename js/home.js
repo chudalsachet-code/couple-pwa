@@ -108,13 +108,13 @@
     const at = date => new Date(date + 'T12:00:00');
     const reminders = state.reminders
       .filter(r => r.status === 'pending' && new Date(r.remind_at) >= now && ['both', 'all', me].includes(String(r.for_person || 'both').toLowerCase()))
-      .map(r => ({ date: iso(new Date(r.remind_at)), name: r.title, kind: 'reminder', go: 'reminders',
+      .map(r => ({ id: r.id, date: iso(new Date(r.remind_at)), name: r.title, kind: 'reminder', go: 'reminders',
         meta: 'Reminder · ' + new Date(r.remind_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }));
     const events = state.rows.filter(s => !isShift(s)).map(s => {
       let date = s.shift_date;
       // Birthdays come round every year.
       if (s.entry_type === 'Birthday') { const md = s.shift_date.slice(4); const inYear = (y) => { const d = y + md; return Number.isNaN(Date.parse(d + 'T12:00:00')) || new Date(d + 'T12:00:00').getMonth() !== Number(md.slice(1, 3)) - 1 ? y + '-02-28' : d; }; let y = Number(today.slice(0, 4)); date = inYear(y); if (date < today) date = inYear(y + 1); }
-      return { date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) };
+      return { id: s.id, own: isMine(s), date, name: title(s), kind: 'event', go: 'roster', meta: (s.entry_type || 'Event') + ' · ' + timeRange(s) };
     }).filter(x => x.date >= today);
     const holidays = Object.entries(window.Region?.holidays() || {}).filter(([d]) => d >= today).sort().slice(0, 2)
       .map(([date, name]) => ({ date, name, kind: 'holiday', go: 'roster', meta: 'Public holiday' }));
@@ -126,10 +126,10 @@
     const away = date => { const n = Math.round((at(date) - at(today)) / 86400000); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; };
     return `<section class="hm-card">
       <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders" data-add="reminder">+ Reminder</button></div>
-      ${items.length ? shown.map(x => `<button type="button" class="hm-event is-${x.kind}" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${esc(x.date)}"` : ''}>
+      ${items.length ? shown.map(x => `<div class="hm-event is-${x.kind}" role="button" tabindex="0" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${esc(x.date)}"` : ''}>
           <span class="hm-date-badge"><b>${at(x.date).getDate()}</b><small>${at(x.date).toLocaleDateString('en-AU', { month: 'short' })}</small></span>
           <span class="hm-event-text"><strong>${esc(x.name)}</strong><small>${esc(x.meta)}${x.date.slice(0, 4) !== today.slice(0, 4) ? ' · ' + x.date.slice(0, 4) : ''}</small></span>
-          <em>${away(x.date)}</em></button>`).join('')
+          <em>${away(x.date)}</em>${(x.kind === 'reminder' || (x.kind === 'event' && x.own)) ? `<button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-upcoming="${esc(x.kind)}:${esc(x.id)}" aria-label="Delete ${esc(x.name)}">Delete</button>` : ''}</div>`).join('')
         : '<p class="hm-empty">Nothing coming up yet.</p>'}
       ${items.length > UPCOMING ? `<button type="button" class="hm-more" data-more aria-expanded="${state.moreUpcoming}">${state.moreUpcoming ? 'Show less' : `Show ${items.length - UPCOMING} more`}</button>` : ''}
     </section>`;
@@ -150,7 +150,7 @@
       <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day over 30 days).` : 'Your upcoming bills are covered.'}` : 'No active bills due in the next 30 days.'}</div>
       ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
         <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${window.Settle.isInstallment(item) ? `Installment ${window.Settle.installmentInfo(item).paymentsMade+1} of ${window.Settle.installmentInfo(item).paymentsTotal}` : esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
-        <strong class="hm-due-amount">${money(window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button>
+        <strong class="hm-due-amount">${money(window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button><button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-recurring="${esc(item.id)}" aria-label="Delete ${esc(item.description)}">Delete</button>
       </div>`).join('') : '<p class="hm-empty">No active bills due in the next 30 days.</p>'}
       <small class="hm-dues-note">Upcoming active bills · next 30 days. Set-aside amounts are managed in Expenses.</small>
     </section>`;
@@ -160,7 +160,7 @@
     const rows=(state.expenses||[]).filter(row=>window.Settle.isSpending(row) && !row.recurring_id).slice(0,4);
     return `<section class="hm-card hm-recent-expenses">
       <div class="hm-card-head"><h2>Recent spending</h2><button type="button" class="hm-add" data-go="expenses">View all</button></div>
-      ${rows.length ? rows.map(row=>`<div class="hm-recent-row"><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong></div>`).join('') : '<p class="hm-empty">Your one-time expenses will appear here.</p>'}
+      ${rows.length ? rows.map(row=>`<div class="hm-recent-row" ${row.settled_at ? 'data-swipe-locked="1"' : ''}><span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(row.category)}</span><span class="hm-recent-copy"><strong>${esc(row.description)}</strong><small>${esc(row.category)} · ${new Date(row.spent_on+'T12:00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'})}</small></span><strong class="hm-recent-amount">${window.Region.money(row.amount)}</strong>${row.settled_at ? '' : `<button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-expense="${esc(row.id)}" aria-label="Delete ${esc(row.description)}">Delete</button>`}</div>`).join('') : '<p class="hm-empty">Your one-time expenses will appear here.</p>'}
     </section>`;
   }
   function filtered() {
@@ -177,7 +177,7 @@
     const clashes = window.PayUtils.findOverlaps(rows).length;
     return `<p class="hm-summary">${rows.length} entries · ${total.toFixed(1)} work hours${clashes ? ` · <b>${clashes} overlap${clashes === 1 ? '' : 's'}</b>` : ''}</p>
       <div class="hm-list">${rows.slice(0, 60).map(s => `<div class="hm-row"><span class="hm-row-date">${esc(new Date(s.shift_date + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }))}</span>
-        <span><strong>${esc(title(s))}</strong><small>${esc(s.person || 'Household')} · ${esc(timeRange(s))}</small></span></div>`).join('') || '<p class="hm-empty">No entries match.</p>'}</div>
+        <span><strong>${esc(title(s))}</strong><small>${esc(s.person || 'Household')} · ${esc(timeRange(s))}</small></span>${isMine(s) ? `<button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-shift="${esc(s.id)}" aria-label="Delete ${esc(title(s))}">Delete</button>` : ''}</div>`).join('') || '<p class="hm-empty">No entries match.</p>'}</div>
       ${rows.length > 60 ? '<p class="hm-empty">Showing the first 60. Narrow the dates to see others.</p>' : ''}`;
   }
 
@@ -226,6 +226,34 @@
       try { const result=await window.DB.markRecurringPaid(item); if(result.queued) window.UI.notify('Payment queued. It will sync when you are back online.'); await refresh(); }
       catch(err) { window.UI.notify(err.message); button.disabled=false; }
     }));
+    root.querySelectorAll('.hm-event[data-go]').forEach(el => el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+    }));
+    const homeDelete = (selector, find, message, remove) => root.querySelectorAll(selector).forEach(button => button.addEventListener('click', async () => {
+      const item = find(button); if (!item || button.disabled) return;
+      if (!await window.UI.confirm(message(item))) return;
+      button.disabled = true;
+      try { await remove(item); await refresh(); }
+      catch (err) { window.UI.notify(err.message); button.disabled = false; }
+    }));
+    homeDelete('[data-home-delete-recurring]',
+      b => state.recurring?.find(x => String(x.id) === b.dataset.homeDeleteRecurring),
+      item => window.Settle.isInstallment(item) ? `Delete “${item.description}” installment plan? Past payments stay.` : `Remove “${item.description}” regular bill? Past payments stay.`,
+      item => window.DB.deleteRecurring(item.id));
+    homeDelete('[data-home-delete-expense]',
+      b => state.expenses?.find(x => String(x.id) === b.dataset.homeDeleteExpense),
+      item => `Delete “${item.description}” expense?`,
+      item => window.DB.deleteExpense(item.id));
+    homeDelete('[data-home-delete-shift]',
+      b => state.rows.find(x => String(x.id) === b.dataset.homeDeleteShift),
+      item => `Delete “${title(item)}” on ${item.shift_date}?`,
+      item => window.DB.deleteShift(item));
+    homeDelete('[data-home-delete-upcoming]',
+      b => { const [kind, id] = b.dataset.homeDeleteUpcoming.split(/:(.+)/); return kind === 'reminder'
+        ? state.reminders.find(x => String(x.id) === id)
+        : state.rows.find(x => String(x.id) === id); },
+      item => `Delete “${item.title || title(item)}”?`,
+      item => item.title && item.remind_at ? window.DB.deleteReminder(item.id) : window.DB.deleteShift(item));
     root.querySelector('[data-more]')?.addEventListener('click', () => { state.moreUpcoming = !state.moreUpcoming; render(); });
     root.querySelector('[data-overview]')?.addEventListener('click', () => {
       state.open = !state.open;

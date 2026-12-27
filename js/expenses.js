@@ -266,7 +266,7 @@
       </section>` : ''}
       <section class="card expense-history-card mini-section">
         <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span><button type="button" class="mini-add" id="everyday-add-toggle" aria-label="Add everyday spending">+</button></div>
-        <div class="expense-list">${everydayRows.length ? everydayRows.map(r=>`<article class="expense-row mini-card">
+        <div class="expense-list">${everydayRows.length ? everydayRows.map(r=>`<article class="expense-row mini-card" ${r.settled_at ? 'data-swipe-locked="1"' : ''}>
           <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(r.description)}, ${money(r.amount)}">
             <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(r.category)}</span>
             <span class="mini-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${dateLabel(r.spent_on)}</small></span>
@@ -536,7 +536,7 @@
     }));
     root.querySelectorAll('[data-stop]').forEach(btn=>btn.addEventListener('click',async()=>{
       const target=bills.find(x=>x.id===btn.dataset.stop);
-      if(!await window.UI.confirm(window.Settle.isInstallment(target) ? 'Delete this installment plan? Past payments stay.' : 'Remove this regular bill? Past payments stay.','Remove'))return;
+      if(!await window.UI.confirm(window.Settle.isInstallment(target) ? `Delete “${target?.description || 'this'}” installment plan? Past payments stay.` : `Remove “${target?.description || 'this'}” regular bill? Past payments stay.`,'Remove'))return;
       btn.disabled=true; try { await window.DB.deleteRecurring(btn.dataset.stop); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
 
