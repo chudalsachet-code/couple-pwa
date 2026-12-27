@@ -1,8 +1,8 @@
 const test=require('node:test');const assert=require('node:assert');
 const fs=require('node:fs');const read=p=>fs.readFileSync(p,'utf8');
-test('household overview labels/date inputs/buttons/rows, SW v137',()=>{
+test('household overview labels/date inputs/buttons/rows, SW v138',()=>{
  const css=read('themes.css'),home=read('js/home.js');
- assert.match(read('sw.js'),/couple-pwa-v137/);
+ assert.match(read('sw.js'),/couple-pwa-v138/);
  assert.match(css,/\.hm-toggle small\{color:var\(--sun-ink\)/);
  assert.match(css,/\.hm-filters label\{color:var\(--sun-ink\)/);
  assert.match(css,/\.hm-filters input,\.home-page \.hm-filters select\{\s*height:48px/);

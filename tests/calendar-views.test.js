@@ -50,13 +50,13 @@ test('calendar: styles use tokens, 44px controls, reduced motion, cache v97', ()
   assert.match(css, /\.cal-segmented button \{[^}]*min-height:38px/);
   assert.match(read('ui-refresh.css'), /\.yr-year \{ display:grid; grid-template-columns:repeat\(2/);
   assert.match(css, /prefers-reduced-motion:reduce\) \{\n  #view-roster \.roster-calendar-main \.cal-slide-next/);
-  assert.match(read('sw.js'), /couple-pwa-v137/);
+  assert.match(read('sw.js'), /couple-pwa-v138/);
 });
 
 test('calendar: iOS redesign — big title, today circle, selected ring, other-month, shift label', () => {
   const js = read('js/roster.js'), css = read('themes.css');
   assert.match(js, /class="cal-title-main"/);
-  assert.match(js, /id="cal-prev"[^>]*>‹</);
+  assert.doesNotMatch(js, /cal-prev|cal-next/); // swipe/drag/wheel, no arrows
   assert.match(js, /id="cal-today" class="cal-today-btn">Today</);
   assert.match(js, /'is-other'/);
   assert.doesNotMatch(js, /cal-shift-label/); // no truncated company text in cells

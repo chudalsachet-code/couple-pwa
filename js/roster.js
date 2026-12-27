@@ -480,8 +480,6 @@
         <div class="filter-bar cal-topbar">
           <button type="button" class="cal-month-title" data-open-date-picker aria-haspopup="dialog" aria-label="Choose date"><span class="cal-title-main"></span></button>
           <div class="calendar-filter-tools">
-            <button type="button" id="cal-prev" class="cal-nav-btn" aria-label="Previous month">‹</button>
-            <button type="button" id="cal-next" class="cal-nav-btn" aria-label="Next month">›</button>
             <button type="button" id="cal-today" class="cal-today-btn">Today</button>
             <details class="cal-menu"><summary class="cal-nav-btn cal-menu-btn" aria-label="Calendar options">⋯</summary>
               <div class="cal-menu-list">
@@ -698,8 +696,6 @@
     });
     const jump = container.querySelector('#cal-jump-date');
     if (jump && document.activeElement !== jump) jump.value = state.selectedDate;
-    container.querySelector('#cal-prev')?.setAttribute('aria-label', yearly ? 'Previous year' : 'Previous month');
-    container.querySelector('#cal-next')?.setAttribute('aria-label', yearly ? 'Next year' : 'Next month');
 
     const toggle = container.querySelector('#weather-toggle');
     toggle.classList.toggle('is-on', state.weatherEnabled);
@@ -1554,16 +1550,42 @@
     on('contextmenu', e => { if (hit(e, '.cal-day')) e.preventDefault(); });
     on('selectstart', e => { if (e.target.parentElement?.closest('.cal-day') || hit(e, '.cal-day')) e.preventDefault(); });
 
-    // Swipe left or right on the calendar to change month.
-    let swipe = null;
+    // Swipe left or right on the calendar to change month. No arrow
+    // buttons: touch swipe, desktop mouse drag, horizontal wheel and
+    // keyboard arrows (above) all step the view.
+    let swipe = null, dragSwiped = false;
     on('touchstart', e => { const t = e.touches?.[0]; swipe = t && hit(e, '.roster-calendar-main') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
     on('touchend', e => {
       const t = e.changedTouches?.[0]; if (!t || !swipe) return;
       const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y; swipe = null;
       if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) stepView(dx < 0 ? 1 : -1);
     }, { passive: true });
+    let mouseDrag = null;
+    on('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !hit(e, '.roster-calendar-main')) return;
+      if (hit(e, 'input, select, textarea, .cal-menu-list')) return;
+      mouseDrag = { x: e.clientX, y: e.clientY };
+    });
+    on('pointerup', e => {
+      if (!mouseDrag || e.pointerType !== 'mouse') return;
+      const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag = null;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        dragSwiped = true; // swallow the click that follows the drag
+        stepView(dx < 0 ? 1 : -1);
+      }
+    });
+    on('pointercancel', () => { mouseDrag = null; });
+    let wheelAt = 0;
+    on('wheel', e => {
+      if (!hit(e, '.roster-calendar-main')) return;
+      const dx = e.shiftKey ? e.deltaY : e.deltaX;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.deltaY) && !e.shiftKey) return;
+      const now = Date.now(); if (now - wheelAt < 450) return;
+      wheelAt = now; stepView(dx > 0 ? 1 : -1);
+    }, { passive: true });
 
     on('click', async e => {
+      if (dragSwiped) { dragSwiped = false; e.preventDefault(); return; }
       let el;
       if ((el = hit(e, '.cal-day'))) {
         if (held) { e.preventDefault(); held = false; return; }
@@ -1580,8 +1602,6 @@
         state.view = 'month'; state.selectedShiftId = null; state.editingShiftId = null; paint();
       }
       else if ((el = hit(e, '[data-year-date]'))) { goTo(el.dataset.yearDate); state.view = 'month'; paint(); }
-      else if (hit(e, '#cal-prev')) stepView(-1);
-      else if (hit(e, '#cal-next')) stepView(1);
       else if (hit(e, '#cal-today, #selected-day-today')) selectToday();
       else if (hit(e, '#weather-toggle')) {
         state.weatherEnabled = !state.weatherEnabled;

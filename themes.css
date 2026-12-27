@@ -2870,3 +2870,90 @@ html[data-refreshing] .tab-view:not(.hidden) .mini-section,
 html[data-refreshing] .tab-view:not(.hidden) .home-page > * {
   animation: none !important;
 }
+
+/* ---------- v138: calendar header alignment, no arrow buttons ----------
+   Month Year always left inside the card (tap = wheel date popup);
+   months change by swipe / mouse drag / horizontal wheel / keyboard.
+   Row 1: title left, Today + ... right, one 44px baseline.
+   Row 2: Month|Year left, date input right, both exactly 44px. */
+#view-roster .roster-calendar-main .cal-topbar {
+  display: flex; align-items: center; flex-wrap: nowrap;
+  gap: 10px; min-height: 44px; margin: 0 0 12px;
+}
+#view-roster .roster-calendar-main .cal-month-title {
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; padding: 0;
+  border: 0; background: none; text-align: left; cursor: pointer;
+}
+#view-roster .roster-calendar-main .cal-title-main {
+  font-size: clamp(19px, 5.6vw, 28px); font-weight: 800; line-height: 1.1;
+  letter-spacing: -.03em; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#view-roster .roster-calendar-main .calendar-filter-tools {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 8px;
+  flex: 0 0 auto; margin-left: auto; padding: 0; width: auto;
+}
+#view-roster .roster-calendar-main .cal-today-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 44px; min-height: 44px; padding: 0 14px; line-height: 1;
+  font-size: 15px; font-weight: 700; white-space: nowrap;
+}
+#view-roster .roster-calendar-main .cal-menu {
+  display: flex; align-items: center; position: relative; margin: 0;
+}
+#view-roster .roster-calendar-main .cal-menu-btn {
+  display: inline-grid; place-items: center; list-style: none;
+  width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+  padding: 0; line-height: 1; cursor: pointer;
+}
+#view-roster .roster-calendar-main .cal-menu-btn::-webkit-details-marker { display: none; }
+#view-roster .roster-calendar-main .cal-view-bar {
+  display: flex; align-items: center; flex-wrap: nowrap;
+  justify-content: space-between; gap: 10px; min-height: 44px; margin: 0 0 12px;
+}
+#view-roster .roster-calendar-main .cal-segmented {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  height: 44px; box-sizing: border-box; padding: 3px; gap: 3px;
+}
+#view-roster .roster-calendar-main .cal-segmented button {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 36px; min-height: 36px; padding: 0 16px; line-height: 1;
+}
+#view-roster .roster-calendar-main .cal-jump {
+  flex: 0 1 auto; margin-left: auto; min-width: 0;
+}
+#view-roster .roster-calendar-main .cal-jump input {
+  display: inline-flex; align-items: center; box-sizing: border-box;
+  width: clamp(138px, 42vw, 176px); min-width: 0;
+  height: 44px; min-height: 44px; padding: 0 12px; line-height: 1;
+}
+#view-roster .roster-calendar-main .cal-weekdays {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px; margin: 0 0 6px;
+}
+#view-roster .roster-calendar-main .cal-weekdays span {
+  text-align: center; padding: 2px 0; line-height: 1.2;
+}
+#view-roster .roster-calendar-main .legend-row {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 8px 16px; padding-top: 12px; margin-top: 12px;
+}
+#view-roster .roster-calendar-main .legend-item {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 22px; line-height: 1.2; text-transform: capitalize;
+}
+#view-roster .roster-calendar-main .legend-dot,
+#view-roster .roster-calendar-main .legend-swatch { flex: 0 0 auto; }
+/* September 2027 + Today + ... on the narrowest phones: shrink, never wrap */
+@media (max-width: 380px) {
+  #view-roster .roster-calendar-main .cal-title-main { font-size: 18px; }
+  #view-roster .roster-calendar-main .cal-today-btn { padding: 0 10px; font-size: 14px; }
+  #view-roster .roster-calendar-main .cal-segmented button { padding: 0 13px; }
+}
+@media (max-width: 340px) {
+  #view-roster .roster-calendar-main .cal-title-main { font-size: 16.5px; }
+  #view-roster .roster-calendar-main .cal-topbar { gap: 6px; }
+  #view-roster .roster-calendar-main .calendar-filter-tools { gap: 6px; }
+  #view-roster .roster-calendar-main .cal-jump input { width: 132px; }
+}

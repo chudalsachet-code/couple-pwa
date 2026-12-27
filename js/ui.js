@@ -1053,7 +1053,10 @@
   const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
   const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, [data-no-mask]';
   const maskOf = (real) => {
-    return real.replace(/\d/g, 'X'); // $XXX.XX — same length/size as real
+    // Always exactly $XXX.XX whatever the real amount; sign/~ kept,
+    // same font size as the amount it replaces.
+    const sign = real.trim().startsWith('-') ? '-' : real.trim().startsWith('~') ? '~' : '';
+    return sign + '$XXX.XX';
   };
   function maskAmountsIn(scope) {
     if (!scope) return;
@@ -1087,7 +1090,7 @@
         span.className = 'amt';
         span.dataset.real = m[1];
         span.dataset.mask = maskOf(m[1]);
-        span.style.minWidth = Math.min(m[1].trim().length, 12) + 'ch';
+        span.style.minWidth = span.dataset.mask.length + 'ch';
         span.textContent = amountsHidden ? span.dataset.mask : m[1];
         frag.append(span);
         last = m.index + m[1].length;

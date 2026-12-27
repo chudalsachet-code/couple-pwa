@@ -23,7 +23,7 @@ test('masking covers Home/Pay/Bills, skips forms and AI, XXX.XX mask', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /AMT_SCOPES = '#view-home, #view-pay, #view-expenses'/);
   assert.match(ui, /AMT_SKIP = 'form, \.form-sheet, \.expense-form-card, input/);
-  assert.match(ui, /replace\(\/\\d\/g, 'X'\)/);
+  assert.match(ui, /return sign \+ '\$XXX\.XX'/);
   assert.match(ui, /span\.className = 'amt'/);
   assert.match(ui, /minWidth/);
   // aria-label/title leaks are scrubbed too
@@ -38,7 +38,7 @@ test('tap amount toggles all; no eye button anywhere', () => {
   }
 });
 
-test('SW v137', () => {
-  assert.match(read('sw.js'), /couple-pwa-v137/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v137'/);
+test('SW v138', () => {
+  assert.match(read('sw.js'), /couple-pwa-v138/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v138'/);
 });

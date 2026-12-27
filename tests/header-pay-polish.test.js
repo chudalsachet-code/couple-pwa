@@ -13,8 +13,8 @@ test('pay hero stats rounded panels, visible chevrons, compact export',()=>{
  assert.match(read('js/pay.js'),/&#8249;/);assert.match(read('js/pay.js'),/&#8250;/);
  assert.match(layer,/\.pay-export-actions button\{height:44px;min-height:44px/);
 });
-test('payday planner spans desktop, entries two-up; SW v137',()=>{
+test('payday planner spans desktop, entries two-up; SW v138',()=>{
  assert.match(desktop,/#view-pay \.pd-card \{ grid-column: 1 \/ -1/);
  assert.match(desktop,/#view-pay \.pd-card \{ display: grid; grid-template-columns: repeat\(2,/);
- assert.match(read('sw.js'),/couple-pwa-v137/);
+ assert.match(read('sw.js'),/couple-pwa-v138/);
 });

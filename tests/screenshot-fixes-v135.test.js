@@ -29,7 +29,7 @@ test('home: one surface, left-aligned stats, transparent header, no stray border
   assert.match(css, /\.hm-actions button > span:first-child \{[\s\S]*?background: var\(--icon-chip-bg\) !important/);
 });
 
-test('SW v137', () => {
-  assert.match(read('sw.js'), /couple-pwa-v137/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v137'/);
+test('SW v138', () => {
+  assert.match(read('sw.js'), /couple-pwa-v138/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v138'/);
 });
