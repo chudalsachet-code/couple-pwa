@@ -7,8 +7,8 @@ const themes = fs.readFileSync(path.join(root, 'themes.css'), 'utf8');
 const desktop = fs.readFileSync(path.join(root, 'desktop.css'), 'utf8');
 const layer = themes.slice(themes.indexOf('More menu polish (v120'));
 
-test('more menu: desktop 360px anchored under ... button, capped height, no scrollbar', () => {
-  assert.match(desktop, /\.header-more-popover \{\s*\n?\s*position: absolute; top: calc\(100% \+ 8px\); right: 0; left: auto;\s*\n?\s*width: 360px;/);
+test('more menu: desktop 320px anchored under ... button, capped height, no scrollbar', () => {
+  assert.match(desktop, /\.header-more-popover \{\s*\n?\s*position: absolute; top: calc\(100% \+ 8px\); right: 0; left: auto;\s*\n?\s*width: 320px;/);
   assert.match(desktop, /max-height: calc\(100dvh - 110px\)/);
   assert.doesNotMatch(desktop, /width: min\(380px/);
   assert.match(layer, /scrollbar-width: none/);
@@ -36,4 +36,16 @@ test('more menu: robot section theme surface, 4 small 72px cells, bigger preview
   assert.match(layer, /height: 72px; min-height: 72px; max-height: 72px/);
   assert.match(layer, /\.ai-bot-classic \{ width: 40px;/);
   assert.match(layer, /\.bot-hint \{[\s\S]*?font-size: 11px;/);
+});
+
+test('more menu v177: small width mobile, compact rows, picker fits, no x-scroll', () => {
+  const v177 = themes.slice(themes.indexOf('v177: More menu small width'));
+  assert.match(v177, /width: min\(300px, 82vw\); max-width: 82vw/);
+  assert.match(v177, /right: 0; left: auto/);
+  assert.match(v177, /overflow-x: hidden/);
+  assert.match(v177, /min-height: 46px; height: 46px/);
+  assert.match(v177, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(v177, /text-overflow: ellipsis/);
+  assert.doesNotMatch(desktop, /header-more-popover \{ width: 360px/);
+  assert.match(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), /couple-pwa-v177/);
 });

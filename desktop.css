@@ -84,8 +84,8 @@
     color: var(--nav-active-ink, var(--sun-terra-text));
   }
 
-  /* More-menu popover: wider, robot picker roomier */
-  .header-more-popover { width: 360px; max-width: calc(100vw - 48px); }
+  /* More-menu popover: compact 320px panel */
+  .header-more-popover { width: 320px; max-width: calc(100vw - 48px); }
   .bot-picker { gap: 8px; }
   .bot-picker button { min-height: 72px; font-size: 11px; }
 
@@ -849,12 +849,12 @@
   /* Nothing may widen the page sideways */
   .tab-view img, .tab-view svg, .tab-view table { max-width: 100%; }
   .tab-view { overflow-x: clip; }
-  /* More menu: compact 360px panel anchored under the ... button */
+  /* More menu: compact 320px panel anchored under the ... button */
   .header-more-menu { position: relative; }
   :root[data-palette] .header-more-popover,
   .header-more-popover {
     position: absolute; top: calc(100% + 8px); right: 0; left: auto;
-    width: 360px; max-width: calc(100dvw - 48px);
+    width: 320px; max-width: calc(100dvw - 48px);
     max-height: calc(100dvh - 110px);
     overflow-y: auto; scrollbar-width: none;
   }

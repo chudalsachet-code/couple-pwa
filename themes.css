@@ -3666,3 +3666,68 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
   color: var(--on-company) !important; color: contrast-color(var(--company)) !important;
 }
 :root[data-palette="contrast"] .card { border: 1.5px solid var(--sun-line-2); }
+
+/* v176: Holiday ideas */
+.hol-home { display: flex; align-items: center; gap: var(--gap-card); cursor: pointer; margin-bottom: var(--gap-section); }
+.hol-home-ico { line-height: 1; font-size: 30px; flex: 0 0 auto; }
+.hol-sheet-trigger { display: none !important; }
+.hol-intro { color: var(--sun-ink-2); margin: 0 0 var(--space-3); }
+.hol-h { margin: var(--space-4) 0 var(--space-2); font-size: var(--font-heading, 17px); }
+.hol-list { display: grid; gap: var(--space-2); }
+.hol-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px;
+  gap: var(--gap-card); padding: var(--space-2) var(--space-3); border: var(--border-card); border-radius: var(--radius-control); background: var(--sun-card); }
+.hol-row span { display: grid; gap: var(--space-1); min-width: 0; }
+.hol-row small { color: var(--sun-ink-2); }
+.hol-row b { color: var(--sun-terra-text, var(--sun-ink)); white-space: nowrap; }
+.hol-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hol-chip { min-height: 44px;
+  padding: 0 var(--space-4); border: var(--border-card); border-radius: var(--radius-chip); background: var(--sun-recess); color: var(--sun-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.hol-chip.is-on { background: var(--sun-terra-fill); color: var(--on-accent); }
+.hol-go { width: 100%; min-height: 52px; margin-top: var(--space-4); }
+.hol-status { min-height: 20px; margin: var(--space-2) 0 0; color: var(--sun-ink-2); font-size: var(--font-small); }
+.hol-ideas { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.hol-idea { display: grid; gap: var(--space-2); padding: var(--card-pad); border: var(--border-card); border-radius: var(--radius-card); background: var(--sun-card); }
+.hol-idea p { margin: 0; }
+.hol-idea small { color: var(--sun-ink-2); }
+.hol-idea-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.hol-idea-btns button { min-height: 44px;
+  padding: 0 var(--space-3); border: var(--border-card); border-radius: var(--radius-chip); background: var(--sun-recess); color: var(--sun-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.hol-note { display: block; margin-top: var(--space-3); color: var(--sun-ink-2); }
+
+/* v177: More menu small width — compact panel, never full screen */
+.header-more-menu { position: relative; }
+:root[data-palette] .header-more-popover,
+.header-more-popover {
+  position: absolute; top: calc(100% + 8px); right: 0; left: auto;
+  width: min(300px, 82vw); max-width: 82vw; min-width: 0;
+  box-sizing: border-box; overflow-x: hidden;
+}
+.header-more-popover > .header-menu-item,
+.header-more-popover > .theme-switch,
+.header-more-popover > .push-toggle,
+.header-more-popover .transfer-menu > summary,
+.header-more-popover .transfer-list .header-menu-item {
+  min-height: 46px; height: 46px; max-height: 46px;
+  padding: 0 var(--space-3); gap: var(--space-2); font-size: 14.5px;
+  min-width: 0; box-sizing: border-box;
+}
+.header-more-popover .header-menu-item > span:not([data-icon]),
+.header-more-popover .theme-switch > span:first-child {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.header-more-popover .theme-row .theme-current {
+  max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.header-more-popover .bot-settings { padding: var(--space-1) var(--space-2) var(--space-2); min-width: 0; }
+.header-more-popover .bot-picker {
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); min-width: 0;
+}
+.header-more-popover .bot-picker .bot-card {
+  height: 64px; min-height: 64px; max-height: 64px;
+  padding: var(--space-1) 0 var(--space-1); min-width: 0; overflow: hidden;
+}
+.header-more-popover .bot-card-art { height: 40px; max-width: 100%; }
+.header-more-popover .bot-picker .bot-card svg { max-width: 100%; }
+.header-more-popover .bot-card-name {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
