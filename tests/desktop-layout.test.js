@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v107', () => {
+test('desktop.css is linked last and precached, SW v109', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v107/);
+  assert.match(read('sw.js'), /couple-pwa-v109/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -79,4 +79,49 @@ test('desktop is crisp: no backdrop blur on large surfaces', () => {
   assert.match(css, /\.sheet-scrim\[hidden\][\s\S]*?display: none !important;/);
   // Sidebar/header surfaces are near-opaque, not translucent-frosted.
   assert.match(css, /\.app-header \{\s*background: color-mix\(in srgb, var\(--sun-paper\) 97%/);
+});
+
+test('desktop cards align internally: stretch, pinned footers, fixed columns', () => {
+  const css = read('desktop.css');
+  for (const needle of [
+    /#view-home \.home-page \{[^}]*align-items: stretch/,
+    /#view-expenses:not\(\.hidden\) \{[^}]*align-items: stretch/,
+    /#view-pay:not\(\.hidden\) \{[^}]*align-items: stretch/,
+    /\.hm-card, \.mini-section[\s\S]*?display: flex; flex-direction: column; height: 100%;/,
+    /\.hm-more, \.mini-section \.mini-empty[\s\S]*?margin-top: auto;/,
+    /\.mini-row \{\s*display: grid; grid-template-columns: 42px minmax\(0, 1fr\) auto 18px;/,
+    /\.mini-row:not\(:has\(\.expense-row-icon\)\)/,
+    /\.mini-end \{[^}]*min-width: 86px; text-align: right;/,
+    /font-variant-numeric: tabular-nums; white-space: nowrap;/,
+    /\.hm-due-row \{[\s\S]*?grid-template-columns: 42px 76px minmax\(0, 1fr\) auto auto;/,
+    /\.hm-event \{\s*display: grid; grid-template-columns: 52px minmax\(0, 1fr\) auto;/,
+    /\.pay-comp-top \{ display: flex; align-items: center;/,
+    /\.pay-comp-amt \{ margin-left: auto;/,
+    /\.shift-row \{\s*display: grid; grid-template-columns: minmax\(0, 1fr\) auto;/,
+    /\.shop-row \{\s*display: grid; grid-template-columns: 44px minmax\(0, 1fr\) auto;/,
+    /\.account-tiles strong \{ margin-top: auto;/,
+    /#view-expenses \.add-option-main \{ margin-top: auto;/,
+    /\.expense-field > input[\s\S]*?margin-top: auto; min-height: 50px;/,
+    /\.wx-days \{ display: grid; grid-template-columns: repeat\(7, minmax\(0, 1fr\)\);/,
+    /\.bot-picker \.bot-card \{\s*display: grid; grid-template-rows: minmax\(0, 1fr\) auto;/,
+  ]) assert.match(css, needle, String(needle));
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /blur\(/,
+    'alignment fix must not reintroduce blur');
+});
+
+test('desktop roster screenshot fixes: header, panel, sidebar, robot', () => {
+  const css = read('desktop.css');
+  for (const needle of [
+    /\.cal-month-title \{\s*display: inline-flex; flex-direction: row; align-items: center;/,
+    /\.cal-title-chev \{\s*display: inline-grid; place-items: center; width: 20px; height: 20px;/,
+    /\.cal-nav-btn,\s*\n\s*#view-roster \.roster-calendar-main \.cal-menu-btn \{\s*width: 40px; min-width: 40px; height: 40px;/,
+    /\.cal-segmented \{\s*height: 44px;/,
+    /\.cal-jump input \{\s*height: 44px; min-height: 44px;/,
+    /#view-roster \.roster-day-panel \{\s*top: 24px; overflow-x: hidden;/,
+    /#view-roster \[data-slot="add"\] \.sheet-open \{\s*width: 100%; height: 52px;/,
+    /\.roster-month-insights::before \{ display: none; \}/,
+    /\.bottom-nav \.nav-item \{ height: 52px; min-height: 52px; \}/,
+    /right: 24px !important; bottom: 18px !important; left: auto !important;/,
+    /\.cal-day \.cal-bar \{\s*width: 20px; height: 3px;/,
+  ]) assert.match(css, needle, String(needle));
 });
