@@ -195,8 +195,8 @@
             <div class="pay-hero-amount">${fmtMoney(totalPay)}</div>
           </div>
           <div class="pay-month-nav">
-            <button type="button" id="pay-prev" class="pay-nav-btn" aria-label="Previous month">&#9664;</button>
-            <button type="button" id="pay-next" class="pay-nav-btn" aria-label="Next month">&#9654;</button>
+            <button type="button" id="pay-prev" class="pay-nav-btn" aria-label="Previous month">&#8249;</button>
+            <button type="button" id="pay-next" class="pay-nav-btn" aria-label="Next month">&#8250;</button>
           </div>
         </div>
         <div class="pay-hero-stats">

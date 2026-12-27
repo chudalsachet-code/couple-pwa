@@ -13,7 +13,7 @@ test('header titles are one short word and header never wraps', () => {
   assert.match(app, /reminders: 'Alerts'/);
   assert.doesNotMatch(app, /Bills & spending/);
   const css = read('mobile.css');
-  assert.match(css, /\.app-header \{[^}]*height: calc\(64px/);
+  assert.match(read('themes.css'), /\.app-header\{[^}]*height:auto/);
   assert.match(css, /\.app-header h2 \{[^}]*white-space: nowrap/);
   assert.match(css, /\.app-header h2 \{[^}]*text-overflow: ellipsis/);
   const html = read('index.html');
@@ -60,7 +60,7 @@ test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
 });
 
 test('mobile layer precached, cache bumped', () => {
-  assert.match(read('sw.js'), /couple-pwa-v120/);
+  assert.match(read('sw.js'), /couple-pwa-v121/);
   assert.match(read('sw.js'), /\.\/mobile\.css/);
   assert.ok(read('index.html').indexOf('mobile.css') > read('index.html').indexOf('ios.css'));
 });

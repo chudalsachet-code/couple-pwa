@@ -23,7 +23,7 @@ test('mobile pay cycle stacks full width', () => {
 
 test('rates card spans desktop, companies two-up, $ prefix, exact company pill', () => {
   const desk = read('desktop.css');
-  assert.match(desk, /#view-pay \.pay-rates-card,\s*\n\s*#view-pay \.pay-shift-details \{ grid-column: 1 \/ -1/);
+  assert.match(desk, /#view-pay \.pay-rates-card,\s*\n\s*#view-pay \.pay-shift-details, #view-pay \.pd-card \{ grid-column: 1 \/ -1/);
   assert.match(desk, /#view-pay \.pay-rates-list \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   const js = read('js/pay.js');
   assert.match(js, /class="card pay-rates-card"/);
@@ -32,11 +32,11 @@ test('rates card spans desktop, companies two-up, $ prefix, exact company pill',
   assert.match(read('pay.css'), /\.pay-rate-input \{[^}]*padding:10px 10px 10px 26px/);
 });
 
-test('sidebar guard unconditional across palettes, SW v120', () => {
+test('sidebar guard unconditional across palettes, SW v121', () => {
   const desk = read('desktop.css');
   assert.match(desk, /html:root \.app-shell nav\.bottom-nav\.bottom-nav-6,/);
   assert.match(desk, /justify-content: flex-start; align-content: flex-start/);
   assert.match(desk, /flex: 0 0 48px; height: 48px/);
-  assert.match(read('sw.js'), /couple-pwa-v120/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v120'/);
+  assert.match(read('sw.js'), /couple-pwa-v121/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v121'/);
 });

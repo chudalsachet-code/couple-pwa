@@ -1923,3 +1923,26 @@ input:focus, select:focus, textarea:focus {
   :root[data-palette] .header-more-popover,
   .header-more-popover { width: calc(100dvw - 24px); }
 }
+
+/* v121 header date + Pay polish */
+.app-header{
+  height:auto;min-height:calc(78px + env(safe-area-inset-top,0px));
+  padding-top:calc(18px + env(safe-area-inset-top,0px));
+  padding-bottom:12px;overflow:visible;box-sizing:border-box;
+}
+.header-left{overflow:visible}
+.header-date{display:block;line-height:1.45;padding-top:2px;margin:0;overflow:visible}
+.pay-hero-stats{border-top:0;padding-top:0}
+.pay-hero-stats>div,.mini-stats>div{
+  border-radius:16px;padding:12px 14px;box-sizing:border-box;
+  display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:64px;
+}
+.pay-hero-stats strong{margin-top:0;line-height:1.15}
+.pay-month-nav .pay-nav-btn{
+  width:40px;height:40px;min-width:40px;min-height:40px;border-radius:12px;
+  background:var(--sun-card);border:1px solid color-mix(in srgb,var(--text) 18%,transparent);
+  color:var(--text);font-size:20px;font-weight:700;line-height:1;
+  display:inline-grid;place-items:center;box-shadow:none;
+}
+.pay-export-actions{padding:10px 14px;border-radius:16px}
+.pay-export-actions button{height:40px;min-height:40px;border-radius:12px;padding:0 14px}

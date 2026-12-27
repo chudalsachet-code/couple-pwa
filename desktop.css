@@ -141,7 +141,9 @@
   #view-pay .pay-hero-card, #view-pay .pay-export-actions,
   #view-pay .pay-overlap-warning, #view-pay .pay-person-strip,
   #view-pay .pay-rates-card,
-  #view-pay .pay-shift-details { grid-column: 1 / -1; margin: 0; }
+  #view-pay .pay-shift-details, #view-pay .pd-card { grid-column: 1 / -1; margin: 0; }
+  #view-pay .pd-card { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 28px; }
+  #view-pay .pd-card .pay-card-title, #view-pay .pd-card .pay-schedule-empty { grid-column: 1 / -1; }
   #view-pay .pay-rates-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #view-pay .card { margin: 0; }
   #view-pay .pay-person-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
@@ -721,7 +723,7 @@
   .app-header {
     position: sticky; top: 0; z-index: 25; min-height: 0;
     display: flex; align-items: center; gap: 16px;
-    padding: 22px var(--desk-pad) 12px; box-sizing: border-box;
+    height: auto; padding: 26px var(--desk-pad) 12px; box-sizing: border-box;
   }
   .app-header .header-left { display: grid; gap: 2px; min-width: 0; }
   .app-header .header-date {

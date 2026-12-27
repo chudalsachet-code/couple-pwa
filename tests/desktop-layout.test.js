@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v120', () => {
+test('desktop.css is linked last and precached, SW v121', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v120/);
+  assert.match(read('sw.js'), /couple-pwa-v121/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -129,7 +129,7 @@ test('desktop roster screenshot fixes: header, panel, sidebar, robot', () => {
 test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
   const css = read('desktop.css');
   for (const needle of [
-    /\.app-header \{[^}]*padding: 22px var\(--desk-pad\) 12px;/,
+    /\.app-header \{[^}]*height: auto; padding: 26px var\(--desk-pad\) 12px;/,
     /\.app-header \.header-date \{[^}]*line-height: 1\.35;/,
     /\.app-header \.header-actions \{[^}]*margin-left: auto;/,
     /#view-home \.home-page \{[^}]*max-width: none; width: 100%;/,
