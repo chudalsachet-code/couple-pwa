@@ -389,7 +389,6 @@
     const margin = 10;
     const vw = window.visualViewport?.width || window.innerWidth;
     const vh = window.visualViewport?.height || window.innerHeight;
-    popover.style.maxWidth = (vw - margin * 2) + 'px';
     popover.style.maxHeight = Math.min(vh * 0.72, vh - margin * 2) + 'px';
     const bounds = popover.getBoundingClientRect();
     const left = Math.max(margin, Math.min(vw - bounds.width - margin, rect.left + rect.width / 2 - bounds.width / 2));

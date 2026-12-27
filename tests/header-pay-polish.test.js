@@ -9,12 +9,12 @@ test('header date lowered, never clipped',()=>{
 });
 test('pay hero stats rounded panels, visible chevrons, compact export',()=>{
  assert.match(layer,/\.pay-hero-stats>div[^{]*\{[^}]*border-radius:16px;padding:12px 14px/);
- assert.match(layer,/\.pay-nav-btn\{[^}]*width:40px;height:40px[^}]*color:var\(--text\)/s);
+ assert.match(layer,/\.pay-nav-btn\{[^}]*width:44px;height:44px/);
  assert.match(read('js/pay.js'),/&#8249;/);assert.match(read('js/pay.js'),/&#8250;/);
- assert.match(layer,/\.pay-export-actions button\{height:40px;min-height:40px/);
+ assert.match(layer,/\.pay-export-actions button\{height:44px;min-height:44px/);
 });
-test('payday planner spans desktop, entries two-up; SW v121',()=>{
+test('payday planner spans desktop, entries two-up; SW v122',()=>{
  assert.match(desktop,/#view-pay \.pd-card \{ grid-column: 1 \/ -1/);
  assert.match(desktop,/#view-pay \.pd-card \{ display: grid; grid-template-columns: repeat\(2,/);
- assert.match(read('sw.js'),/couple-pwa-v121/);
+ assert.match(read('sw.js'),/couple-pwa-v122/);
 });

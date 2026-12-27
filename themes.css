@@ -1946,3 +1946,229 @@ input:focus, select:focus, textarea:focus {
 }
 .pay-export-actions{padding:10px 14px;border-radius:16px}
 .pay-export-actions button{height:40px;min-height:40px;border-radius:12px;padding:0 14px}
+
+/* ============================================================
+   Mobile audit fix layer (v122) — final word for <=899px.
+   Four-area cascade audit at 320/360/390/430px. Desktop
+   (>=900px, desktop.css) is untouched by this block.
+   ============================================================ */
+/* Global (all widths): dark tokens follow the palette, white
+   switch knob, invisible toast text, muted contrast, exact
+   member colours, toast never blocks taps. */
+:root[data-theme="dark"]{
+  --bg:var(--sun-paper);--surface:var(--sun-card);--fill:var(--sun-recess);
+  --fill-2:var(--sun-recess-2);--text:var(--sun-ink);--text-2:var(--sun-ink-2);
+  --accent:var(--sun-terra-text);--line:var(--sun-line);--line-2:var(--sun-line-2);
+  --success:var(--sun-sage-text);
+}
+.theme-switch input[type="checkbox"]::after,.bot-switch input[type="checkbox"]::after,
+.allday-toggle input[type="checkbox"]::after,.shift-range-toggle input[type="checkbox"]::after,
+.expense-repeat input[data-briefing-toggle]::after,.ios-switch>span{background:#fff}
+.roster-toast{background:var(--sun-card);color:var(--sun-ink)}
+.roster-toast strong{color:var(--sun-ink)}
+.roster-toast p{color:var(--sun-ink-2)}
+.muted,.reminder-row small{opacity:1}
+.account-avatar,.member-dot{filter:none}
+.app-toast{pointer-events:none;top:calc(88px + env(safe-area-inset-top,0px));bottom:auto}
+.ui-confirm{display:flex;flex-direction:column}
+.ui-confirm p{overflow-y:auto;min-height:0}
+html{scroll-padding-top:calc(90px + env(safe-area-inset-top,0px));
+     scroll-padding-bottom:calc(96px + var(--kb-inset,0px))}
+.form-sheet.is-open{scroll-padding-top:64px;scroll-padding-bottom:96px}
+.add-option:disabled{opacity:.75}
+.expense-feedback{color:var(--danger)}
+.type-option{position:relative}
+.type-option input{inset:0;width:100%;height:100%;margin:0}
+.type-option:has(input:focus-visible){outline:3px solid var(--sun-terra);outline-offset:2px}
+.expense-form-grid>.expense-wide{grid-column:1/-1}
+.expense-field{align-content:start}
+.bot-picker .bot-card{height:76px;min-height:76px;max-height:76px}
+.theme-card{padding-right:28px}
+.ai-payslip-table{table-layout:fixed;font-size:12px}
+.ai-payslip-table th,.ai-payslip-table td{overflow-wrap:anywhere}
+.form-sheet.is-open #reminder-create-form > button[type="submit"]{
+  background:var(--sun-card);box-shadow:0 -12px 0 var(--sun-card)}
+
+@media (max-width:899px){
+/* --- shell / header / nav / robot geometry --- */
+:root[data-palette="glass"]{--bot-nav-top:calc(73px + env(safe-area-inset-bottom,0px))}
+.app-shell{padding-bottom:calc(var(--bot-nav-top,69px) + 56px)}
+.tab-view{padding-left:max(14px,env(safe-area-inset-left,0px));
+          padding-right:max(14px,env(safe-area-inset-right,0px))}
+@media (max-width:380px){.tab-view{padding-left:max(12px,env(safe-area-inset-left,0px));
+          padding-right:max(12px,env(safe-area-inset-right,0px))}}
+.app-header h2{flex:1 1 auto;min-width:0;max-width:none}
+.header-date{overflow:hidden;text-overflow:ellipsis}
+.header-more-popover{width:min(340px,calc(100dvw - 24px));
+  max-height:calc(100dvh - 160px - env(safe-area-inset-bottom,0px));
+  scrollbar-width:thin}
+.header-more-popover::-webkit-scrollbar{display:block;width:4px}
+.auth-wrapper{padding:max(24px,env(safe-area-inset-top,0px)) 24px
+  max(24px,env(safe-area-inset-bottom,0px))}
+
+/* --- tap targets <44 everywhere --- */
+.admin-tabs{flex-wrap:wrap}
+.admin-tabs button{flex:1 1 30%;min-height:44px}
+.account-member summary,.admin-house summary{min-height:44px}
+.ai-mode-switch button,#ai-mic-btn,.ai-toolbar button,.ai-chip,.ai-undo-btn{min-height:44px}
+#view-shopping .shopping-add-form button{min-height:44px}
+.shop-item-text{white-space:normal;overflow-wrap:anywhere}
+.cal-segmented button{min-height:44px}
+.cal-tools button,.cal-nav-btn{width:44px;min-width:44px;height:44px;min-height:44px}
+.roster-date-popover-item .shift-actions button{min-height:44px}
+.wx-empty button{min-height:44px}
+.pay-month-nav .pay-nav-btn{width:44px;height:44px;min-width:44px;min-height:44px}
+.pay-export-actions button{height:44px;min-height:44px}
+.mini-empty-add{min-height:44px}
+.hm-export>summary{min-height:44px}
+
+/* --- Home rows: real mobile layout (was desktop-only) --- */
+.home-page .swipe-shell{margin-bottom:8px}
+.home-page .hm-swipe-delete{position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0;padding:0}
+.home-page .hm-event{display:grid;grid-template-columns:48px minmax(0,1fr) auto;
+  gap:10px;align-items:center;min-height:60px;padding:8px 2px}
+.home-page .hm-date-badge{width:48px;height:48px;display:grid;place-content:center;
+  text-align:center;line-height:1.1}
+.home-page .hm-event-text,.home-page .hm-due-name,.home-page .hm-recent-copy{
+  min-width:0;display:grid;gap:2px}
+.home-page .hm-event-text strong,.home-page .hm-event-text small,
+.home-page .hm-due-name strong,.home-page .hm-due-name small,
+.home-page .hm-recent-copy strong,.home-page .hm-recent-copy small{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-page .hm-due-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;
+  grid-template-areas:"sym date amount" "sym name paid";
+  column-gap:10px;row-gap:2px;align-items:center;min-height:62px;padding:8px 2px}
+.home-page .hm-category-symbol{grid-area:sym;width:36px;height:36px;
+  display:grid;place-items:center}
+.home-page .hm-due-date{grid-area:date}
+.home-page .hm-due-name{grid-area:name}
+.home-page .hm-due-amount{grid-area:amount}
+.home-page .hm-due-paid{grid-area:paid;justify-self:end;min-height:44px;padding:0 14px}
+.home-page .hm-recent-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;
+  gap:10px;align-items:center;min-height:56px;padding:8px 2px}
+.home-page .hm-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;
+  align-items:center;min-height:52px;padding:6px 2px}
+.home-page .hm-row>span:last-of-type{display:grid;gap:2px;min-width:0}
+.home-page .hm-dues-totals{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.home-page .hm-dues-totals>div{display:grid;gap:3px;align-content:start;min-width:0}
+.home-page .hm-dues-progress{height:8px;border-radius:999px;overflow:hidden;
+  margin:10px 0;background:var(--sun-recess)}
+.home-page .hm-dues-progress span{display:block;height:100%}
+.home-page .hm-due-row,.home-page .hm-recent-row,.home-page .hm-event{
+  border-top:1px solid var(--line)}
+.swipe-shell>.hm-due-row.swipe-row,.swipe-shell>.hm-recent-row.swipe-row,
+.swipe-shell>.hm-row.swipe-row,.swipe-shell>.hm-event.swipe-row{
+  padding-left:2px;padding-right:2px}
+.swipe-shell:has(>.hm-event.swipe-row){margin-top:0}
+.home-page .hm-card-head h2{margin:0;flex:1 1 auto;min-width:0;line-height:1.2}
+.home-page .hm-add{margin-left:auto;flex:0 0 auto;padding:0 14px;white-space:nowrap}
+.home-page .hm-toggle{display:flex;width:100%;align-items:center;
+  justify-content:space-between;gap:12px;padding:6px 2px;background:none;border:0;
+  text-align:left;min-height:48px}
+.home-page .hm-toggle>span{display:grid;gap:2px;min-width:0}
+.home-page .hm-toggle h2{margin:0}
+.home-page .hm-filters{grid-template-columns:1fr 1fr}
+.home-page .hm-filters label{display:grid;gap:6px;min-width:0}
+.home-page .hm-wide{grid-column:1/-1}
+.home-page .hm-tools{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.home-page .hm-tools button{min-height:44px;padding:0 14px;
+  display:inline-flex;align-items:center}
+.home-page .hm-next:not(.has-company) .hm-next-label{color:var(--hero-ink-2)}
+.home-page .hm-stat{padding-inline:8px}
+.home-page .hm-stat strong{font-size:clamp(14px,4.4vw,19px);white-space:nowrap}
+.home-page .hm-next7-card{padding-inline:12px}
+.home-page .hm-week{gap:4px}
+.home-page .hm-day i{font-size:9px;white-space:nowrap}
+
+/* --- Roster --- */
+.type-chips.has-slide-pill button[aria-checked="true"]{color:var(--on-accent)}
+.yr-year.has-slide-pill .yr-day.is-selected.is-today{background:var(--accent-fill)!important}
+.roster-date-popover{max-width:100%!important}
+.roster-date-popover-item{grid-template-columns:4px 24px minmax(0,1fr) auto}
+.roster-date-popover-item .shift-actions{grid-column:4;margin-left:0}
+@media (max-width:420px){.roster-date-popover-item .shift-actions{grid-column:3}}
+@media (max-width:380px){
+  .shift-row{flex-wrap:wrap}
+  .shift-row .shift-actions{flex-basis:100%;justify-content:flex-end}
+  .shift-time{white-space:normal}
+}
+.yr-day{border-radius:12px}
+@media (max-width:400px){
+  .cal-today-btn{display:none}
+  .cal-day-head{flex-wrap:wrap}
+}
+@media (max-width:360px){
+  .cal-title-main{font-size:17px}
+  .wx dd{font-size:12.5px}
+  .wx dl{padding:10px 0}
+  .person-lock{max-width:96px;overflow:hidden;text-overflow:ellipsis}
+  .cal-day-sub{white-space:normal}
+}
+@media (max-width:340px){
+  #view-roster .summary-strip .stat-card{flex-basis:88px}
+  .time-sheet .time-wheel-column .time-option-grid.hours{
+    grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.bs-shadow,.yr-bs{opacity:1}
+.cal-day.is-other .ad-num{opacity:.65}
+.cal-day.is-other .cal-dots,.cal-day.is-other .bs-shadow{opacity:.6}
+.cal-jump{flex:1 1 auto}
+.cal-jump input{width:100%;min-width:132px}
+.cal-day .dot,.legend-dot{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sun-ink) 18%,transparent)}
+.hol-dot{box-shadow:0 0 0 1.5px var(--sun-card)}
+.legend-item,.company-chip,.shift-label{overflow-wrap:anywhere}
+.summary-strip,.wx,.roster-calendar-layout{margin-bottom:0}
+#shift-save-btn{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));
+  z-index:4;width:100%}
+
+/* --- Pay --- */
+#view-pay .pay-person-strip{display:grid;grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);gap:8px}
+#view-pay .pay-person-card{min-width:0;padding:11px 8px}
+#view-pay .pay-person-card .label,#view-pay .pay-person-card .val{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-pay .pay-hero-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-pay .pay-hero-stats>div{padding:10px;min-width:0}
+#view-pay .pay-hero-stats strong{font-size:clamp(.82rem,4vw,.96rem);white-space:nowrap}
+#view-pay .pay-hero-stats span{font-size:10px;letter-spacing:.02em;white-space:nowrap}
+#view-pay .pay-hero-top>div:first-child{flex:1;min-width:0}
+#view-pay .pay-hero-amount{font-size:clamp(1.65rem,8vw,2rem);white-space:nowrap}
+@media (max-width:430px){
+  #view-pay .pay-rate-input{padding:10px 6px 10px 20px}
+  #view-pay .pay-rate-control>i{left:8px}
+  #view-pay .pay-rate-fields{gap:6px}
+}
+#view-pay .pay-chart-legend{flex-wrap:wrap}
+#view-pay .pay-comp-name{min-width:0;overflow-wrap:anywhere}
+#view-pay .pay-comp-amt{flex:0 0 auto}
+#view-pay .pay-comp-sub{gap:8px;flex-wrap:wrap}
+#view-pay .pay-bar-val{font-size:10px;white-space:nowrap}
+#view-pay .pay-shift-left{flex:1;min-width:0;overflow-wrap:anywhere}
+#view-pay .pay-shift-right{flex:0 0 auto}
+#view-pay .card,#view-expenses .card{margin-bottom:0}
+
+/* --- Bills --- */
+#view-expenses .mini-card{display:block}
+#view-expenses .mini-owes-btn{background:var(--sun-card);color:var(--sun-sage-text)}
+#view-expenses .mini-stats>div{padding:10px 12px;min-width:0}
+#view-expenses .mini-stats strong{font-size:clamp(16px,5vw,19px)}
+@media (max-width:380px){
+  :root[data-palette] .expense-total{font-size:34px}
+  .expense-field input,.expense-field select{padding-inline:8px}
+}
+#view-expenses .mini-head>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#view-expenses .mini-head .mini-add{width:44px;height:44px;min-height:44px;flex:0 0 44px}
+:root[data-palette="patro"] #view-expenses .mini-card,
+:root[data-palette="glass"] #view-expenses .mini-card{padding:0}
+#view-expenses .mini-owes{flex-wrap:wrap}
+#view-expenses .mini-owes>span{flex:1 1 160px;min-width:0}
+#view-expenses .mini-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#view-expenses .loan-section{margin-top:0}
+#view-expenses>.sheet-open{margin-bottom:0}
+#view-expenses .mini-paid-row{flex-wrap:wrap}
+#view-expenses .mini-paid-row>span{flex:1 1 140px}
+:root[data-palette="patro"] .swipe-shell,:root[data-palette="glass"] .swipe-shell{
+  border-radius:22px}
+}

@@ -35,8 +35,8 @@ test('active backgrounds hand over to pill, colours are theme tokens', () => {
   assert.match(css, /.has-slide-pill > :not\(\.slide-pill\) \{[^}]*transition: color/);
 });
 
-test('reduced motion instant, cache v121', () => {
+test('reduced motion instant, cache v122', () => {
   assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ animation: none !important; \}/);
   assert.match(ui, /reducedMotion\(\) \|\| dist < 1/);
-  assert.match(read('sw.js'), /couple-pwa-v121/);
+  assert.match(read('sw.js'), /couple-pwa-v122/);
 });

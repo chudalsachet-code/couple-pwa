@@ -299,9 +299,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--sun-terra); bo
   background: color-mix(in srgb, var(--sun-card) 92%, transparent);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  border: 1px solid var(--sun-line);
+  border-top: 1px solid var(--sun-line);
   box-shadow: 0 14px 40px rgba(90, 64, 48, .20);
-  margin-bottom: max(6px, env(safe-area-inset-bottom, 0px));
 }
 .bottom-nav .nav-item { min-height: 56px; color: var(--sun-ink-2); }
 .bottom-nav .nav-item.active { color: var(--sun-terra-text); }

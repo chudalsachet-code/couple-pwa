@@ -231,13 +231,13 @@
           <div class="expense-form-grid">
             <label class="expense-field"><span id="expense-amount-label">Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0.00" required /></div></label>
             <label class="expense-field"><span id="expense-date-label">${formKind==='regular' ? 'Next due date' : formKind==='installment' ? 'Next payment' : 'Date'}</span><input id="expense-date" type="date" value="${today}" required /></label>
-            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${formKind==='regular' ? 'Rent' : formKind==='installment' ? 'Afterpay' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
-            <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}"${person===window.DB.currentPersonName?' selected':''}>${esc(person)}</option>`).join('')}</select></label>
+            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${formKind==='regular' ? 'Rent' : formKind==='installment' ? 'Afterpay' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label>
+            <label class="expense-field"><span>Paid by</span><select id="expense-payer">${people.map(person=>`<option value="${esc(person)}"${person===window.DB.currentPersonName?' selected':''}>${esc(person)}</option>`).join('')}</select></label><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
           </div>
           <div id="expense-regular-options" class="expense-recurring-options expense-wide" ${formKind==='everyday'?'hidden':''}>
             <div id="expense-installment-fields" class="expense-form-grid" ${formKind==='installment'?'':'hidden'}>
               <label class="expense-field"><span>Total amount</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-total-amount" type="number" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0.00" /></div></label>
-              <label class="expense-field"><span>Already paid (count)</span><input id="expense-payments-made" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="next" value="0" /></label>
+              <label class="expense-field"><span>Already paid</span><input id="expense-payments-made" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="next" value="0" /></label>
             </div>
             <fieldset class="type-picker" id="expense-amount-type-picker" ${formKind==='installment'?'hidden':''}>
               <legend class="sr-only">Amount type</legend>
@@ -250,8 +250,8 @@
           ${shared ? `<fieldset class="expense-split-pick expense-wide"><legend>Split</legend>${members.map(m=>`<label><input type="checkbox" name="split" value="${esc(m.user_id)}" checked /> ${esc(m.display_name)}</label>`).join('')}</fieldset>` : ''}
           <p class="expense-split-preview expense-wide" id="expense-split-preview" role="status" aria-live="polite"></p>
           <label class="expense-field expense-wide" id="expense-notes-wrap" ${formKind!=='everyday' && !editingId ? 'hidden' : ''}><span>Note</span><input id="expense-notes" maxlength="1000" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Optional" /></label>
-          <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" ${editing?'':'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="expense-save">${editing ? 'Update' : 'Save'}</button></div>
           <p class="expense-feedback" id="expense-feedback" role="status" aria-live="polite"></p>
+          <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" ${editing?'':'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="expense-save">${editing ? 'Update' : 'Save'}</button></div>
         </form>
       </section>
       ${regularAvailable ? `<section class="card recurring-card mini-section inst-section">
@@ -345,7 +345,7 @@
     const updateAmountLabel = () => {
       const label = $('#expense-amount-label',root);
       if (!label) return;
-      label.textContent = formKind === 'installment' ? `Each payment (${window.Region.currency()})`
+      label.textContent = formKind === 'installment' ? 'Each payment'
         : formKind === 'regular'
         ? `${currentAmountType() === 'variable' ? 'Usual amount' : 'Amount'} (${window.Region.currency()})`
         : `Amount (${window.Region.currency()})`;
@@ -370,6 +370,7 @@
     const paintStep = () => {
       const editingNow = Boolean(editingId || editingBillId);
       const onChooser = !editingNow && addStep === 'chooser';
+      card.scrollTop = 0;
       chooserEl.hidden = !onChooser;
       formEl.hidden = onChooser;
       card.classList.toggle('is-chooser-step', onChooser);
@@ -554,7 +555,7 @@
       const wrap=$('#expense-cat-chips',root); if(!wrap) return;
       const cats=formKind!=='everyday'?BILL_CATEGORIES:EVERYDAY_CATEGORIES;
       wrap.innerHTML=cats.map(c=>`<button type="button" class="cat-chip" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-      wrap.querySelectorAll('[data-cat]').forEach(chip=>chip.addEventListener('click',()=>{ $('#expense-category',root).value=chip.dataset.cat; }));
+      wrap.querySelectorAll('[data-cat]').forEach(chip=>chip.addEventListener('click',()=>{ $('#expense-category',root).value=chip.dataset.cat; wrap.querySelectorAll('[data-cat]').forEach(c=>c.classList.toggle('is-selected',c===chip)); }));
     };
     renderCatChips();
     root.querySelectorAll('[name="expense-kind"]').forEach(radio=>radio.addEventListener('change',renderCatChips));
