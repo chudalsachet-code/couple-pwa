@@ -3957,3 +3957,9 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 
 /* v200: week box bottom line not clipped, box size unchanged */
 .home-page .hm-day i { line-height: 1.35 !important; overflow: visible !important; text-box: none !important; padding-bottom: var(--space-1); }
+
+/* v201: no pinch zoom */
+html, body { touch-action: pan-x pan-y; }
+
+/* v201: no overscroll past page end */
+html, body { overscroll-behavior: none; }

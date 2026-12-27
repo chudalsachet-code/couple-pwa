@@ -1,5 +1,7 @@
 // Shared iOS-style helpers: theme, confirmation sheet and add-form bottom sheets.
 (() => {
+  // No pinch zoom anywhere in the app.
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
   const THEME_KEY = 'couple_pwa_theme';
   const PALETTE_KEY = 'couple_pwa_palette';
   // Palette themes (More menu > Theme). Mode (light/dark) stays separate.
@@ -944,11 +946,11 @@
     ['.hm-event', '[data-home-delete-upcoming]'],
   ];
   const swipeSourceSel = SWIPE_DELETE_ROWS.map(([, sel]) => sel).join(', ');
-  // Resistance: right of closed rubber-bands at 25%; past the 84px snap
-  // point extra travel is damped to 35% so the row feels attached.
+  // Left only: rightward drag from closed never moves the row (clamp
+  // at 0). Past the 84px snap point extra travel is damped to 35%.
   const swipeOffset = (dx, base = 0) => {
     const raw = base + dx;
-    if (raw > 0) return raw * 0.25;
+    if (raw > 0) return 0;
     if (raw < -SWIPE_OPEN_X) return -SWIPE_OPEN_X + (raw + SWIPE_OPEN_X) * 0.35;
     return raw;
   };
@@ -974,8 +976,8 @@
     if (action) action.setAttribute('aria-hidden', x <= -8 ? 'false' : 'true');
   }
   function closeSwipe(except = null) {
-    document.querySelectorAll('.swipe-shell.is-swipe-open').forEach(shell => {
-      if (shell !== except) setSwipeOffset(shell, 0);
+    document.querySelectorAll('.swipe-shell').forEach(shell => {
+      if (shell !== except && shell.dataset.swipeOffset !== '0') setSwipeOffset(shell, 0);
     });
     if (openSwipeShell && openSwipeShell !== except) openSwipeShell = null;
   }
@@ -1146,7 +1148,14 @@
     else closeSwipe();
   };
   document.addEventListener('pointerup', endSwipeDrag);
-  document.addEventListener('pointercancel', endSwipeDrag);
+  document.addEventListener('pointercancel', (e) => {
+    const drag = swipeDrag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    swipeDrag = null;
+    drag.shell.classList.remove('is-dragging');
+    setSwipeOffset(drag.shell, 0);
+    if (openSwipeShell === drag.shell) openSwipeShell = null;
+  });
   document.addEventListener('click', (e) => {
     const shell = e.target instanceof Element ? e.target.closest('.swipe-shell') : null;
     if (!shell || e.target.closest('.swipe-action')) return;

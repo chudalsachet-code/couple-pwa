@@ -8,7 +8,7 @@ const ui = read('js/ui.js'), css = read('themes.css'), desk = read('desktop.css'
 const OPEN = 84;
 const swipeOffset = (dx, base = 0) => {
   const raw = base + dx;
-  if (raw > 0) return raw * 0.25;
+  if (raw > 0) return 0;
   if (raw < -OPEN) return -OPEN + (raw + OPEN) * 0.35;
   return raw;
 };
@@ -20,7 +20,9 @@ const swipeRelease = (offset, width = 320, velocity = 0) => {
 };
 
 test('gesture thresholds: resistance, 84px snap, full swipe only confirms', () => {
-  assert.equal(swipeOffset(40), 10);            // right rubber-band
+  assert.equal(swipeOffset(40), 0);             // right drag never moves row
+  assert.equal(swipeOffset(200), 0);
+  assert.equal(swipeOffset(120, -84), 0);       // open row dragged right clamps closed
   assert.equal(swipeOffset(-84), -84);          // snap point
   assert.equal(swipeOffset(-184), -119);        // damped past snap
   assert.equal(swipeOffset(84, -84), 0);        // drag back closed
@@ -33,7 +35,7 @@ test('gesture thresholds: resistance, 84px snap, full swipe only confirms', () =
   assert.equal(swipeRelease(-270, 600), 'confirm');
   assert.equal(swipeRelease(-20, 320, -0.6), 'open'); // flick
   assert.match(ui, /const SWIPE_OPEN_X = 84;/);
-  assert.match(ui, /raw \* 0\.25/);
+  assert.match(ui, /if \(raw > 0\) return 0;/);
   assert.match(ui, /\(raw \+ SWIPE_OPEN_X\) \* 0\.35/);
   assert.match(ui, /Math\.max\(160, width \* 0\.45\)/);
   assert.match(ui, /velocity < -0\.45/);
@@ -95,6 +97,21 @@ test('one open, intent lock, scroll/tab close, keyboard, hover, reduced motion',
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v200/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v200'/);
+  assert.match(read('sw.js'), /couple-pwa-v201/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v201'/);
+});
+
+test('v201 right drag clamped, cancel resets, close resets any offset', () => {
+  const ui = read('js/ui.js');
+  assert.match(ui, /if \(raw > 0\) return 0;/);
+  assert.doesNotMatch(ui, /raw \* 0\.25/);
+  assert.match(ui, /querySelectorAll\('\.swipe-shell'\)\.forEach/);
+  assert.match(ui, /addEventListener\('pointercancel', \(e\) => \{[\s\S]*?setSwipeOffset\(drag\.shell, 0\)/);
+  assert.match(read('sw.js'), /couple-pwa-v201/);
+});
+
+test('v201 no pinch zoom', () => {
+  assert.match(read('index.html'), /maximum-scale=1\.0, user-scalable=no/);
+  assert.match(read('js/ui.js'), /gesturestart/);
+  assert.match(read('themes.css'), /v201: no pinch zoom[\s\S]*?touch-action: pan-x pan-y/);
 });

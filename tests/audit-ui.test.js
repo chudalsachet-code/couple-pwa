@@ -26,10 +26,10 @@ test('audit: cascade order preserved, Patro default, robot picker one row at end
   assert.ok(html.indexOf('data-bot-picker') > html.indexOf('id="logout-btn"'));
 });
 
-test('audit: viewport allows zoom, covers safe areas, heights use dvh not vh', () => {
+test('audit: viewport locks pinch zoom per Sachet, covers safe areas, heights use dvh not vh', () => {
   const html = read('index.html');
   assert.match(html, /name="viewport"[^>]*viewport-fit=cover/);
-  assert.doesNotMatch(html, /maximum-scale|user-scalable\s*=\s*no/, 'pinch zoom must stay available');
+  assert.match(html, /maximum-scale=1\.0, user-scalable=no/, 'pinch zoom removed per Sachet');
   assert.doesNotMatch(allCss(), /(?<![a-z])100vh/, 'no 100vh (iOS toolbar jump); use 100dvh');
   assert.match(allCss(), /100dvh/);
   assert.match(allCss(), /env\(safe-area-inset-bottom/);
