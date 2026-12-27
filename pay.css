@@ -374,8 +374,8 @@
    only spans the rates card / two-ups companies. ---- */
 #view-pay .pay-rates-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
 #view-pay .pay-rates-head .pay-card-title { margin:0; }
-#view-pay .pay-rates-list { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:start; }
-#view-pay .pay-rate-row { display:grid; gap:10px; align-items:stretch; padding:12px; box-sizing:border-box; }
+#view-pay .pay-rates-list { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:start; }
+#view-pay .pay-rate-row { display:grid; gap:8px; align-items:stretch; padding:12px; box-sizing:border-box; }
 #view-pay .pay-rate-row .company-pill { justify-content:center; text-align:center; }
 #view-pay .pay-rate-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 #view-pay .pay-rate-field { display:grid; gap:5px; min-width:0; font-size:12px; font-weight:700; color:var(--text-2); }

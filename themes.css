@@ -2956,13 +2956,13 @@ textarea { min-height: 72px !important; }
 /* Pay rates: no triple frame, $ never touches digits, 48px controls */
 #view-pay { padding-top: var(--section-gap); padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 #view-pay .pay-rates-card { background: var(--sun-card); overflow: visible; }
-#view-pay .pay-card-sub { margin: 0 0 12px; line-height: 1.45; color: var(--sun-ink-2); }
+#view-pay .pay-card-sub { margin: 0 0 8px; font-size: var(--font-small); line-height: 1.45; color: var(--sun-ink-2); }
 #view-pay .pay-rate-row {
   border: var(--border-card); border-radius: var(--radius-card);
-  background: var(--sun-card); padding: var(--card-pad);
+  background: var(--sun-card); padding: 12px; margin-bottom: 10px;
 }
 #view-pay .pay-rate-row .company-pill {
-  width: 100%; min-height: var(--chip-h); padding: 8px 14px;
+  width: 100%; min-height: 40px; padding: 6px 14px; margin-bottom: 8px;
   font-size: var(--font-body); line-height: 1.2; border-radius: var(--radius-chip);
 }
 #view-pay .pay-rate-control > i {
@@ -2974,7 +2974,7 @@ textarea { min-height: 72px !important; }
   border-radius: var(--radius-control) !important; background: var(--sun-recess);
 }
 #view-pay .company-pay-schedule {
-  display: block; padding: 12px 0 0; margin-top: 2px;
+  display: block; padding: 8px 0 0; margin-top: 8px;
   border: 0; border-top: 1px solid var(--sun-line);
   border-radius: 0; background: transparent; box-shadow: none;
 }
@@ -2985,7 +2985,7 @@ textarea { min-height: 72px !important; }
   background: var(--sun-recess);
 }
 #view-pay .company-pay-schedule small {
-  display: block; margin-top: 8px; white-space: normal; color: var(--sun-ink-2);
+  display: block; margin-top: 6px; font-size: 12px; white-space: normal; color: var(--sun-ink-2);
 }
 @media (max-width: 430px) {
   #view-pay .pay-rate-input { padding: 0 6px 0 28px !important; }
