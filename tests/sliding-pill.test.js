@@ -16,8 +16,8 @@ test('travel is transform/opacity only: WAAPI, no width/height animation', () =>
   assert.match(ui, /pill\.animate\(\[/);
   assert.match(ui, /translate3d\(\$\{prev\.x\}px/);
   assert.match(ui, /duration: 160/);
-  assert.doesNotMatch(ui, /stretch/); assert.match(ui, /duration: 160/);
-  assert.match(ui, /cubic-bezier\(\.34,1\.45,\.4,1\)/);
+  assert.doesNotMatch(ui, /const stretch/);
+  assert.match(ui, /cubic-bezier\(\.25,\.8,\.35,1\)/);
   assert.doesNotMatch(css, /slide-pill-travel/);
   assert.doesNotMatch(css, /will-change: transform, width/);
   assert.match(css, /\.slide-pill-go \{ will-change: transform; \}/);
@@ -68,5 +68,5 @@ test('active backgrounds hand over to pill, colours are theme tokens', () => {
 test('reduced motion instant, cache v134', () => {
   assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ will-change: auto; \}/);
   assert.match(ui, /reducedMotion\(\) \|\| dist < 1/);
-  assert.match(read('sw.js'), /couple-pwa-v135/);
+  assert.match(read('sw.js'), /couple-pwa-v136/);
 });

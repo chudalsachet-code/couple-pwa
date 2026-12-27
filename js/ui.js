@@ -1053,9 +1053,7 @@
   const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
   const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, [data-no-mask]';
   const maskOf = (real) => {
-    const sym = (real.match(/[$£€¥₹]/) || ['$'])[0];
-    const sign = real.trim().startsWith('-') ? '-' : real.trim().startsWith('~') ? '~' : '';
-    return sign + sym + '••••';
+    return real.replace(/\d/g, 'X'); // $XXX.XX — same length/size as real
   };
   function maskAmountsIn(scope) {
     if (!scope) return;

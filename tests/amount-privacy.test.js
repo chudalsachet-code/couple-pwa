@@ -19,11 +19,11 @@ test('amounts hidden by default on every load, never persisted', () => {
   assert.match(module, /setTimeout\(\(\) => setAmountsHidden\(true\), 5 \* 60 \* 1000\)/);
 });
 
-test('masking covers Home/Pay/Bills, skips forms and AI, dots mask', () => {
+test('masking covers Home/Pay/Bills, skips forms and AI, XXX.XX mask', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /AMT_SCOPES = '#view-home, #view-pay, #view-expenses'/);
   assert.match(ui, /AMT_SKIP = 'form, \.form-sheet, \.expense-form-card, input/);
-  assert.match(ui, /sym \+ '••••'/);
+  assert.match(ui, /replace\(\/\\d\/g, 'X'\)/);
   assert.match(ui, /span\.className = 'amt'/);
   assert.match(ui, /minWidth/);
   // aria-label/title leaks are scrubbed too
@@ -38,7 +38,7 @@ test('tap amount toggles all; no eye button anywhere', () => {
   }
 });
 
-test('SW v135', () => {
-  assert.match(read('sw.js'), /couple-pwa-v135/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v135'/);
+test('SW v136', () => {
+  assert.match(read('sw.js'), /couple-pwa-v136/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v136'/);
 });
