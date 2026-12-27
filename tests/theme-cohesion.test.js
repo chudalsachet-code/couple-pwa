@@ -24,5 +24,5 @@ test('cohesion: heroes derive from theme, company colour integrated not block', 
   assert.match(home, /hm-next-bar/);
   assert.match(home, /company-pill hm-company-pill/);
   assert.match(css, /--luxe-gold-grad: linear-gradient\(135deg, var\(--sun-terra\)/);
-  assert.match(read('sw.js'), /couple-pwa-v112/);
+  assert.match(read('sw.js'), /couple-pwa-v113/);
 });

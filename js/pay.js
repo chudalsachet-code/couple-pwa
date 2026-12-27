@@ -371,6 +371,7 @@
           await window.DB.setPayRate(company, { [dayType]: input.value });
           await render();
         } catch (error) {
+          window.UI.shakeFields?.([input], error?.message || 'Could not sync pay rate.');
           window.UI.notify(error?.message || 'Could not sync pay rate.');
           input.disabled = false;
         } finally {

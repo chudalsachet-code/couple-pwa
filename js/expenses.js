@@ -485,7 +485,7 @@
       const actualInput = root.querySelector(`[data-actual-amount="${CSS.escape(item.id)}"]`);
       const actual = actualInput ? actualInput.value : undefined;
       const shown = window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : actual !== undefined && actual !== '' ? Number(actual) : Number(item.amount);
-      if(!Number.isFinite(shown) || shown <= 0){ window.UI.notify('Enter amount paid.'); return; }
+      if(!Number.isFinite(shown) || shown <= 0){ window.UI.shakeFields?.([input], 'Enter amount paid.'); window.UI.notify('Enter amount paid.'); return; }
       if(!await window.UI.confirm(`Mark ${item.description} (${money(shown)}) as paid for ${dateLabel(item.next_due)}?`,'Mark paid'))return;
       btn.disabled=true; try { const result=await window.DB.markRecurringPaid(item, actual); if(result.queued) window.UI.notify('Queued. Will sync when online.'); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
@@ -599,7 +599,7 @@
       const loan=(loans||[]).find(x=>x.id===btn.dataset.repay); if(!loan)return;
       const input=root.querySelector(`[data-repay-amount="${CSS.escape(loan.id)}"]`);
       const amount=Number(input?.value);
-      if(!Number.isFinite(amount) || amount<=0){ window.UI.notify('Enter repayment amount.'); return; }
+      if(!Number.isFinite(amount) || amount<=0){ window.UI.shakeFields?.([input], 'Enter repayment amount.'); window.UI.notify('Enter repayment amount.'); return; }
       btn.disabled=true; try { await window.DB.addLoanRepayment(loan,amount); await render(); } catch(err) { window.UI.notify(err.message); btn.disabled=false; }
     }));
     root.querySelectorAll('[data-recover]').forEach(btn=>btn.addEventListener('click',async()=>{

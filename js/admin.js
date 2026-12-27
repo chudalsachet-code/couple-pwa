@@ -139,7 +139,7 @@
         + '<button type="button" data-ok>Delete account</button><button type="button" data-cancel>Cancel</button></div>';
       back.querySelector('p').textContent = message;
       const input = back.querySelector('input');
-      const done = (value) => { document.removeEventListener('keydown', key, true); back.remove(); resolve(value); };
+      const done = (value) => { document.removeEventListener('keydown', key, true); window.UI?.spatialClose ? window.UI.spatialClose(back, () => back.remove()) : back.remove(); resolve(value); };
       const key = (e) => {
         if (e.key === 'Escape') { e.stopPropagation(); done(null); }
         else if (e.key === 'Enter' && document.activeElement === input) { e.preventDefault(); done(input.value || null); }

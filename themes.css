@@ -1621,3 +1621,73 @@ input:focus, select:focus, textarea:focus {
   .expense-repeat:active input[data-briefing-toggle]:checked::after,
   .push-toggle:active.is-enabled .ios-switch > span { transform:translateX(20px) scaleX(1); }
 }
+
+/* ---------- Spatial-origin pop-outs (slo-mo grow from the tapped button) ----------
+   js/ui.js captures the trigger, sets --pop-ox/--pop-oy (transform-origin,
+   % of the panel, clamped) and --pop-dx/--pop-dy (slight drift toward the
+   button), then adds .spatial-pop. Slo-mo spring: visible slow grow with a
+   small overshoot past full size, then settle. Close (.spatial-closing)
+   shrinks back toward the same button. Transform/opacity only, no blur. */
+.spatial-pop.spatial-pop.spatial-pop {
+  transform-origin: var(--pop-ox, 50%) var(--pop-oy, 100%);
+  animation: spatial-pop-in .52s cubic-bezier(.22,1.35,.36,1) both;
+  will-change: transform, opacity;
+}
+@keyframes spatial-pop-in {
+  0% { opacity: 0; transform: translate(var(--pop-dx, 0px), var(--pop-dy, 18px)) scale(.55); }
+  70% { opacity: 1; transform: translate(0, 0) scale(1.02); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+.spatial-closing.spatial-closing.spatial-closing {
+  transform-origin: var(--pop-ox, 50%) var(--pop-oy, 100%);
+  animation: spatial-pop-out .3s cubic-bezier(.5,0,.75,0) both !important;
+  pointer-events: none;
+}
+@keyframes spatial-pop-out {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--pop-dx, 0px), var(--pop-dy, 18px)) scale(.55); }
+}
+/* Backdrop fades in/out with its panel; never clips the growing panel. */
+.spatial-backdrop-in { animation: spatial-backdrop-in .3s ease both; }
+@keyframes spatial-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+.ui-sheet-backdrop.spatial-closing, .time-modal-backdrop.spatial-closing,
+.theme-sheet-backdrop.spatial-closing, .patro-picker-backdrop.spatial-closing,
+.roster-toast-backdrop.spatial-closing, .sheet-scrim.spatial-closing {
+  animation: spatial-backdrop-out .3s ease both !important; pointer-events: none;
+}
+@keyframes spatial-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+.ui-sheet-backdrop, .time-modal-backdrop, .theme-sheet-backdrop,
+.patro-picker-backdrop, .roster-toast-backdrop { overflow: visible; }
+.tab-view:has(.form-sheet.is-open) { overflow: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .spatial-pop.spatial-pop.spatial-pop,
+  .spatial-closing.spatial-closing.spatial-closing,
+  .spatial-backdrop-in,
+  .ui-sheet-backdrop.spatial-closing, .time-modal-backdrop.spatial-closing,
+  .theme-sheet-backdrop.spatial-closing, .patro-picker-backdrop.spatial-closing,
+  .roster-toast-backdrop.spatial-closing, .sheet-scrim.spatial-closing {
+    animation: none !important; transform: none;
+  }
+}
+
+/* ---------- Input-mistake shake (slo-mo "no") ----------
+   js/ui.js adds .field-shake + .field-invalid on any validation error.
+   Decaying translateX, danger ring, error text below/in feedback slot. */
+.field-invalid.field-invalid {
+  border-color: var(--danger, #C62828) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger, #C62828) 28%, transparent) !important;
+}
+.field-shake.field-shake { animation: field-shake-no .65s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes field-shake-no {
+  0% { transform: translateX(0); }
+  15% { transform: translateX(-10px); }
+  32% { transform: translateX(8px); }
+  48% { transform: translateX(-6px); }
+  64% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+.field-error { color: var(--danger, #C62828); font-size: 13px; font-weight: 600; margin: 6px 2px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .field-shake.field-shake { animation: none !important; transform: none; }
+}

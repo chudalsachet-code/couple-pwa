@@ -9,7 +9,7 @@
     overlay.className = 'time-modal-backdrop';
     overlay.innerHTML = `<section class="time-modal time-sheet label-sheet account-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><span class="time-sheet-grabber" aria-hidden="true"></span><div class="time-modal-head"><div><span class="eyebrow">${esc(eyebrow)}</span><h3>${esc(title)}</h3></div><button type="button" class="time-modal-close" aria-label="Close">×</button></div><div class="account-body"><p class="label-hint">Loading…</p></div></section>`;
     document.body.appendChild(overlay);
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const close = () => { document.removeEventListener('keydown', onKey); window.UI?.spatialClose ? window.UI.spatialClose(overlay, () => overlay.remove()) : overlay.remove(); };
     const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.ui-sheet-backdrop')) close(); };
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('.time-modal-close')) close(); });
@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v112'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v113'; // keep in step with CACHE_NAME in sw.js
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
   const day = (v) => { const d = v ? new Date(v + 'T12:00:00') : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : ''; };

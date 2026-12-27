@@ -66,7 +66,7 @@
         `<span class="theme-swatches">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>` +
         `<strong>${t.name}</strong><span class="theme-check" aria-hidden="true">✓</span></button>`).join('') +
       '</div></div>';
-    const done = () => { document.removeEventListener('keydown', key, true); back.remove(); };
+    const done = () => { document.removeEventListener('keydown', key, true); spatialClose(back, () => back.remove()); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
     back.addEventListener('click', (e) => {
       const pick = e.target.closest('[data-palette-pick]');
@@ -138,6 +138,209 @@
   window.addEventListener('resize', syncVisualViewport, { passive: true });
   window.addEventListener('orientationchange', syncVisualViewport, { passive: true });
 
+
+  // ---- Spatial-origin pop-outs -------------------------------------------
+  // Every pop-out menu/sheet/popover grows out of the button that was
+  // tapped: capture the trigger, compute a transform-origin from its
+  // centre relative to the panel, and let themes.css run the slo-mo
+  // spring (scale .55 -> 1.02 -> 1). Close shrinks back to the same
+  // button. One shared mechanism: a MutationObserver spots panels as
+  // they appear (added node, .is-open, hidden removed, <details> open),
+  // so menus created anywhere in the app get it without wiring.
+  const POP_PANELS = '.form-sheet.is-open, .edit-shift-form, .ui-confirm, .theme-sheet, ' +
+    '.patro-picker, .time-modal, .roster-date-popover, .roster-toast, ' +
+    '.header-more-popover, .cal-menu-list, .ai-widget-panel';
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let lastTrigger = null; // { el, rect, at }
+  const captureTrigger = (e) => {
+    const el = e.target instanceof Element
+      ? e.target.closest('button, summary, a, [role="button"], .cal-day, label')
+      : null;
+    if (!el || el.closest(POP_PANELS) && !el.matches('[data-sheet-open]')) {
+      // Taps inside an open panel (e.g. chooser option -> form) still count
+      // when they open the next step, so only skip panel-internal taps that
+      // are not themselves openers.
+      const opener = el?.closest('[data-choose-kind], [data-popover-add], [data-popover-edit], .roster-date-popover-add, [data-open-themes], [data-open-profile], [data-open-labels], [data-open-ai], [data-open-owner], [data-create-household-invite], [data-sheet-open]');
+      if (!opener) return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width && rect.height) lastTrigger = { el, rect, at: Date.now() };
+  };
+  document.addEventListener('pointerdown', captureTrigger, true);
+  document.addEventListener('click', captureTrigger, true);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function popFrom(panel, triggerEl) {
+    if (!panel || reducedMotion()) return;
+    const fresh = lastTrigger && Date.now() - lastTrigger.at < 2000 ? lastTrigger : null;
+    const rect = triggerEl?.getBoundingClientRect?.() || fresh?.rect || null;
+    const pr = panel.getBoundingClientRect();
+    if (!pr.width || !pr.height) return;
+    let ox = 50, oy = 100, dx = 0, dy = 18; // fallback: grow from bottom-centre
+    if (rect) {
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      ox = clamp(((cx - pr.left) / pr.width) * 100, -25, 125);
+      oy = clamp(((cy - pr.top) / pr.height) * 100, -25, 125);
+      dx = clamp((cx - (pr.left + pr.width / 2)) * 0.06, -26, 26);
+      dy = clamp((cy - (pr.top + pr.height / 2)) * 0.06, -26, 26);
+    }
+    panel.style.setProperty('--pop-ox', ox.toFixed(1) + '%');
+    panel.style.setProperty('--pop-oy', oy.toFixed(1) + '%');
+    panel.style.setProperty('--pop-dx', dx.toFixed(1) + 'px');
+    panel.style.setProperty('--pop-dy', dy.toFixed(1) + 'px');
+    panel.classList.remove('spatial-closing', 'spatial-pop');
+    void panel.offsetWidth; // restart the animation on every open
+    panel.classList.add('spatial-pop');
+    const back = panel.closest('.ui-sheet-backdrop, .time-modal-backdrop, .theme-sheet-backdrop, .patro-picker-backdrop, .roster-toast-backdrop');
+    if (back) { back.classList.remove('spatial-closing'); back.classList.add('spatial-backdrop-in'); }
+  }
+  // Shrink back toward the same button, then run `done` (remove/hide).
+  function spatialClose(node, done) {
+    const panel = node?.matches?.(POP_PANELS) ? node : node?.querySelector?.(POP_PANELS);
+    if (!panel || reducedMotion() || !panel.isConnected) { done?.(); return; }
+    panel.classList.remove('spatial-pop');
+    panel.classList.add('spatial-closing');
+    if (node !== panel) node.classList?.add('spatial-closing');
+    setTimeout(() => done?.(), 300);
+  }
+  const popIfPanel = (node) => {
+    if (!(node instanceof Element)) return;
+    if (node.matches(POP_PANELS) && !node.hidden) popFrom(node);
+    node.querySelectorAll?.(POP_PANELS).forEach(p => { if (!p.hidden) popFrom(p); });
+  };
+  const startPopObserver = () => {
+    if (!document.body) return;
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.type === 'childList') m.addedNodes.forEach(popIfPanel);
+        else if (m.attributeName === 'open' && m.target.open) popIfPanel(m.target);
+        else if (m.attributeName === 'hidden' && !m.target.hidden) popIfPanel(m.target);
+        else if (m.attributeName === 'class' && m.target.classList?.contains('is-open')) popIfPanel(m.target);
+      }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+  };
+  if (document.body) startPopObserver();
+  else document.addEventListener('DOMContentLoaded', startPopObserver);
+  // <details> menus (More, calendar ...): closing via the summary shrinks
+  // back into it instead of vanishing.
+  document.addEventListener('click', (e) => {
+    const summary = e.target instanceof Element ? e.target.closest('details.header-more-menu > summary, details.cal-menu > summary') : null;
+    const details = summary?.parentElement;
+    if (!details?.open || reducedMotion()) return;
+    e.preventDefault(); e.stopPropagation();
+    const panel = details.querySelector('.header-more-popover, .cal-menu-list');
+    spatialClose(panel, () => { details.open = false; panel?.classList.remove('spatial-closing'); });
+  }, true);
+
+
+  // ---- Input-mistake shake -------------------------------------------------
+  // Every validation error shakes the field "no" (slo-mo decaying
+  // translateX), rings it danger, shows the error text, scrolls/focuses
+  // the first invalid field and vibrates gently. Hooked three ways so no
+  // form is missed: native `invalid` events, submit capture (novalidate
+  // forms included), and feedback/error text setters (MutationObserver).
+  const FEEDBACK_SEL = '[id$="-feedback"], [id$="-message"], [id$="-status"], .account-error, #auth-error, .form-feedback, .expense-feedback';
+  let lastShakeAt = 0;
+  function shakeField(field, message) {
+    if (!field) return;
+    const now = Date.now();
+    if (field.dataset.shakenAt && now - Number(field.dataset.shakenAt) < 800) return;
+    field.dataset.shakenAt = String(now);
+    field.classList.add('field-invalid');
+    field.setAttribute('aria-invalid', 'true');
+    if (!reducedMotion()) {
+      field.classList.remove('field-shake');
+      void field.offsetWidth;
+      field.classList.add('field-shake');
+      setTimeout(() => field.classList.remove('field-shake'), 700);
+    }
+    if (message) showFieldError(field, message);
+    if (now - lastShakeAt > 800) { lastShakeAt = now; try { navigator.vibrate?.(30); } catch (_) {} }
+  }
+  function showFieldError(field, message) {
+    const form = field.closest('form') || field.closest('.card, section, .form-sheet, .time-modal') || document;
+    let el = form.querySelector?.(FEEDBACK_SEL);
+    if (!el) {
+      el = document.createElement('p');
+      el.className = 'field-error'; el.setAttribute('role', 'alert');
+      field.insertAdjacentElement('afterend', el);
+    }
+    el.textContent = message;
+    el.classList.remove('hidden'); el.hidden = false;
+    el.dataset.shakeError = '1';
+  }
+  function shakeFields(fields, message) {
+    const list = [...new Set((fields || []).filter(Boolean))];
+    if (!list.length) return;
+    list.forEach((f, i) => shakeField(f, i === 0 ? message : ''));
+    const first = list[0];
+    first.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) {} }, reducedMotion() ? 0 : 120);
+  }
+  const visibleField = (f) => f && !f.disabled && f.type !== 'hidden' && f.offsetParent !== null || f?.closest('.form-sheet.is-open, .time-modal, .ui-confirm');
+  const invalidIn = (form) => [...form.querySelectorAll('input, select, textarea')]
+    .filter(f => visibleField(f) && !f.checkValidity());
+  // Native validation (required, type=email, min/max, pattern...)
+  document.addEventListener('invalid', (e) => {
+    const field = e.target;
+    if (!(field instanceof HTMLElement)) return;
+    e.preventDefault(); // our error text + shake replaces the browser bubble
+    shakeFields([field], field.validationMessage || 'Please check this field.');
+  }, true);
+  // Submit capture: catches novalidate forms before their handlers run.
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const bad = invalidIn(form);
+    if (!bad.length) return;
+    e.preventDefault(); e.stopPropagation();
+    shakeFields(bad, bad[0].validationMessage || 'Please check the highlighted fields.');
+  }, true);
+  // Feedback setters: custom validation writes error text (expense/loan
+  // feedback, account errors, auth, reminders, shop status...). Guess the
+  // field from the message, else first invalid/empty required field.
+  const guessFields = (scope, message) => {
+    const fields = [...scope.querySelectorAll('input, select, textarea')].filter(visibleField);
+    if (!fields.length) return [];
+    const bad = fields.filter(f => !f.checkValidity());
+    if (bad.length) return bad;
+    const m = String(message || '').toLowerCase();
+    const pick = (re) => fields.filter(f => re.test(`${f.id} ${f.name} ${f.type} ${f.placeholder || ''} ${f.getAttribute('aria-label') || ''}`.toLowerCase()));
+    if (/password/.test(m)) return pick(/password/);
+    if (/email/.test(m)) return pick(/email/);
+    if (/amount|total|payment|paid|repayment|rate|price|cost|balance/.test(m)) return pick(/amount|total|paid|rate|price|number/);
+    if (/date|day|range|future|before|after/.test(m)) return pick(/date/);
+    if (/time|hour/.test(m)) return pick(/time|hour/);
+    if (/name|title|description|item|company|label/.test(m)) return pick(/name|title|description|item|company|text/);
+    const empty = fields.filter(f => f.required && !String(f.value || '').trim());
+    return empty.length ? empty : fields.slice(0, 1);
+  };
+  const startShakeObserver = () => {
+    if (!document.body) return;
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        const el = m.target.nodeType === 3 ? m.target.parentElement : m.target;
+        const fb = el?.closest?.(FEEDBACK_SEL);
+        if (!fb || fb.dataset.shakeError) continue;
+        const text = fb.textContent.trim();
+        if (!text || /saving|adding|updating|please wait|thank|success|sent|saved/i.test(text)) continue;
+        const scope = fb.closest('form') || fb.closest('.card, section, .form-sheet, .time-modal, .auth-card') || document;
+        shakeFields(guessFields(scope, text), '');
+      }
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  };
+  if (document.body) startShakeObserver();
+  else document.addEventListener('DOMContentLoaded', startShakeObserver);
+  // Correction clears shake + ring + our error text.
+  document.addEventListener('input', (e) => {
+    const f = e.target;
+    if (!(f instanceof HTMLElement) || !f.classList?.contains('field-invalid')) return;
+    if (f.checkValidity?.() === false && !String(f.value || '').trim()) return;
+    f.classList.remove('field-invalid', 'field-shake');
+    f.removeAttribute('aria-invalid');
+    const scope = f.closest('form') || document;
+    scope.querySelectorAll?.('[data-shake-error]').forEach(el => { el.textContent = ''; delete el.dataset.shakeError; });
+  }, true);
+
   // Bottom-sheet replacement for window.confirm. Resolves true only when the action button is tapped.
   function confirmSheet(message, action = 'Delete') {
     return new Promise((resolve) => {
@@ -146,7 +349,7 @@
       back.innerHTML = '<div class="ui-confirm" role="alertdialog" aria-modal="true"><p></p><button type="button" data-ok></button><button type="button" data-cancel>Cancel</button></div>';
       back.querySelector('p').textContent = message;
       back.querySelector('[data-ok]').textContent = action;
-      const done = (answer) => { document.removeEventListener('keydown', key, true); back.remove(); resolve(answer); };
+      const done = (answer) => { document.removeEventListener('keydown', key, true); spatialClose(back, () => back.remove()); resolve(answer); };
       const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
       back.addEventListener('click', (e) => {
         if (e.target.closest('[data-ok]')) done(true);
@@ -168,7 +371,7 @@
     close.textContent = code ? 'Done' : 'OK';
     out.textContent = code;
     out.hidden = copy.hidden = !code;
-    const done = () => { document.removeEventListener('keydown', key, true); back.remove(); };
+    const done = () => { document.removeEventListener('keydown', key, true); spatialClose(back, () => back.remove()); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
     back.addEventListener('click', async (e) => {
       if (e.target.closest('[data-copy]')) {
@@ -252,11 +455,23 @@
     card.prepend(bar);
     card.before(trigger, scrim);
     let returnFocusTo = null;
+    let closeTimer = null;
     const show = (on, { focus = true } = {}) => {
       const wasOpen = card.classList.contains('is-open');
       if (on) openSheets.add(id); else openSheets.delete(id);
-      card.classList.toggle('is-open', on);
-      scrim.hidden = !on;
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; card.classList.remove('spatial-closing'); scrim.classList.remove('spatial-closing'); }
+      if (!on && wasOpen && focus && !reducedMotion()) {
+        // Shrink back into the button that opened it, then hide.
+        card.classList.remove('spatial-pop'); card.classList.add('spatial-closing');
+        scrim.classList.add('spatial-closing');
+        closeTimer = setTimeout(() => {
+          closeTimer = null;
+          if (!openSheets.has(id)) { card.classList.remove('is-open', 'spatial-closing'); scrim.hidden = true; scrim.classList.remove('spatial-closing'); syncLock(); }
+        }, 300);
+      } else {
+        card.classList.toggle('is-open', on);
+        scrim.hidden = !on;
+      }
       trigger.setAttribute('aria-expanded', String(on));
       const at = sheetStack.findIndex(entry => entry.close === close);
       if (on && at === -1) sheetStack.push({ close, card });
@@ -287,5 +502,5 @@
 
   const isOpen = (id) => openSheets.has(id);
 
-  window.UI = { applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock };
+  window.UI = { applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields };
 })();

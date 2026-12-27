@@ -308,7 +308,7 @@
     document.body.appendChild(overlay);
     let h=hour,m=minute,ap=period;
     const update=()=>{ overlay.querySelector('[data-preview-hour]').textContent=h; overlay.querySelector('[data-preview-minute]').textContent=m; overlay.querySelector('[data-preview-period]').textContent=ap; overlay.querySelectorAll('[data-hour]').forEach(b=>b.classList.toggle('active',b.dataset.hour===h)); overlay.querySelectorAll('[data-minute]').forEach(b=>b.classList.toggle('active',b.dataset.minute===m)); overlay.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===ap)); };
-    overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();return;} const b=e.target.closest('button'); if(!b)return; if(b.dataset.hour){h=b.dataset.hour;update();} else if(b.dataset.minute){m=b.dataset.minute;update();} else if(b.dataset.period){ap=b.dataset.period;update();} else if(b.classList.contains('time-modal-close')||b===overlay){overlay.remove();} else if(b.classList.contains('time-modal-apply')){root.querySelector(`#${prefix}-hr`).value=h;root.querySelector(`#${prefix}-min`).value=m;root.querySelector(`#${prefix}-ap`).value=ap; const v=root.querySelector(`[data-time-open="${prefix}"] .time-open-value`) || root.querySelector(`[data-time-open-edit="${prefix}"] .time-open-value`); if(v)v.textContent=`${h}:${m} ${ap}`; overlay.remove(); state.afterTime?.();}});
+    overlay.addEventListener('click',e=>{if(e.target===overlay){window.UI?.spatialClose?window.UI.spatialClose(overlay,()=>overlay.remove()):overlay.remove();return;} const b=e.target.closest('button'); if(!b)return; if(b.dataset.hour){h=b.dataset.hour;update();} else if(b.dataset.minute){m=b.dataset.minute;update();} else if(b.dataset.period){ap=b.dataset.period;update();} else if(b.classList.contains('time-modal-close')||b===overlay){window.UI?.spatialClose?window.UI.spatialClose(overlay,()=>overlay.remove()):overlay.remove();} else if(b.classList.contains('time-modal-apply')){root.querySelector(`#${prefix}-hr`).value=h;root.querySelector(`#${prefix}-min`).value=m;root.querySelector(`#${prefix}-ap`).value=ap; const v=root.querySelector(`[data-time-open="${prefix}"] .time-open-value`) || root.querySelector(`[data-time-open-edit="${prefix}"] .time-open-value`); if(v)v.textContent=`${h}:${m} ${ap}`; window.UI?.spatialClose?window.UI.spatialClose(overlay,()=>overlay.remove()):overlay.remove(); state.afterTime?.();}});
   }
 
   function openTimePickerForEdit(prefix, form) {
@@ -355,10 +355,11 @@
 
   function closeDatePopover() {
     if (!activeDatePopover) return;
-    activeDatePopover.scrim.remove();
-    document.removeEventListener('keydown', activeDatePopover.escape, true);
-    activeDatePopover.element.remove();
+    const { scrim, element, escape } = activeDatePopover;
+    document.removeEventListener('keydown', escape, true);
     activeDatePopover = null;
+    if (window.UI?.spatialClose) window.UI.spatialClose(element, () => { scrim.remove(); element.remove(); });
+    else { scrim.remove(); element.remove(); }
   }
 
   function openDatePopover(anchor, dateStr) {
@@ -1475,7 +1476,7 @@
         if (item) el.scrollTo({ top: Number(item.dataset.idx) * ITEM, behavior: 'smooth' });
       });
     });
-    const close = () => { document.removeEventListener('keydown', key, true); back.remove(); };
+    const close = () => { document.removeEventListener('keydown', key, true); window.UI?.spatialClose ? window.UI.spatialClose(back, () => back.remove()) : back.remove(); };
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     document.addEventListener('keydown', key, true);
     back.addEventListener('click', e => {
@@ -1650,7 +1651,7 @@
     overlay.className = 'time-modal-backdrop';
     overlay.innerHTML = '<section class="time-modal time-sheet label-sheet" role="dialog" aria-modal="true" aria-label="Edit labels"><span class="time-sheet-grabber" aria-hidden="true"></span><div class="time-modal-head"><div><span class="eyebrow">EDIT LABELS</span><h3>Rename shifts &amp; events</h3></div><button type="button" class="time-modal-close" aria-label="Close">×</button></div><div class="label-sheet-body"><p class="label-hint">Loading…</p></div></section>';
     document.body.appendChild(overlay);
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const close = () => { document.removeEventListener('keydown', onKey); window.UI?.spatialClose ? window.UI.spatialClose(overlay, () => overlay.remove()) : overlay.remove(); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('.time-modal-close')) close(); });

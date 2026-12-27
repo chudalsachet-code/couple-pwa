@@ -47,7 +47,10 @@
     const panel = $('ai-widget-panel');
     const launcher = $('ai-widget-launcher');
     const off = Boolean(window.AIBot?.isHidden?.()); // only hides the floating robot, never the assistant itself
-    if (panel) panel.hidden = !aiWidgetState.open;
+    if (panel && aiWidgetState.open) { panel.hidden = false; panel.classList.remove('spatial-closing'); }
+    else if (panel && !panel.hidden && window.UI?.spatialClose && !panel.classList.contains('spatial-closing')) {
+      window.UI.spatialClose(panel, () => { if (!aiWidgetState.open) { panel.hidden = true; panel.classList.remove('spatial-closing'); } });
+    } else if (panel) panel.hidden = !aiWidgetState.open;
     if (launcher) {
       launcher.hidden = aiWidgetState.open || off;
       launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
