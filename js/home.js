@@ -89,7 +89,7 @@
           const dayName = d.toLocaleDateString('en-AU', { weekday: 'short' });
           const dayDetail = day.length > 1 ? `${day.length} shifts` : day.length ? clock(day[0].start_time) : 'Rest';
           return `<button type="button" class="hm-day${date === today ? ' is-today' : ''}${day.length ? ' is-working' : ' is-off'}" data-go="roster" data-date="${date}" aria-label="${esc(dayLabel(date, today))}: ${day.length ? esc(day.map(s => title(s) + ' ' + timeRange(s)).join(', ')) : 'off'}">
-            <small>${esc(dayName)}</small><b>${d.getDate()}</b>
+            <span class="hm-day-dots">${[...new Set(day.map(s2 => window.DB.entryColor(s2)))].slice(0,3).map(c => `<i style="background:${esc(c)}"></i>`).join('')}</span><small>${esc(dayName)}</small><b>${d.getDate()}</b>
             <i>${esc(dayDetail)}</i></button>`;
         }).join('')}</div>
       </section>`;

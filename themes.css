@@ -3324,3 +3324,9 @@ html { scroll-behavior: auto !important; }
 .food-kcal { border: 0; background: none; color: var(--sun-ink); font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; min-height: 44px; }
 .food-del { border: 0; background: none; color: var(--danger, var(--sun-terra-text)); font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
 .food-note { display: block; margin-top: 12px; color: var(--sun-ink-2); }
+
+/* v155: rolling schedule count right, dots above day */
+.hm-next7-card .hm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hm-next7-count { margin-left: auto; flex: 0 0 auto; }
+.hm-day-dots { display: flex; justify-content: center; gap: 3px; min-height: 7px; margin-bottom: 3px; }
+.hm-day-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
