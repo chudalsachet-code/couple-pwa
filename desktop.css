@@ -771,7 +771,7 @@
   #view-home .home-page > .hm-card:nth-last-child(2) { grid-column: 1; }
   #view-home .home-page > .hm-card:last-child { grid-column: 2; }
   #view-home .hm-week { width: 100%; gap: 8px; }
-  #view-home .hm-day { min-height: 68px; }
+  #view-home .hm-day { height: 56px; min-height: 56px; }
 
   /* Hero: compact, no stray art/shadow spilling from the corners */
   #view-home .hm-hero {
@@ -784,10 +784,10 @@
   #view-home .hm-next { padding: 15px 18px 15px 22px; }
 
   /* Stats: short cards, label and value grouped together */
-  #view-home .hm-stats { gap: 14px; }
+  #view-home .hm-stats { gap: 0; }
   #view-home .hm-stat {
-    min-height: 64px; padding: 12px 16px; gap: 2px;
-    justify-content: center;
+    min-height: 64px; padding: 8px 16px; gap: 4px;
+    align-content: center;
   }
   #view-home .hm-stat strong { margin-top: 0; font-size: 24px; line-height: 1.1; }
 
@@ -798,8 +798,8 @@
   #view-home .home-page { gap: 16px; }
   #view-home .hm-hero { padding: 20px 22px; border-radius: 24px; }
   #view-home .hm-hero h1 { font-size: 32px; margin-bottom: 12px; }
-  #view-home .hm-stats { gap: 12px; }
-  #view-home .hm-stat { min-height: 62px; padding: 11px 15px; }
+  #view-home .hm-stats { gap: 0; }
+  #view-home .hm-stat { min-height: 64px; padding: 8px 16px; }
   #view-home .hm-card { padding: 18px; border-radius: 22px; }
   #view-home .hm-actions {
     align-self: start; height: auto; grid-auto-rows: 64px; gap: 10px;
@@ -811,7 +811,7 @@
   #view-home .hm-actions button > span:first-child {
     width: 40px; height: 40px; flex: 0 0 40px;
   }
-  #view-home .hm-day { min-height: 70px; }
+  #view-home .hm-day { height: 56px; min-height: 56px; }
 
   /* Sidebar real cascade guard: palette button margins and the
      slide-pill child rule must not turn the column into stretched

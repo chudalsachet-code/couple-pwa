@@ -3457,3 +3457,53 @@ select, textarea { padding: var(--space-2) var(--space-3); }
 .money-dash .money-year { gap: var(--space-2) var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); }
 #view-shopping .shopping-card { padding: var(--card-pad) !important; }
 
+
+/* v167: Home stats as one combined card + compact rolling week */
+.home-page .hm-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 !important; min-height: 64px; padding: 0;
+  background: var(--sun-card); color: var(--sun-ink);
+  border: var(--border-card); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card); overflow: hidden; box-sizing: border-box;
+}
+.home-page .hm-stat {
+  display: grid; align-content: center; gap: var(--space-1);
+  min-height: 64px; padding: var(--space-2) var(--space-3) !important;
+  background: transparent !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important;
+  box-sizing: border-box; cursor: pointer;
+}
+.home-page .hm-stat:first-child { text-align: left; justify-items: start; padding-left: var(--card-pad) !important; }
+.home-page .hm-stat:nth-child(2) { text-align: center; justify-items: center; border-left: 1px solid var(--sun-line) !important; }
+.home-page .hm-stat:last-child { text-align: right; justify-items: end; padding-right: var(--card-pad) !important; border-left: 1px solid var(--sun-line) !important; }
+.home-page .hm-stat span {
+  display: block; min-height: 0; white-space: nowrap;
+  font-size: var(--font-label); line-height: 1.2;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--sun-ink-2);
+}
+.home-page .hm-stat strong {
+  font-size: 20px !important; line-height: 1.1; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--sun-terra-text);
+}
+.home-page .hm-next7-card .hm-card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--gap-card); margin-bottom: var(--space-3);
+}
+.home-page .hm-next7-card .hm-card-head h2 { margin: 0; font-size: var(--font-heading); line-height: 1.2; white-space: nowrap; }
+.home-page .hm-next7-count { margin-left: auto; flex: 0 0 auto; white-space: nowrap; }
+.home-page .hm-week { gap: var(--space-2); margin-top: var(--space-3); }
+.home-page .hm-day {
+  position: relative; overflow: visible;
+  display: grid; justify-items: center; align-content: center; gap: 0;
+  height: 52px; min-height: 52px; padding: var(--space-1) 0;
+  border: 1px solid var(--sun-line); border-radius: var(--radius-control);
+  background: var(--sun-recess); color: var(--sun-ink); box-sizing: border-box;
+}
+.home-page .hm-day small { font-size: 10px; line-height: 1.15; text-transform: uppercase; letter-spacing: .04em; color: var(--sun-ink-2); }
+.home-page .hm-day b { font-size: 17px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.home-page .hm-day i { font-size: 9px; line-height: 1.15; font-style: italic; white-space: nowrap; color: var(--sun-ink-2); }
+.home-page .hm-day.is-working { background: color-mix(in srgb, var(--sun-terra) 10%, var(--sun-card)); border-color: color-mix(in srgb, var(--sun-terra-text) 45%, var(--sun-line)); }
+.home-page .hm-day.is-working i { color: var(--sun-terra-text); font-weight: 700; }
+.home-page .hm-day.is-today { background: color-mix(in srgb, var(--sun-terra) 18%, var(--sun-card)); border-color: var(--sun-terra-text); }
+.home-page .hm-day.is-today small, .home-page .hm-day.is-today b { color: var(--sun-terra-text); }
+.home-page .hm-day-dots { position: absolute; top: -11px; left: 0; right: 0; display: flex; justify-content: center; gap: var(--space-1); }

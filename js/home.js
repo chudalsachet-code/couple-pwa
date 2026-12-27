@@ -74,13 +74,13 @@
     const toBuy = state.shopping.filter(i => !i.checked).length;
     const stat = (tab, label, value) => `<button type="button" class="hm-stat" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
     return `<section class="hm-stats" aria-label="Next seven days">
-        ${stat('roster', 'My hours next 7 days', total.toFixed(1) + 'h')}
-        ${stat('pay', 'Est. gross pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates')}
+        ${stat('roster', 'Hours · 7 days', total.toFixed(1) + 'h')}
+        ${stat('pay', 'Est. pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates')}
         ${stat('shopping', 'To buy', toBuy)}
       </section>
       <section class="hm-card hm-next7-card">
         <div class="hm-card-head">
-          <div class="hm-next7-heading"><small>YOUR ROLLING SCHEDULE</small><h2>My next 7 days</h2></div>
+          <h2>My next 7 days</h2>
           <span class="hm-next7-count">${shifts.length} shift${shifts.length === 1 ? '' : 's'}</span>
         </div>
         <div class="hm-week">${nextSevenDays.map(date => {

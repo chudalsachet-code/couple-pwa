@@ -14,7 +14,9 @@ test("Home schedule is a rolling today-plus-six-days window", async () => {
 test("Home schedule summary labels the rolling seven-day period", async () => {
   const source = await readFile(new URL("../js/home.js", import.meta.url), "utf8");
   assert.match(source, /aria-label="Next seven days"/);
-  assert.match(source, /My hours next 7 days/);
+  assert.match(source, /Hours · 7 days/);
+  assert.match(source, /Est\. pay/);
+  assert.doesNotMatch(source, /YOUR ROLLING SCHEDULE/);
 });
 
 test("Home schedule has responsive premium styling and reduced-motion support", async () => {
