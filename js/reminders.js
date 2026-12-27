@@ -19,7 +19,7 @@
       const pending = rows.filter(r => r.status === 'pending').sort((a,b)=>new Date(a.remind_at)-new Date(b.remind_at));
       root.innerHTML = `
         <div class="card reminder-card" id="reminder-sheet">
-          <div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.bell?.(22) || ''}</span><div><h3>Shared reminders</h3><p class="muted">Create reminders for a household member or everyone.</p></div></div>
+          <div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.bell?.(22) || ''}</span><div><h3>Shared reminders</h3><p class="muted">Reminders are for you.</p></div></div>
           <form id="reminder-create-form" class="reminder-form">
             <label>Title<input name="title" maxlength="120" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" required placeholder="e.g. Pay electricity bill"></label>
             <label>Details<textarea name="description" rows="2" autocapitalize="sentences" enterkeyhint="done" placeholder="Optional details"></textarea></label>
@@ -27,19 +27,19 @@
               <div class="reminder-datetime-field"><label for="reminder-date">Date</label><input id="reminder-date" name="remind_date" type="date" required value="${localDateValue(Date.now()+3600000)}"></div>
               <div class="reminder-datetime-field"><label for="reminder-time">Time</label><input id="reminder-time" name="remind_time" type="time" required value="${localTimeValue(Date.now()+3600000)}"></div>
             </div>
-            <label>For<select name="person"><option value="both">Everyone</option>${people.map(person=>`<option value="${esc(person)}">${esc(person)}</option>`).join('')}</select></label>
+            <label>For<div class="expense-payer-locked" aria-label="Reminder for you">${esc(window.DB.currentPersonName || 'You')}</div></label>
             <button class="btn-primary" type="submit">Save reminder</button>
             <p id="reminder-form-message" role="status" aria-live="polite"></p>
           </form>
         </div>
         <div class="card"><h3>Upcoming reminders</h3>
-          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${formatDateTimeAU(r.remind_at)} · ${esc(['both', 'all'].includes(r.for_person || r.person || 'both') ? 'Everyone' : (r.for_person || r.person))}</small></div><button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button></article>`).join('') : '<p>No pending reminders yet.</p>'}
+          ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${formatDateTimeAU(r.remind_at)} · ${esc(['both', 'all'].includes(r.for_person || r.person || 'both') ? 'Everyone' : (r.for_person || r.person))}</small></div>${!r.created_by || String(r.created_by) === String(window.DB.currentUser?.id) ? `<button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button>` : ''}</article>`).join('') : '<p>No pending reminders yet.</p>'}
         </div>`;
       window.UI.sheet($('reminder-sheet'), { id: 'reminder', title: 'New reminder', button: '+ New reminder' });
       $('reminder-create-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const f=e.currentTarget; const b=f.querySelector('button[type=submit]'); const msg=$('reminder-form-message'); b.disabled=true; msg.textContent='Saving…';
         try { const fd=new FormData(f); const date=new Date(`${fd.get('remind_date')}T${fd.get('remind_time')}`); if (!Number.isFinite(date.getTime()) || date.getTime()<=Date.now()) throw new Error('Choose a future date and time.');
-          await window.DB.saveReminder({title:fd.get('title'),description:fd.get('description'),remind_at:date.toISOString(),person:fd.get('person')});
+          await window.DB.saveReminder({title:fd.get('title'),description:fd.get('description'),remind_at:date.toISOString(),person:window.DB.currentPersonName});
           window.UI.setOpen('reminder', false);
           await render();
         } catch(err) { msg.textContent=err.message || 'Could not save reminder.'; b.disabled=false; }

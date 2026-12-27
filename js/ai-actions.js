@@ -50,10 +50,10 @@
       for (const name of missing) await db.addShopping(name);
       return missing.length ? `Added to shopping: ${missing.join(', ')}.` : 'Those are already on the list.';
     }
-    if (s.type === 'create_reminder') { await db.saveReminder({ title: s.title, remind_at: s.remind_at, person: 'both' }); return 'Reminder saved.'; }
+    if (s.type === 'create_reminder') { await db.saveReminder({ title: s.title, remind_at: s.remind_at, person: db.currentPersonName }); return 'Reminder saved.'; }
     await db.saveExpense({
       description: s.description, amount: s.amount, spent_on: s.spent_on, category: s.category, paid_by: db.currentPersonName,
-      split_between: s.type === 'split_expense' ? db.members.map(m => m.user_id) : undefined
+      split_between: s.type === 'split_expense' ? db.members.map(m => m.user_id) : [db.currentUser?.id].filter(Boolean)
     });
     return s.type === 'split_expense' ? 'Saved and shared equally.' : 'Expense saved.';
   }

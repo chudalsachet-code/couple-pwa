@@ -50,7 +50,7 @@ test('sunlit automations: time-of-day, split preview, offline queued pill', () =
   const exp = read('js/expenses.js');
   assert.match(exp, /id="expense-split-preview"/);
   assert.match(exp, /Each pays \$\{money\(amount \/ n\)\}/);
-  assert.match(exp, /person===window\.DB\.currentPersonName\?' selected':''/);
+  assert.match(exp, /expense-payer-locked/); // paid by locked to signed-in user
   assert.match(exp, /classList\.add\('is-confirming'\)/);
   assert.match(read('js/app.js'), /Offline\$\{waiting\}/);
   assert.match(read('js/app.js'), /queued/);
@@ -58,7 +58,7 @@ test('sunlit automations: time-of-day, split preview, offline queued pill', () =
 
 test('sunlit: service worker shell + cache v97', () => {
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v126/);
+  assert.match(sw, /couple-pwa-v127/);
   assert.match(sw, /'\.\/sunlit\.css'/);
   assert.ok(fs.existsSync(path.join(root, 'sunlit.css')));
 });

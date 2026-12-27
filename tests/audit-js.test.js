@@ -99,7 +99,7 @@ test('source: db validates colours, dates, split members and category spacing', 
   assert.match(db, /isHexColor\(color\) && !this\.colorOwner/);
   assert.match(db, /replace\(\/\\s\+\/g, ' '\)/); // single-escaped whitespace class
   assert.doesNotMatch(db, /replace\(\/\\\\s\+\/g/);
-  assert.match(db, /Split choices must be household members/);
+  assert.match(db, /Split choices must be people in this household/);
   assert.match(db, /owner_id: null,/);
   assert.doesNotMatch(db, /owner_id: item\.owner_id/);
   assert.match(db, /if\(status!=='approved'\)/); // approval fails closed

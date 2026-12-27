@@ -545,6 +545,13 @@
       const ALLOWED = { expenses: ['add', 'update'], categories: ['remember'], recurring: ['add', 'cover', 'pay'], shopping: ['add', 'toggle', 'delete'], reminders: ['add', 'toggle', 'delete'] };
       if (!ALLOWED[kind]?.includes(op)) throw new Error(`Unsupported queued write: ${kind}/${op}`);
       if (kind === 'expenses') {
+        // Queued writes replay as the signed-in user only: a new expense is
+        // always paid by them, an edit can never change who paid.
+        if (data?.created_by && String(data.created_by) !== String(this.currentUser?.id)) {
+          throw new Error('Queued expense belongs to another account.');
+        }
+        if (op === 'add') data = { ...data, created_by: this.currentUser.id, paid_by: this.currentPersonName, paid_by_id: this.currentUser.id };
+        else { const { paid_by, paid_by_id, created_by, ...rest } = data || {}; data = rest; }
         const rows = window.supabaseClient.from('household_expenses');
         const { error } = await this.writeWithPayerId(data, (values) => op === 'add'
           ? rows.insert(values)
@@ -562,6 +569,10 @@
       if (kind === 'recurring') {
         const rows = window.supabaseClient.from('recurring_expenses');
         if (op === 'add') {
+          if (data?.created_by && String(data.created_by) !== String(this.currentUser?.id)) {
+            throw new Error('Queued bill belongs to another account.');
+          }
+          data = { ...data, created_by: this.currentUser.id, paid_by: this.currentPersonName, paid_by_id: this.currentUser.id };
           const { error } = await this.writeWithPayerId(data, async (values) => {
             let result = await rows.insert(values);
             if (result.error && ['PGRST204', '42703'].includes(result.error.code)) {
@@ -574,7 +585,8 @@
           const { error } = await rows.update({ covered_amount: data.covered_amount }).eq('id', id).eq('household_id', this.currentHouseholdId);
           if (error) throw new Error(error.message);
         } else if (op === 'pay') {
-          const { old_due, next_due, installment, ...expense } = data;
+          const { old_due, next_due, installment, ...rawExpense } = data;
+          const expense = { ...rawExpense, created_by: this.currentUser.id, paid_by: this.currentPersonName, paid_by_id: this.currentUser.id };
           const billId = data.recurring_id || id;
           const { error: insertError } = await this.writeWithPayerId(expense,
             (values) => window.supabaseClient.from('household_expenses').insert(values));
@@ -605,6 +617,7 @@
       const table = kind === 'shopping' ? 'shopping_items' : 'reminders';
       const rows = window.supabaseClient.from(table);
       if (op === 'add') {
+        if (kind === 'reminders') data = { ...data, created_by: this.currentUser.id, for_person: this.currentPersonName };
         const { error } = await rows.insert(data);
         if (error && error.code !== '23505') throw new Error(error.message);
         return;
@@ -687,6 +700,54 @@
       const canonical = allowed.get(clean.toLowerCase());
       if (!canonical) throw new Error('Choose a name belonging to this household.');
       return canonical;
+    },
+
+    // Current household members, freshly read when possible so split choices
+    // can never include someone from another household or a former member.
+    async householdMembers() {
+      try {
+        const rows = await this.listHouseholdMembers();
+        if (Array.isArray(rows) && rows.length) return rows;
+      } catch (_) {}
+      return this.members || [];
+    },
+
+    // A record is the signed-in user's own when they created it or are its
+    // payer/owner. Legacy rows with no ids fall back to the payer name.
+    isOwnRecord(row) {
+      if (!row || !this.currentUser?.id) return false;
+      const uid = String(this.currentUser.id);
+      if ([row.created_by, row.paid_by_id, row.owner_id].some(id => id && String(id) === uid)) return true;
+      if (row.created_by || row.paid_by_id || row.owner_id) return false;
+      return String(row.paid_by || row.person || '').trim().toLowerCase()
+        === String(this.currentPersonName || '').trim().toLowerCase();
+    },
+
+    // Split choices must be explicit and only current household members.
+    // Returns the cleaned id list, or null for a solo household/no split.
+    async validateSplitBetween(ids, { required = true } = {}) {
+      const members = await this.householdMembers();
+      const memberIds = new Set(members.map(m => String(m.user_id)));
+      const clean = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))];
+      if (memberIds.size && clean.some(id => !memberIds.has(id))) {
+        throw new Error('Split choices must be people in this household. Refresh and try again.');
+      }
+      if (required && members.length > 1 && !clean.length) {
+        throw new Error('Choose who to split with.');
+      }
+      return clean.length ? clean : null;
+    },
+
+    // Best-effort read of an existing row for ownership checks. Returns null
+    // when it cannot be read (offline/queued), so callers can fail safe
+    // without blocking a legitimate queued write; RLS/migration is the
+    // server-side backstop.
+    async readOwnRow(table, id, household_id) {
+      try {
+        const { data, error } = await window.supabaseClient.from(table)
+          .select('*').eq('id', id).eq('household_id', household_id).maybeSingle();
+        return error ? null : data;
+      } catch (_) { return null; }
     },
 
     // Member id for a payer, or null when the name is unknown or shared by
@@ -793,8 +854,8 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
-      const requestedPerson = String(reminder.person || this.currentPersonName || '').trim();
-      const for_person = ['both', 'all', 'everyone'].includes(requestedPerson.toLowerCase()) ? 'both' : requestedPerson;
+      // Reminders are only ever created for the signed-in user.
+      const for_person = String(this.currentPersonName || '').trim();
       const record = {
         id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
         household_id,
@@ -806,8 +867,7 @@
         status: 'pending'
       };
       if (!record.title) throw new Error('Please enter a reminder title.');
-      if (!record.for_person || record.for_person.length > 40) throw new Error('Choose a household member name (up to 40 characters) or Everyone.');
-      record.for_person = await this.validateHouseholdPersonName(record.for_person, { allowBoth: true });
+      if (!record.for_person || record.for_person.length > 40) throw new Error('Please sign in again before saving a reminder.');
       let saved = record;
       await this.sendOrQueue({ kind: 'reminders', op: 'add', id: record.id, data: record }, async () => {
         const { data, error } = await client.from('reminders').insert(record).select('*').single();
@@ -821,6 +881,10 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');
       const household_id = await this.requireHousehold();
+      const existing = await this.readOwnRow('reminders', id, household_id);
+      if (existing?.created_by && String(existing.created_by) !== String(this.currentUser?.id)) {
+        throw new Error('You can only delete your own reminders.');
+      }
       await this.sendOrQueue({ kind: 'reminders', op: 'delete', id }, async () => {
         const { data, error } = await client.from('reminders').delete()
           .eq('id', id).eq('household_id', household_id).select('id');
@@ -1108,35 +1172,45 @@
       }
     },
 
-    async saveExpense(expense) {
+    async saveExpense(expense, { allowLegacySplit = false } = {}) {
       const client = window.supabaseClient;
       if (!client) throw new Error('Sign in to save an expense.');
       const household_id = await this.requireHousehold();
+      const update = Boolean(expense.id);
+      // Editing: only your own expense, and who paid can never be changed.
+      let existing = null;
+      if (update) {
+        existing = await this.readOwnRow('household_expenses', expense.id, household_id);
+        if (existing && !this.isOwnRecord(existing)) {
+          throw new Error('You can only edit your own expenses.');
+        }
+      }
       const record = {
         id: expense.id || uuid(), household_id, created_by: this.currentUser.id,
         description: String(expense.description || '').trim(),
         category: String(expense.category || 'General').trim(),
         amount: Math.round(Number(expense.amount) * 100) / 100,
-        paid_by: String(expense.paid_by || '').trim(),
-        paid_by_id: expense.paid_by_id || null,
+        // New expenses are always paid by the signed-in user, whatever the
+        // form or caller claimed. Edits keep the original payer.
+        paid_by: update && existing ? existing.paid_by : this.currentPersonName,
+        paid_by_id: update && existing ? (existing.paid_by_id || null) : this.currentUser.id,
         spent_on: expense.spent_on || localToday(),
         notes: String(expense.notes || '').trim()
       };
       if (!record.description || record.description.length > 180) throw new Error('Enter a description (up to 180 characters).');
       if (!Number.isFinite(record.amount) || record.amount <= 0) throw new Error('Enter an amount greater than zero.');
       if (!record.category || record.category.length > 40) throw new Error('Enter a category (up to 40 characters).');
-      if (!record.paid_by || record.paid_by.length > 40) throw new Error('Choose a household member name (up to 40 characters) for who paid.');
-      record.paid_by = await this.validateHouseholdPersonName(record.paid_by);
-      record.paid_by_id = await this.resolvePayerId(record.paid_by, record.paid_by_id);
+      if (!record.paid_by) throw new Error('Please sign in again before saving.');
       if (!isRealDate(record.spent_on)) throw new Error('Choose a valid expense date.');
       if (record.notes.length > 1000) throw new Error('Keep the note under 1,000 characters.');
-      if (expense.split_between) {
-        const ids = [...new Set((Array.isArray(expense.split_between) ? expense.split_between : []).map(String))];
-        const memberIds = new Set(this.members.map(m => String(m.user_id)));
-        if (memberIds.size && ids.some(id => !memberIds.has(id))) throw new Error('Split choices must be household members. Refresh and try again.');
-        record.split_between = ids.length ? ids : null;
+      // Split must be chosen explicitly (just yourself is a valid choice)
+      // and may only name current household members. An edit that does not
+      // mention the split keeps the existing one.
+      if (expense.split_between === undefined && update && existing) {
+        record.split_between = existing.split_between || null;
+      } else {
+        record.split_between = await this.validateSplitBetween(expense.split_between, { required: !allowLegacySplit });
       }
-      const update = Boolean(expense.id);
       const data = { ...record };
       if (update) delete data.created_by;
       const queued = await this.sendOrQueue({ kind: 'expenses', op: update ? 'update' : 'add', id: record.id, data }, async () => {
@@ -1155,6 +1229,8 @@
       const client = window.supabaseClient;
       if (!client) throw new Error('Sign in to delete an expense.');
       const household_id = await this.requireHousehold();
+      const existing = await this.readOwnRow('household_expenses', id, household_id);
+      if (existing && !this.isOwnRecord(existing)) throw new Error('You can only delete your own expenses.');
       const { data, error } = await client.from('household_expenses').delete()
         .eq('id', id).eq('household_id', household_id).select('id');
       if (error) throw new Error(`Could not delete expense: ${error.message}`);
@@ -1189,9 +1265,9 @@
         description: String(item.description || '').trim(),
         category: String(item.category || 'Rent & bills').trim(),
         amount: Math.round(Number(item.amount) * 100) / 100,
-        paid_by: await this.validateHouseholdPersonName(item.paid_by),
-        paid_by_id: await this.resolvePayerId(item.paid_by, item.paid_by_id),
-        split_between: item.split_between?.length ? item.split_between : null,
+        paid_by: this.currentPersonName,
+        paid_by_id: this.currentUser.id,
+        split_between: await this.validateSplitBetween(item.split_between),
         day_of_month: Number(String(item.anchor_date || item.next_due).slice(8, 10)),
         anchor_date: item.anchor_date || item.next_due, next_due: item.next_due, billing_cycle: frequency, is_active: true,
         amount_type: item.amount_type === 'variable' ? 'variable' : 'fixed',
@@ -1270,9 +1346,9 @@
       const next_due = window.Settle.nextRecurring(item.next_due, item.billing_cycle || 'monthly', item.day_of_month);
       const data = {
         household_id, created_by: this.currentUser.id, description: item.description, category: item.category || 'Rent & bills',
-        amount: paidAmount, paid_by: await this.validateHouseholdPersonName(item.paid_by),
-        paid_by_id: await this.resolvePayerId(item.paid_by, item.paid_by_id),
-        split_between: item.split_between?.length ? item.split_between : null, spent_on: item.next_due,
+        amount: paidAmount, paid_by: this.currentPersonName,
+        paid_by_id: this.currentUser.id,
+        split_between: await this.validateSplitBetween(item.split_between, { required: false }), spent_on: item.next_due,
         notes: info ? `Installment ${info.paymentsMade + 1} of ${info.paymentsTotal}` : 'Regular bill marked paid',
         recurring_id: item.id, old_due: item.next_due, next_due,
         ...(info ? { installment: { description: item.description, total_cents: info.totalCents,
@@ -1290,6 +1366,8 @@
 
     async deleteRecurring(id) {
       const household_id = await this.requireHousehold();
+      const existing = await this.readOwnRow('recurring_expenses', id, household_id);
+      if (existing && !this.isOwnRecord(existing)) throw new Error('You can only remove your own regular bills.');
       const { error } = await window.supabaseClient.from('recurring_expenses').delete().eq('id', id).eq('household_id', household_id);
       if (error) throw new Error(`Could not remove the regular bill: ${error.message}`);
     },
@@ -1299,6 +1377,8 @@
     async updateRecurring(id, item = {}) {
       const household_id = await this.requireHousehold();
       if (!id) throw new Error('That regular bill could not be found. Refresh and try again.');
+      const existing = await this.readOwnRow('recurring_expenses', id, household_id);
+      if (existing && !this.isOwnRecord(existing)) throw new Error('You can only edit your own regular bills.');
       const patch = {};
       if (item.description !== undefined) patch.description = String(item.description || '').trim();
       if (item.category !== undefined) patch.category = String(item.category || '').trim();
@@ -1312,11 +1392,8 @@
         patch.anchor_date = item.anchor_date || item.next_due;
         patch.day_of_month = Number(String(patch.anchor_date).slice(8, 10));
       }
-      if (item.paid_by !== undefined) {
-        patch.paid_by = await this.validateHouseholdPersonName(item.paid_by);
-        patch.paid_by_id = await this.resolvePayerId(patch.paid_by, item.paid_by_id);
-      } else if (item.paid_by_id !== undefined) patch.paid_by_id = item.paid_by_id || null;
-      if (item.split_between !== undefined) patch.split_between = item.split_between?.length ? item.split_between : null;
+      // Who paid is locked: edits never change the payer.
+      if (item.split_between !== undefined) patch.split_between = await this.validateSplitBetween(item.split_between);
       if (item.kind !== undefined) patch.kind = item.kind === 'installment' ? 'installment' : 'bill';
       if (item.total_amount !== undefined) patch.total_amount = item.total_amount === null ? null : Math.round(Number(item.total_amount) * 100) / 100;
       if (item.payments_made !== undefined) patch.payments_made = Math.max(0, Math.floor(Number(item.payments_made) || 0));
@@ -1431,6 +1508,9 @@
       if (patch.due_on && (!isRealDate(patch.due_on) || patch.due_on < patch.lent_on)) {
         throw new Error('The date it is due back cannot be before the date you lent it.');
       }
+      if (loan?.created_by && String(loan.created_by) !== String(this.currentUser?.id)) {
+        throw new Error('Only the person who recorded this loan can edit it.');
+      }
       // Raising the amount above what was repaid reopens a recovered loan.
       if (patch.amount > repaid) patch.recovered_at = null;
       const { data, error } = await window.supabaseClient.from('household_loans')
@@ -1476,6 +1556,9 @@
 
     async addLoanRepayment(loan, amount, paidOn) {
       const household_id = await this.requireHousehold();
+      if (loan?.created_by && String(loan.created_by) !== String(this.currentUser?.id)) {
+        throw new Error('Only the person who recorded this loan can record repayments.');
+      }
       const loanId = typeof loan === 'string' ? loan : loan?.id;
       if (!loanId) throw new Error('That loan could not be found. Refresh and try again.');
       const value = Math.round(Number(amount) * 100) / 100;
@@ -1535,6 +1618,7 @@
       const household_id = await this.requireHousehold();
       const name = id => String(this.members.find(m => m.user_id === id)?.display_name || '').trim();
       if (!name(from) || !name(to) || from === to || !Number.isInteger(cents) || cents <= 0) throw new Error('That balance has changed. Refresh and try again.');
+      if (String(from) !== String(this.currentUser?.id)) throw new Error('Only the person who paid can record this payment.');
       const client = window.supabaseClient;
       const { error } = await this.writeWithPayerId({
         household_id, created_by: this.currentUser.id, description: `${name(from)} paid ${name(to)}`, category: 'Settlement',

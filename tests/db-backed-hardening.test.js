@@ -61,7 +61,7 @@ function queryStub(result, calls, table) {
 
 test('migrations are timestamped after existing ones and each has a rollback', () => {
   const existing = fs.readdirSync(path.join(__dirname, '../supabase/migrations'))
-    .filter((name) => !MIGRATIONS.some((m) => name.startsWith(m)) && !name.startsWith('20261227090000_installment_plans')).sort();
+    .filter((name) => !MIGRATIONS.some((m) => name.startsWith(m)) && !name.startsWith('20261227090000_installment_plans') && !name.startsWith('20261227130000_own_behalf_split_paid_by')).sort();
   for (const name of MIGRATIONS) {
     assert.ok(name > existing[existing.length - 1], `${name} after ${existing[existing.length - 1]}`);
     assert.ok(fs.existsSync(path.join(__dirname, `../supabase/migrations/${name}.sql`)), name);
@@ -282,14 +282,17 @@ test('saveExpense writes paid_by_id and retries without it pre-migration', async
       },
     }),
   };
+  // Paid by is forced to the signed-in user (Asha), never the claimed payer.
   const saved = await DB.saveExpense({
-    description: 'Groceries', amount: 12.5, paid_by: 'Ben', spent_on: '2026-12-26', category: 'Food',
+    description: 'Groceries', amount: 12.5, paid_by: 'Ben', paid_by_id: 'user-b',
+    split_between: ['user-a'], spent_on: '2026-12-26', category: 'Food',
   });
-  assert.equal(saved.paid_by_id, 'user-b');
+  assert.equal(saved.paid_by_id, 'user-a');
+  assert.equal(saved.paid_by, 'Asha');
   assert.equal(inserts.length, 2);
-  assert.equal(inserts[0].paid_by_id, 'user-b');
+  assert.equal(inserts[0].paid_by_id, 'user-a');
   assert.equal('paid_by_id' in inserts[1], false);
-  assert.equal(inserts[1].paid_by, 'Ben');
+  assert.equal(inserts[1].paid_by, 'Asha');
 });
 
 test('recordSettlement records the payer id', async () => {

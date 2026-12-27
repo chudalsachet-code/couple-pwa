@@ -2325,3 +2325,7 @@ input[type="time"]::-webkit-date-and-time-value{
 :root[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
 :root[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator{
   filter:invert(1);opacity:.75}
+
+/* Paid by / reminder For: locked to the signed-in user (read-only display,
+   styled like the inputs beside it). */
+.expense-payer-locked{display:flex;align-items:center;min-height:48px;padding:0 14px;border:1px solid var(--border,rgba(0,0,0,.12));border-radius:14px;background:var(--sun-recess,rgba(0,0,0,.04));color:var(--sun-ink,inherit);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

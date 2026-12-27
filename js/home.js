@@ -184,7 +184,8 @@
   function overviewHtml() {
     const options = (values, selected) => values.map(v => `<option ${selected === v ? 'selected' : ''}>${esc(v)}</option>`).join('');
     const people = [...new Set(state.rows.map(s => s.person).filter(Boolean))].sort();
-    const types = [...new Set(state.rows.map(s => s.entry_type || 'Shift'))].sort();
+    const typeOrder = ['Shift', 'Event', 'Appointment', 'Plan', 'Personal', 'Travel', 'Birthday', 'Other'];
+    const types = [...new Set(state.rows.map(s => s.entry_type || 'Shift'))].sort((a,b) => (typeOrder.indexOf(a) + 1 || 99) - (typeOrder.indexOf(b) + 1 || 99) || a.localeCompare(b));
     const multiMember = Number(window.DB?.currentHouseholdMemberCount || 1) > 1;
     return `<section class="hm-card">
       <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>${multiMember ? 'Household roster overview' : 'My roster overview'}</h2><small>${multiMember ? "Everyone's entries, filters and export" : 'Your entries and export'}</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>

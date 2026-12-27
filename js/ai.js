@@ -425,11 +425,11 @@
         if (!row || !recordMatches(expenseUndoSnapshot(row), action.after)) {
           throw new Error('This expense has changed since the AI edit. Undo was not applied.');
         }
-        await db.saveExpense({ id: row.id, ...action.before });
+        await db.saveExpense({ id: row.id, ...action.before }, { allowLegacySplit: true });
         break;
       }
       case 'restore_deleted_expense':
-        await db.saveExpense(action.before);
+        await db.saveExpense(action.before, { allowLegacySplit: true });
         break;
       case 'restore_calendar_event_update': {
         const row = (await db.listShifts()).find(item => String(item.id) === String(action.id));
@@ -795,7 +795,7 @@
         const reminder = {
           title,
           remind_at: when.toISOString(),
-          person: args.person && isEveryone(args.person) ? 'both' : (args.person && args.person !== 'me' ? args.person : db.currentPersonName),
+          person: db.currentPersonName,
           description: '',
           notified: false
         };
@@ -861,9 +861,16 @@
       }
 
       case 'add_expense': {
-        const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General'), paid_by=String(args.paid_by||db.currentPersonName);
+        const description=String(args.description||'').trim().slice(0,180), amount=Number(args.amount), spent_on=String(args.spent_on||localDateString()), category=String(args.category||'General');
+        // Paid by is always the signed-in user. Split only with household
+        // members the user explicitly named; otherwise just themselves.
+        const splitNames = Array.isArray(args.split_with) ? args.split_with.map(n => String(n).trim().toLowerCase()) : [];
+        const split_between = splitNames.length
+          ? db.members.filter(m => splitNames.includes(String(m.display_name || '').trim().toLowerCase()) || splitNames.includes('me') && String(m.user_id) === String(db.currentUser?.id)).map(m => m.user_id)
+          : [db.currentUser?.id].filter(Boolean);
+        if (splitNames.length && !split_between.length) throw new Error('Split choices must be people in this household.');
         if(!description||!Number.isFinite(amount)||amount<=0||!parseDateOnly(spent_on))throw new Error('Provide an expense description, positive amount and valid date.');
-        const saved=await db.saveExpense({description,amount,spent_on,category,paid_by,notes:String(args.notes||'').slice(0,1000)});
+        const saved=await db.saveExpense({description,amount,spent_on,category,paid_by:db.currentPersonName,split_between,notes:String(args.notes||'').slice(0,1000)});
         refreshViews(); return {
           success:true, message:'Added expense: '+saved.description+' ('+formatMoney(saved.amount)+').',
           undo: { type: 'delete_added_expense', id: saved.id, expected: expenseUndoSnapshot(saved) }
@@ -875,7 +882,7 @@
         if(!target)throw new Error('I could not find that expense.');
         if(target.is_settlement)throw new Error('Settlement payments cannot be edited by the assistant. Undo them from the Expenses tab.');
         const before = expenseUndoSnapshot(target);
-        const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:args.paid_by||target.paid_by,notes:args.notes===undefined?target.notes||'':String(args.notes)};
+        const action={id:target.id,description:args.description===undefined?target.description:String(args.description),amount:args.amount===undefined?target.amount:Number(args.amount),spent_on:args.spent_on||target.spent_on,category:args.category||target.category,paid_by:target.paid_by, split_between:target.split_between || undefined,notes:args.notes===undefined?target.notes||'':String(args.notes)};
         if(!action.description||!Number.isFinite(Number(action.amount))||Number(action.amount)<=0||!parseDateOnly(action.spent_on))throw new Error('The updated expense details are invalid.');
         const saved=await db.saveExpense(action); refreshViews();
         return {success:true,message:'Updated expense: '+saved.description+'.',undo:{type:'restore_expense_update',id:target.id,before,after:expenseUndoSnapshot(saved)}};
@@ -1078,9 +1085,9 @@
     { name: 'compare_payslip', description: 'Compare figures read from a payslip with the signed-in person\'s estimated pay for the same dates. The app shows the table.', parameters: { type: 'OBJECT', properties: { start_date: { type: 'STRING', description: 'YYYY-MM-DD' }, end_date: { type: 'STRING', description: 'YYYY-MM-DD' }, payslip_gross: { type: 'NUMBER' }, payslip_hours: { type: 'NUMBER' } }, required: ['start_date', 'end_date'] } },
     { name: 'get_expense_report', description: 'Analyse saved household expenses by category and payer. A 50/50 settle-up is only an assumption, not a debt ledger.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','last_week','next_week','this_month','next_7_days','custom'] }, start_date: { type: 'STRING' }, end_date: { type: 'STRING' } } } },
     { name: 'get_household_briefing', description: 'Create a household briefing from saved shifts, gross pay estimates, expenses, shopping and reminders.', parameters: { type: 'OBJECT', properties: { period: { type: 'STRING', enum: ['this_week','this_month'] } } } },
-    { name: 'add_expense', description: 'Add a shared expense immediately after validating description, amount, date and household payer. Ask for missing required fields.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['description','amount','paid_by'] } },
+    { name: 'add_expense', description: 'Add an expense paid by the signed-in user. Split only with household members the user explicitly named in split_with (include me for themselves); with no split_with it is just themselves. Never record someone else as payer.', parameters: { type: 'OBJECT', properties: { description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, split_with: { type: 'ARRAY', items: { type: 'STRING' } }, notes: { type: 'STRING' } }, required: ['description','amount'] } },
     { name: 'add_shifts_batch', description: 'Add multiple roster shifts when the user explicitly asks to import or add them. Validate each row, execute valid rows directly, and report partial successes and per-row errors.', parameters: { type: 'OBJECT', properties: { shifts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { shift_date: { type: 'STRING' }, company: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['shift_date','company','start_time','end_time'] } } }, required: ['shifts'] } },
-    { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, paid_by: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
+    { name: 'update_expense', description: 'Edit an exact saved expense immediately after validating its ID and changed fields.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' }, amount: { type: 'NUMBER' }, spent_on: { type: 'STRING' }, category: { type: 'STRING' }, notes: { type: 'STRING' } }, required: ['expense_id'] } },
     { name: 'delete_expense', description: 'Delete one exact saved expense. Use the exact ID from list_expenses when known; if a description matches more than one expense, show all candidates and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { expense_id: { type: 'STRING' }, description: { type: 'STRING' } } } },
     { name: 'update_calendar_event', description: 'Edit a saved calendar event belonging to the signed-in person immediately after verifying its ID.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } }, required: ['event_id'] } },
     { name: 'delete_calendar_event', description: 'Delete one exact calendar event belonging to the signed-in person. If the date/title/time criteria match more than one event, list every candidate and ask which one. Execute directly when there is exactly one match.', parameters: { type: 'OBJECT', properties: { event_id: { type: 'STRING' }, date: { type: 'STRING' }, title: { type: 'STRING' }, start_time: { type: 'STRING' }, end_time: { type: 'STRING' } } } },
@@ -1112,7 +1119,7 @@ You can read and manage the saved roster, calendar events, shopping list, househ
 Rules:
 - Use the supplied app functions whenever the user asks about saved roster, shopping, earnings, reminders or household data. Never invent database contents, shift IDs, pay rates or completed actions.
 - For date questions, resolve relative dates from the current local date. Interpret reminder times without an explicit UTC offset as ${window.Region.timeZone()} wall time; preserve an explicit offset when supplied. If a date/time is ambiguous, ask a concise clarification before making a change.
-- add_shift creates a shift only for the currently signed-in person. Do not pretend you can add another member's shift.
+- add_shift creates a shift only for the currently signed-in person. Do not pretend you can add another member's shift. Expenses are always paid by the signed-in person; split only with household members they explicitly name. Reminders are only for the signed-in person.
 - If the user attaches a roster photo, extract every visible shift into a numbered table with date, company, start time, end time, person and notes. Ask for corrections to unreadable or ambiguous fields. If the user explicitly asked you to add/import the pictured shifts, call add_shifts_batch directly for the valid rows without asking for a second confirmation; report every successful and failed row. If the user only asked you to read or summarize the photo, do not write any shifts.
 - When the user explicitly asks you to add, edit, delete, remove or mark a household record, call the matching tool and execute it immediately; do not ask for a second confirmation and do not stage a preview. This applies to shifts, calendar events, shopping items and reminders. Money changes (expenses and any settle/loan/payment record) are the exception: still call the tool, but the app itself shows the person a confirmation tap before saving — if they cancel, say nothing was changed. Ask a concise clarification only when required fields are missing or the target is ambiguous. Never claim a change is saved until the tool reports success.
 - Every roster shift add or edit must use the existing database write method, which runs the strict time-overlap check before saving. If it reports a conflict, do not retry, overwrite, or ignore it; explain which saved shift conflicts and confirm no change was made. Never bypass the conflict check.
@@ -1333,7 +1340,7 @@ Rules:
     try {
       const db = requireDB();
       await db.saveExpense({
-        description: `Payslip ${check.period.start} to ${check.period.end}`, amount, category: window.AIActions.PAYSLIP, paid_by: db.currentPersonName, spent_on: check.period.end,
+        description: `Payslip ${check.period.start} to ${check.period.end}`, amount, category: window.AIActions.PAYSLIP, paid_by: db.currentPersonName, split_between: [db.currentUser?.id].filter(Boolean), spent_on: check.period.end,
         notes: check.rows.map(r => `${r.name}: estimate ${r.estimate}, payslip ${r.payslip ?? 'not shown'}`).join('; ')
       });
       message.saved = true; saveMessages(); refreshViews(); render();
