@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v109', () => {
+test('desktop.css is linked last and precached, SW v110', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v109/);
+  assert.match(read('sw.js'), /couple-pwa-v110/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -122,6 +122,6 @@ test('desktop roster screenshot fixes: header, panel, sidebar, robot', () => {
     /\.roster-month-insights::before \{ display: none; \}/,
     /\.bottom-nav \.nav-item \{ height: 52px; min-height: 52px; \}/,
     /right: 24px !important; bottom: 18px !important; left: auto !important;/,
-    /\.cal-day \.cal-bar \{\s*width: 20px; height: 3px;/,
+    /\.cal-day \.cal-dots \{\s*height: 6px; min-height: 6px;/,
   ]) assert.match(css, needle, String(needle));
 });

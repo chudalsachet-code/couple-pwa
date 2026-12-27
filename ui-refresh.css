@@ -886,7 +886,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 /* Mini year cells: ~22-28px on phones (12 months must fit); month header is the 44px target. */
 #view-roster .yr-day { position:relative; min-height:28px; padding:4px 0 8px; border:0; border-radius:8px; background:transparent; color:var(--text); font:inherit; font-size:11px; cursor:pointer; }
 #view-roster .yr-day.has-entries::after { content:""; position:absolute; left:50%; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); transform:translateX(-50%); }
-#view-roster .yr-day.is-dense::after { width:10px; border-radius:2px; }
 #view-roster .yr-day.is-today { font-weight:800; color:var(--accent); box-shadow:inset 0 0 0 1.5px var(--accent); }
 #view-roster .yr-day.is-selected { background:var(--accent); color:var(--on-accent); }
 #view-roster .yr-day.is-selected::after { background:var(--sun-card); }

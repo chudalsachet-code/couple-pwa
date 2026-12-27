@@ -112,9 +112,9 @@
     overflow-y: auto; overscroll-behavior: contain;
   }
   #view-roster .wx { margin-bottom: 18px; }
-  #view-roster .cal-grid { grid-auto-rows: 72px; }
-  #view-roster .cal-grid:has(.bs-shadow) { grid-auto-rows: 80px; }
-  #view-roster .cal-grid:has(.bs-shadow) .cal-day { height: 80px; min-height: 80px; }
+  #view-roster .cal-grid { grid-auto-rows: 66px; }
+  #view-roster .cal-grid:has(.bs-shadow) { grid-auto-rows: 74px; }
+  #view-roster .cal-grid:has(.bs-shadow) .cal-day { height: 74px; min-height: 74px; }
   #view-roster .yr-year, #view-roster [data-slot="calendar"] .yr-year {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
   }
@@ -697,7 +697,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     line-height: 1; border-radius: 999px;
   }
-  /* Legend + bars/dots: fixed sizes, centred baselines */
+  /* Legend + dots: fixed sizes, centred baselines */
   #view-roster .roster-calendar-main .legend-row {
     align-items: center; gap: 8px 18px;
   }
@@ -707,9 +707,6 @@
   }
   #view-roster .roster-calendar-main .legend-dot {
     width: 9px; height: 9px; flex: 0 0 9px;
-  }
-  #view-roster .roster-calendar-main .cal-day .cal-bar {
-    width: 20px; height: 3px; flex: 0 0 3px; border-radius: 2px;
   }
   #view-roster .roster-calendar-main .cal-day .cal-dots {
     height: 6px; min-height: 6px; align-items: center;

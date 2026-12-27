@@ -1266,7 +1266,7 @@ input:focus, select:focus, textarea:focus {
 #view-roster .roster-calendar-main .cal-weekdays .wknd { color:color-mix(in srgb, var(--danger) 62%, var(--sun-ink-2)); }
 #view-roster .roster-calendar-main .cal-grid {
   display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:0;
-  grid-auto-rows:58px;
+  grid-auto-rows:52px;
 }
 #view-roster .roster-calendar-main .cal-day,
 #view-roster .roster-calendar-main .cal-day.is-weekend,
@@ -1274,7 +1274,7 @@ input:focus, select:focus, textarea:focus {
 #view-roster .roster-calendar-main .cal-day.is-selected,
 #view-roster .roster-calendar-main .cal-day.is-today {
   position:relative; display:flex; flex-direction:column; align-items:center;
-  justify-content:flex-start; gap:2px; height:58px; min-height:58px; min-width:0;
+  justify-content:flex-start; gap:2px; height:52px; min-height:52px; min-width:0;
   padding:3px 0 4px; border:0; outline:none; border-radius:0;
   background:transparent; box-shadow:none; color:var(--sun-ink);
   font:inherit; cursor:pointer; overflow:visible;
@@ -1295,7 +1295,6 @@ input:focus, select:focus, textarea:focus {
 }
 #view-roster .roster-calendar-main .cal-day.is-other { opacity:1; }
 #view-roster .roster-calendar-main .cal-day.is-other .ad-num { color:var(--sun-ink-2); opacity:.38; font-weight:400; }
-#view-roster .roster-calendar-main .cal-day.is-other .cal-bar,
 #view-roster .roster-calendar-main .cal-day.is-other .cal-dots,
 #view-roster .roster-calendar-main .cal-day.is-other .bs-shadow { opacity:.35; }
 #view-roster .roster-calendar-main .cal-day .hol-dot,
@@ -1318,18 +1317,14 @@ input:focus, select:focus, textarea:focus {
   background:var(--sun-terra-fill); color:var(--on-accent);
   box-shadow:0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
 }
-/* BS shadow + exact company-colour bar/dots; fixed cell height, no jump. */
+/* BS shadow + exact company-colour dots only; fixed cell height, no jump. */
 #view-roster .roster-calendar-main .cal-day .bs-shadow {
   font-size:9px; font-weight:600; line-height:1; color:var(--sun-ink-2);
   opacity:.8; font-variant-numeric:tabular-nums; margin-top:-1px;
 }
-#view-roster .roster-calendar-main .cal-day .cal-bar {
-  width:18px; height:3px; border-radius:2px; background:transparent;
-  margin-top:auto; flex:0 0 3px;
-}
 #view-roster .roster-calendar-main .cal-day .cal-dots {
   display:flex; gap:3px; align-items:center; justify-content:center;
-  min-height:6px; height:6px; flex:0 0 6px;
+  min-height:6px; height:6px; flex:0 0 6px; margin-top:auto;
 }
 #view-roster .roster-calendar-main .cal-day .dot {
   width:6px; height:6px; flex:0 0 6px; border-radius:50%;
@@ -1390,7 +1385,6 @@ input:focus, select:focus, textarea:focus {
   border-radius:50%; background:var(--yr-dot, var(--sun-terra-text));
   transform:translateX(-50%);
 }
-#view-roster .roster-calendar-main .yr-day.is-dense::after { width:10px; border-radius:2px; }
 #view-roster .roster-calendar-main .yr-day.is-today {
   background:var(--sun-terra-fill); color:var(--on-accent); font-weight:800; box-shadow:none;
 }
@@ -1453,8 +1447,8 @@ input:focus, select:focus, textarea:focus {
 .wx-days button.is-on small, .wx-days button.is-on em, .wx-days button.is-on b,
 .wx-days button.is-on i, .wx-days button.is-on dt { color:var(--on-accent) !important; opacity:1; }
 /* BS-on cells: taller rows so circle stays round and dots never spill. */
-#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) { grid-auto-rows:68px; }
-#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) .cal-day { height:68px; min-height:68px; }
+#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) { grid-auto-rows:62px; }
+#view-roster .roster-calendar-main .cal-grid:has(.bs-shadow) .cal-day { height:62px; min-height:62px; }
 #view-roster .roster-calendar-main .cal-day .ad-num { flex:0 0 34px; }
 #view-roster .roster-calendar-main .cal-day .bs-shadow { flex:0 0 auto; }
 /* Pearl Glass heroes: no legacy brown fade / gold rings. */
@@ -1512,3 +1506,26 @@ input:focus, select:focus, textarea:focus {
   .add-option, .step-leave-left, .step-leave-right { transition:none !important; }
   .step-enter-right, .step-enter-left { animation:none !important; }
 }
+
+/* ---------- Date-range shift form (v110) ---------- */
+#shift-form .shift-range-field { display:flex; flex-direction:column; gap:8px; }
+#shift-form .shift-range-field.hidden { display:none; }
+#shift-form .shift-range-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#shift-form .shift-range-title { font-size:13px; font-weight:700; color:var(--sun-ink); }
+#shift-form .shift-range-toggle {
+  display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px;
+  border:1px solid var(--sun-line); border-radius:999px; background:var(--sun-card);
+  color:var(--sun-ink); font-size:13px; font-weight:700; cursor:pointer;
+}
+#shift-form .shift-range-toggle input { width:20px; height:20px; min-height:0; padding:0; accent-color:var(--sun-terra-fill); }
+#shift-form .shift-range-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#shift-form .shift-range-date { display:flex; flex-direction:column; gap:4px; min-width:0; }
+#shift-form .shift-range-date[hidden] { display:none; }
+#shift-form .shift-range-date label { font-size:12px; font-weight:700; color:var(--sun-ink-2); }
+#shift-form .shift-range-date input[type="date"] {
+  box-sizing:border-box; width:100%; min-width:0; min-height:48px; padding:0 10px;
+  border:1px solid var(--sun-line); border-radius:12px; background:var(--sun-card);
+  color:var(--sun-ink); font-size:16px; font-variant-numeric:tabular-nums;
+}
+#shift-form .shift-range-preview { margin:0; min-height:18px; font-size:13px; font-weight:650; color:var(--sun-ink-2); }
+#shift-form .shift-range-preview.is-error { color:var(--danger); }

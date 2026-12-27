@@ -82,6 +82,45 @@
     const parse = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
     return Math.round((parse(toStr) - parse(fromStr)) / 86400000);
   }
+  // Date-range shifts: same shift every day from From to To inclusive, capped.
+  const MAX_SHIFT_RANGE_DAYS = 62;
+  function validDateStr(v) {
+    const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return t.getUTCFullYear() === +m[1] && t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3];
+  }
+  function addDaysStr(dateStr, n) {
+    const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n));
+    return fmtDate(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+  }
+  function shiftRangeDates(fromStr, toStr) {
+    if (!validDateStr(fromStr)) return { dates: [], error: 'Choose a valid From date.' };
+    if (!validDateStr(toStr)) return { dates: [], error: 'Choose a valid To date.' };
+    const span = dayDiff(fromStr, toStr);
+    if (span < 0) return { dates: [], error: 'To date must be on or after the From date.' };
+    if (span + 1 > MAX_SHIFT_RANGE_DAYS) return { dates: [], error: `That is ${span + 1} days. Choose up to ${MAX_SHIFT_RANGE_DAYS} days at a time.` };
+    return { dates: Array.from({ length: span + 1 }, (_, i) => addDaysStr(fromStr, i)), error: '' };
+  }
+  function rangeDateLabel(fromStr, toStr) {
+    const f = new Date(fromStr + 'T12:00:00'), t = new Date(toStr + 'T12:00:00');
+    const wd = d => d.toLocaleDateString('en-AU', { weekday: 'short' });
+    const mo = d => d.toLocaleDateString('en-AU', { month: 'short' });
+    if (fromStr === toStr) return `${wd(f)} ${f.getDate()} ${mo(f)}`;
+    if (f.getFullYear() !== t.getFullYear()) return `${wd(f)} ${f.getDate()} ${mo(f)} ${f.getFullYear()} – ${wd(t)} ${t.getDate()} ${mo(t)} ${t.getFullYear()}`;
+    if (f.getMonth() !== t.getMonth()) return `${wd(f)} ${f.getDate()} ${mo(f)} – ${wd(t)} ${t.getDate()} ${mo(t)}`;
+    return `${wd(f)} ${f.getDate()} – ${wd(t)} ${t.getDate()} ${mo(t)}`;
+  }
+  // Exact duplicate: same person, company, date and start/end times.
+  function isExactShiftDuplicate(existing, candidate) {
+    return (existing.entry_type || 'Shift') === 'Shift'
+      && String(existing.person || '') === String(candidate.person || '')
+      && String(existing.shift_date) === String(candidate.shift_date)
+      && String(existing.company || '').trim().toLowerCase() === String(candidate.company || '').trim().toLowerCase()
+      && parseToMinutes(to12Hour(existing.start_time)) === parseToMinutes(to12Hour(candidate.start_time))
+      && parseToMinutes(to12Hour(existing.end_time)) === parseToMinutes(to12Hour(candidate.end_time));
+  }
   function relativeDayLabel(dateStr, todayStr) {
     const n = dayDiff(todayStr, dateStr);
     if (!Number.isFinite(n)) return '';
@@ -520,7 +559,6 @@
       const specialEntry = visibleEntries.find(e => !isWorkShift(e));
       const dots = visibleEntries.slice(0, 3)
         .map(s => `<span class="dot" style="background:${escapeHtml(window.DB.entryColor(s))}"></span>`).join('');
-      const lead = visibleEntries[0];
       const bs = state.showBs ? adToBs(dateStr) : null;
       const cls = [
         'cal-day',
@@ -534,12 +572,11 @@
         + (holidayName ? `, public holiday ${holidayName}` : '')
         + (bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}, ${bs.year}` : '')
         + (visibleEntries.length ? `, ${visibleEntries.length} ${visibleEntries.length === 1 ? 'entry' : 'entries'}` : '');
-      // Clean iOS cell: number, optional BS shadow, exact-colour bar + dots.
+      // Clean iOS cell: number, optional BS shadow, exact-colour dots only.
       // No boxes, tints, diagonals or company text in the cell.
       return `<button type="button" class="${cls}" data-date="${dateStr}" aria-label="${escapeHtml(aria)}">
           <span class="ad-num">${date.getDate()}${holidayName ? '<span class="hol-dot" aria-hidden="true"></span>' : ''}</span>
           ${bs ? `<span class="bs-shadow" aria-hidden="true">${bs.day}</span>` : ''}
-          <span class="cal-bar" aria-hidden="true"${lead ? ` style="background:${escapeHtml(window.DB.entryColor(lead))}"` : ''}></span>
           <span class="cal-dots" aria-hidden="true">${dots}</span>
         </button>`;
     };
@@ -639,7 +676,7 @@
         const dotColor = count ? window.DB.entryColor(dayEntries[0]) : '';
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
-        const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun' : dow === 6 ? 'is-sat' : '', count ? 'has-entries' : '', count > 1 ? 'is-dense' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
+        const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun' : dow === 6 ? 'is-sat' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
         cells += `<button type="button" class="${cls}" data-year-date="${ds}"${dotColor ? ` style="--yr-dot:${escapeHtml(dotColor)}"` : ''} aria-label="${ds}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
       }
       return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="wknd-sat">S</span><span class="wknd-sun">S</span></div><div class="yr-grid">${cells}</div></section>`;
@@ -815,6 +852,17 @@
             <datalist id="company-suggestions"></datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
+          <div class="field full shift-range-field" id="shift-range-field">
+            <div class="shift-range-head">
+              <span class="shift-range-title">Dates</span>
+              <label class="shift-range-toggle"><input type="checkbox" id="shift-range-toggle" /><span>Several days</span></label>
+            </div>
+            <div class="shift-range-inputs">
+              <div class="shift-range-date"><label for="shift-date-from">From</label><input type="date" id="shift-date-from" /></div>
+              <div class="shift-range-date" id="shift-date-to-wrap" hidden><label for="shift-date-to">To</label><input type="date" id="shift-date-to" /></div>
+            </div>
+            <p class="shift-range-preview" id="shift-range-preview" aria-live="polite"></p>
+          </div>
           <div class="r-slot" data-add="usual"></div>
           <div class="field time-field" data-time-field>
             <label>Start</label>
@@ -871,6 +919,15 @@
       buildAddSheet(slot);
     }
     const card = slot.querySelector('#add-sheet');
+    if (!card.classList.contains('is-open')) {
+      const fromEl = card.querySelector('#shift-date-from');
+      const toEl = card.querySelector('#shift-date-to');
+      const toggle = card.querySelector('#shift-range-toggle');
+      if (fromEl) fromEl.value = state.selectedDate;
+      if (toEl) toEl.value = state.selectedDate;
+      if (toggle) toggle.checked = false;
+      card.querySelector('#shift-date-to-wrap')?.setAttribute('hidden', '');
+    }
     if (window.UI.isOpen('shift') !== card.classList.contains('is-open')) addSheet?.open();
 
     const badge = card.querySelector('.person-lock');
@@ -879,6 +936,7 @@
     card.querySelector('.sheet-bar strong').textContent = 'Add · ' + new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
     const save = card.querySelector('#shift-save-btn');
     if (!state.saving) { save.disabled = false; save.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
+    updateRangePreview();
 
     const uniqueCompanies = companyList(companyLegend);
     const chips = setSlot(card.querySelector('[data-add="chips"]'), uniqueCompanies.length
@@ -984,6 +1042,36 @@
     const overnight = mins < 0;
     if (mins < 0) mins += 1440;
     line.textContent = mins ? `${Math.floor(mins / 60)}h${mins % 60 ? ' ' + (mins % 60) + 'm' : ''}${overnight ? ' · ends next day' : ''}` : 'Start and end are the same';
+    updateRangePreview();
+  }
+
+  // Live preview for the From/To date range (Shift type only; events stay single-day).
+  function updateRangePreview() {
+    const container = rootEl(); if (!container) return;
+    const preview = container.querySelector('#shift-range-preview'); if (!preview) return;
+    const isShift = (container.querySelector('#shift-type')?.value || 'Shift') === 'Shift';
+    const fromEl = container.querySelector('#shift-date-from');
+    const toEl = container.querySelector('#shift-date-to');
+    const toggle = container.querySelector('#shift-range-toggle');
+    const repeat = container.querySelector('#shift-repeat');
+    if (repeat) repeat.disabled = Boolean(isShift && toggle?.checked);
+    if (!isShift) { preview.textContent = ''; return; }
+    const from = fromEl?.value || state.selectedDate;
+    const to = toggle?.checked ? (toEl?.value || from) : from;
+    if (toEl) toEl.min = from;
+    const { dates, error } = shiftRangeDates(from, to);
+    const save = container.querySelector('#shift-save-btn');
+    if (error) {
+      preview.textContent = error;
+      preview.classList.add('is-error');
+      if (save && !state.saving) save.textContent = 'Save';
+      return;
+    }
+    preview.classList.remove('is-error');
+    const start = readTime12('start', container), end = readTime12('end', container);
+    const overnight = parseToMinutes(end) < parseToMinutes(start);
+    preview.textContent = `${dates.length} shift${dates.length === 1 ? '' : 's'} · ${rangeDateLabel(from, to)} · ${start}–${end}${overnight ? ' (ends next day)' : ''}`;
+    if (save && !state.saving) save.textContent = dates.length > 1 ? `Save ${dates.length} shifts` : `Save to ${formatDateAU(from)}`;
   }
 
   function setTimes(start, end) {
@@ -1013,6 +1101,8 @@
       if (isShift && allDayBox) allDayBox.checked = false;
       const hideTimes = !isShift && Boolean(allDayBox?.checked);
       container.querySelectorAll('#shift-form [data-time-field]').forEach(el => el.classList.toggle('hidden', hideTimes));
+      container.querySelector('#shift-range-field')?.classList.toggle('hidden', !isShift);
+      updateRangePreview();
   }
 
   // Edit-form equivalents (all-day toggle + type)
@@ -1135,18 +1225,43 @@
     const end_time = allDay ? '' : readTime12('end', container);
     const label = container.querySelector('#shift-label').value.trim();
     if (!company) return;
-    const weeks = Number(container.querySelector('#shift-repeat')?.value) || 1;
-    const dates = Array.from({ length: weeks }, (_, i) => { const d = new Date(state.selectedDate + 'T12:00:00'); d.setDate(d.getDate() + i * 7); return fmtDate(d.getFullYear(), d.getMonth(), d.getDate()); });
+    // Shift: From date, plus every day to the To date when "Several days" is on
+    // (weekly repeat applies only to a single-day shift). Events stay single-day.
+    let dates = [state.selectedDate];
     if (entry_type === 'Shift') {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(state.selectedDate) || parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter a valid shift date and different start/end times.')); return; }
-      // Check every week before saving any of them.
-      for (const date of dates) {
+      const from = container.querySelector('#shift-date-from')?.value || state.selectedDate;
+      const several = Boolean(container.querySelector('#shift-range-toggle')?.checked);
+      const to = several ? (container.querySelector('#shift-date-to')?.value || from) : from;
+      const range = shiftRangeDates(from, to);
+      if (range.error) { showRosterError(new Error(range.error)); return; }
+      dates = range.dates;
+      if (!several) {
+        const weeks = Number(container.querySelector('#shift-repeat')?.value) || 1;
+        dates = Array.from({ length: weeks }, (_, i) => addDaysStr(from, i * 7));
+      }
+      if (parseToMinutes(start_time) >= 1440 || parseToMinutes(end_time) >= 1440 || parseToMinutes(start_time) === parseToMinutes(end_time)) { showRosterError(new Error('Enter different start and end times.')); return; }
+    }
+    // Skip exact duplicates; check conflicts for the rest before saving any.
+    let skipped = 0;
+    const toSave = [];
+    for (const date of dates) {
+      if (entry_type === 'Shift') {
+        const candidate = { person: window.DB.currentPersonName, company, shift_date: date, start_time, end_time };
+        if (state.shifts.some(existing => isExactShiftDuplicate(existing, candidate))) { skipped += 1; continue; }
         const conflict = findShiftConflict(date, start_time, end_time, window.DB.currentPersonName);
         if (conflict) {
-          showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}).`));
+          showRosterError(new Error(`Shift conflict: this time overlaps your existing ${conflict.company || 'work'} shift on ${formatDateAU(conflict.shift_date)} (${formatTimeRange(conflict)}). Nothing was saved.`));
           return;
         }
       }
+      toSave.push(date);
+    }
+    if (!toSave.length) {
+      window.UI.notify(`Already added — ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped.`);
+      window.UI.setOpen('shift', false);
+      rootEl().querySelector('[data-slot="add"]').__owner = null;
+      await render();
+      return;
     }
     state.saving = true;
     const saveBtn = container.querySelector('#shift-save-btn'); if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
@@ -1155,24 +1270,35 @@
       (typeof window.DB.getSavedColorForCompany === 'function'
         ? window.DB.getSavedColorForCompany(company, state.shifts)
         : null) || state.selectedColor;
-    let saved = 0;
+    const savedRecords = [];
     try {
       clearRosterError();
-      for (const shift_date of dates) {
-        await window.DB.addShift({ shift_date, entry_type, company, start_time, end_time, label, color: colorToUse });
-        saved += 1;
+      // Sequential inserts (no batch API in the DB layer); duplicates already filtered.
+      for (const shift_date of toSave) {
+        savedRecords.push(await window.DB.addShift({ shift_date, entry_type, company, start_time, end_time, label, color: colorToUse }));
       }
       state.saving = false;
       window.UI.setOpen('shift', false);
       rootEl().querySelector('[data-slot="add"]').__owner = null;
       await render();
       if (window.HistoryView) window.HistoryView.render();
+      if (savedRecords.length > 1 || skipped) {
+        window.UI.notify(`Saved ${savedRecords.length} shift${savedRecords.length === 1 ? '' : 's'}.${skipped ? ` ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped.` : ''}`);
+      }
     } catch (error) {
       state.saving = false;
       console.error('Could not add shift:', error);
-      if (saved) { await render(); showRosterError(new Error(`Saved ${saved} of ${dates.length}. ${error?.message || 'The rest could not be saved.'}`)); return; }
-      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = `Save to ${formatDateAU(state.selectedDate)}`; }
-      showRosterError(error);
+      // Roll back the ones that did save so a range never lands half-added.
+      let remaining = 0;
+      for (const record of [...savedRecords].reverse()) {
+        try { await window.DB.deleteShift(record); } catch (_) { remaining += 1; }
+      }
+      await render();
+      if (remaining) { showRosterError(new Error(`Saved ${remaining} of ${toSave.length} before an error, and they could not be undone. ${error?.message || ''}`)); return; }
+      if (saveBtn) { saveBtn.disabled = false; updateRangePreview(); }
+      showRosterError(savedRecords.length
+        ? new Error(`Could not save all ${toSave.length} shifts, so none were added. ${error?.message || 'Please try again.'}`)
+        : error);
     }
   }
 
@@ -1484,6 +1610,15 @@
     on('change', e => {
       if (e.target.matches('#shift-type')) applyAddFormType(true);
       else if (e.target.matches('#shift-allday')) applyAddFormType(false);
+      else if (e.target.matches('#shift-range-toggle')) {
+        const toWrap = container.querySelector('#shift-date-to-wrap');
+        const fromEl = container.querySelector('#shift-date-from');
+        const toEl = container.querySelector('#shift-date-to');
+        if (toWrap) toWrap.hidden = !e.target.checked;
+        if (e.target.checked && toEl && fromEl && (!toEl.value || toEl.value < fromEl.value)) toEl.value = fromEl.value;
+        updateRangePreview();
+      }
+      else if (e.target.matches('#shift-date-from, #shift-date-to')) updateRangePreview();
       else if (e.target.matches('.edit-type, .edit-allday')) {
         const form = e.target.closest('.edit-shift-form');
         const box = form.querySelector('.edit-allday');
@@ -1494,6 +1629,7 @@
 
     on('input', e => {
       if (e.target.matches('#shift-company')) companyTyped(e.target);
+      else if (e.target.matches('#shift-date-from, #shift-date-to')) updateRangePreview();
       else if (e.target.matches('#shift-color-custom')) {
         state.selectedColor = e.target.value;
         container.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('active'));
@@ -1597,5 +1733,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

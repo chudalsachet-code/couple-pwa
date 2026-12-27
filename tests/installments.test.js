@@ -79,13 +79,13 @@ test('installments: form, dashboard, db fallback, migration wired', () => {
   assert.match(migration, /total_amount/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'supabase/rollback/20261227090000_installment_plans.down.sql')));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs/APPLY_INSTALLMENTS.md')));
-  assert.match(read('sw.js'), /couple-pwa-v109/);
+  assert.match(read('sw.js'), /couple-pwa-v110/);
 });
 
 test('audit fixes: weather chip, BS cell height, glass hero, popover, legend, September', () => {
   const css = read('themes.css');
   assert.match(css, /\.wx-days button\.is-on small/);
-  assert.match(css, /cal-grid:has\(\.bs-shadow\) \{ grid-auto-rows:68px/);
+  assert.match(css, /cal-grid:has\(\.bs-shadow\) \{ grid-auto-rows:62px/);
   assert.match(css, /\[data-palette="glass"\] \.hm-hero::before/);
   assert.match(css, /\.roster-date-popover \{ box-sizing:border-box; width:min\(340px/);
   assert.match(css, /max-width:400px/);

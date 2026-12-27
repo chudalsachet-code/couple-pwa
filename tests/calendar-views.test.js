@@ -50,7 +50,7 @@ test('calendar: styles use tokens, 44px controls, reduced motion, cache v97', ()
   assert.match(css, /\.cal-segmented button \{[^}]*min-height:38px/);
   assert.match(read('ui-refresh.css'), /\.yr-year \{ display:grid; grid-template-columns:repeat\(2/);
   assert.match(css, /prefers-reduced-motion:reduce\) \{\n  #view-roster \.roster-calendar-main \.cal-slide-next/);
-  assert.match(read('sw.js'), /couple-pwa-v109/);
+  assert.match(read('sw.js'), /couple-pwa-v110/);
 });
 
 test('calendar: iOS redesign — big title, today circle, selected ring, other-month, shift label', () => {
@@ -61,7 +61,7 @@ test('calendar: iOS redesign — big title, today circle, selected ring, other-m
   assert.match(js, /'is-other'/);
   assert.doesNotMatch(js, /cal-shift-label/); // no truncated company text in cells
   assert.doesNotMatch(js, /day-tint/); // no tinted/diagonal cell boxes
-  assert.match(js, /class="cal-bar"/);
+  assert.doesNotMatch(js, /cal-bar/); // no dash line under dates
   assert.match(js, /class="legend-dot"/);
   assert.match(js, /cal-slide-next/);
   assert.match(js, /ArrowLeft/);
@@ -80,7 +80,7 @@ test('calendar: iOS redesign — big title, today circle, selected ring, other-m
   assert.match(js, /submitEdit/);
 });
 
-test('calendar redesign: borderless grid, exact-colour bar/dots, compact header/detail', () => {
+test('calendar redesign: borderless grid, exact-colour dots only, compact header/detail', () => {
   const js = read('js/roster.js'), css = read('themes.css');
   // One-line title, weather/ICS inside the ... menu, compact Month/Year.
   assert.match(js, /month: 'long' \}\) \+ ' ' \+ state\.year/);
@@ -89,12 +89,12 @@ test('calendar redesign: borderless grid, exact-colour bar/dots, compact header/
   assert.match(css, /\.cal-title-main \{[^}]*white-space:nowrap/);
   // No boxes/tints/diagonals: final layer forces transparent borderless cells.
   assert.match(css, /\.cal-day\.is-weekend,[\s\S]*?border:0; outline:none; border-radius:0;\n  background:transparent; box-shadow:none/);
-  assert.match(css, /\.cal-grid \{[^}]*grid-auto-rows:58px/);
+  assert.match(css, /\.cal-grid \{[^}]*grid-auto-rows:52px/);
   assert.match(css, /\.cal-day \.ad-num \{[^}]*width:34px; height:34px;[^}]*font-size:17px/);
   assert.match(css, /\.cal-day\.is-today\.is-selected \.ad-num \{[^}]*box-shadow:0 0 0 2px var\(--sun-card\), 0 0 0 4px/);
-  assert.match(css, /\.cal-day \.cal-bar \{[^}]*width:18px; height:3px/);
+  assert.doesNotMatch(css, /cal-bar/);
   assert.match(js, /visibleEntries\.slice\(0, 3\)/);
-  assert.match(js, /entryColor\(lead\)/);
+  assert.match(js, /entryColor\(s\)/);
   // Legend dot+ink, yearly exact dot, compact detail head.
   assert.match(css, /\.legend-item \{[^}]*background:none; color:var\(--sun-ink\)/);
   assert.match(js, /--yr-dot:/);
