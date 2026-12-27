@@ -38,10 +38,11 @@
   // One person's share of a row, same maths as Settle.balances: split
   // equally between split_between (remainder cents to the first names),
   // otherwise the payer carries it all.
-  function shares(row, members) {
+  function shares(row, members, pre) {
     const cents = Math.round(Number(row.amount) * 100);
-    const ids = new Set(members.map(m => m.user_id));
-    const byName = new Map(members.map(m => [String(m.display_name || '').trim().toLowerCase(), m.user_id]));
+    // Member lookup maps are built once per summarize(), not per row.
+    const ids = pre?.ids || new Set(members.map(m => m.user_id));
+    const byName = pre?.byName || new Map(members.map(m => [String(m.display_name || '').trim().toLowerCase(), m.user_id]));
     const payer = (row.paid_by_id && ids.has(row.paid_by_id)) ? row.paid_by_id
       : byName.get(String(row.paid_by || '').trim().toLowerCase());
     const split = Array.isArray(row.split_between) ? [...new Set(row.split_between)].sort() : [];
@@ -75,13 +76,15 @@
     const byCategory = new Map();
     const byKind = { regular: 0, everyday: 0, installment: 0 };
     const shareByUser = new Map(members.map(m => [m.user_id, 0]));
+    const memberMaps = { ids: new Set(members.map(m => m.user_id)),
+      byName: new Map(members.map(m => [String(m.display_name || '').trim().toLowerCase(), m.user_id])) };
     for (const r of current) {
       const cents = centsOf(r.amount);
       const cat = String(r.category || 'General').trim() || 'General';
       byCategory.set(cat, (byCategory.get(cat) || 0) + cents);
       const kind = kindOf ? kindOf(r) : (r.recurring_id ? 'regular' : 'everyday');
       if (kind in byKind) byKind[kind] += cents;
-      for (const [id, c] of shares(r, members)) shareByUser.set(id, (shareByUser.get(id) || 0) + c);
+      for (const [id, c] of shares(r, members, memberMaps)) shareByUser.set(id, (shareByUser.get(id) || 0) + c);
     }
     const categories = [...byCategory].map(([name, cents]) => ({ name, cents, pct: spent ? Math.round(cents / spent * 100) : 0 }))
       .sort((a, b) => b.cents - a.cents);

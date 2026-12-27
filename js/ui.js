@@ -361,10 +361,18 @@
   const startShakeObserver = () => {
     if (!document.body) return;
     new MutationObserver((muts) => {
+      const seen = new Set();
       for (const m of muts) {
         const el = m.target.nodeType === 3 ? m.target.parentElement : m.target;
-        const fb = el?.closest?.(FEEDBACK_SEL);
-        if (!fb || fb.dataset.shakeError) continue;
+        // Fast path: most mutations are not feedback text at all.
+        let fb = el?.closest?.(FEEDBACK_SEL);
+        if (!fb && m.addedNodes?.length) {
+          for (const n of m.addedNodes) {
+            if (n.nodeType === 1) { fb = n.matches?.(FEEDBACK_SEL) ? n : n.querySelector?.(FEEDBACK_SEL); if (fb) break; }
+          }
+        }
+        if (!fb || fb.dataset.shakeError || seen.has(fb)) continue;
+        seen.add(fb);
         const text = fb.textContent.trim();
         if (!text || /saving|adding|updating|please wait|thank|success|sent|saved/i.test(text)) continue;
         const scope = fb.closest('form') || fb.closest('.card, section, .form-sheet, .time-modal, .auth-card') || document;
@@ -993,7 +1001,9 @@
   }
   function enhanceSwipeRows(scope = document) {
     for (const [rowSel, sourceSel] of SWIPE_DELETE_ROWS) {
-      scope.querySelectorAll?.(rowSel).forEach(row => {
+      const found = [...(scope.querySelectorAll?.(rowSel) || [])];
+      if (scope instanceof Element && scope.matches(rowSel)) found.unshift(scope);
+      found.forEach(row => {
         if (row.dataset.swipeReady || row.closest('.swipe-shell')) return;
         if (row.dataset.swipeLocked === '1' || row.querySelector('[data-swipe-locked="1"]')) return;
         const source = row.querySelector(sourceSel);
@@ -1019,16 +1029,28 @@
     }
   }
   let swipeEnhanceQueued = false;
-  const queueSwipeEnhance = () => {
+  const swipePending = new Set();
+  const queueSwipeEnhance = (roots) => {
+    roots.forEach(r => swipePending.add(r));
     if (swipeEnhanceQueued) return;
     swipeEnhanceQueued = true;
-    requestAnimationFrame(() => { swipeEnhanceQueued = false; enhanceSwipeRows(); });
+    requestAnimationFrame(() => {
+      swipeEnhanceQueued = false;
+      const scopes = [...swipePending].filter(el => el.isConnected &&
+        ![...swipePending].some(other => other !== el && other.contains(el)));
+      swipePending.clear();
+      // Only the changed subtrees, never a whole-document rescan.
+      scopes.forEach(scope => enhanceSwipeRows(scope));
+    });
   };
   const startSwipeObserver = () => {
     if (!document.body) return;
     enhanceSwipeRows();
     new MutationObserver(records => {
-      if (records.some(r => r.addedNodes.length)) queueSwipeEnhance();
+      const roots = [];
+      for (const r of records) for (const n of r.addedNodes)
+        if (n.nodeType === 1 && !n.classList?.contains('swipe-shell')) roots.push(n);
+      if (roots.length) queueSwipeEnhance(roots);
     }).observe(document.body, { childList: true, subtree: true });
   };
   if (document.body) startSwipeObserver();
@@ -1161,10 +1183,26 @@
       node.replaceWith(frag);
     }
   }
-  function applyAmounts() {
+  function applyAmounts(scopes) {
     root.dataset.amounts = amountsHidden ? 'hidden' : 'shown';
-    document.querySelectorAll(AMT_SCOPES).forEach(maskAmountsIn);
-    document.querySelectorAll('.amt').forEach(el => { el.textContent = amountsHidden ? el.dataset.mask : el.dataset.real; });
+    // Scoped: only subtrees that actually changed get walked. A full
+    // Home+Pay+Bills rescan on every mutation batch was a main-thread tax
+    // on every render, tap and observer write.
+    (scopes || document.querySelectorAll(AMT_SCOPES)).forEach(maskAmountsIn);
+  }
+  function flipAmounts() {
+    // Toggle tap: everything is already wrapped, just flip text + aria.
+    root.dataset.amounts = amountsHidden ? 'hidden' : 'shown';
+    document.querySelectorAll('.amt').forEach(el => {
+      const next = amountsHidden ? el.dataset.mask : el.dataset.real;
+      if (el.textContent !== next) el.textContent = next;
+    });
+    document.querySelectorAll('[data-real-aria-label], [data-real-title]').forEach(el => {
+      for (const attr of ['aria-label', 'title']) {
+        const real = el.getAttribute('data-real-' + attr);
+        if (real) el.setAttribute(attr, amountsHidden ? real.replace(AMT_RE, m => maskOf(m)) : real);
+      }
+    });
   }
   const setAmountsHidden = (hidden) => {
     amountsHidden = hidden;
@@ -1172,7 +1210,7 @@
     // Banking style: a reveal lasts 5 minutes, then amounts hide again.
     // Re-revealing resets the timer; a manual tap hides immediately.
     if (!hidden) amtAutoHideTimer = setTimeout(() => setAmountsHidden(true), 5 * 60 * 1000);
-    applyAmounts();
+    flipAmounts();
   };
   const toggleAmounts = () => setAmountsHidden(!amountsHidden);
   document.addEventListener('click', (e) => {
@@ -1184,16 +1222,32 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && !amountsHidden) setAmountsHidden(true); });
   window.addEventListener('pagehide', () => { if (!amountsHidden) setAmountsHidden(true); });
   let amtQueued = false;
-  const queueAmounts = () => {
+  const amtPending = new Set();
+  const queueAmounts = (roots) => {
+    roots.forEach(r => amtPending.add(r));
     if (amtQueued) return;
     amtQueued = true;
-    requestAnimationFrame(() => { amtQueued = false; applyAmounts(); });
+    requestAnimationFrame(() => {
+      amtQueued = false;
+      const scopes = [...amtPending].filter(el => el.isConnected &&
+        ![...amtPending].some(other => other !== el && other.contains(el)));
+      amtPending.clear();
+      if (scopes.length) applyAmounts(scopes);
+    });
   };
   const startAmountPrivacy = () => {
     if (!document.body) return;
     applyAmounts();
     new MutationObserver(records => {
-      if (records.some(r => r.addedNodes.length && [...r.addedNodes].some(n => n.nodeType === 1 && !n.classList?.contains('amt') && !n.querySelector?.(':scope > .amt')))) queueAmounts();
+      const roots = [];
+      for (const r of records) {
+        for (const n of r.addedNodes) {
+          if (n.nodeType !== 1 || n.classList?.contains('amt')) continue;
+          const scope = n.closest?.(AMT_SCOPES);
+          if (scope) roots.push(n);
+        }
+      }
+      if (roots.length) queueAmounts(roots);
     }).observe(document.body, { childList: true, subtree: true });
   };
   if (document.body) startAmountPrivacy();
