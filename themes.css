@@ -2561,3 +2561,49 @@ html { scrollbar-gutter: stable; }
   background: var(--sun-terra-fill) !important; color: var(--on-accent);
   box-shadow: 0 0 0 2px var(--sun-card), 0 0 0 4px var(--sun-terra-text);
 }
+
+/* ---------- v131: form-sheet scroll fix ----------
+   Root cause: .tab-view entrance animation fills forwards with
+   transform:translateY(0), creating a stacking/containing block.
+   Fixed sheets inside it were positioned against the tab view (not the
+   viewport), trapped under the bottom nav (z30), top clipped, and the
+   scroll gesture fought the locked body. Kill the transform while a
+   sheet is open, free touch-action, and give the shift form a sticky
+   Save footer that can actually travel (flex, not grid rows). */
+.tab-view:has(.form-sheet.is-open),
+.tab-view:has(.edit-shift-form) {
+  animation: none !important;
+  transform: none !important;
+}
+body.has-sheet { touch-action: auto !important; }
+body.has-sheet .form-sheet.is-open,
+body.has-sheet .edit-shift-form,
+body.has-sheet .ui-confirm,
+body.has-sheet .time-modal,
+body.has-sheet .theme-sheet,
+body.has-sheet .patro-picker,
+body.has-sheet .roster-date-popover {
+  touch-action: pan-y !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.form-sheet.is-open, .edit-shift-form { z-index: 61; }
+.sheet-scrim { z-index: 60; }
+body.has-sheet .bottom-nav { z-index: 30; }
+/* Shift form: flex wrap so Save footer sticks above safe-area/nav. */
+.form-sheet.is-open #shift-form {
+  display: flex; flex-wrap: wrap; gap: 12px;
+}
+.form-sheet.is-open #shift-form > * { flex: 1 1 100%; min-width: 0; }
+.form-sheet.is-open #shift-form > .time-field { flex: 1 1 40%; }
+.form-sheet.is-open #shift-form > .full:last-child {
+  position: sticky;
+  bottom: calc(-16px - env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  margin: 4px -18px calc(-16px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.form-sheet.is-open #shift-save-btn { position: static; width: 100%; }

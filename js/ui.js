@@ -507,6 +507,7 @@
         if (!on) card.classList.remove('spatial-pop', 'spatial-closing');
         if (on) card.classList.remove('spatial-closing');
         card.classList.toggle('is-open', on);
+        if (on && !wasOpen) card.scrollTop = 0; // always open at the top, never mid-form
         scrim.hidden = !on;
         if (!on) scrim.classList.remove('spatial-closing');
       }
