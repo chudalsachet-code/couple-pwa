@@ -3246,3 +3246,19 @@ html { scroll-behavior: auto !important; }
 .pay-rates-list[aria-readonly="true"] select:disabled { opacity: .75; }
 .pd-date { background: var(--company, var(--accent-fill)); color: var(--on-company, var(--on-accent)); }
 .color-swatch.is-taken { opacity: .35; cursor: not-allowed; }
+
+/* v148: Shop spacing like every other page */
+#view-shopping { padding-top: var(--section-gap); }
+#view-shopping .shopping-card { padding: var(--card-pad) !important; }
+.page-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#view-shopping .shopping-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+#view-shopping .shopping-add-form { display: flex; align-items: center; gap: 8px; margin: 0 0 12px !important; padding: 0; }
+#view-shopping .shopping-add-form input { flex: 1 1 auto; min-width: 0; height: var(--input-h); min-height: var(--input-h) !important; }
+#view-shopping .shopping-add-form button { flex: 0 0 auto; height: var(--input-h); min-height: var(--input-h); padding: 0 22px; }
+#view-shopping .shopping-status:empty { display: none; }
+#view-shopping .shopping-items { display: grid; gap: 8px; align-items: start; }
+#view-shopping .swipe-shell { border-radius: var(--radius-control); overflow: hidden; }
+#view-shopping .shop-row { display: flex; align-items: center; gap: 12px; min-height: 56px; height: 56px; padding: 0 14px; border: var(--border-card); border-radius: var(--radius-control); background: var(--sun-card); box-shadow: none; overflow: hidden; }
+#view-shopping .shop-row.done { background: var(--sun-recess); }
+#view-shopping .shop-item-main { display: flex; align-items: center; gap: 12px; min-height: 44px; flex: 1 1 auto; min-width: 0; }
+#view-shopping .shop-check { width: 26px; height: 26px; min-height: 26px; flex: 0 0 26px; margin: 0; }
