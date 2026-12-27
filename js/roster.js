@@ -131,6 +131,20 @@
     return n < 0 ? `${-n} days ago` : `Coming up in ${n} days`;
   }
 
+  // Calendar dots: everyone view = one dot per person in their member
+  // colour; filtered to one person = shift/company exact colours.
+  function dotColorsFor(entries, filterPerson, memberColorFn, entryColorFn) {
+    const seen = new Set(); const colors = [];
+    for (const e of entries || []) {
+      const key = filterPerson === 'All' ? String(e.person || '').trim() : String(e.company || e.id || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      colors.push(filterPerson === 'All' ? memberColorFn(e.person) : entryColorFn(e));
+    }
+    return colors;
+  }
+  const dotColors = entries => dotColorsFor(entries, state.filterPerson, n => window.DB.memberColor(n), e => window.DB.entryColor(e));
+
   // ---------- Bikram Sambat (BS) conversion ----------
   // Month lengths BS 2000-2099, compact: each digit = days-29 for Baisakh..Chaitra.
   // Anchor: BS 2000-01-01 = AD 1943-04-14. Verified anchors:
@@ -558,8 +572,8 @@
       const allDayEntries = allByDate[dateStr] || [];
       const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
       const specialEntry = visibleEntries.find(e => !isWorkShift(e));
-      const dots = visibleEntries.slice(0, 3)
-        .map(s => `<span class="dot" style="background:${escapeHtml(window.DB.entryColor(s))}"></span>`).join('');
+      const dots = dotColors(visibleEntries).slice(0, 3)
+        .map(c => `<span class="dot" style="background:${escapeHtml(c)}"></span>`).join('');
       const bs = state.showBs ? adToBs(dateStr) : null;
       const cls = [
         'cal-day',
@@ -674,12 +688,12 @@
         const ds = fmtDate(state.year, m, d);
         const dayEntries = model.filteredByDate[ds] || [];
         const count = dayEntries.length;
-        const dotColor = count ? window.DB.entryColor(dayEntries[0]) : '';
+        const yrDots = dotColors(dayEntries).slice(0, 3).map(c => `<i style="background:${escapeHtml(c)}"></i>`).join('');
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
         const holidayName = window.Region.holidayName(ds);
         const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun is-weekend' : dow === 6 ? 'is-sat is-weekend' : '', holidayName ? 'is-holiday' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-        cells += `<button type="button" class="${cls}" data-year-date="${ds}"${dotColor ? ` style="--yr-dot:${escapeHtml(dotColor)}"` : ''} aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}</button>`;
+        cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}${yrDots ? `<span class="yr-dots" aria-hidden="true">${yrDots}</span>` : ''}</button>`;
       }
       return `<section class="yr-month"><button type="button" class="yr-month-name" data-year-month="${m}">${first.toLocaleString('en-AU', { month: 'long' })}</button><div class="yr-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span class="wknd-sat">S</span><span class="wknd-sun">S</span></div><div class="yr-grid">${cells}</div></section>`;
     }).join('');
@@ -706,12 +720,15 @@
     toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
     toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? 'Weather…' : state.weatherEnabled ? 'Weather on' : 'Weather off';
 
-    const monthCompanies = companyList(model.monthLegend || model.companyLegend);
-    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span><span class="legend-item"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' + monthCompanies.slice(0, 8)
+    const filtered = state.filterPerson !== 'All';
+    const legendEntries = filtered
+      ? companyList(new Map(state.shifts.filter(x => isWorkShift(x) && window.PayUtils.matchesPerson(x, state.filterPerson) && x.company).map(x => [x.company.trim(), window.DB.entryColor(x)])))
+      : model.personNames.map(name => ({ name, hex: window.DB.memberColor(name) }));
+    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span><span class="legend-item"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' + legendEntries.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
-      .join('') + (monthCompanies.length > 8 ? `<span class="legend-item legend-more">+${monthCompanies.length - 8} more</span>` : '');
+      .join('') + (legendEntries.length > 8 ? `<span class="legend-item legend-more">+${legendEntries.length - 8} more</span>` : '');
     const slot = slotOf(container, 'calendar');
-    setSlot(slot, yearly ? renderYearGrid(model) : renderCalendarMonth(model.cells, legendItems));
+    setSlot(slot, yearly ? renderYearGrid(model) + '<div class="legend-row">' + legendItems + '</div>' : renderCalendarMonth(model.cells, legendItems));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
     if (calSlideDir) {
       const grid = slot.querySelector('.cal-grid, .yr-year');
@@ -1783,5 +1800,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

@@ -74,7 +74,7 @@ test('range: form wiring — From/To, Several days toggle, preview, save flow', 
   // Theme-token styling for the range field.
   assert.match(css, /\.shift-range-toggle \{[^}]*border:1px solid var\(--sun-line\)/);
   assert.match(css, /\.shift-range-preview\.is-error \{ color:var\(--danger\)/);
-  assert.match(read('sw.js'), /couple-pwa-v150/);
+  assert.match(read('sw.js'), /couple-pwa-v151/);
 });
 
 test('calendar: no dash/bar line under any date, dots only', () => {
@@ -82,7 +82,7 @@ test('calendar: no dash/bar line under any date, dots only', () => {
     assert.doesNotMatch(read(f), /cal-bar|is-dense/, f);
   }
   const js = read('js/roster.js'), css = read('themes.css');
-  assert.match(js, /visibleEntries\.slice\(0, 3\)/); // up to 3 exact-colour dots
+  assert.match(js, /dotColors\(visibleEntries\)\.slice\(0, 3\)/); // up to 3 dots
   assert.match(js, /hol-dot/); // holiday dot kept
   assert.match(js, /bs-shadow/); // BS shadow kept
   assert.match(css, /\.cal-grid \{[^}]*grid-auto-rows:52px/);

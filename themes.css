@@ -3287,3 +3287,8 @@ html { scroll-behavior: auto !important; }
 .money-dash .money-stats .dash-tile { height: 100%; }
 .money-dash .money-year { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sun-line); font-size: var(--font-small); color: var(--sun-ink-2); }
 .money-dash .money-year strong { color: var(--sun-ink); text-transform: uppercase; letter-spacing: .04em; font-size: var(--font-label); }
+
+/* v151: calendar dots = member colours (everyone) / company colours (filtered) */
+#view-roster .roster-calendar-main .has-entries::after { content: none; }
+#view-roster .roster-calendar-main .yr-dots { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; gap: 2px; }
+#view-roster .roster-calendar-main .yr-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
