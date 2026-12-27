@@ -1529,3 +1529,95 @@ input:focus, select:focus, textarea:focus {
 }
 #shift-form .shift-range-preview { margin:0; min-height:18px; font-size:13px; font-weight:650; color:var(--sun-ink-2); }
 #shift-form .shift-range-preview.is-error { color:var(--danger); }
+
+/* ---------- Elastic toggle switches (v112) ----------
+   Every switch in the app shares one physics: press = thumb stretches
+   toward its travel direction + track squashes; release/toggle = thumb
+   slides on a spring, overshoots ~3px, then settles. Transform only,
+   so no layout shift. Covers Dark mode, Show BS dates, AI robot,
+   push Alerts (.ios-switch), All day, Several days, Sunday summary. */
+.theme-switch input[type="checkbox"], .bot-switch input[type="checkbox"],
+.allday-toggle input[type="checkbox"], .shift-range-toggle input[type="checkbox"],
+.expense-repeat input[data-briefing-toggle], .ios-switch {
+  -webkit-appearance:none; appearance:none; position:relative; display:block;
+  flex:0 0 51px; box-sizing:border-box; width:51px !important; min-width:51px;
+  height:31px !important; min-height:31px !important; margin:0; padding:0 !important;
+  border:0 !important; border-radius:999px !important; background:var(--fill-2) !important;
+  box-shadow:none !important; cursor:pointer;
+  transition:background-color .25s ease, transform .12s ease;
+}
+.theme-switch input[type="checkbox"]::after, .bot-switch input[type="checkbox"]::after,
+.allday-toggle input[type="checkbox"]::after, .shift-range-toggle input[type="checkbox"]::after,
+.expense-repeat input[data-briefing-toggle]::after, .ios-switch > span {
+  content:""; position:absolute; top:2px; left:2px; display:block;
+  width:27px; height:27px; border-radius:999px; background:var(--sun-card);
+  box-shadow:0 2px 5px rgba(0,0,0,.28);
+  transform:translateX(0) scaleX(1); transform-origin:left center;
+  /* Spring: control point 1.8 overshoots the 20px travel by ~3px, then settles */
+  transition:transform .38s cubic-bezier(.34,1.8,.4,1);
+  will-change:transform;
+}
+.theme-switch input[type="checkbox"]:checked, .bot-switch input[type="checkbox"]:checked,
+.allday-toggle input[type="checkbox"]:checked, .shift-range-toggle input[type="checkbox"]:checked,
+.expense-repeat input[data-briefing-toggle]:checked, .push-toggle.is-enabled .ios-switch {
+  background:var(--success-fill) !important;
+}
+.theme-switch input[type="checkbox"]:checked::after, .bot-switch input[type="checkbox"]:checked::after,
+.allday-toggle input[type="checkbox"]:checked::after, .shift-range-toggle input[type="checkbox"]:checked::after,
+.expense-repeat input[data-briefing-toggle]:checked::after, .push-toggle.is-enabled .ios-switch > span {
+  transform:translateX(20px) scaleX(1); transform-origin:right center;
+}
+/* Press/touch: stretch toward travel, track squashes (click, touch, label tap) */
+.theme-switch:active input[type="checkbox"], .bot-switch:active input[type="checkbox"],
+.allday-toggle:active input[type="checkbox"], .shift-range-toggle:active input[type="checkbox"],
+.expense-repeat:active input[data-briefing-toggle], .push-toggle:active .ios-switch,
+.theme-switch input[type="checkbox"]:active, .bot-switch input[type="checkbox"]:active,
+.allday-toggle input[type="checkbox"]:active, .shift-range-toggle input[type="checkbox"]:active,
+.expense-repeat input[data-briefing-toggle]:active {
+  transform:scaleX(1.03) scaleY(.94);
+}
+.theme-switch:active input[type="checkbox"]:not(:checked)::after,
+.bot-switch:active input[type="checkbox"]:not(:checked)::after,
+.allday-toggle:active input[type="checkbox"]:not(:checked)::after,
+.shift-range-toggle:active input[type="checkbox"]:not(:checked)::after,
+.expense-repeat:active input[data-briefing-toggle]:not(:checked)::after,
+.push-toggle:active:not(.is-enabled) .ios-switch > span {
+  transform:translateX(0) scaleX(1.35); transform-origin:left center;
+  transition-duration:.12s; transition-timing-function:ease-out;
+}
+.theme-switch:active input[type="checkbox"]:checked::after,
+.bot-switch:active input[type="checkbox"]:checked::after,
+.allday-toggle:active input[type="checkbox"]:checked::after,
+.shift-range-toggle:active input[type="checkbox"]:checked::after,
+.expense-repeat:active input[data-briefing-toggle]:checked::after,
+.push-toggle:active.is-enabled .ios-switch > span {
+  transform:translateX(20px) scaleX(1.35); transform-origin:right center;
+  transition-duration:.12s; transition-timing-function:ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch input[type="checkbox"], .bot-switch input[type="checkbox"],
+  .allday-toggle input[type="checkbox"], .shift-range-toggle input[type="checkbox"],
+  .expense-repeat input[data-briefing-toggle], .ios-switch,
+  .theme-switch input[type="checkbox"]::after, .bot-switch input[type="checkbox"]::after,
+  .allday-toggle input[type="checkbox"]::after, .shift-range-toggle input[type="checkbox"]::after,
+  .expense-repeat input[data-briefing-toggle]::after, .ios-switch > span {
+    transition:none !important;
+  }
+  .theme-switch:active input[type="checkbox"], .bot-switch:active input[type="checkbox"],
+  .allday-toggle:active input[type="checkbox"], .shift-range-toggle:active input[type="checkbox"],
+  .expense-repeat:active input[data-briefing-toggle], .push-toggle:active .ios-switch {
+    transform:none;
+  }
+  .theme-switch:active input[type="checkbox"]:not(:checked)::after,
+  .bot-switch:active input[type="checkbox"]:not(:checked)::after,
+  .allday-toggle:active input[type="checkbox"]:not(:checked)::after,
+  .shift-range-toggle:active input[type="checkbox"]:not(:checked)::after,
+  .expense-repeat:active input[data-briefing-toggle]:not(:checked)::after,
+  .push-toggle:active:not(.is-enabled) .ios-switch > span { transform:translateX(0) scaleX(1); }
+  .theme-switch:active input[type="checkbox"]:checked::after,
+  .bot-switch:active input[type="checkbox"]:checked::after,
+  .allday-toggle:active input[type="checkbox"]:checked::after,
+  .shift-range-toggle:active input[type="checkbox"]:checked::after,
+  .expense-repeat:active input[data-briefing-toggle]:checked::after,
+  .push-toggle:active.is-enabled .ios-switch > span { transform:translateX(20px) scaleX(1); }
+}

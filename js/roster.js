@@ -788,7 +788,7 @@
                                   <label>Company / Label <span class="edit-hint">Editable</span></label>
                                   <input class="edit-company" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="Company or label" value="${escapeHtml(s.company || '')}" placeholder="Company or label" required />
                                 </div>
-                                <label class="allday-toggle ${isWorkShift(s)?'hidden':''}"><input type="checkbox" class="edit-allday" ${(!s.start_time && !s.end_time)?'checked':''} /><span>All day <small>(no start / end time)</small></span></label>
+                                <label class="allday-toggle ${isWorkShift(s)?'hidden':''}"><input type="checkbox" role="switch" aria-label="All day" class="edit-allday" ${(!s.start_time && !s.end_time)?'checked':''} /><span>All day <small>(no start / end time)</small></span></label>
                                 <div class="field time-field" data-time-field>${`<label>Start Time</label>`}${renderEditTime('edit-start', sParts)}</div>
                                 <div class="field time-field" data-time-field><label>End Time</label>${renderEditTime('edit-end', eParts)}</div>
                                 <div class="field">
@@ -851,11 +851,11 @@
             <input id="shift-company" list="company-suggestions" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Rose Lodge, Opal" required />
             <datalist id="company-suggestions"></datalist>
           </div>
-          <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
+          <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" role="switch" aria-label="All day" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
           <div class="field full shift-range-field" id="shift-range-field">
             <div class="shift-range-head">
               <span class="shift-range-title">Dates</span>
-              <label class="shift-range-toggle"><input type="checkbox" id="shift-range-toggle" /><span>Several days</span></label>
+              <label class="shift-range-toggle"><input type="checkbox" role="switch" aria-label="Several days" id="shift-range-toggle" /><span>Several days</span></label>
             </div>
             <div class="shift-range-inputs">
               <div class="shift-range-date"><label for="shift-date-from">From</label><input type="date" id="shift-date-from" /></div>

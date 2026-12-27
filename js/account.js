@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v111'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v112'; // keep in step with CACHE_NAME in sw.js
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
   const day = (v) => { const d = v ? new Date(v + 'T12:00:00') : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) : ''; };
@@ -76,7 +76,7 @@
       <div data-briefing hidden>
         <h4>Weekly briefing</h4>
         <div class="account-card">
-          <label class="expense-repeat"><input type="checkbox" data-briefing-toggle /> Send me a Sunday evening summary of the week ahead</label>
+          <label class="expense-repeat"><input type="checkbox" role="switch" aria-label="Sunday evening summary" data-briefing-toggle /> Send me a Sunday evening summary of the week ahead</label>
           <p class="label-hint">Arrives as a notification, so Alerts must be on for this device. It shows everyone's hours and estimated pay.</p>
           <p class="account-error" role="alert" data-briefing-error></p>
         </div>
