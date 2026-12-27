@@ -122,9 +122,11 @@
       && parseToMinutes(to12Hour(existing.start_time)) === parseToMinutes(to12Hour(candidate.start_time))
       && parseToMinutes(to12Hour(existing.end_time)) === parseToMinutes(to12Hour(candidate.end_time));
   }
+  const rtf = typeof Intl !== 'undefined' && Intl.RelativeTimeFormat ? new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }) : null;
   function relativeDayLabel(dateStr, todayStr) {
     const n = dayDiff(todayStr, dateStr);
     if (!Number.isFinite(n)) return '';
+    if (rtf) { const t = rtf.format(n, 'day'); return n > 1 ? `Coming up ${t}` : t[0].toUpperCase() + t.slice(1); }
     if (n === 0) return 'Today';
     if (n === 1) return 'Tomorrow';
     if (n === -1) return 'Yesterday';
@@ -199,6 +201,7 @@
     if (!Number.isFinite(n)) return '';
     if (n === 0) return 'Today';
     if (n === 1) return 'Tomorrow';
+    if (rtf) { const t = rtf.format(n, 'day'); return t[0].toUpperCase() + t.slice(1); }
     if (n === -1) return 'Yesterday';
     return n < 0 ? `${-n} days ago` : `In ${n} days`;
   }

@@ -50,7 +50,7 @@ test('compensation keeps the spacing scale', () => {
     /(?:gap|padding|margin)[^:]*:\s*[^;]*[1-9]\d*px/);
 });
 
-test('SW v168', () => {
-  assert.match(read('sw.js'), /couple-pwa-v168/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v168'/);
+test('SW v169', () => {
+  assert.match(read('sw.js'), /couple-pwa-v169/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v169'/);
 });
