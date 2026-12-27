@@ -16,4 +16,4 @@ test('contrast-color with fallback first, company exact',()=>{
  assert.match(layer,/background: var\(--company\) !important;\s*\n\s*color: var\(--on-company\) !important; color: contrast-color\(var\(--company\)\) !important;/);
  assert.match(layer,/\[data-palette="contrast"\]\[data-theme="dark"\]/);
 });
-test('SW v193',()=>{assert.match(read('sw.js'),/couple-pwa-v193/);assert.match(read('js/account.js'),/APP_VERSION = 'v193'/);});
+test('SW v194',()=>{assert.match(read('sw.js'),/couple-pwa-v194/);assert.match(read('js/account.js'),/APP_VERSION = 'v194'/);});
