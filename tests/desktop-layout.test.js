@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v110', () => {
+test('desktop.css is linked last and precached, SW v111', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v110/);
+  assert.match(read('sw.js'), /couple-pwa-v111/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -123,5 +123,25 @@ test('desktop roster screenshot fixes: header, panel, sidebar, robot', () => {
     /\.bottom-nav \.nav-item \{ height: 52px; min-height: 52px; \}/,
     /right: 24px !important; bottom: 18px !important; left: auto !important;/,
     /\.cal-day \.cal-dots \{\s*height: 6px; min-height: 6px;/,
+  ]) assert.match(css, needle, String(needle));
+});
+
+test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
+  const css = read('desktop.css');
+  for (const needle of [
+    /\.app-header \{[^}]*padding: 22px var\(--desk-pad\) 12px;/,
+    /\.app-header \.header-date \{[^}]*line-height: 1\.35;/,
+    /\.app-header \.header-actions \{[^}]*margin-left: auto;/,
+    /#view-home \.home-page \{[^}]*max-width: none; width: 100%;/,
+    /#view-home \.hm-next7-card \{ grid-column: 1; \}/,
+    /#view-home \.hm-actions \{[^}]*grid-column: 2;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
+    /#view-home \.hm-hero \{[^}]*padding: 22px 24px;/,
+    /#view-home \.hm-hero::before, #view-home \.hm-hero::after \{ display: none; \}/,
+    /#view-home \.hm-hero h1 \{ font-size: 34px;/,
+    /#view-home \.hm-next \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;[^}]*box-shadow: none;/,
+    /#view-home \.hm-next \.hm-next-when \{[^}]*grid-column: 2; grid-row: 1;/,
+    /#view-home \.hm-next > em \{[^}]*grid-column: 2; grid-row: 2;/,
+    /#view-home \.hm-stat \{[^}]*min-height: 64px;/,
+    /:root \.app-shell \.bottom-nav button\.nav-item \{[^}]*flex: 0 0 52px;[^}]*margin: 0;/,
   ]) assert.match(css, needle, String(needle));
 });
