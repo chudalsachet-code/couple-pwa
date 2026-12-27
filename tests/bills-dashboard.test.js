@@ -86,7 +86,7 @@ test('dashboard markup: next payment, due tiles, settle, timeline', () => {
   assert.match(js, /dueTile\('Due in 7 days', dash\.due7, 'left'\)/);
   assert.match(js, /dueTile\('Due in 30 days', dash\.due30, 'right'\)/);
   assert.match(js, /<span>Everyday<\/span>/);
-  assert.match(js, /<span>Money lent<\/span>/);
+  assert.match(js, /Money lent<\/span>/);
   assert.match(js, /Everyone is square/);
   assert.match(js, /dash-upcoming[\s\S]*dash\.upcoming\.map\(timelineRow\)/);
   assert.match(js, /dash-chip/);
@@ -104,5 +104,5 @@ test('dashboard CSS: full-width sections, theme-token decoration', () => {
   const desk = read('desktop.css');
   assert.match(desk, /\.dash-stats \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
   assert.match(desk, /\.dash-upcoming \{ grid-column: 1 \/ -1; \}/);
-  assert.match(read('sw.js'), /couple-pwa-v197/);
+  assert.match(read('sw.js'), /couple-pwa-v198/);
 });

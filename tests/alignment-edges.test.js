@@ -9,5 +9,5 @@ test('v196 tile + To buy alignment undeniable',()=>{
  assert.match(read('js/home.js'),/stat\('shopping', 'To buy', toBuy, 'right'\)/);
  assert.match(read('js/expenses.js'),/dueTile\('Due in 7 days', dash\.due7, 'left'\)/);
  assert.match(read('js/expenses.js'),/dueTile\('Due in 30 days', dash\.due30, 'right'\)/);
- assert.match(read('sw.js'),/couple-pwa-v197/);
+ assert.match(read('sw.js'),/couple-pwa-v198/);
 });

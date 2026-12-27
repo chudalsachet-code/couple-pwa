@@ -359,6 +359,7 @@
   }
   async function bootAppOnce() {
     hydrateIcons();
+    document.querySelectorAll('[data-app-version]').forEach(el => { el.textContent = 'Version ' + (window.APP_VERSION || ''); });
     // Runs beside the boot, not before it: on a slow link registration can take
     // seconds, and the app must not wait on it to appear.
     if ('serviceWorker' in navigator && !swStarted) (async () => {
@@ -366,10 +367,41 @@
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
       let reloadAfterUpdate = false;
       let updateRegistration = null;
+      const bootAt = Date.now();
       const reloadOnce = () => {
         if (!reloadAfterUpdate) return;
         reloadAfterUpdate = false;
         window.location.reload();
+      };
+      // Never yank the page away mid-edit: an open sheet or a focused field
+      // means the banner waits for a tap instead of auto-applying.
+      const userBusy = () => {
+        const a = document.activeElement;
+        if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+        return Boolean(document.querySelector('.form-sheet.is-open, .ui-sheet-backdrop, .time-modal-backdrop, .edit-shift-form'));
+      };
+      // Loop guard: auto-apply at most once per two minutes. If a reload
+      // somehow lands back on a waiting worker, the banner takes over
+      // instead of reloading forever.
+      const autoApplyAllowed = () => {
+        try {
+          const last = Number(sessionStorage.getItem('pwa-auto-update-at') || 0);
+          if (Date.now() - last < 120000) return false;
+          sessionStorage.setItem('pwa-auto-update-at', String(Date.now()));
+        } catch (_) { /* private mode: still apply, controllerchange reloads once */ }
+        return true;
+      };
+      const applyUpdate = registration => {
+        reloadAfterUpdate = true;
+        const waiting = registration?.waiting;
+        if (waiting) {
+          waiting.postMessage({ type: 'SKIP_WAITING' });
+          // Fallback: if controllerchange never fires (iOS Safari can
+          // drop it, or the worker already activated), reload anyway.
+          setTimeout(reloadOnce, 3000);
+        } else {
+          reloadOnce();
+        }
       };
       const showPwaUpdate = registration => {
         if (!registration?.waiting || !navigator.serviceWorker.controller) return;
@@ -386,39 +418,49 @@
             if (btn.disabled) return;
             btn.disabled = true;
             btn.textContent = 'Updating…';
-            reloadAfterUpdate = true;
-            const waiting = updateRegistration?.waiting;
-            if (waiting) {
-              waiting.postMessage({ type: 'SKIP_WAITING' });
-              // Fallback: if controllerchange never fires (iOS Safari can
-              // drop it, or the worker already activated), reload anyway so
-              // the button can never sit on "Updating…" forever.
-              setTimeout(reloadOnce, 3000);
-            } else {
-              // Worker already activated (no longer waiting): just reload
-              // into the new version.
-              reloadOnce();
-            }
+            applyUpdate(updateRegistration);
           });
         }
       };
+      // Auto-apply when the person is not mid-task: just opened the app
+      // (close-reopen), or returning after time away. Mid-session discoveries
+      // while they are using the app still get the tap-to-update banner.
+      const maybeAutoApply = (registration, reason) => {
+        if (!registration?.waiting || !navigator.serviceWorker.controller) return false;
+        const freshOpen = reason === 'boot' && Date.now() - bootAt < 60000;
+        if ((freshOpen || reason === 'foreground') && !userBusy() && autoApplyAllowed()) {
+          applyUpdate(registration);
+          return true;
+        }
+        showPwaUpdate(registration);
+        return false;
+      };
       navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
       try {
-        const registration = await withTimeout(navigator.serviceWorker.register('./sw.js'), 5000);
+        // updateViaCache 'none': the update check always fetches sw.js fresh
+        // instead of trusting the HTTP cache, so a new version is seen on
+        // the very next open rather than up to ten minutes later.
+        const registration = await withTimeout(navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }), 5000);
         await withTimeout(navigator.serviceWorker.ready, 5000);
-        showPwaUpdate(registration);
+        maybeAutoApply(registration, 'boot');
         registration.addEventListener('updatefound', () => {
           const installing = registration.installing;
           installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) showPwaUpdate(registration);
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) maybeAutoApply(registration, 'boot');
           });
         });
-        registration.update().catch(err => console.warn('PWA update check failed:', err));
+        registration.update().then(() => maybeAutoApply(registration, 'boot')).catch(err => console.warn('PWA update check failed:', err));
         let lastUpdateCheck = Date.now();
+        let hiddenAt = 0;
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden || Date.now() - lastUpdateCheck < 60000) return;
+          if (document.hidden) { hiddenAt = Date.now(); return; }
+          const awayMs = hiddenAt ? Date.now() - hiddenAt : 0;
+          hiddenAt = 0;
+          if (Date.now() - lastUpdateCheck < 60000 && awayMs < 120000) return;
           lastUpdateCheck = Date.now();
-          registration.update().then(() => showPwaUpdate(registration)).catch(() => {});
+          registration.update()
+            .then(() => maybeAutoApply(registration, awayMs >= 120000 ? 'foreground' : 'banner'))
+            .catch(() => {});
         });
       } catch (err) {
         console.warn('Service worker registration failed:', err);
