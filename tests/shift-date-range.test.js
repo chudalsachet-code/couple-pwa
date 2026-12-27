@@ -74,7 +74,7 @@ test('range: form wiring — From/To, Several days toggle, preview, save flow', 
   // Theme-token styling for the range field.
   assert.match(css, /\.shift-range-toggle \{[^}]*border:1px solid var\(--sun-line\)/);
   assert.match(css, /\.shift-range-preview\.is-error \{ color:var\(--danger\)/);
-  assert.match(read('sw.js'), /couple-pwa-v180/);
+  assert.match(read('sw.js'), /couple-pwa-v181/);
 });
 
 test('calendar: no dash/bar line under any date, dots only', () => {

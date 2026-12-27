@@ -36,9 +36,9 @@ test('chooser: prominent Add transaction entry + 3 large option cards', () => {
 
 test('chooser flow: option preselects type, back returns, no section + buttons', () => {
   assert.match(exp, /chooserEl\.querySelectorAll\('\[data-choose-kind\]'\)/);
-  assert.match(exp, /radio\.checked = true; applyKind\(kind\)/, 'type preselected');
+  assert.match(exp, /radio\.checked = true;[\s\S]{0,80}resetExpenseForm\(kind\)/, 'type preselected');
   assert.match(exp, /animateStep\('form', backBtn\)/);
-  assert.match(exp, /backBtn\.addEventListener\('click', \(\) =>\s*animateStep\('chooser'/, 'back arrow returns to chooser');
+  assert.match(exp, /backBtn\.addEventListener\('click', \(\) => \{[\s\S]{0,80}animateStep\('chooser'/, 'back arrow returns to chooser');
   assert.match(exp, /aria-label', 'Back to choices'/);
   assert.match(exp, /KIND_TITLES = \{ installment: 'Add installment', regular: 'Add regular bill', everyday: 'Add one-time' \}/);
   // v128: Add transaction is the only add entry — no section + buttons.
@@ -73,5 +73,5 @@ test('desktop: chooser is a centred modal row, gated, no large blur', () => {
   assert.ok(at > desktop.indexOf('@media (min-width: 900px)'), 'desktop chooser rules gated >=900px');
   assert.match(desktop, /#view-expenses \.add-chooser \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(desktop.slice(at, at + 600), /backdrop-filter|blur\(/, 'crisp fix preserved');
-  assert.match(read('sw.js'), /couple-pwa-v180/);
+  assert.match(read('sw.js'), /couple-pwa-v181/);
 });

@@ -18,6 +18,7 @@
   let formKind = 'everyday';   // 'everyday' | 'regular' | 'installment' — survives re-renders
   let addStep = 'chooser';     // 'chooser' | 'form' — Add transaction sheet step
   let viaChooser = true;       // form reached through the chooser (back arrow + no type switcher)
+  let resetExpenseFormFn = null; // assigned each render; Home quick-add resets through it
   const KIND_TITLES = { installment: 'Add installment', regular: 'Add regular bill', everyday: 'Add one-time' };
   let loansOpen = false;       // Money lent Show/Hide — survives re-renders
   let loanFormOpen = false;
@@ -419,11 +420,11 @@
             <label class="type-option"><input type="radio" name="expense-kind" id="expense-kind-everyday" value="everyday" ${formKind==='everyday'?'checked':''} /><strong>One-off</strong></label>
             ${regularAvailable ? '' : ''}
           </fieldset>
-          <label class="expense-field expense-wide"><span>Name</span><input id="expense-description" maxlength="180" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${formKind==='regular' ? 'Electricity' : formKind==='installment' ? 'Phone' : 'Groceries'}" required /></label>
+          <label class="expense-field expense-wide"><span>Name</span><input id="expense-description" maxlength="180" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${formKind==='regular' ? 'e.g. Electricity, Rent, Internet' : formKind==='installment' ? 'e.g. Afterpay, Fridge, Phone plan' : 'e.g. Groceries, Fuel, Eating out'}" required /></label>
           <div class="expense-form-grid">
             <label class="expense-field"><span id="expense-amount-label">Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="expense-amount" type="number" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0.00" required /></div></label>
             <label class="expense-field"><span id="expense-date-label">${formKind==='regular' ? 'Next due date' : formKind==='installment' ? 'Next payment' : 'Date'}</span><input id="expense-date" type="date" value="${today}" required /></label>
-            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${formKind==='regular' ? 'Rent' : formKind==='installment' ? 'Afterpay' : 'Groceries'}" placeholder="Category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label>
+            <label class="expense-field"><span>Category</span><input id="expense-category" list="expense-category-suggestions" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${formKind==='regular' ? 'Rent' : formKind==='installment' ? 'Afterpay' : 'Groceries'}" placeholder="Pick or type a category" required /><datalist id="expense-category-suggestions">${categoryOptions(formKind)}</datalist></label>
             <div class="expense-field"><span>Paid by</span><div class="expense-payer-locked" id="expense-payer" aria-label="Paid by you">${esc(window.DB.currentPersonName || 'You')}</div></div><div class="cat-chips expense-wide" id="expense-cat-chips"></div>
           </div>
           <div id="expense-regular-options" class="expense-recurring-options expense-wide" ${formKind==='everyday'?'hidden':''}>
@@ -483,7 +484,7 @@
           <form id="loan-form" class="expense-form" ${loanFormOpen ? '' : 'hidden'}>
             <p class="expense-feedback">${editingLoan ? `Edit loan · repaid ${money(editingLoan.repaid_amount || 0)} of ${money(editingLoan.amount)}` : ''}</p>
             <div class="expense-form-grid">
-              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Sam" value="${editingLoan ? esc(editingLoan.borrower_name) : ''}" required /></label>
+              <label class="expense-field"><span>Name</span><input id="loan-borrower" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Sam" value="${editingLoan ? esc(editingLoan.borrower_name) : ''}" required /></label>
               <label class="expense-field"><span>Who</span><select id="loan-relationship"><option value="family" ${editingLoan?.relationship === 'family' ? 'selected' : ''}>Family</option><option value="friend" ${editingLoan?.relationship !== 'family' ? 'selected' : ''}>Friend</option></select></label>
               <label class="expense-field"><span>Amount (${window.Region.currency()})</span><div class="expense-money-input"><span>${esc(window.Region.currencySymbol())}</span><input id="loan-amount" type="number" min="${editingLoan ? Math.max(0.01, Number(editingLoan.repaid_amount || 0)) : 0.01}" step="0.01" inputmode="decimal" placeholder="0.00" enterkeyhint="done" value="${editingLoan ? Number(editingLoan.amount) : ''}" required /></div></label>
               <label class="expense-field"><span>Date lent</span><input id="loan-lent-on" type="date" value="${editingLoan ? esc(editingLoan.lent_on) : today}" required /></label>
@@ -499,7 +500,7 @@
 
     bindMoneyControls(root);
 
-    const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
+    const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; const wasEditing=Boolean(editingId||editingBillId); resetExpenseFormFn?.(); if(wasEditing) render(); }});
 
     const currentKind = () => root.querySelector('[name="expense-kind"]:checked')?.value || formKind;
     const currentAmountType = () => root.querySelector('[name="amount-type"]:checked')?.value || 'fixed';
@@ -530,7 +531,7 @@
       [...cadence.options].forEach(o => { o.hidden = inst && !['daily','weekly','fortnightly','monthly'].includes(o.value); });
       if (inst && !['daily','weekly','fortnightly','monthly'].includes(cadence.value)) cadence.value = 'fortnightly';
       $('#expense-date-label',root).textContent = inst ? 'Next payment' : regular ? 'Due date' : 'Date';
-      $('#expense-description',root).placeholder = inst ? 'Phone' : regular ? 'Electricity' : 'Groceries';
+      $('#expense-description',root).placeholder = inst ? 'e.g. Afterpay, Fridge, Phone plan' : regular ? 'e.g. Electricity, Rent, Internet' : 'e.g. Groceries, Fuel, Eating out';
       $('#expense-category-suggestions',root).innerHTML = categoryOptions(regular ? 'regular' : kind);
       const category = $('#expense-category',root);
       if (BILL_CATEGORIES.includes(category.value) || EVERYDAY_CATEGORIES.includes(category.value)) {
@@ -615,19 +616,53 @@
       root.querySelectorAll('[name="split"]').forEach(box => { box.checked = false; });
       updateSplitPreview();
     };
+    // Full reset to blank defaults — after Save, Cancel, back and
+    // tap-outside, so reopening Add never shows the last entry.
+    // (Silent refresh preserves unsaved inputs across re-renders,
+    // which is why saved values used to come back.)
+    const resetExpenseForm = (kind = formKind) => {
+      editingId = null; editingBillId = null;
+      const set = (sel, value) => { const el = $(sel, root); if (el) el.value = value; };
+      set('#expense-description', '');
+      set('#expense-amount', '');
+      set('#expense-total-amount', '');
+      set('#expense-payments-made', '0');
+      set('#expense-date', localDate());
+      set('#expense-notes', '');
+      set('#expense-category', kind === 'installment' ? 'Afterpay' : kind === 'regular' ? 'Rent' : 'Groceries');
+      set('#expense-cadence', 'monthly');
+      const fixed = $('#expense-amount-fixed', root); if (fixed) fixed.checked = true;
+      const kindRadio = $(kind === 'regular' ? '#expense-kind-regular' : kind === 'installment' ? '#expense-kind-installment' : '#expense-kind-everyday', root);
+      if (kindRadio && !kindRadio.disabled) kindRadio.checked = true;
+      root.querySelectorAll('.cat-chip.is-selected').forEach(chip => chip.classList.remove('is-selected'));
+      const feedback = $('#expense-feedback', root); if (feedback) feedback.textContent = '';
+      formEl.querySelectorAll('.field-error').forEach(el => el.remove());
+      formEl.querySelectorAll('.is-shaking, [aria-invalid="true"]').forEach(el => { el.classList.remove('is-shaking'); el.removeAttribute('aria-invalid'); });
+      delete formEl.dataset.saving;
+      const saveBtn = $('#expense-save', root);
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.classList.remove('is-confirming'); saveBtn.textContent = 'Save'; }
+      const cancelBtn = $('#expense-cancel', root); if (cancelBtn) cancelBtn.hidden = true;
+      const title = $('#expense-form-title', root); if (title) title.textContent = 'Add transaction';
+      applyKind(kind); // placeholder, category default, previews, labels
+      resetPayerSplit();
+    };
+    resetExpenseFormFn = resetExpenseForm;
     chooserEl.querySelectorAll('[data-choose-kind]').forEach(btn => btn.addEventListener('click', () => {
       const kind = btn.dataset.chooseKind;
       const radio = $(kind === 'regular' ? '#expense-kind-regular' : kind === 'installment' ? '#expense-kind-installment' : '#expense-kind-everyday', root);
-      if (radio && !radio.disabled) { radio.checked = true; applyKind(kind); }
+      if (radio && !radio.disabled) { radio.checked = true; }
+      resetExpenseForm(kind);
       viaChooser = true;
       animateStep('form', backBtn);
     }));
-    backBtn.addEventListener('click', () =>
-      animateStep('chooser', chooserEl.querySelector(`[data-choose-kind="${formKind}"]`)));
+    backBtn.addEventListener('click', () => {
+      resetExpenseForm();
+      animateStep('chooser', chooserEl.querySelector(`[data-choose-kind="${formKind}"]`));
+    });
     // The prominent Add transaction trigger always starts at the chooser.
     root.querySelector('[data-sheet-open="expense"]')?.addEventListener('click', () => {
-      editingId = null; editingBillId = null; viaChooser = true;
-      resetPayerSplit();
+      viaChooser = true;
+      resetExpenseForm();
       $('#expense-cancel',root).hidden = true;
       addStep = 'chooser'; paintStep();
     });
@@ -664,11 +699,11 @@
           result=await window.DB.addRecurring({...entry,anchor_date:entry.spent_on,next_due:entry.spent_on,billing_cycle:$('#expense-cadence',root)?.value || 'monthly',amount_type:currentAmountType(),...instFields});
         } else result=await window.DB.saveExpense(entry);
         if(result?.pending) window.UI.notify('Saved. Will sync when online.');
-        editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; window.UI.setOpen('expense',false); await render();
+        addStep='chooser'; viaChooser=true; resetExpenseForm(); window.UI.setOpen('expense',false); await render();
       } catch(err) { delete e.currentTarget.dataset.saving; $('#expense-feedback',root).textContent=err.message; btn.disabled=false; btn.textContent=editing?'Update':'Save'; }
     });
 
-    $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingBillId=null;addStep='chooser';viaChooser=true;window.UI.setOpen('expense',false);render();});
+    $('#expense-cancel',root).addEventListener('click',()=>{addStep='chooser';viaChooser=true;resetExpenseForm();window.UI.setOpen('expense',false);render();});
 
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{
       try { const result=await window.DB.setRecurringCovered(input.dataset.covered,input.value,input.max); if(result.queued) window.UI.notify('Will sync when online.'); await render(); }
@@ -809,7 +844,7 @@
   }
   window.ExpensesView={render,
     // Home quick-add routes through the same chooser.
-    openAdd:()=>{ editingId=null; editingBillId=null; addStep='chooser'; viaChooser=true; window.UI.setOpen('expense'); },
-    openRecurring:()=>{ editingId=null; editingBillId=null; formKind='regular'; addStep='form'; viaChooser=false; window.UI.setOpen('expense'); },
-    openInstallment:()=>{ editingId=null; editingBillId=null; formKind='installment'; addStep='form'; viaChooser=false; window.UI.setOpen('expense'); }};
+    openAdd:()=>{ addStep='chooser'; viaChooser=true; resetExpenseFormFn?.(); window.UI.setOpen('expense'); },
+    openRecurring:()=>{ formKind='regular'; addStep='form'; viaChooser=false; resetExpenseFormFn?.('regular'); window.UI.setOpen('expense'); },
+    openInstallment:()=>{ formKind='installment'; addStep='form'; viaChooser=false; resetExpenseFormFn?.('installment'); window.UI.setOpen('expense'); }};
 })();
