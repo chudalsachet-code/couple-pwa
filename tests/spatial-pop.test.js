@@ -54,10 +54,25 @@ test('spatial pop: close shrinks back toward same button ~300ms', () => {
   assert.match(read('js/app.js'), /spatialClose\(panel/);
 });
 
-test('spatial pop: reduced motion instant, panels not clipped, SW v124', () => {
+test('spatial pop: reduced motion instant, panels not clipped, SW v125', () => {
   const rm = layer.slice(layer.indexOf('prefers-reduced-motion'));
   assert.match(rm, /animation: none !important; transform: none/);
   assert.match(ui, /reducedMotion\(\)/);
   assert.match(layer, /overflow: visible/);
-  assert.match(read('sw.js'), /couple-pwa-v124/);
+  assert.match(read('sw.js'), /couple-pwa-v125/);
+});
+
+test('spatial pop: observer cannot loop on its own class writes (Add transaction freeze)', () => {
+  // popFrom writes spatial-pop on the panel; the observer must only react
+  // to a closed->open transition, dedupe per batch, and popFrom must
+  // refuse to re-pop an already-popping panel.
+  assert.match(ui, /panel\.classList\.contains\('spatial-pop'\)\) return/);
+  assert.match(ui, /attributeOldValue: true/);
+  assert.match(ui, /const wasOpen = \(m\.oldValue \|\| ''\)\.split/);
+  assert.match(ui, /if \(isOpen && !wasOpen\) popIfPanel\(m\.target, seen\)/);
+  assert.match(ui, /const seen = new Set\(\)/);
+  assert.doesNotMatch(ui, /attributeName === 'class' && m\.target\.classList\?\.contains\('is-open'\)\) popIfPanel/);
+  // Sheet scrim starts hidden and close cleans pop classes so reopen works.
+  assert.match(ui, /scrim\.hidden = true;/);
+  assert.match(ui, /if \(!on\) card\.classList\.remove\('spatial-pop', 'spatial-closing'\)/);
 });

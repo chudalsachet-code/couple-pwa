@@ -170,7 +170,11 @@
   document.addEventListener('click', captureTrigger, true);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   function popFrom(panel, triggerEl) {
-    if (!panel || reducedMotion()) return;
+    // Guard: never re-pop a panel that is already popping. popFrom mutates
+    // the panel's class, which the observer below watches -- without this
+    // (and the transition-only observer) a .form-sheet.is-open re-triggered
+    // itself forever and froze the whole app on Add transaction.
+    if (!panel || reducedMotion() || panel.classList.contains('spatial-pop')) return;
     const fresh = lastTrigger && Date.now() - lastTrigger.at < 2000 ? lastTrigger : null;
     const rect = triggerEl?.getBoundingClientRect?.() || fresh?.rect || null;
     const pr = panel.getBoundingClientRect();
@@ -202,21 +206,32 @@
     if (node !== panel) node.classList?.add('spatial-closing');
     setTimeout(() => done?.(), 300);
   }
-  const popIfPanel = (node) => {
+  const popIfPanel = (node, seen) => {
     if (!(node instanceof Element)) return;
-    if (node.matches(POP_PANELS) && !node.hidden) popFrom(node);
-    node.querySelectorAll?.(POP_PANELS).forEach(p => { if (!p.hidden) popFrom(p); });
+    const panels = [];
+    if (node.matches(POP_PANELS) && !node.hidden) panels.push(node);
+    node.querySelectorAll?.(POP_PANELS).forEach(p => { if (!p.hidden) panels.push(p); });
+    for (const p of panels) { if (!seen.has(p)) { seen.add(p); popFrom(p); } }
   };
   const startPopObserver = () => {
     if (!document.body) return;
     new MutationObserver((muts) => {
+      const seen = new Set(); // one pop per panel per batch, never a loop
       for (const m of muts) {
-        if (m.type === 'childList') m.addedNodes.forEach(popIfPanel);
-        else if (m.attributeName === 'open' && m.target.open) popIfPanel(m.target);
-        else if (m.attributeName === 'hidden' && !m.target.hidden) popIfPanel(m.target);
-        else if (m.attributeName === 'class' && m.target.classList?.contains('is-open')) popIfPanel(m.target);
+        if (m.type === 'childList') m.addedNodes.forEach(n => popIfPanel(n, seen));
+        // Transition-only: popFrom's own spatial-pop/spatial-closing class
+        // writes must not retrigger. Only a closed->open edge counts.
+        else if (m.attributeName === 'open' && m.target.open && m.oldValue === null) popIfPanel(m.target, seen);
+        else if (m.attributeName === 'hidden' && !m.target.hidden && m.oldValue !== null) popIfPanel(m.target, seen);
+        else if (m.attributeName === 'hidden' && m.target.hidden) m.target.classList?.remove('spatial-pop');
+        else if (m.attributeName === 'class') {
+          const wasOpen = (m.oldValue || '').split(/\s+/).includes('is-open');
+          const isOpen = m.target.classList?.contains('is-open');
+          if (isOpen && !wasOpen) popIfPanel(m.target, seen);
+          else if (!isOpen && wasOpen) m.target.classList?.remove('spatial-pop');
+        }
       }
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'open'] });
   };
   if (document.body) startPopObserver();
   else document.addEventListener('DOMContentLoaded', startPopObserver);
@@ -447,6 +462,7 @@
     trigger.textContent = button;
     const scrim = document.createElement('div');
     scrim.className = 'sheet-scrim';
+    scrim.hidden = true;
     scrim.setAttribute('aria-hidden', 'true');
     const bar = document.createElement('div');
     bar.className = 'sheet-bar';
@@ -469,8 +485,11 @@
           if (!openSheets.has(id)) { card.classList.remove('is-open', 'spatial-closing'); scrim.hidden = true; scrim.classList.remove('spatial-closing'); syncLock(); }
         }, 300);
       } else {
+        if (!on) card.classList.remove('spatial-pop', 'spatial-closing');
+        if (on) card.classList.remove('spatial-closing');
         card.classList.toggle('is-open', on);
         scrim.hidden = !on;
+        if (!on) scrim.classList.remove('spatial-closing');
       }
       trigger.setAttribute('aria-expanded', String(on));
       const at = sheetStack.findIndex(entry => entry.close === close);

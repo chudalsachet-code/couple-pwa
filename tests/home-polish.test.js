@@ -34,11 +34,11 @@ test('desktop sidebar rows are fixed and cannot stretch', () => {
   assert.match(css, /bottom-nav-6 > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px; min-height: 48px; max-height: 48px;[^}]*margin: 0;/);
 });
 
-test('home hierarchy compact and SW v124', () => {
+test('home hierarchy compact and SW v125', () => {
   const css = read('themes.css');
   assert.match(css, /\.home-page \.hm-hero \{ padding: 18px; border-radius: 24px; \}/);
   assert.match(css, /\.home-page \.hm-stat \{[^}]*min-height: 64px;/);
   assert.match(css, /\.home-page \.hm-card \{ padding: 16px; border-radius: 22px;/);
-  assert.match(read('sw.js'), /couple-pwa-v124/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v124'/);
+  assert.match(read('sw.js'), /couple-pwa-v125/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v125'/);
 });
