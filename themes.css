@@ -3901,3 +3901,7 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 .home-page .hol-home{display:flex;align-items:center;gap:var(--gap-card);padding:var(--card-pad)}
 .home-page .hol-home .food-home-copy{flex:1;min-width:0;display:grid;gap:var(--space-1)}
 .home-page .hol-home .food-home-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* v186: stats edges match week card edges (Sun left, Sat right) */
+#view-home .home-page .hm-stat:first-child { padding-left: var(--card-pad) !important; }
+#view-home .home-page .hm-stat:last-child { padding-right: var(--card-pad) !important; text-align: right; justify-items: end; }
