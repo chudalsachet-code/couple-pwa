@@ -3754,3 +3754,33 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 }
 
 .home-page .hm-stat strong .amt { font-size: inherit; }
+
+/* v180: systematic Pay — one spacing scale, equal stats, aligned cards */
+#view-pay { display: grid; gap: var(--gap-section); align-content: start; }
+#view-pay > * { margin-top: 0 !important; margin-bottom: 0 !important; min-width: 0; }
+#view-pay .pay-hero-card, #view-pay .card, #view-pay .pay-export-actions { padding: var(--card-pad) !important; }
+#view-pay .pay-hero-top { display: flex; align-items: flex-start; gap: var(--gap-card); }
+#view-pay .pay-hero-top > div:first-child { display: grid; gap: var(--space-2); min-width: 0; flex: 1; }
+#view-pay .pay-hero-label { margin: 0 !important; line-height: 1.25; }
+#view-pay .pay-hero-amount { margin: 0; line-height: 1.15; white-space: nowrap; }
+#view-pay .pay-hero-amount .amt { font-size: inherit; display: inline; }
+#view-pay .pay-month-nav { display: flex; gap: var(--space-2); flex: 0 0 auto; }
+#view-pay .pay-hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-card); margin-top: var(--space-4); padding: 0; border: 0; }
+#view-pay .pay-hero-stats > div { display: grid; align-content: center; gap: var(--space-1); min-height: calc(var(--space-5) * 3 + var(--space-1)); padding: var(--space-3) !important; box-sizing: border-box; }
+#view-pay .pay-hero-stats > div > span { display: block; margin: 0; line-height: 1.2; white-space: nowrap; }
+#view-pay .pay-hero-stats strong { display: block; margin: 0; line-height: 1.2; white-space: nowrap; font-size: clamp(13px, 3.8vw, 16px); font-variant-numeric: tabular-nums; }
+#view-pay .pay-hero-stats strong .amt { display: inline; font-size: inherit; }
+#view-pay .pay-export-actions { display: grid; gap: var(--space-3); }
+#view-pay .pay-export-actions > div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-card); }
+#view-pay .pay-export-actions button { min-height: calc(var(--space-5) * 2 + var(--space-2)); margin: 0; }
+#view-pay .pay-card-title { margin: 0 0 var(--space-3); line-height: 1.25; }
+#view-pay .pd-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gap-card); padding: var(--space-3) 0; }
+#view-pay .pd-info { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+#view-pay .pd-amt { display: grid; gap: var(--space-1); justify-items: end; text-align: right; }
+#view-pay .pd-amt b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#view-pay .pay-person-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-card); align-items: stretch; }
+#view-pay .pay-person-card { display: grid; grid-template-rows: auto auto; align-content: center; gap: var(--space-1); min-height: calc(var(--space-5) * 3 + var(--space-3)); height: 100%; padding: var(--space-3) !important; box-sizing: border-box; text-align: left; }
+#view-pay .pay-person-card .label { display: flex; align-items: center; gap: var(--space-2); margin: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-pay .pay-person-card .dot { flex: 0 0 auto; margin: 0; }
+#view-pay .pay-person-card .val { margin: 0; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: clamp(13px, 3.8vw, 16px); }
+#view-pay .pay-person-card .val .amt { display: inline; font-size: inherit; }

@@ -227,8 +227,8 @@
       </section>
 
       <div class="pay-person-strip">
-        ${people.map((person,i)=>`<button type="button" class="pay-person-card ${state.filterPerson===person?'is-active':''}" data-pay-filter="${escapeHtml(person)}"><span class="dot" style="background:${personColor(person,i)}"></span><div><div class="label">${escapeHtml(person)}</div><div class="val">${fmtMoney(personPay[person]||0)}</div></div></button>`).join('')}
-        <button type="button" class="pay-person-card ${state.filterPerson === 'All' ? 'is-active' : ''}" data-pay-filter="All"><div><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></div></button>
+        ${people.map((person,i)=>`<button type="button" class="pay-person-card ${state.filterPerson===person?'is-active':''}" data-pay-filter="${escapeHtml(person)}"><div class="label"><span class="dot" style="background:${personColor(person,i)}"></span>${escapeHtml(person)}</div><div class="val">${fmtMoney(personPay[person]||0)}</div></button>`).join('')}
+        <button type="button" class="pay-person-card ${state.filterPerson === 'All' ? 'is-active' : ''}" data-pay-filter="All"><div class="label">Combined</div><div class="val">${fmtMoney(combinedTotalPay)}</div></button>
       </div>
 
       <div class="card">

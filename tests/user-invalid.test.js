@@ -12,4 +12,4 @@ test('blur/change shake once, submit kept', () => {
   assert.match(js, /addEventListener\('change', userInvalidShake/);
   assert.match(js, /addEventListener\('submit'/);
 });
-test('SW v179', () => { assert.match(read('sw.js'), /couple-pwa-v179/); assert.match(read('js/account.js'), /APP_VERSION = 'v179'/); });
+test('SW v180', () => { assert.match(read('sw.js'), /couple-pwa-v180/); assert.match(read('js/account.js'), /APP_VERSION = 'v180'/); });
