@@ -3935,3 +3935,13 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 #view-expenses .bills-dash .dash-tile.tile-right { padding-right: var(--space-3) !important; }
 #view-home .home-page .hm-stat:last-child { padding-right: var(--space-3) !important; }
 #view-home .home-page .hm-stat:first-child { padding-left: var(--space-3) !important; }
+
+/* v196: alignment undeniable — full-width children, text-align decides */
+#view-expenses .bills-dash .dash-tile { justify-items: stretch !important; padding: var(--space-3) !important; }
+#view-expenses .bills-dash .dash-tile > * { display: block; width: 100%; margin: 0; padding: 0; box-sizing: border-box; }
+#view-expenses .bills-dash .dash-tile.tile-left, #view-expenses .bills-dash .dash-tile.tile-left > * { text-align: left !important; }
+#view-expenses .bills-dash .dash-tile.tile-right, #view-expenses .bills-dash .dash-tile.tile-right > * { text-align: right !important; }
+#view-home .home-page .hm-stat:last-child { justify-items: stretch !important; padding-right: var(--card-pad) !important; text-align: right !important; }
+#view-home .home-page .hm-stat:last-child > span, #view-home .home-page .hm-stat:last-child > strong { display: block; width: 100%; margin: 0; text-align: right !important; }
+#view-home .home-page .hm-stat:first-child { justify-items: stretch !important; padding-left: var(--card-pad) !important; text-align: left !important; }
+#view-home .home-page .hm-stat:first-child > span, #view-home .home-page .hm-stat:first-child > strong { display: block; width: 100%; margin: 0; text-align: left !important; }

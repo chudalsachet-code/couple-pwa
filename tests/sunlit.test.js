@@ -58,7 +58,7 @@ test('sunlit automations: time-of-day, split preview, offline queued pill', () =
 
 test('sunlit: service worker shell + cache v97', () => {
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v195/);
+  assert.match(sw, /couple-pwa-v196/);
   assert.match(sw, /'\.\/sunlit\.css'/);
   assert.ok(fs.existsSync(path.join(root, 'sunlit.css')));
 });
