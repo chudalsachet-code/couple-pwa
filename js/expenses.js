@@ -383,12 +383,12 @@
           ${isMine(nextPay.bill) ? `<button type="button" class="btn-primary dash-pay" data-pay-recurring="${esc(nextPay.bill.id)}">Mark paid</button>` : ''}</span>
         </div>` : '<p class="dash-next-none">No payments coming up.</p>'}
         <div class="mini-stats dash-stats">
-          ${dueTile('Due in 7 days', dash.due7, 'right')}
-          ${dueTile('Due in 30 days', dash.due30, 'left')}
-          <div class="dash-tile tile-right"><span>Everyday</span><strong>${money(everydayMonth)}</strong><small>one-time spending this month</small></div>
+          ${dueTile('Due in 7 days', dash.due7, 'left')}
+          ${dueTile('Due in 30 days', dash.due30, 'right')}
+          <div class="dash-tile tile-left"><span>Everyday</span><strong>${money(everydayMonth)}</strong><small>one-time spending this month</small></div>
           ${Array.isArray(loans)
-            ? `<div class="dash-tile tile-left"><span>Money lent</span><strong>${money(loansOutstanding)}</strong><small>left to come back</small></div>`
-            : `<div class="dash-tile tile-left"><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong><small>this month</small></div>`}
+            ? `<div class="dash-tile tile-right"><span>Money lent</span><strong>${money(loansOutstanding)}</strong><small>left to come back</small></div>`
+            : `<div class="dash-tile tile-right"><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong><small>this month</small></div>`}
         </div>
         <div class="mini-owes dash-settle">${owed.length
           ? owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')

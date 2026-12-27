@@ -77,7 +77,7 @@ test('no income yet: hasIncome false, rate null', () => {
   assert.equal(out.rate, null);
 });
 
-test('wiring: dashboard, storage fallback, migration, SW v189', () => {
+test('wiring: dashboard, storage fallback, migration, SW v190', () => {
   const exp = fs.readFileSync('js/expenses.js', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(exp, /Money in, money out/);
@@ -90,8 +90,8 @@ test('wiring: dashboard, storage fallback, migration, SW v189', () => {
   assert.match(exp, /id="money-show"/);
   assert.match(exp, /id="money-hide"/);
   assert.match(exp, /Income \/ fortnight/);
-  assert.match(exp, /dueTile\('Due in 7 days', dash\.due7, 'right'\)/);
-  assert.match(exp, /dueTile\('Due in 30 days', dash\.due30, 'left'\)/);
+  assert.match(exp, /dueTile\('Due in 7 days', dash\.due7, 'left'\)/);
+  assert.match(exp, /dueTile\('Due in 30 days', dash\.due30, 'right'\)/);
   const css = fs.readFileSync('themes.css', 'utf8');
   const layer = css.slice(css.indexOf('v150: mirrored'));
   assert.match(layer, /tile-right \{ text-align: right/);
@@ -102,7 +102,7 @@ test('wiring: dashboard, storage fallback, migration, SW v189', () => {
   assert.match(db, /member_income/);
   assert.match(db, /my_income/);
   assert.match(fs.readFileSync('index.html', 'utf8'), /js\/money\.js/);
-  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v189/);
+  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v190/);
   assert.match(fs.readFileSync('sw.js', 'utf8'), /money\.js/);
   const sql = fs.readFileSync('supabase/migrations/20261227180000_member_income.sql', 'utf8');
   assert.match(sql, /enable row level security/);
