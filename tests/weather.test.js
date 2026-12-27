@@ -74,12 +74,14 @@ test('condition mood by code, temp and day/night', () => {
   assert.equal(Weather.condition(3, 2, true), 'cold');
 });
 
-test('weather card carries mood; today circle has no ring anywhere', () => {
+test('weather gradients blend theme tokens, sunny red; weather card carries mood; today circle has no ring anywhere', () => {
+  assert.match(fs.readFileSync(path.join(__dirname,'../themes.css'),'utf8'), /data-weather="sunny"[^}]*#D92B1F[^}]*--sun-terra-fill/);
   const roster = fs.readFileSync(path.join(__dirname, '../js/roster.js'), 'utf8');
   assert.match(roster, /data-weather="\$\{mood\}"/);
   const css = fs.readFileSync(path.join(__dirname, '../themes.css'), 'utf8');
-  for (const m of ['sunny','partly','cloudy','rain','storm','snow','fog','night','hot','cold'])
+  for (const m of ['sunny','partly','cloudy','rain','storm','snow','fog','night','hot','cold']) {
     assert.ok(css.includes(`.wx[data-weather="${m}"]`), m);
+    assert.match(css, new RegExp(`data-weather="${m}"[^}]*color-mix\\(in srgb,[^}]*var\\(--sun-`), m + ' blends theme'); }
   assert.match(css, /cal-day\.is-today\.is-selected \.ad-num \{ box-shadow: none !important/);
   assert.match(css, /has\(\.cal-day\.is-today\.is-selected\) \.slide-pill-circle \{ opacity: 0/);
   const ui = fs.readFileSync(path.join(__dirname, '../ui-refresh.css'), 'utf8');
