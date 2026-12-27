@@ -1135,5 +1135,32 @@
   else document.addEventListener('DOMContentLoaded', startAmountPrivacy);
 
 
-  window.UI = { toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  // Silent refresh: write markup only when it actually changed. Identical
+  // HTML = no DOM write, so scroll, focus, expanded sections, typed input
+  // and amount masking all stay exactly as they were (no blink, no jump).
+  // When something did change, restore scroll/focus/expanded/input state.
+  const stateKey = (el) => el.id ? '#' + el.id
+    : [...el.attributes].find(a => a.name.startsWith('data-') && a.value)?.name + '=' + [...el.attributes].find(a => a.name.startsWith('data-') && a.value)?.value;
+  function setHTML(el, html) {
+    if (!el) return false;
+    if (el.__html === html) return false;
+    const y = window.scrollY;
+    const focused = el.contains(document.activeElement) ? document.activeElement : null;
+    const focusKey = focused && stateKey(focused);
+    const sel = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
+    const open = new Set(), values = new Map(), scrollers = new Map();
+    el.querySelectorAll('details[open], [aria-expanded="true"], .is-open').forEach(n => { const k = stateKey(n); if (k) open.add(k); });
+    el.querySelectorAll('input, textarea, select').forEach(n => { const k = stateKey(n); if (k && n.value !== n.defaultValue) values.set(k, n.value); });
+    el.querySelectorAll('*').forEach(n => { if (n.scrollTop || n.scrollLeft) { const k = stateKey(n); if (k) scrollers.set(k, [n.scrollTop, n.scrollLeft]); } });
+    el.innerHTML = html;
+    el.__html = html;
+    const find = (k) => k?.startsWith('#') ? el.querySelector(k) : el.querySelector(`[${k.split('=')[0]}="${CSS.escape(k.slice(k.indexOf('=') + 1))}"]`);
+    open.forEach(k => { const n = find(k); if (n?.tagName === 'DETAILS') n.open = true; else n?.classList.add('is-open'); });
+    values.forEach((v, k) => { const n = find(k); if (n && document.activeElement !== n) n.value = v; });
+    scrollers.forEach(([t, l], k) => { const n = find(k); if (n) { n.scrollTop = t; n.scrollLeft = l; } });
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    if (focusKey) { const n = find(focusKey); if (n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
+    return true;
+  }
+  window.UI = { setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

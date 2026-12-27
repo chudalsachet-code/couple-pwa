@@ -38,7 +38,7 @@ test('tap amount toggles all; no eye button anywhere', () => {
   }
 });
 
-test('SW v136', () => {
-  assert.match(read('sw.js'), /couple-pwa-v136/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v136'/);
+test('SW v137', () => {
+  assert.match(read('sw.js'), /couple-pwa-v137/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v137'/);
 });

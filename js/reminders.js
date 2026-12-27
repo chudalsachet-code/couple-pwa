@@ -9,7 +9,7 @@
   async function render() {
     const root = $('view-reminders'); if (!root) return;
     const seq = ++renderSeq;
-    root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
+    if (!root.querySelector('.reminder-card')) root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
     try {
       const [rows, shifts] = await Promise.all([window.DB.listReminders(), window.DB.listShifts()]);
       let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for reminders:',err); }
@@ -17,7 +17,7 @@
       const now = Date.now();
       if (seq !== renderSeq) return;
       const pending = rows.filter(r => r.status === 'pending').sort((a,b)=>new Date(a.remind_at)-new Date(b.remind_at));
-      root.innerHTML = `
+      const __html = `
         <div class="card reminder-card" id="reminder-sheet">
           <div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.bell?.(22) || ''}</span><div><h3>Shared reminders</h3><p class="muted">Reminders are for you.</p></div></div>
           <form id="reminder-create-form" class="reminder-form">
@@ -35,6 +35,7 @@
         <div class="card"><h3>Upcoming reminders</h3>
           ${pending.length ? pending.map(r=>`<article class="reminder-row"><div><strong>${esc(r.title)}</strong><p>${esc(r.description || '')}</p><small>${formatDateTimeAU(r.remind_at)} · ${esc(['both', 'all'].includes(r.for_person || r.person || 'both') ? 'Everyone' : (r.for_person || r.person))}</small></div>${!r.created_by || String(r.created_by) === String(window.DB.currentUser?.id) ? `<button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button>` : ''}</article>`).join('') : '<p>No pending reminders yet.</p>'}
         </div>`;
+      if (!window.UI.setHTML(root, __html)) return;
       window.UI.sheet($('reminder-sheet'), { id: 'reminder', title: 'New reminder', button: '+ New reminder' });
       $('reminder-create-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const f=e.currentTarget; const b=f.querySelector('button[type=submit]'); const msg=$('reminder-form-message'); b.disabled=true; msg.textContent='Saving…';

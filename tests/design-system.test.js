@@ -57,7 +57,7 @@ test('ai.css uses same tokens, AI selectors only', () => {
   assert.match(ai, /min-height: var\(--input-h/);
 });
 
-test('SW v136', () => {
-  assert.match(read('sw.js'), /couple-pwa-v136/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v136'/);
+test('SW v137', () => {
+  assert.match(read('sw.js'), /couple-pwa-v137/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v137'/);
 });

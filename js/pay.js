@@ -85,7 +85,7 @@
     if (!container) return;
 
     const currentPerson = String(window.DB.currentPersonName || '');
-    if (!currentPerson) { container.innerHTML = '<p class="label-hint">Loading your pay…</p>'; return; }
+    if (!currentPerson) { if (!container.children.length) container.innerHTML = '<p class="label-hint">Loading your pay…</p>'; return; }
     try { state.shifts = await window.DB.listShifts(); }
     catch (err) { container.innerHTML = '<p class="label-hint label-error">' + escapeHtml(err?.message || 'Could not load your pay.') + '</p>'; return; }
     const memberNames = window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean);
@@ -187,7 +187,7 @@
     }
     const companyStats = Array.from(compStatsMap.values()).sort((a, b) => b.pay - a.pay || b.hours - a.hours);
 
-    container.innerHTML = `
+    const __html = `
       <div class="pay-hero-card">
         <div class="pay-hero-top">
           <div>
@@ -302,6 +302,7 @@
         </div>
       </details>
     `;
+    if (!window.UI.setHTML(container, __html)) return;
 
     container.querySelectorAll('[data-pay-delete-shift]').forEach(btn => btn.addEventListener('click', async () => {
       const target = monthShifts.find(x => String(x.id) === String(btn.dataset.payDeleteShift));

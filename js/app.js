@@ -149,6 +149,8 @@
 
   // ---- Refresh: re-pull shared settings, reload the active page from Supabase, show clear feedback ----
   let refreshing = false;
+  let lastDataAt = 0; // last successful data render; auto-refresh skips fresh data
+  const dataFresh = () => Date.now() - lastDataAt < 60000;
   function setSyncPill(text, cls = '') {
     const pill = $('sync-status');
     if (!pill) return;
@@ -172,7 +174,9 @@
 
   async function refreshCurrent({ silent = false } = {}) {
     if (refreshing) return;
+    if (silent && dataFresh()) return; // nothing to gain: page stays exactly as-is
     refreshing = true;
+    const keepY = window.scrollY;
     const btn = $('refresh-btn');
     if (!silent) {
       btn?.classList.add('is-spinning');
@@ -180,20 +184,24 @@
       setSyncPill('Syncing…', 'is-busy');
     }
     const active = currentTab || 'roster';
+    document.documentElement.dataset.refreshing = '1';
     try {
       await window.DB.pullSettings();
       if (active === 'roster' && window.RosterView?.refresh) {
         await window.RosterView.refresh();
         await renderAdminApprovals();
       } else {
-        await renderTab(active);
+        await renderTab(active, { refresh: true });
       }
+      lastDataAt = Date.now();
+      if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo(0, keepY);
       showSyncState();
     } catch (err) {
       console.error('Refresh failed:', err);
       setSyncPill('Offline', 'is-error');
       if (!silent) showToast(err?.message || 'Could not refresh. Check your connection and try again.', true);
     } finally {
+      delete document.documentElement.dataset.refreshing;
       refreshing = false;
       if (!silent) {
         btn?.classList.remove('is-spinning');
@@ -247,9 +255,11 @@
   }
 
   let switchSeq = 0;
+  let bootedTab = false;
   async function switchTabInner(tab) {
-    const seq = ++switchSeq;
     const safeTab = TABS.includes(tab) ? tab : 'roster';
+    if (bootedTab && safeTab === currentTab && !$('view-' + safeTab)?.classList.contains('hidden')) return;
+    const seq = ++switchSeq;
     currentTab = safeTab;
     setHeaderDate();
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
@@ -276,6 +286,7 @@
       if (seq !== switchSeq) return;
     }
     await renderTab(safeTab);
+    bootedTab = true;
     window.UI?.syncLock();
   }
 
@@ -288,7 +299,12 @@
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  async function renderTab(safeTab) {
+  async function renderTab(safeTab, { refresh = false } = {}) {
+    if (refresh) document.documentElement.dataset.refreshing = '1';
+    try { await renderTabInner(safeTab); lastDataAt = Date.now(); }
+    finally { if (refresh) delete document.documentElement.dataset.refreshing; }
+  }
+  async function renderTabInner(safeTab) {
     $('app-announcement')?.classList.toggle('hidden', safeTab !== 'home');
     if (safeTab === 'admin' && window.AdminView) await window.AdminView.render();
     if (safeTab === 'home' && window.HomeView) await window.HomeView.render();
@@ -430,7 +446,7 @@
       pendingTables.clear();
       try {
         if (tables.includes('settings')) await window.DB.pullSettings();
-        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) await renderTab(currentTab);
+        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) { const y = window.scrollY; await renderTab(currentTab, { refresh: true }); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
       } catch (err) {
         console.warn('Live update failed:', err);
       }
@@ -438,7 +454,7 @@
     // One listener for the life of the page, so signing in again does not stack handlers.
     onHouseholdChange = (table) => {
       pendingTables.add(table);
-      if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 400);
+      if (!realtimeTimer) realtimeTimer = setTimeout(flushRealtime, 800); // coalesce bursts into one silent update
     };
     // Phones drop the live connection whenever the app is in the background, and it reconnects by itself.
     // So there is no pop-up: the header only says "Offline" if it stays down while the app is open.
@@ -608,7 +624,7 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 30000 && safeToAutoRefresh()) refreshCurrent({ silent: true });
+    if (hiddenAt && Date.now() - hiddenAt > 60000 && safeToAutoRefresh()) refreshCurrent({ silent: true });
   });
   window.addEventListener('online', async () => {
     showSyncState();

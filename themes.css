@@ -2858,3 +2858,15 @@ textarea { min-height: 72px !important; }
   #view-pay .pay-rate-input { padding: 0 6px 0 28px !important; }
   #view-pay .pay-rate-control > i { left: 10px; }
 }
+
+/* ---------- v137: silent refresh — no blink, no scroll jump ---------- */
+/* Entrance animations play only on a real tab change. During any refresh
+   (header button, realtime, returning to the app) the page must stay
+   exactly as it was; only genuinely changed content updates in place. */
+html[data-refreshing] .tab-view:not(.hidden),
+html[data-refreshing] .tab-view:not(.hidden) > .card,
+html[data-refreshing] .tab-view:not(.hidden) > section.card,
+html[data-refreshing] .tab-view:not(.hidden) .mini-section,
+html[data-refreshing] .tab-view:not(.hidden) .home-page > * {
+  animation: none !important;
+}

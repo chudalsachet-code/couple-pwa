@@ -45,7 +45,7 @@
     const root = $('#view-expenses');
     if (!root) return;
     const seq = ++renderSeq;
-    root.innerHTML = '<div class="expense-loading">Loading…</div>';
+    if (!root.querySelector('.bills-dash')) root.innerHTML = '<div class="expense-loading">Loading…</div>'; // background refresh keeps current content, no spinner blink
     let rows;
     try { rows = await window.DB.listExpenses(); }
     catch (err) { if (seq !== renderSeq) return; root.innerHTML = `<section class="card expense-error"><strong>Could not load</strong><p>${esc(err.message)}</p><button type="button" class="btn-ghost" id="expense-retry">Try again</button></section>`; $('#expense-retry',root)?.addEventListener('click',render); return; }
@@ -209,7 +209,7 @@
     };
 
     if (seq !== renderSeq) return;
-    root.innerHTML = `
+    const __html = `
       <section class="expense-hero money-hero mini-hero bills-dash">
         <div class="dash-top">
           <div><span class="mini-hero-label">This month · ${esc(monthName)}</span>
@@ -340,6 +340,7 @@
           </form>
         </div>
       </section>` : ''}`;
+    if (!window.UI.setHTML(root, __html)) return;
 
     const sheet = window.UI.sheet($('#expense-form-card',root),{id:'expense',title:editing?'Edit':'Add transaction',button:'+ Add transaction',onClose:()=>{ addStep='chooser'; viaChooser=true; if(editingId||editingBillId){editingId=null;editingBillId=null;render();} }});
 
