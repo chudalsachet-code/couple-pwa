@@ -3915,44 +3915,42 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 /* v188: gap after dues pace text */
 .home-page .hm-dues-pace { margin: var(--space-3) 0 var(--gap-card); line-height: 1.45; }
 
-/* v191: To buy text hard right, above Saturday box edge */
-#view-home .home-page .hm-stat:last-child { padding-right: var(--card-pad) !important; }
-#view-home .home-page .hm-stat:last-child > span,
-#view-home .home-page .hm-stat:last-child > strong { width: 100%; text-align: right; justify-self: end; }
-
-/* v192: Bills tile text at tile edges */
-#view-expenses .bills-dash .dash-tile.tile-left { text-align:left !important; justify-items:start !important; }
-#view-expenses .bills-dash .dash-tile.tile-right { text-align:right !important; justify-items:end !important; }
-#view-expenses .bills-dash .dash-tile > * { width:100%; }
-#view-expenses .bills-dash .dash-tile.tile-left > * { text-align:left !important; }
-#view-expenses .bills-dash .dash-tile.tile-right > * { text-align:right !important; }
-
 /* v193: tabular digits on amounts only */
 .amt, .dash-tile strong, .hm-stat strong, .money-total, .expense-total, .stat-value { font-variant-numeric: tabular-nums; }
 
-/* v195: edge text, no side padding holding it back */
-#view-expenses .bills-dash .dash-tile.tile-left { padding-left: var(--space-3) !important; }
-#view-expenses .bills-dash .dash-tile.tile-right { padding-right: var(--space-3) !important; }
-#view-home .home-page .hm-stat:last-child { padding-right: var(--space-3) !important; }
-#view-home .home-page .hm-stat:first-child { padding-left: var(--space-3) !important; }
-
-/* v196: alignment undeniable — full-width children, text-align decides */
-#view-expenses .bills-dash .dash-tile { justify-items: stretch !important; padding: var(--space-3) !important; }
-#view-expenses .bills-dash .dash-tile > * { display: block; width: 100%; margin: 0; padding: 0; box-sizing: border-box; }
-#view-expenses .bills-dash .dash-tile.tile-left, #view-expenses .bills-dash .dash-tile.tile-left > * { text-align: left !important; }
-#view-expenses .bills-dash .dash-tile.tile-right, #view-expenses .bills-dash .dash-tile.tile-right > * { text-align: right !important; }
-#view-home .home-page .hm-stat:last-child { justify-items: stretch !important; padding-right: var(--card-pad) !important; text-align: right !important; }
-#view-home .home-page .hm-stat:last-child > span, #view-home .home-page .hm-stat:last-child > strong { display: block; width: 100%; margin: 0; text-align: right !important; }
-#view-home .home-page .hm-stat:first-child { justify-items: stretch !important; padding-left: var(--card-pad) !important; text-align: left !important; }
-#view-home .home-page .hm-stat:first-child > span, #view-home .home-page .hm-stat:first-child > strong { display: block; width: 100%; margin: 0; text-align: left !important; }
-
-/* v198: version line in More + alignment re-asserted as the final layer */
+/* v198: version line in More */
 .app-version { text-align: center; font-size: 11px; color: var(--sun-ink-2, inherit); opacity: .75; padding: var(--space-2) 0 var(--space-1); }
-#view-expenses .bills-dash .dash-tile { justify-items: stretch !important; padding: var(--space-3) !important; }
-#view-expenses .bills-dash .dash-tile > * { display: block; width: 100%; margin: 0; padding: 0; box-sizing: border-box; }
-#view-expenses .bills-dash .dash-tile.tile-left, #view-expenses .bills-dash .dash-tile.tile-left > * { text-align: left !important; }
-#view-expenses .bills-dash .dash-tile.tile-right, #view-expenses .bills-dash .dash-tile.tile-right > * { text-align: right !important; }
-#view-home .home-page .hm-stat:last-child { justify-items: stretch !important; padding-right: var(--card-pad) !important; text-align: right !important; }
-#view-home .home-page .hm-stat:last-child > span, #view-home .home-page .hm-stat:last-child > strong { display: block; width: 100%; margin: 0; text-align: right !important; }
-#view-home .home-page .hm-stat:first-child { justify-items: stretch !important; padding-left: var(--card-pad) !important; text-align: left !important; }
-#view-home .home-page .hm-stat:first-child > span, #view-home .home-page .hm-stat:first-child > strong { display: block; width: 100%; margin: 0; text-align: left !important; }
+
+/* v199: Bills tiles + Home stats, remade clean (single source).
+   Flex column: align-items puts every line at the chosen edge. */
+.bills-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-card); }
+.bills-tile {
+  display: flex; flex-direction: column; justify-content: center; gap: 0;
+  min-height: 64px; padding: var(--space-3); box-sizing: border-box;
+  border-radius: 16px; background: var(--hero-panel, rgba(255,255,255,.14));
+}
+.bills-tile--left { align-items: flex-start; text-align: left; }
+.bills-tile--right { align-items: flex-end; text-align: right; }
+.bills-tile span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--hero-ink-2); }
+.bills-tile strong { font-size: 19px; color: var(--hero-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bills-tile small { font-size: 12px; color: var(--hero-ink-2); }
+.home-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 64px; margin-bottom: var(--gap-section); overflow: hidden; box-sizing: border-box;
+  background: var(--sun-card); color: var(--sun-ink);
+  border: var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+}
+.home-stat {
+  display: flex; flex-direction: column; justify-content: center; gap: var(--space-1);
+  min-height: 64px; padding: var(--space-2) var(--space-3); box-sizing: border-box;
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer;
+}
+.home-stat + .home-stat { border-left: 1px solid var(--sun-line); }
+.home-stat--left { align-items: flex-start; text-align: left; padding-left: var(--card-pad); }
+.home-stat--center { align-items: center; text-align: center; }
+.home-stat--right { align-items: flex-end; text-align: right; padding-right: var(--card-pad); }
+.home-stat span { font-size: var(--font-label); line-height: 1.2; text-transform: uppercase; letter-spacing: .04em; color: var(--sun-ink-2); white-space: nowrap; }
+.home-stat strong { font-size: 20px; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sun-terra-text); }
+.home-stat strong .amt { font-size: inherit; }
+/* Robot picker: one ring only on the selected card (no slide-pill box) */
+.header-more-popover .bot-picker .bot-card[aria-checked="true"] { box-shadow: none; outline: none; }

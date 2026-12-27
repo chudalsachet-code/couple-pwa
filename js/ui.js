@@ -672,7 +672,6 @@
     ['.summary-strip', 'button.stat-card.is-active', 'card'],
     ['.admin-tabs', 'button[aria-selected="true"]', 'surface'],
     ['.theme-grid', 'button[aria-checked="true"]', 'ring'],
-    ['.bot-picker', 'button[aria-checked="true"]', 'ring'],
     ['.cal-grid', '.cal-day.is-selected .ad-num', 'circle'],
     ['.yr-year', '.yr-day.is-selected .yr-num', 'circle'],
     ['.add-chooser', '.add-option.is-suggested', 'ring'],

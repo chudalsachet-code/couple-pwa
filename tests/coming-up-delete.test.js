@@ -21,5 +21,5 @@ test('coming up: own events swipe-delete and tap to edit, partner view only', ()
   assert.match(roster, /state\.editingShiftId = id/);
   // Partner events: no delete button, labelled View only.
   assert.match(home, /isMine\(s\) \? '' : ' · View only'/);
-  assert.match(read('sw.js'), /couple-pwa-v198/);
+  assert.match(read('sw.js'), /couple-pwa-v199/);
 });

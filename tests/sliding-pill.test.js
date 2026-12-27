@@ -7,7 +7,7 @@ const ui = read('js/ui.js'), css = read('themes.css'), app = read('js/app.js');
 test('sliding pill groups cover nav, segmented, pickers, calendar', () => {
   for (const sel of ['.bottom-nav', '.cal-segmented', '.type-picker', '.cat-chips',
     '.ai-mode-switch', '.pay-person-strip', '.summary-strip', '.admin-tabs',
-    '.theme-grid', '.bot-picker', '.cal-grid', '.yr-year', '.add-chooser',
+    '.theme-grid', '.cal-grid', '.yr-year', '.add-chooser',
     '.hx-chips', '.type-chips', '.company-chips', '.wx-days', '[data-slide-pill]'])
     assert.ok(ui.includes(`'${sel}'`), sel);
 });
@@ -68,5 +68,5 @@ test('active backgrounds hand over to pill, colours are theme tokens', () => {
 test('reduced motion instant, cache v134', () => {
   assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ will-change: auto; \}/);
   assert.match(ui, /reducedMotion\(\) \|\| dist < 1/);
-  assert.match(read('sw.js'), /couple-pwa-v198/);
+  assert.match(read('sw.js'), /couple-pwa-v199/);
 });

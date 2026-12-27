@@ -21,4 +21,4 @@ test('masker and swipe observers are scoped to changed subtrees', () => {
   assert.match(ui, /scopes\.forEach\(scope => enhanceSwipeRows\(scope\)\)/);
   assert.doesNotMatch(ui, /requestAnimationFrame\(\(\) => \{ swipeEnhanceQueued = false; enhanceSwipeRows\(\); \}\)/);
 });
-test('sw v198', () => { assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v198/); });
+test('sw v199', () => { assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v199/); });

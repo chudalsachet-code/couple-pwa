@@ -30,7 +30,7 @@ test('offline fallback respects vibe and budget, AU + Nepal curated', () => {
   for (const idea of [...beach, ...big]) { assert.ok(idea.why && idea.when && idea.cost); }
 });
 
-test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v198', () => {
+test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v199', () => {
   assert.match(read('index.html'), /data-open-holiday[\s\S]*Holiday ideas/);
   assert.match(read('index.html'), /js\/holiday\.js/);
   assert.match(read('js/home.js'), /HolidayView\?\.homeCardHtml/);
@@ -44,7 +44,7 @@ test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v198', () =>
   assert.match(js, /Not Muse personally/);
   for (const v of ['Beach', 'City', 'Nature', 'Relax', 'Food']) assert.match(js, new RegExp(v));
   assert.match(read('sw.js'), /holiday\.js/);
-  assert.match(read('sw.js'), /couple-pwa-v198/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v198'/);
+  assert.match(read('sw.js'), /couple-pwa-v199/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v199'/);
   assert.match(read('themes.css'), /v176: Holiday ideas/);
 });

@@ -72,10 +72,10 @@
     const total = shifts.reduce((n, s) => n + hours(s), 0);
     const pay = shifts.reduce((n, s) => n + hours(s) * (window.DB.getRateForCompany(s.company, window.PayUtils.getDayType(s.shift_date)) || 0), 0);
     const toBuy = state.shopping.filter(i => !i.checked).length;
-    const stat = (tab, label, value, align='') => `<button type="button" class="hm-stat" data-go="${tab}"${align?` style="text-align:${align}"`:''}><span${align?` style="display:block;width:100%;text-align:${align}"`:''}>${label}</span><strong${align?` style="display:block;width:100%;text-align:${align}"`:''}>${value}</strong></button>`;
-    return `<section class="hm-stats" aria-label="Next seven days">
+    const stat = (tab, label, value, align) => `<button type="button" class="home-stat home-stat--${align}" data-go="${tab}"><span>${label}</span><strong>${value}</strong></button>`;
+    return `<section class="home-stats" aria-label="Next seven days">
         ${stat('roster', 'Hours · 7 days', total.toFixed(1) + 'h', 'left')}
-        ${stat('pay', 'Est. pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates')}
+        ${stat('pay', 'Est. pay', pay > 0 ? esc(window.Region.money(pay)) : 'Set rates', 'center')}
         ${stat('shopping', 'To buy', toBuy, 'right')}
       </section>
       <section class="hm-card hm-next7-card">
