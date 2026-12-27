@@ -124,9 +124,9 @@
   /* ---- Bills: hero full width, sections two-up ---- */
   #view-expenses:not(.hidden) {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px; align-items: stretch;
+    gap: 18px; align-items: start;
   }
-  #view-expenses .expense-hero, #view-expenses .expense-form-card {
+  #view-expenses .expense-hero, #view-expenses .expense-form-card, #view-expenses > .sheet-open {
     grid-column: 1 / -1; margin: 0;
   }
   #view-expenses .mini-section { margin: 0; }
@@ -304,7 +304,7 @@
      card. No blur, theme tokens only. */
   #view-home .home-page > *, #view-expenses > *, #view-pay > *,
   #view-reminders > * { min-width: 0; }
-  .hm-card, .mini-section, #view-pay .card, #view-reminders .card,
+  .hm-card, #view-pay .card, #view-reminders .card,
   .account-card, .admin-approval-card, .pd-card, .theme-card,
   .roster-insights-people > *, .pay-person-card {
     display: flex; flex-direction: column; height: 100%;
@@ -314,10 +314,9 @@
   .mini-section { padding: 18px; }
   .hm-card > :last-child, .mini-section > :last-child,
   #view-pay .card > :last-child { margin-bottom: 0; }
-  .hm-more, .mini-section .mini-empty, .account-actions,
+  .hm-more, .account-actions,
   .admin-approval-card .mini-btns, .theme-card .theme-swatches,
   .expense-form-actions { margin-top: auto; }
-  .mini-section .mini-empty { padding-top: 14px; }
 
   /* Card headers: title left, action/total right, one centre line */
   .hm-card-head, .mini-head, .expense-section-title,
@@ -815,20 +814,20 @@
   /* Sidebar real cascade guard: palette button margins and the
      slide-pill child rule must not turn the column into stretched
      rows. One explicit flex column, fixed 48px rows, 4px gaps. */
-  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill {
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6 {
     display: flex; flex-direction: column; flex-wrap: nowrap;
     justify-content: flex-start; align-content: flex-start; align-items: stretch;
     gap: 4px; padding: 24px 14px 20px;
     grid-template-columns: none; grid-template-rows: none;
   }
-  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill::before {
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6::before {
     flex: 0 0 auto; margin: 0; padding: 2px 12px 14px; line-height: 1.15;
   }
-  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill > button.nav-item {
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6 > button.nav-item {
     flex: 0 0 48px; height: 48px; min-height: 48px; max-height: 48px;
     margin: 0; padding: 7px 12px; box-sizing: border-box;
   }
-  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill > button.nav-item > .nav-ico {
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6 > button.nav-item > .nav-ico {
     width: 32px; height: 32px; flex: 0 0 32px; border-radius: 11px;
   }
 

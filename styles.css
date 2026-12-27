@@ -973,3 +973,45 @@ select:focus {
 .home-page .hm-due-date, .home-page .hm-row-date { font-weight: 700; white-space: nowrap; }
 .home-page .hm-dues-note, .home-page .hm-dues-pace { font-size: 12px; }
 .home-page .hm-toggle { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- Bills polish: SINGLE SOURCE (base, desktop + iPhone) ---- */
+#view-expenses .expense-hero { overflow: hidden; padding: 18px; }
+#view-expenses .expense-hero::before,
+#view-expenses .expense-hero::after { content: none !important; display: none !important; }
+#view-expenses .mini-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+#view-expenses .mini-stats > div {
+  display: grid; gap: 2px; align-content: center; min-height: 58px;
+  padding: 10px 12px; border-radius: 16px; box-sizing: border-box;
+  background: var(--hero-panel, rgba(255,255,255,.14)); box-shadow: none;
+}
+#view-expenses > .sheet-open {
+  align-self: start; justify-self: stretch; width: 100%;
+  height: 56px; min-height: 56px; max-height: 56px;
+  border-radius: 999px; font-size: 16px; box-sizing: border-box;
+}
+#view-expenses .mini-section { align-self: start; height: auto; }
+#view-expenses .mini-head .mini-add {
+  width: 40px; height: 40px; min-height: 40px; flex: 0 0 40px;
+  font-size: 22px; padding: 0;
+}
+#view-expenses .mini-empty { margin: 2px; padding: 6px 2px; text-align: left; }
+#view-expenses .mini-empty::before { content: none !important; display: none !important; }
+#view-expenses .mini-empty-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#view-expenses .mini-empty-add {
+  border: 0; background: transparent; padding: 6px 2px; min-height: 40px;
+  color: var(--sun-terra-text, var(--accent)); font: inherit; font-weight: 750; cursor: pointer;
+}
+/* Swipe delete: opaque row + clipped shell, action hidden until used */
+:root[data-palette] .swipe-shell { overflow: hidden; border-radius: 18px; background: var(--sun-card); }
+:root[data-palette] .swipe-shell > .swipe-row.mini-card,
+:root[data-palette] .swipe-shell > .swipe-row {
+  background: var(--sun-card); border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--sun-line, transparent);
+}
+.swipe-shell > .swipe-action { opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility .18s; }
+.swipe-shell.is-dragging > .swipe-action,
+.swipe-shell.is-swipe-open > .swipe-action,
+.swipe-shell:focus-within > .swipe-action { opacity: 1; visibility: visible; }
+@media (hover: hover) and (pointer: fine) {
+  .swipe-shell:hover > .swipe-action { opacity: 1; visibility: visible; }
+}

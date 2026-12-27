@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v117', () => {
+test('desktop.css is linked last and precached, SW v118', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v117/);
+  assert.match(read('sw.js'), /couple-pwa-v118/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -85,10 +85,10 @@ test('desktop cards align internally: stretch, pinned footers, fixed columns', (
   const css = read('desktop.css');
   for (const needle of [
     /#view-home \.home-page \{[^}]*align-items: stretch/,
-    /#view-expenses:not\(\.hidden\) \{[^}]*align-items: stretch/,
+    /#view-expenses:not\(\.hidden\) \{[^}]*align-items: start/,
     /#view-pay:not\(\.hidden\) \{[^}]*align-items: stretch/,
-    /\.hm-card, \.mini-section[\s\S]*?display: flex; flex-direction: column; height: 100%;/,
-    /\.hm-more, \.mini-section \.mini-empty[\s\S]*?margin-top: auto;/,
+    /\.hm-card, #view-pay \.card[\s\S]*?display: flex; flex-direction: column; height: 100%;/,
+    /\.hm-more, \.account-actions[\s\S]*?margin-top: auto;/,
     /\.mini-row \{\s*display: grid; grid-template-columns: 42px minmax\(0, 1fr\) auto 18px;/,
     /\.mini-row:not\(:has\(\.expense-row-icon\)\)/,
     /\.mini-end \{[^}]*min-width: 86px; text-align: right;/,
@@ -120,7 +120,7 @@ test('desktop roster screenshot fixes: header, panel, sidebar, robot', () => {
     /#view-roster \.roster-day-panel \{\s*top: 24px; overflow-x: hidden;/,
     /#view-roster \[data-slot="add"\] \.sheet-open \{\s*width: 100%; height: 52px;/,
     /\.roster-month-insights::before \{ display: none; \}/,
-    /has-slide-pill > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px;/,
+    /bottom-nav-6 > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px;/,
     /right: 24px !important; bottom: 18px !important; left: auto !important;/,
     /\.cal-day \.cal-dots \{\s*height: 6px; min-height: 6px;/,
   ]) assert.match(css, needle, String(needle));
@@ -140,6 +140,6 @@ test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
     /#view-home \.hm-hero h1 \{ font-size: 34px;/,
     /#view-home \.hm-next \{ padding: 15px 18px 15px 22px; \}/,
     /#view-home \.hm-stat \{[^}]*min-height: 64px;/,
-    /has-slide-pill > button\.nav-item \{[^}]*flex: 0 0 48px;[^}]*margin: 0;/,
+    /bottom-nav-6 > button\.nav-item \{[^}]*flex: 0 0 48px;[^}]*margin: 0;/,
   ]) assert.match(css, needle, String(needle));
 });

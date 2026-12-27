@@ -256,7 +256,7 @@
       </section>
       ${regularAvailable ? `<section class="card recurring-card mini-section inst-section">
         <div class="mini-head"><h3>Installments</h3><span>${nextPlan ? `Next ${money(nextPlanInfo.nextAmountCents/100)} · ${dateLabel(nextPlan.next_due)}` : ''}</span><button type="button" class="mini-add" id="installment-add-toggle" aria-label="Add installment">+</button></div>
-        ${plans.length ? activePlans.map(planCard).join('') + donePlans.map(planCard).join('') : '<p class="mini-empty">No installments yet.</p>'}
+        ${plans.length ? activePlans.map(planCard).join('') + donePlans.map(planCard).join('') : '<p class="mini-empty mini-empty-line">No installments yet. <button type="button" class="mini-empty-add" data-empty-add="installment">Add one</button></p>'}
       </section>
       <section class="card recurring-card mini-section">
         <div class="mini-head"><h3>Regular bills</h3><span>${money(billsStillToPay)} due</span><button type="button" class="mini-add" id="recurring-add-toggle" aria-label="Add regular bill">+</button></div>
@@ -470,6 +470,7 @@
     $('#recurring-add-toggle',root)?.addEventListener('click',()=>openChooser('regular'));
     $('#installment-add-toggle',root)?.addEventListener('click',()=>openChooser('installment'));
     $('#everyday-add-toggle',root)?.addEventListener('click',()=>openChooser('everyday'));
+    root.querySelectorAll('[data-empty-add]').forEach(b=>b.addEventListener('click',()=>openChooser(b.dataset.emptyAdd)));
     $('#expense-cancel',root).addEventListener('click',()=>{editingId=null;editingBillId=null;addStep='chooser';viaChooser=true;window.UI.setOpen('expense',false);render();});
 
     root.querySelectorAll('[data-covered]').forEach(input=>input.addEventListener('change',async()=>{

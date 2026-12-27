@@ -32,11 +32,11 @@ test('active backgrounds hand over to pill, colours are theme tokens', () => {
   assert.match(css, /\.bottom-nav\.has-slide-pill \.nav-item\.active/);
   assert.match(css, /\.slide-pill-accent \{ background: var\(--sun-terra-fill\)/);
   assert.match(css, /\.slide-pill-nav \{ background: var\(--nav-active-bg\)/);
-  assert.match(css, /\.has-slide-pill > :not\(\.slide-pill\) \{[^}]*transition: color/);
+  assert.match(css, /.has-slide-pill > :not\(\.slide-pill\) \{[^}]*transition: color/);
 });
 
-test('reduced motion instant, cache v117', () => {
+test('reduced motion instant, cache v118', () => {
   assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.slide-pill-go \{ animation: none !important; \}/);
   assert.match(ui, /reducedMotion\(\) \|\| dist < 1/);
-  assert.match(read('sw.js'), /couple-pwa-v117/);
+  assert.match(read('sw.js'), /couple-pwa-v118/);
 });

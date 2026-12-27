@@ -30,15 +30,15 @@ test('home quick actions are compact horizontal rows', () => {
 
 test('desktop sidebar rows are fixed and cannot stretch', () => {
   const css = read('desktop.css');
-  assert.match(css, /nav\.bottom-nav\.bottom-nav-6\.has-slide-pill \{[^}]*display: flex; flex-direction: column;[^}]*justify-content: flex-start;[^}]*gap: 4px;/);
-  assert.match(css, /has-slide-pill > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px; min-height: 48px; max-height: 48px;[^}]*margin: 0;/);
+  assert.match(css, /nav\.bottom-nav\.bottom-nav-6\ \{[^}]*display: flex; flex-direction: column;[^}]*justify-content: flex-start;[^}]*gap: 4px;/);
+  assert.match(css, /bottom-nav-6 > button\.nav-item \{[^}]*flex: 0 0 48px; height: 48px; min-height: 48px; max-height: 48px;[^}]*margin: 0;/);
 });
 
-test('home hierarchy compact and SW v117', () => {
+test('home hierarchy compact and SW v118', () => {
   const css = read('themes.css');
   assert.match(css, /\.home-page \.hm-hero \{ padding: 18px; border-radius: 24px; \}/);
   assert.match(css, /\.home-page \.hm-stat \{[^}]*min-height: 64px;/);
   assert.match(css, /\.home-page \.hm-card \{ padding: 16px; border-radius: 22px;/);
-  assert.match(read('sw.js'), /couple-pwa-v117/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v117'/);
+  assert.match(read('sw.js'), /couple-pwa-v118/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v118'/);
 });
