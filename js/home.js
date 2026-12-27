@@ -146,13 +146,13 @@
     return `<section class="hm-card hm-dues-card">
       <div class="hm-card-head"><h2>Next Dues &amp; Target Needed</h2><button type="button" class="hm-add" data-go="expenses" data-add="recurring">+ Add bill</button></div>
       <div class="hm-dues-totals"><div><small>Total due (overdue + next 30 days)</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Amount still needed</small><strong>${money(gap)}</strong></div></div>
-      <div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
-      <div class="hm-dues-pace">${summary.totalCents ? `${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day over 30 days).` : 'Your upcoming bills are covered.'}` : 'No active bills due in the next 30 days.'}</div>
+      ${summary.upcoming.length ? `<div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
+      <div class="hm-dues-pace">${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day).` : 'Your upcoming bills are covered.'}</div>` : ''}
       ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
         <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${window.Settle.isInstallment(item) ? `Installment ${window.Settle.installmentInfo(item).paymentsMade+1} of ${window.Settle.installmentInfo(item).paymentsTotal}` : esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' set aside':''}</small></span>
         <strong class="hm-due-amount">${money(window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button><button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-recurring="${esc(item.id)}" aria-label="Delete ${esc(item.description)}">Delete</button>
-      </div>`).join('') : '<p class="hm-empty">No active bills due in the next 30 days.</p>'}
-      <small class="hm-dues-note">Upcoming active bills · next 30 days. Set-aside amounts are managed in Expenses.</small>
+      </div>`).join('') : '<p class="hm-empty hm-dues-empty">No active bills due · Next 30 days</p>'}
+      ${summary.upcoming.length ? '<small class="hm-dues-note">Next 30 days</small>' : ''}
     </section>`;
   }
 

@@ -334,7 +334,7 @@
     font-variant-numeric: tabular-nums; }
   .mini-head .mini-add { margin-left: 0; }
   .hm-add, .mini-add { display: inline-flex; align-items: center;
-    justify-content: center; min-height: 40px; line-height: 1; }
+    justify-content: center; height: 38px; min-height: 38px; line-height: 1; }
 
   /* Amounts/pills: tabular, never wrap, vertically centred */
   .mini-end strong, .hm-due-amount, .hm-recent-amount, .pay-comp-amt,
@@ -421,7 +421,8 @@
     box-sizing: border-box; line-height: 1.15;
   }
   .hm-event {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: "icon copy away";
     align-items: center; gap: 12px; width: 100%; min-height: 64px;
     box-sizing: border-box; text-align: left;
   }
@@ -438,11 +439,13 @@
   }
   .hm-due-row {
     display: grid; align-items: center; gap: 12px; min-height: 62px;
-    grid-template-columns: 42px 76px minmax(0, 1fr) auto auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: "icon date amount" "icon copy paid";
   }
   .hm-recent-row {
-    display: grid; align-items: center; gap: 12px; min-height: 62px;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
+    display: grid; align-items: center; gap: 12px; min-height: 64px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: "icon copy amount";
   }
   .hm-row { display: grid; grid-template-columns: 84px minmax(0, 1fr);
     align-items: center; gap: 12px; min-height: 54px; }

@@ -8,10 +8,10 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('desktop.css is linked last and precached, SW v122', () => {
+test('desktop.css is linked last and precached, SW v123', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v122/);
+  assert.match(read('sw.js'), /couple-pwa-v123/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -93,8 +93,8 @@ test('desktop cards align internally: stretch, pinned footers, fixed columns', (
     /\.mini-row:not\(:has\(\.expense-row-icon\)\)/,
     /\.mini-end \{[^}]*min-width: 86px; text-align: right;/,
     /font-variant-numeric: tabular-nums; white-space: nowrap;/,
-    /\.hm-due-row \{[\s\S]*?grid-template-columns: 42px 76px minmax\(0, 1fr\) auto auto;/,
-    /\.hm-event \{\s*display: grid; grid-template-columns: 52px minmax\(0, 1fr\) auto;/,
+    /\.hm-due-row \{[\s\S]*?grid-template-columns: 40px minmax\(0, 1fr\) auto;/,
+    /\.hm-event \{\s*display: grid; grid-template-columns: 44px minmax\(0, 1fr\) auto;/,
     /\.pay-comp-top \{ display: flex; align-items: center;/,
     /\.pay-comp-amt \{ margin-left: auto;/,
     /\.shift-row \{\s*display: grid; grid-template-columns: minmax\(0, 1fr\) auto;/,

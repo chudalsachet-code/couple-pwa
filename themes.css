@@ -2172,3 +2172,79 @@ html{scroll-padding-top:calc(90px + env(safe-area-inset-top,0px));
 :root[data-palette="patro"] .swipe-shell,:root[data-palette="glass"] .swipe-shell{
   border-radius:22px}
 }
+
+/* ---------- Home rows (v123, mobile + desktop consistency) ----------
+   Root cause of the crushed Recent rows: the v122 mobile layer gave
+   .hm-category-symbol `grid-area:sym`, but .hm-recent-row/.hm-event
+   defined no named areas, so the browser invented implicit tracks —
+   name crushed into column 1, amount beside it, icon bottom-right,
+   row stretched huge. Every Home row now declares explicit areas
+   and every child is placed in one: 40px icon | name/meta | amount. */
+.home-page .hm-recent-row{
+  display:grid;grid-template-columns:40px minmax(0,1fr) auto;
+  grid-template-areas:"icon copy amount";grid-template-rows:auto;
+  gap:12px;align-items:center;height:auto;min-height:64px;
+  padding:10px 12px;box-sizing:border-box}
+.home-page .hm-event{
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;
+  grid-template-areas:"icon copy away";grid-template-rows:auto;
+  gap:12px;align-items:center;height:auto;min-height:64px;
+  padding:10px 12px;box-sizing:border-box}
+.home-page .hm-due-row{
+  display:grid;grid-template-columns:40px minmax(0,1fr) auto;
+  grid-template-areas:"icon date amount" "icon copy paid";
+  grid-template-rows:auto auto;column-gap:12px;row-gap:2px;
+  align-items:center;height:auto;min-height:64px;
+  padding:10px 12px;box-sizing:border-box}
+.home-page .hm-row{
+  display:grid;grid-template-columns:64px minmax(0,1fr);
+  grid-template-areas:"date copy";grid-template-rows:auto;
+  gap:12px;align-items:center;height:auto;min-height:56px;
+  padding:8px 12px;box-sizing:border-box}
+.home-page .hm-category-symbol{grid-area:icon;width:40px;height:40px;
+  min-width:40px;display:grid;place-items:center;align-self:center}
+.home-page .hm-date-badge{grid-area:icon;width:44px;height:44px;
+  display:grid;place-content:center;text-align:center;line-height:1.1}
+.home-page .hm-recent-copy,.home-page .hm-event-text,
+.home-page .hm-due-name{grid-area:copy;min-width:0;display:grid;gap:2px;
+  align-content:center}
+.home-page .hm-row>span:nth-child(2){grid-area:copy;min-width:0;
+  display:grid;gap:2px;align-content:center}
+.home-page .hm-recent-amount,.home-page .hm-due-amount{grid-area:amount;
+  text-align:right;white-space:nowrap;align-self:center}
+.home-page .hm-event>em{grid-area:away;white-space:nowrap;align-self:center}
+.home-page .hm-due-date{grid-area:date;align-self:end}
+.home-page .hm-due-paid{grid-area:paid;justify-self:end;align-self:center;
+  min-height:40px;padding:0 14px}
+.home-page .hm-row-date{grid-area:date;align-self:center}
+.home-page .hm-recent-copy strong,.home-page .hm-recent-copy small,
+.home-page .hm-event-text strong,.home-page .hm-event-text small,
+.home-page .hm-due-name strong,.home-page .hm-due-name small,
+.home-page .hm-row>span:nth-child(2) strong,
+.home-page .hm-row>span:nth-child(2) small{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+/* Swipe shell must not stretch the row or show a dark slab */
+.home-page .swipe-shell{height:auto;margin-bottom:8px}
+.home-page .swipe-shell>.hm-recent-row.swipe-row,
+.home-page .swipe-shell>.hm-due-row.swipe-row,
+.home-page .swipe-shell>.hm-event.swipe-row,
+.home-page .swipe-shell>.hm-row.swipe-row{
+  height:auto;padding:10px 12px;background:var(--sun-recess);
+  border-radius:16px;border-top:0}
+.home-page .hm-due-row,.home-page .hm-recent-row,.home-page .hm-event{
+  border-top:0}
+/* Section-head buttons: small pills, not giant */
+.home-page .hm-card-head{align-items:center}
+.home-page .hm-add{height:38px;min-height:38px;max-height:40px;
+  padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;
+  display:inline-flex;align-items:center;white-space:nowrap}
+/* Empty states: one quiet line, no sun doodle, no centred block */
+.home-page .hm-empty{padding:8px 2px;margin:0;text-align:left;
+  font-size:14px;color:var(--sun-ink-2)}
+.home-page .hm-empty::before{content:none!important;display:none!important}
+.home-page .hm-dues-note{display:block;margin-top:8px;color:var(--sun-ink-2)}
+/* Pearl Glass dark: calm the heavy card gradient on Home */
+:root[data-palette="glass"][data-theme="dark"] .home-page .hm-card{
+  background:linear-gradient(160deg,rgba(70,95,112,.20),rgba(28,40,50,.26)) padding-box,
+    var(--glass-edge) border-box;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--sun-shadow)}
