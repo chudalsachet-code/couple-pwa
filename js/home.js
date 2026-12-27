@@ -208,7 +208,7 @@
     const mine = state.rows.filter(isMine);
     if (!window.UI.setHTML(root, `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${window.FoodView?.homeCardHtml?.() || ''}${window.HolidayView?.homeCardHtml?.() || ''}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`)) return;
 
-    root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
+    root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', (e) => { if (e.target.closest('[data-home-delete-upcoming], .swipe-action')) return;
       const { go, add, date } = button.dataset;
       if (go === 'ai') return window.AIWidget?.openPage?.();
       if (go === 'chat') { window.AIView?.setMode?.('household'); return window.AIWidget?.open?.(); }
@@ -232,12 +232,12 @@
     root.querySelectorAll('.hm-event[data-go]').forEach(el => el.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
     }));
-    const homeDelete = (selector, find, message, remove) => root.querySelectorAll(selector).forEach(button => button.addEventListener('click', async () => {
+    const homeDelete = (selector, find, message, remove) => root.querySelectorAll(selector).forEach(button => button.addEventListener('click', async (e) => { e.preventDefault(); e.stopPropagation();
       const item = find(button); if (!item || button.disabled) return;
       if (!await window.UI.confirm(message(item))) return;
       button.disabled = true;
       try { await remove(item); await refresh(); }
-      catch (err) { window.UI.notify(err.message); button.disabled = false; }
+      catch (err) { window.UI.notify('Could not delete: ' + (err.message || err)); button.disabled = false; }
     }));
     homeDelete('[data-home-delete-recurring]',
       b => state.recurring?.find(x => String(x.id) === b.dataset.homeDeleteRecurring),

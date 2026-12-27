@@ -1174,7 +1174,7 @@
     e.preventDefault();
     requestSwipeDelete(shell);
   });
-  window.addEventListener('scroll', () => { if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
+  let scrollIdle; window.addEventListener('scroll', () => { document.documentElement.classList.add('is-scrolling'); clearTimeout(scrollIdle); scrollIdle=setTimeout(()=>document.documentElement.classList.remove('is-scrolling'),120); if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeSwipe());
 
   // Amount privacy (banking style): amounts in Home/Pay/Bills cards are

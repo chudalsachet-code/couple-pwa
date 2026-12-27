@@ -3963,3 +3963,8 @@ html, body { touch-action: pan-x pan-y; }
 
 /* v201: no overscroll past page end */
 html, body { overscroll-behavior: none; }
+
+/* v202: smoother scroll, no visual change */
+.home-page > section, .home-page > .hm-actions { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+html.is-scrolling .ai-widget-launcher *, html.is-scrolling .hm-hero::after { animation-play-state: paused !important; }
+body { -webkit-overflow-scrolling: touch; }
