@@ -39,9 +39,9 @@ test('field shake: clears on correction, reduced motion ring only', () => {
   assert.match(ui, /if \(!reducedMotion\(\)\) \{[^}]*field-shake/);
 });
 
-test('field shake: explicit amount/rate spots wired, SW v115 total', () => {
+test('field shake: explicit amount/rate spots wired, SW v116 total', () => {
   assert.match(read('js/expenses.js'), /shakeFields\?\.\(\[input\], 'Enter amount paid\.'\)/);
   assert.match(read('js/expenses.js'), /shakeFields\?\.\(\[input\], 'Enter repayment amount\.'\)/);
   assert.match(read('js/pay.js'), /shakeFields\?\.\(\[input\]/);
-  assert.match(read('sw.js'), /couple-pwa-v115/);
+  assert.match(read('sw.js'), /couple-pwa-v116/);
 });

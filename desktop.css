@@ -835,6 +835,56 @@
     flex: 0 0 52px; height: 52px; min-height: 52px; margin: 0;
   }
 
+
+  /* Home polish v116: compact actions, no stretched sidebar rows.
+     The old span:not(...) next-shift rule had higher specificity than
+     the when rule and centred the date over the countdown; the new
+     main/meta wrappers make that overlap structurally impossible. */
+  #view-home .home-page { gap: 16px; }
+  #view-home .hm-hero { padding: 20px 22px; border-radius: 24px; }
+  #view-home .hm-hero h1 { font-size: 32px; margin-bottom: 12px; }
+  #view-home .hm-next {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    column-gap: 24px; padding: 15px 18px 15px 22px;
+  }
+  #view-home .hm-next-main, #view-home .hm-next-meta { min-width: 0; }
+  #view-home .hm-next-when { white-space: normal; overflow-wrap: anywhere; }
+  #view-home .hm-next .hm-next-countdown { position: static; justify-self: end; margin: 0; }
+  #view-home .hm-stats { gap: 12px; }
+  #view-home .hm-stat { min-height: 62px; padding: 11px 15px; }
+  #view-home .hm-card { padding: 18px; border-radius: 22px; }
+  #view-home .hm-actions {
+    align-self: start; height: auto; grid-auto-rows: 64px; gap: 10px;
+  }
+  #view-home .hm-actions button {
+    height: 64px; min-height: 64px; justify-content: flex-start;
+    padding: 10px 14px; border-radius: 18px;
+  }
+  #view-home .hm-actions button > span:first-child {
+    width: 40px; height: 40px; flex: 0 0 40px;
+  }
+  #view-home .hm-day { min-height: 70px; }
+
+  /* Sidebar real cascade guard: palette button margins and the
+     slide-pill child rule must not turn the column into stretched
+     rows. One explicit flex column, fixed 48px rows, 4px gaps. */
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill {
+    display: flex; flex-direction: column; flex-wrap: nowrap;
+    justify-content: flex-start; align-content: flex-start; align-items: stretch;
+    gap: 4px; padding: 24px 14px 20px;
+    grid-template-columns: none; grid-template-rows: none;
+  }
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill::before {
+    flex: 0 0 auto; margin: 0; padding: 2px 12px 14px; line-height: 1.15;
+  }
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill > button.nav-item {
+    flex: 0 0 48px; height: 48px; min-height: 48px; max-height: 48px;
+    margin: 0; padding: 7px 12px; box-sizing: border-box;
+  }
+  :root[data-palette] .app-shell nav.bottom-nav.bottom-nav-6.has-slide-pill > button.nav-item > .nav-ico {
+    width: 32px; height: 32px; flex: 0 0 32px; border-radius: 11px;
+  }
+
   /* Swipe-to-delete: hover/focus reveals the Delete action */
   .swipe-shell { margin-bottom: 0; }
   #view-expenses .swipe-shell { margin-bottom: 10px; }

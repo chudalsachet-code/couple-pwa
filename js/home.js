@@ -56,11 +56,11 @@
       <h1>${greeting}, ${esc(person)}</h1>
       <button type="button" class="hm-next${next ? ' has-company' : ''}" data-go="roster" ${next ? `data-date="${esc(next.s.shift_date)}" style="${window.UI.companyVars(companyColor)}"` : 'data-add="shift"'}>
         <span class="hm-next-bar" aria-hidden="true"></span>
-        <span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
-        ${next ? `<strong><span class="company-pill hm-company-pill">${esc(title(next.s))}</span></strong>
-          <span class="hm-next-when">${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>
-          <em>${running ? 'Ends in ' + countdown(next.t.to - now) : 'Starts in ' + countdown(next.t.from - now)}</em>`
-        : '<strong>Nothing scheduled</strong><span>Tap to add your next shift.</span>'}
+        <span class="hm-next-main"><span class="hm-next-label">${running ? 'On shift now' : 'Your next shift'}</span>
+        ${next ? `<strong><span class="company-pill hm-company-pill">${esc(title(next.s))}</span></strong></span>
+          <span class="hm-next-meta"><span class="hm-next-when">${esc(dayLabel(next.s.shift_date, today))} · ${esc(timeRange(next.s))}</span>
+          <em class="hm-next-countdown">${running ? 'Ends in ' + countdown(next.t.to - now) : 'Starts in ' + countdown(next.t.from - now)}</em></span>`
+        : '<strong>Nothing scheduled</strong></span><span class="hm-next-meta"><span class="hm-next-when">Tap to add your next shift.</span></span>'}
       </button>
     </section>`;
   }

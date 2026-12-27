@@ -94,7 +94,7 @@ test('one open, intent lock, scroll/tab close, keyboard, hover, reduced motion',
   assert.match(css, /touch-action: pan-y/);
 });
 
-test('SW v115', () => {
-  assert.match(read('sw.js'), /couple-pwa-v115/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v115'/);
+test('SW v116', () => {
+  assert.match(read('sw.js'), /couple-pwa-v116/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v116'/);
 });
