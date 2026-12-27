@@ -19,6 +19,7 @@
   const PALETTES = [
     { id: 'patro', name: 'Patro Crimson', sw: ['#FBF0EE', '#D92B2B', '#1A1A1F'], bg: ['#FBF0EE', '#0D0D10'] },
     { id: 'porch', name: 'Porch Light', note: 'Signature · the sky follows your day', sw: ['#F3F1FA', '#4736B0', '#FFC364'], bg: ['#F3F1FA', '#0C0D1F'] },
+    { id: 'contrast', name: 'Adaptive Contrast', note: 'Bold colour blocks · text adapts', sw: ['#FFD60A', '#5B21B6', '#D81B60'], bg: ['#FFF6E0', '#12081F'] },
     { id: 'glass', name: 'Pearl Glass', sw: ['#EEF4F6', '#B9D2DA', '#0E5A6D'], bg: ['#EEF4F6', '#10161C'] },
     { id: 'sunlit', name: 'Sunlit Kitchen', sw: ['#F7F3EC', '#C0562F', '#C99A2C'], bg: ['#F7F3EC', '#241B16'] },
     { id: 'terracotta', name: 'Terracotta Courtyard', sw: ['#F6E8D8', '#B8502A', '#6B7A3F'], bg: ['#F6E8D8', '#241A12'] },

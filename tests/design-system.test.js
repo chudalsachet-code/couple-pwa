@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const layer = () => {
   const css = read('themes.css');
-  return css.slice(css.indexOf('v134: one design system'));
+  return css.slice(css.indexOf('v134: one design system'), css.indexOf('v174: Adaptive'));
 };
 
 test('v134 design tokens defined once, derived from theme', () => {
@@ -58,6 +58,6 @@ test('ai.css uses same tokens, AI selectors only', () => {
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v173/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v173'/);
+  assert.match(read('sw.js'), /couple-pwa-v174/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v174'/);
 });

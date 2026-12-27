@@ -39,6 +39,6 @@ test('home hierarchy compact and SW v142', () => {
   assert.match(css, /\.home-page \.hm-hero \{ padding: 18px; border-radius: 24px; \}/);
   assert.match(css, /\.home-page \.hm-stat \{[^}]*min-height: 64px;/);
   assert.match(css, /\.home-page \.hm-card \{ padding: 16px; border-radius: 22px;/);
-  assert.match(read('sw.js'), /couple-pwa-v173/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v173'/);
+  assert.match(read('sw.js'), /couple-pwa-v174/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v174'/);
 });
