@@ -1759,5 +1759,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, relativeDayLabel, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

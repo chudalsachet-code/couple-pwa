@@ -118,6 +118,18 @@
             <label class="theme-switch"><span>Show BS dates</span><input type="checkbox" role="switch" data-bs-toggle aria-label="Show BS dates" /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
             <button type="button" class="header-menu-item" data-open-owner hidden><span data-icon="shield"></span><span>Admin dashboard</span></button>
+            <details class="transfer-menu">
+              <summary class="header-menu-item"><span data-icon="history"></span><span>Export &amp; import</span><span class="theme-chev" aria-hidden="true">›</span></summary>
+              <div class="transfer-list">
+                <button type="button" class="header-menu-item" data-transfer="roster-csv"><span>Roster CSV</span><span class="transfer-status" aria-hidden="true"></span></button>
+                <button type="button" class="header-menu-item" data-transfer="roster-ics"><span>Roster calendar (.ics)</span><span class="transfer-status" aria-hidden="true"></span></button>
+                <button type="button" class="header-menu-item" data-transfer="pay-csv"><span>Pay this month CSV</span><span class="transfer-status" aria-hidden="true"></span></button>
+                <button type="button" class="header-menu-item" data-transfer="backup"><span>Household backup (JSON)</span><span class="transfer-status" aria-hidden="true"></span></button>
+                <button type="button" class="header-menu-item" data-transfer="accounts"><span>Account list CSV</span><span class="transfer-status" aria-hidden="true"></span></button>
+                <button type="button" class="header-menu-item" data-transfer="import"><span>Import calendar (.ics)</span><span class="transfer-status" aria-hidden="true"></span></button>
+                <input type="file" id="transfer-file" accept=".ics,text/calendar" hidden>
+              </div>
+            </details>
             <button id="logout-btn" type="button" class="header-menu-item logout-control"><span
                 data-icon="logout"></span><span>Log out</span></button>
             <div class="bot-settings">
@@ -200,6 +212,7 @@
   <script src="./js/account.js"></script>
   <script src="./js/admin.js"></script>
   <script src="./js/share-route.js"></script>
+  <script src="./js/transfers.js"></script>
   <script src="./js/app.js"></script>
 </body>
 

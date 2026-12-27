@@ -382,6 +382,145 @@ a { color: var(--sun-terra-text); }
   backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
 }
 
+/* ==========================================================================
+   Signature theme: Porch Light.
+   The lamp left on for whoever gets home late. Twilight lavender by day,
+   deep indigo with lamp amber after dark, and a hero sky that follows the
+   sun-morning/day/evening/night class js/ui.js already keeps on <html>.
+   ========================================================================== */
+:root[data-palette="porch"] {
+  --sun-paper:#F3F1FA; --sun-card:#FEFDFF; --sun-recess:#EBE7F6; --sun-recess-2:#DED8EF;
+  --sun-ink:#1E1A38; --sun-ink-2:#4B4570; --sun-terra:#5B49D6; --sun-terra-deep:#3F2F9E;
+  --sun-sage:#2F7D6D; --sun-sage-deep:#1F6255; --sun-mustard:#C98A12; --sun-mustard-soft:#FFD58F;
+  --sun-night:#33406E; --sun-line:rgba(46,36,110,.12); --sun-line-2:rgba(46,36,110,.28);
+  --sun-wash:rgba(91,73,214,.09); --sun-wash-2:rgba(255,186,84,.16);
+  --sun-shadow:0 1px 2px rgba(38,28,92,.06),0 10px 28px rgba(38,28,92,.08);
+  --sun-shadow-lift:0 2px 6px rgba(38,28,92,.08),0 18px 44px rgba(38,28,92,.15);
+  --sun-serif:ui-rounded,"SF Pro Rounded","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --sun-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+  --accent-fill:linear-gradient(145deg,#5443C4,#3F2F9E 80%);
+  --danger-fill:#A52A3C; --radius:22px;
+  --hero-ink:#1E1A38; --hero-ink-2:#39335F;
+  --sun-terra-text:#43329F; --sun-sage-text:#1C594D; --sun-mustard-text:#704A00; --sun-night-text:#33406E;
+  --sun-terra-fill:#4736B0; --success-fill:#2A7463; --warn:#704A00; --danger:#9C2637;
+}
+
+:root[data-palette="porch"][data-theme="dark"] {
+  --sun-paper:#0C0D1F; --sun-card:#161831; --sun-recess:#1F2242; --sun-recess-2:#2A2E55;
+  --sun-ink:#F7F2E7; --sun-ink-2:#C7C2E0; --sun-terra:#FFC364; --sun-terra-deep:#8A5200;
+  --sun-sage:#7FDDBF; --sun-sage-deep:#9AE7CF; --sun-mustard:#FFC364; --sun-mustard-soft:#FFD58F;
+  --sun-night:#A9B8FF; --sun-line:rgba(201,196,255,.13); --sun-line-2:rgba(201,196,255,.30);
+  --sun-wash:rgba(255,195,100,.08); --sun-wash-2:rgba(120,110,255,.10);
+  --sun-shadow:0 1px 2px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.42);
+  --sun-shadow-lift:0 2px 8px rgba(0,0,0,.5),0 22px 52px rgba(0,0,0,.55);
+  --accent-fill:linear-gradient(145deg,#945A05,#7A4700 80%);
+  --danger-fill:#B02A3E; --scrim:rgba(3,4,14,.68);
+  --hero-ink:#FBF6EA; --hero-ink-2:#D6D1EC;
+  --sun-terra-text:#FFC873; --sun-sage-text:#86E0C3; --sun-mustard-text:#FFD28A; --sun-night-text:#B7C3FF;
+  --sun-terra-fill:#8A5200; --success-fill:#2C7561; --warn:#FFDCA0; --danger:#FFA3AE;
+}
+
+:root[data-palette="porch"].sun-morning {
+  --hero-bg:
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#FFE0C8,#F8DCEC 55%,#E7E1FB);
+  --porch-lamp:.38;
+}
+:root[data-palette="porch"].sun-day {
+  --hero-bg:
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#D6EAFF,#E8EEFF 55%,#F6F3FF);
+  --porch-lamp:.20;
+}
+:root[data-palette="porch"].sun-evening {
+  --hero-bg:
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#FFD6BD,#F3CDE4 55%,#DAD3F7);
+  --porch-lamp:.60;
+}
+:root[data-palette="porch"].sun-night {
+  --hero-bg:
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#D9D6F6,#E8E5FB 55%,#F5F3FF);
+  --porch-lamp:.52;
+}
+:root[data-palette="porch"][data-theme="dark"].sun-morning {
+  --hero-bg:
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#43294A,#252250 55%,#161831);
+  --porch-lamp:.38;
+}
+:root[data-palette="porch"][data-theme="dark"].sun-day {
+  --hero-bg:
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#1D3766,#1B2552 55%,#161831);
+  --porch-lamp:.20;
+}
+:root[data-palette="porch"][data-theme="dark"].sun-evening {
+  --hero-bg:
+    radial-gradient(1.2px 1.2px at 12% 14%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 31% 8%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 48% 22%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 63% 11%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 94% 48%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 73% 6%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#4C2638,#2C2152 55%,#161831);
+  --porch-lamp:.60;
+}
+:root[data-palette="porch"][data-theme="dark"].sun-night {
+  --hero-bg:
+    radial-gradient(1.2px 1.2px at 12% 14%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 31% 8%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 48% 22%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 63% 11%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 94% 48%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.2px 1.2px at 73% 6%,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(circle at 88% 16%,rgba(255,190,90,var(--porch-lamp)),transparent 38%),
+    linear-gradient(168deg,#090B1E,#141840 55%,#161831);
+  --porch-lamp:.52;
+}
+
+:root[data-palette="porch"] body::after { opacity: 0; }
+:root[data-palette="porch"] h1, :root[data-palette="porch"] h2, :root[data-palette="porch"] h3 { letter-spacing: -.015em; }
+/* Header controls in lamp amber rather than the default sage. */
+:root[data-palette="porch"][data-theme="dark"] .app-header :is(button, summary) { color: var(--sun-terra-text); }
+/* A thin line of window light along the top of every card. */
+:root[data-palette="porch"] .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), var(--sun-shadow); }
+:root[data-palette="porch"][data-theme="dark"] .card { box-shadow: inset 0 1px 0 rgba(255,214,150,.10), var(--sun-shadow); }
+/* The lamp breathes: opacity only, so it stays on the compositor. */
+:root[data-palette="porch"] .hm-hero { position: relative; overflow: hidden; isolation: isolate; }
+:root[data-palette="porch"] .hm-hero::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  top: -70px; right: -54px; width: 190px; height: 190px; border: 0; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,184,76,.42), transparent 68%);
+  animation: porch-breathe 6s ease-in-out infinite;
+}
+@keyframes porch-breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+/* Lamplight on the tab you are on. */
+:root[data-palette="porch"] { --nav-active-bg: color-mix(in srgb, var(--sun-terra) 14%, var(--sun-card)); --nav-active-ink: var(--sun-terra-text); }
+:root[data-palette="porch"][data-theme="dark"] .slide-pill-nav {
+  box-shadow: inset 0 0 0 1px rgba(255,195,100,.28), 0 0 18px rgba(255,195,100,.20);
+}
+
+/* Its card leads the theme picker: a small dusk sky. */
+.theme-card[data-palette-pick="porch"] {
+  grid-column: 1 / -1; order: -1; min-height: 92px; color: #FFF6E8;
+  background: radial-gradient(circle at 86% 62%, rgba(255,195,100,.55), transparent 30%),
+    linear-gradient(120deg, #141840, #35276A 58%, #6A3658);
+}
+.theme-card[data-palette-pick="porch"] small { display: block; margin-top: 3px; font-size: 12px; color: #E4DEF5; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-palette="porch"] .hm-hero::after { animation: none; opacity: .7; }
+}
+
+/* Cross-fade fallback for browsers without View Transitions (iOS 16/17). */
+html.theme-fading, html.theme-fading body, html.theme-fading body * {
+  transition: background-color .32s ease, color .32s ease, border-color .32s ease !important;
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; }
+
 /* ---------- Patro Crimson (default) — Hamro-Patro-inspired, original art ---------- */
 :root[data-palette="patro"] {
   --sun-paper:#FBF0EE; --sun-card:#FFF9F7; --sun-recess:#F7E3DF; --sun-recess-2:#EFD0CB;
@@ -3037,3 +3176,33 @@ html[data-booting] #auth-screen { display: none !important; }
 
 /* v142: page never glides after a form closes */
 html { scroll-behavior: auto !important; }
+
+/* v143 fixes */
+/* Masked amounts follow their heading's ink (ios.css forced them white). */
+.pay-hero-card :not(button) { color: inherit; }
+/* Selected History filter sits on the light sliding pill, so it needs accent ink. */
+.hx-chips.has-slide-pill button[aria-pressed="true"] { color: var(--sun-terra-text); }
+/* Hide the native date placeholder under the "Any date" label. */
+.hx-chips input[type="date"]::-webkit-datetime-edit { opacity: 0; }
+/* Home buttons that were showing the browser's grey default. */
+.home-page .hm-due-paid {
+  border: 1px solid var(--sun-line-2); border-radius: var(--radius-control);
+  background: var(--sun-card); color: var(--sun-terra-text); font: inherit; font-weight: 700; cursor: pointer;
+}
+.home-page .hm-toggle { border: 0; padding: 0; background: transparent; color: var(--sun-ink); font: inherit; text-align: left; cursor: pointer; }
+.home-page .hm-toggle b { color: var(--sun-terra-text); }
+/* 320px phones: the third pay card and the calendar title no longer collide. */
+#view-pay .pay-person-card > div { min-width: 0; }
+@media (max-width: 360px) {
+  #view-pay .pay-person-card { padding-inline: 6px; gap: 4px; }
+  #view-pay .pay-person-card .val { font-size: 12px; }
+  #view-roster .roster-calendar-main .cal-month-title .cal-title-main { font-size: 17px; }
+}
+
+/* v144: Export & import restored in More menu (transfers.js wired back) */
+.transfer-menu > summary { list-style: none; cursor: pointer; }
+.transfer-menu > summary::-webkit-details-marker { display: none; }
+.transfer-list { display: grid; gap: 2px; padding: 2px 0 6px 14px; }
+.transfer-list .header-menu-item { justify-content: space-between; }
+.transfer-status { width: 18px; text-align: center; font-weight: 800; color: var(--sun-terra-text, var(--sun-ink)); }
+[data-transfer][data-state="busy"] { opacity: .55; pointer-events: none; }

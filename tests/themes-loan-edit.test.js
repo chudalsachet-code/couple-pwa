@@ -6,11 +6,11 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-const NAMES = ['Patro Crimson', 'Pearl Glass', 'Sunlit Kitchen', 'Terracotta Courtyard', 'Midnight OLED Quiet', 'Coastal Linen',
+const NAMES = ['Patro Crimson', 'Porch Light', 'Pearl Glass', 'Sunlit Kitchen', 'Terracotta Courtyard', 'Midnight OLED Quiet', 'Coastal Linen',
   'Botanical Conservatory', 'Tactile Scrapbook', 'Alpine Dusk', 'Kyoto Tea Room', 'iOS Native Glass'];
-const IDS = ['patro', 'glass', 'sunlit', 'terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios'];
+const IDS = ['patro', 'porch', 'glass', 'sunlit', 'terracotta', 'midnight', 'coastal', 'botanical', 'scrapbook', 'alpine', 'kyoto', 'ios'];
 
-test('themes: 11 choices, Patro first/default, row above Dark mode, picker sheet, persistence', () => {
+test('themes: 12 choices, Patro first/default, row above Dark mode, picker sheet, persistence', () => {
   const ui = read('js/ui.js'), html = read('index.html'), css = read('themes.css');
   for (const n of NAMES) assert.ok(ui.includes(n), `missing theme ${n}`);
   for (const id of IDS.filter(i => i !== 'sunlit')) assert.ok(css.includes(`data-palette="${id}"`), `missing palette css ${id}`);
@@ -20,10 +20,10 @@ test('themes: 11 choices, Patro first/default, row above Dark mode, picker sheet
   assert.match(html, /data-theme-name>Patro Crimson/);
   assert.match(ui, /couple_pwa_palette_v2/);
   assert.ok(ui.indexOf("'patro'") < ui.indexOf("'sunlit'"), 'patro first in picker');
-  // themes.css loads after sunlit.css; in SW shell; cache v97
+  // themes.css loads after sunlit.css; in SW shell; current cache
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v142/);
+  assert.match(sw, /couple-pwa-v144/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);
@@ -73,7 +73,7 @@ function themeTokens(sun, th) {
   return themes;
 }
 
-test('themes: every text pair >=4.5:1 in all 11 palettes, light and dark', () => {
+test('themes: every text pair >=4.5:1 in all 12 palettes, light and dark', () => {
   const sun = read('sunlit.css'), th = read('themes.css');
   const resolve = (t, v, d = 0) => {
     const m = String(v).trim().match(/^var\((--[a-z0-9-]+)\)$/);
@@ -183,4 +183,25 @@ test('loans: edit mode updates existing row, validation, delete with confirm', (
   assert.match(exp, /window\.DB\.updateLoan\(existing,fields\)/);
   assert.match(exp, /window\.UI\.confirm\(`Delete the loan to/);
   assert.match(exp, /repaid \$\{money\(editingLoan\.repaid_amount/);
+});
+
+// Porch Light's hero is a sky that changes with the time of day: check both
+// hero inks against every sky stop, not only card/recess.
+test('themes: Porch Light text stays readable on every time-of-day sky', () => {
+  const th = read('themes.css');
+  let skies = 0;
+  for (const dark of [false, true]) {
+    const mode = dark ? '\\[data-theme="dark"\\]' : '';
+    const tokens = decls(th, new RegExp(`:root\\[data-palette="porch"\\]${mode} \\{([\\s\\S]*?)\\n\\}`));
+    for (const part of ['morning', 'day', 'evening', 'night']) {
+      const block = th.match(new RegExp(`:root\\[data-palette="porch"\\]${mode}\\.sun-${part} \\{([\\s\\S]*?)\\n\\}`));
+      assert.ok(block, `missing ${part} sky`);
+      const stops = block[1].match(/linear-gradient\(168deg,([^)]+)\)/)[1].match(/#[0-9A-F]{6}/g);
+      for (const stop of stops) for (const ink of ['--hero-ink', '--hero-ink-2']) {
+        assert.ok(ratio(rgb(tokens[ink]), rgb(stop)) >= 4.5, `${dark ? 'dark' : 'light'} ${part} ${ink} on ${stop}`);
+      }
+      skies += 1;
+    }
+  }
+  assert.equal(skies, 8);
 });

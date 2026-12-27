@@ -239,5 +239,5 @@
     await load();
   }
 
-  window.AdminView = { render };
+  window.AdminView = { render, exportAccounts: () => { if (!state.data?.accounts?.length) return false; exportAccounts(); return true; } };
 })();

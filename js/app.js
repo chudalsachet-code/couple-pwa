@@ -352,13 +352,17 @@
   }
 
   let bootPromise = null;
+  let swStarted = false; // once per page, however many times someone signs in
   function bootApp() {
     if (!bootPromise) bootPromise = bootAppOnce().finally(() => { bootPromise = null; });
     return bootPromise;
   }
   async function bootAppOnce() {
     hydrateIcons();
-    if ('serviceWorker' in navigator) {
+    // Runs beside the boot, not before it: on a slow link registration can take
+    // seconds, and the app must not wait on it to appear.
+    if ('serviceWorker' in navigator && !swStarted) (async () => {
+      swStarted = true;
       const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timed out')), ms))]);
       let reloadAfterUpdate = false;
       let updateRegistration = null;
@@ -419,11 +423,15 @@
       } catch (err) {
         console.warn('Service worker registration failed:', err);
       }
-    }
+    })();
     try { await window.DB?.pullSettings?.(); } catch (err) { console.warn('Settings sync failed:', err); }
     syncHouseholdLayout();
     setLoggedIn(true);
-    await window.PushNotifications?.init?.();
+    // The app is usable from here on: remember where the person is, so the rest
+    // of boot never pulls them back off a tab they have already tapped.
+    const seqAtBoot = switchSeq;
+    // Not awaited: reading the notification status can take several seconds.
+    Promise.resolve(window.PushNotifications?.init?.()).catch((err) => console.warn('Notification setup failed:', err));
     window.AIView?.renderWidget?.();
     window.AIBot?.init?.();
     window.AIView?.startReminderChecks?.();
@@ -521,7 +529,7 @@
     } catch (_) {}
 
     if (shared) startTab = shared.target;
-    await switchTab(startTab);
+    if (switchSeq === seqAtBoot || shared || addFromRoute) await switchTab(startTab);
     if (shared) await prefillShared(shared);
     else if (addFromRoute && startTab === 'roster') { window.RosterView?.openAdd?.(); await window.RosterView?.render?.(); }
     document.dispatchEvent(new Event('roster:ready'));
@@ -585,6 +593,7 @@
       const waiting = await window.DB.pendingCount();
       if (waiting && !await window.UI.confirm(`${waiting} change${waiting === 1 ? ' has' : 's have'} not been sent yet and will be lost. Log out anyway?`, 'Log out')) return;
       await window.DB.signOut();
+      bootedTab = false; // the next sign-in must redraw, never show the previous account's page
       setLoggedIn(false);
       return;
     }

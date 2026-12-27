@@ -29,24 +29,29 @@
 
   // Each returns a success message, or '' when there was nothing to do.
   const roster = async (format) => {
-    const count = await window.HomeView.exportRoster(format);
-    if (!count) { window.UI.notify('There are no roster entries to export. Check the filters on Home.'); return ''; }
-    return `Exported ${count} roster ${count === 1 ? 'entry' : 'entries'}.`;
+    const rows = await window.DB.listShifts();
+    if (!rows.length) { window.UI.notify('There are no roster entries to export.'); return ''; }
+    if (format === 'ics') window.PayUtils.exportICS(rows); else window.PayUtils.exportCSV(rows, 'our-roster.csv');
+    return `Exported ${rows.length} roster ${rows.length === 1 ? 'entry' : 'entries'}.`;
   };
   const ACTIONS = {
     'roster-ics': () => roster('ics'),
     'roster-csv': () => roster('csv'),
     'pay-csv': async () => {
-      const month = await window.PayView.exportMonth();
-      if (!month.count) { window.UI.notify(`There are no shifts in ${month.label} to export.`); return ''; }
-      return `Exported pay for ${month.label}.`;
+      const now = new Date();
+      const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const label = now.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+      const rows = (await window.DB.listShifts()).filter((r) => String(r.date || '').startsWith(prefix));
+      if (!rows.length) { window.UI.notify(`There are no shifts in ${label} to export.`); return ''; }
+      window.PayUtils.exportCSV(rows, `our-pay-${prefix}.csv`);
+      return `Exported pay for ${label}.`;
     },
     backup: async () => {
       const data = await window.DB.exportHousehold();
       download(`household-data-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', JSON.stringify(data, null, 2));
       return 'Household data exported.';
     },
-    accounts: async () => { await window.AdminView.exportAccounts(); return 'Account list exported.'; }
+    accounts: async () => { if (!window.AdminView.exportAccounts()) { window.UI.notify('Open Admin first so the account list can load.'); return ''; } return 'Account list exported.'; }
   };
 
   async function run(name, action) {
@@ -78,6 +83,6 @@
     if (e.target.id !== 'transfer-file') return;
     const input = e.target, file = input.files?.[0];
     input.value = '';
-    if (file) run('import', () => window.RosterView.importCalendar(file));
+    if (file) run('import', async () => { await window.RosterView.importCalendar({ files: [file], value: '' }); return ''; });
   });
 })();

@@ -53,3 +53,35 @@ No SQL was applied to Supabase as part of this PR.
 The feature branch adds migration `20261225120000_household_owner_member_management` and its matching rollback. It creates a household-scoped audit log and owner RPCs. These functions derive the acting user from `auth.uid()`, require `household_members.role='admin'` in the caller's household, lock the household and re-check authorization after the lock, and reject self-removal or removal of the last admin. The RPCs only delete a household membership row; they do not delete auth users or touch records in other households. The migration was syntax/transaction checked inside a rolled-back transaction and is not applied to production.
 
 The rollback drops the new RPCs and audit table, including audit history written after deployment. Export audit history before using it if retention is required. Apply only after PR review and a disposable-environment test; do not replay the full migration history against production.
+
+## Update — 27 December 2026 (hand-applied migrations)
+
+Still: **do not run `supabase db push`** until history is repaired. Several
+recent migrations were applied by hand in the SQL Editor, so live schema is
+ahead of `supabase_migrations.schema_migrations`.
+
+Reported applied by Sachet (do not re-run):
+- `20261226044407_push_retry_backoff.sql` (verified 2026-12-26)
+- `20261226055000_harden_ai_rate_limits.sql` (check true, AI works)
+- `20261226230000_delete_my_account_rate_limit.sql`
+- `20261226230100_owner_delete_user_reauth_locked.sql`
+- `20261226230200_delete_loan_atomic.sql`
+- `20261226230300_paid_by_id.sql`
+
+Optional, not confirmed applied (app works without them):
+- `20261227090000_installment_plans.sql` — see `docs/APPLY_INSTALLMENTS.md`
+- `20261227130000_own_behalf_split_paid_by.sql` — see `docs/APPLY_SPLIT_PAID_BY.md`
+- `20261226220000_member_locations.sql` — feature removed same day; if it ran,
+  an unused `member_locations` table exists. Harmless; do not run it now.
+
+Safe reconciliation when Sachet is ready (read-only first):
+1. SQL Editor: `select version, name from supabase_migrations.schema_migrations order by version;`
+   Send the result to Muse.
+2. Muse writes exact `supabase migration repair --status applied <version>`
+   commands for hand-applied versions only. Repair marks history, changes no data.
+3. Only after repair is `supabase db push` safe again.
+4. Optional baseline: `supabase db dump --linked --schema public -f couple-pwa-baseline.sql`
+   (read-only; never apply the dump).
+
+`supabase/.temp/` stays tracked (nothing deleted); `.gitignore` already covers
+future CLI state. It holds project ref / pooler host only, no passwords.

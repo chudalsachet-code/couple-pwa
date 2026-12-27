@@ -18,6 +18,7 @@
   const companyVars = (hex) => { const c = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(hex || '').trim()) ? String(hex).trim() : '#2563EB'; return `--company:${c};--on-company:${onColor(c)}`; };
   const PALETTES = [
     { id: 'patro', name: 'Patro Crimson', sw: ['#FBF0EE', '#D92B2B', '#1A1A1F'], bg: ['#FBF0EE', '#0D0D10'] },
+    { id: 'porch', name: 'Porch Light', note: 'Signature · the sky follows your day', sw: ['#F3F1FA', '#4736B0', '#FFC364'], bg: ['#F3F1FA', '#0C0D1F'] },
     { id: 'glass', name: 'Pearl Glass', sw: ['#EEF4F6', '#B9D2DA', '#0E5A6D'], bg: ['#EEF4F6', '#10161C'] },
     { id: 'sunlit', name: 'Sunlit Kitchen', sw: ['#F7F3EC', '#C0562F', '#C99A2C'], bg: ['#F7F3EC', '#241B16'] },
     { id: 'terracotta', name: 'Terracotta Courtyard', sw: ['#F6E8D8', '#B8502A', '#6B7A3F'], bg: ['#F6E8D8', '#241A12'] },
@@ -53,6 +54,22 @@
     try { localStorage.setItem(PALETTE_KEY, id); } catch (_) {}
     return applyPalette();
   }
+  // Cross-fade a colour change. View Transitions where Safari has them (18+),
+  // a short CSS colour transition on iOS 16/17, nothing with reduced motion.
+  let fadeTimer = null;
+  function crossFade(change) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return change();
+    if (document.startViewTransition) {
+      // A skipped transition (tab hidden, rapid taps) still applies the change.
+      const transition = document.startViewTransition(change);
+      transition.ready?.catch(() => {});
+      return;
+    }
+    root.classList.add('theme-fading');
+    change();
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => root.classList.remove('theme-fading'), 360);
+  }
   // Theme picker: bottom sheet of swatch cards, applies instantly.
   function openThemeSheet() {
     document.querySelector('.theme-sheet-backdrop')?.remove();
@@ -64,14 +81,14 @@
       '<div class="theme-grid" role="radiogroup" aria-label="Theme">' +
       PALETTES.map(t => `<button type="button" class="theme-card" role="radio" aria-checked="${t.id === current}" data-palette-pick="${t.id}">` +
         `<span class="theme-swatches">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>` +
-        `<strong>${t.name}</strong><span class="theme-check" aria-hidden="true">✓</span></button>`).join('') +
+        `<strong>${t.name}</strong>${t.note ? `<small>${t.note}</small>` : ''}<span class="theme-check" aria-hidden="true">✓</span></button>`).join('') +
       '</div></div>';
     const done = () => { document.removeEventListener('keydown', key, true); spatialClose(back, () => back.remove()); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
     back.addEventListener('click', (e) => {
       const pick = e.target.closest('[data-palette-pick]');
       if (pick) {
-        setPalette(pick.dataset.palettePick);
+        crossFade(() => setPalette(pick.dataset.palettePick));
         back.querySelectorAll('[data-palette-pick]').forEach(c => c.setAttribute('aria-checked', String(c === pick)));
         setTimeout(done, 350);
       } else if (e.target === back) done();
@@ -114,7 +131,7 @@
   document.addEventListener('change', (e) => {
     if (!e.target.matches('[data-theme-toggle]')) return;
     try { localStorage.setItem(THEME_KEY, e.target.checked ? 'dark' : 'light'); } catch (_) {}
-    applyTheme();
+    crossFade(applyTheme);
   });
 
   // Publish the visual viewport so bottom sheets can ride above the iOS
@@ -1090,7 +1107,7 @@
   // and AI chat are never masked.
   let amountsHidden = true;
   let amtAutoHideTimer = null;
-  const AMT_RE = /([~+\-]?\s*[$£€¥₹]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
+  const AMT_RE = /((?:[~+\-]\s*)?[$£€¥₹]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
   const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
   const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, [data-no-mask]';
   const maskOf = (real) => {
