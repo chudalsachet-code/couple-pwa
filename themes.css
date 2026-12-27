@@ -3262,3 +3262,6 @@ html { scroll-behavior: auto !important; }
 #view-shopping .shop-row.done { background: var(--sun-recess); }
 #view-shopping .shop-item-main { display: flex; align-items: center; gap: 12px; min-height: 44px; flex: 1 1 auto; min-width: 0; }
 #view-shopping .shop-check { width: 26px; height: 26px; min-height: 26px; flex: 0 0 26px; margin: 0; }
+
+/* v149: one field error, full width under the row */
+.field-error { flex: 1 1 100%; width: 100%; margin: 6px 0 0; }

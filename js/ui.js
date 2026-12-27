@@ -298,11 +298,15 @@
   }
   function showFieldError(field, message) {
     const form = field.closest('form') || field.closest('.card, section, .form-sheet, .time-modal') || document;
-    let el = form.querySelector?.(FEEDBACK_SEL);
+    // One error only: reuse ours, drop duplicates, clear same-text status.
+    form.querySelectorAll?.(FEEDBACK_SEL).forEach(x => { if (x.textContent.trim() === message) x.textContent = ''; });
+    const existing = [...(form.querySelectorAll?.('.field-error') || [])];
+    let el = existing[0];
+    existing.slice(1).forEach(x => x.remove());
     if (!el) {
       el = document.createElement('p');
       el.className = 'field-error'; el.setAttribute('role', 'alert');
-      field.insertAdjacentElement('afterend', el);
+      (field.closest('form') || field.parentElement).appendChild(el);
     }
     el.textContent = message;
     el.classList.remove('hidden'); el.hidden = false;
