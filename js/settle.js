@@ -94,6 +94,19 @@
       : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
   }
 
+  function daysUntil(date, today) {
+    if (!isRealDate(date) || !isRealDate(today)) return null;
+    return Math.round((new Date(date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 86400000);
+  }
+  // 'is-overdue' | 'is-due-soon' (due within 3 days) | ''
+  function urgency(date, today) {
+    const days = daysUntil(date, today);
+    return days === null ? '' : days < 0 ? 'is-overdue' : days <= 3 ? 'is-due-soon' : '';
+  }
+  function dueSoonCount(items, today) {
+    return billsDashboard(items, today).due3.count;
+  }
+
   // Bills dashboard: every active, unfinished payment in date order, the
   // soonest one, and what falls due in the next 7 / 30 days (overdue
   // included — it is due now). Installments count their next payment,
@@ -106,7 +119,7 @@
         const inst = isInstallment(bill);
         const info = inst ? installmentInfo(bill, today) : null;
         return { bill, type: inst ? 'installment' : 'regular', info,
-          date: bill.next_due, relative: relativeLabel(bill.next_due, today),
+          date: bill.next_due, relative: relativeLabel(bill.next_due, today), days: daysUntil(bill.next_due, today), urgency: urgency(bill.next_due, today),
           cents: inst ? info.nextAmountCents : centsOf(bill.amount) };
       })
       .filter(p => p.cents > 0 && !(p.info && p.info.complete))
@@ -119,7 +132,7 @@
       return { count: list.length, cents: list.reduce((n, p) => n + p.cents, 0) };
     };
     return { payments, next: payments[0] || null, upcoming: payments.slice(0, 5),
-      due7: within(7), due30: within(30) };
+      due3: within(3), due7: within(7), due30: within(30) };
   }
 
   function categorySymbol(category) {
@@ -176,5 +189,5 @@
   // Money actually spent: not a payment between members, and not a saved payslip check.
   const isSpending = row => !row.is_settlement && row.category !== 'Payslip note';
 
-  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, advanceRecurring, installmentInfo, isInstallment, dueSummary, billsDashboard, relativeLabel, categorySymbol });
+  window.Settle = Object.freeze({ isSpending, balances, transfers, nextMonthly, nextRecurring, advanceRecurring, installmentInfo, isInstallment, dueSummary, billsDashboard, relativeLabel, daysUntil, urgency, dueSoonCount, categorySymbol });
 })();

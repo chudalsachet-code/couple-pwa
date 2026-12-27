@@ -1285,5 +1285,18 @@
     if (focusKey) { const n = find(focusKey); if (n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
     return true;
   }
-  window.UI = { setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  // Home Screen icon badge: bills due within 3 days (incl. overdue).
+  // Feature-checked; unsupported browsers skip it. iPhone shows it once
+  // notifications are allowed.
+  let lastBadge = null;
+  function updateAppBadge(count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    if (n === lastBadge) return;
+    lastBadge = n;
+    try {
+      if (n > 0 && 'setAppBadge' in navigator) navigator.setAppBadge(n)?.catch?.(() => {});
+      else if (n === 0 && 'clearAppBadge' in navigator) navigator.clearAppBadge()?.catch?.(() => {});
+    } catch {}
+  }
+  window.UI = { updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

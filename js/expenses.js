@@ -37,7 +37,7 @@
     if (bill.is_active === false) return { badge: '', label: 'Paused' };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bill.next_due || '')) return { badge: '', label: 'Upcoming' };
     if (bill.next_due < today) return { badge: 'is-overdue', label: 'Overdue' };
-    if (bill.next_due === today) return { badge: 'is-due', label: 'Due today' };
+    if (bill.next_due === today) return { badge: 'is-due-soon', label: 'Due today' };
     // Paid this cycle: last payment is recent enough for how often it repeats.
     const cycleDays = { daily: 1, weekly: 7, fortnightly: 14, monthly: 31, quarterly: 92, yearly: 366 }[bill.billing_cycle] || 31;
     if (bill.last_paid_on) {
@@ -45,6 +45,7 @@
       if (age >= 0 && age <= cycleDays) return { badge: 'is-paid', label: 'Paid' };
     }
     const days = Math.round((new Date(bill.next_due + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 86400000);
+    if (days <= 3) return { badge: 'is-due-soon', label: `Due in ${days}d` };
     if (days <= 7) return { badge: 'is-due', label: `Due in ${days}d` };
     return { badge: '', label: 'Upcoming' };
   }
@@ -261,7 +262,7 @@
       const covered = Math.min(cents(bill.amount), Math.max(0, cents(bill.covered_amount)));
       const progress = cents(bill.amount) ? Math.round(covered / cents(bill.amount) * 100) : 0;
       const pill = bill.is_active === false ? 'Paused' : status.badge === 'is-overdue' ? 'Overdue' : status.label === 'Due today' ? 'Due today' : status.label.startsWith('Due in') ? status.label : 'Due';
-      return `<article class="bill-card mini-card">
+      return `<article class="bill-card mini-card ${status.badge === 'is-overdue' || status.badge === 'is-due-soon' ? status.badge : '' }">
         <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(bill.description)}, ${money(bill.amount)}">
           <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(bill.category)}</span>
           <span class="mini-main"><strong>${esc(bill.description)}</strong><small>Due ${dateLabel(bill.next_due)} · ${variable ? 'Varies' : 'Fixed'}</small></span>
@@ -296,11 +297,11 @@
     const planCard = plan => {
       const info = window.Settle.installmentInfo(plan, today);
       const done = info.complete || plan.is_active === false;
-      return `<article class="bill-card mini-card inst-card">
+      return `<article class="bill-card mini-card inst-card ${done ? '' : window.Settle.urgency(plan.next_due, today)}">
         <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(plan.description)}, ${money(info.remainingCents/100)} left">
           <span class="expense-row-icon" aria-hidden="true">${window.Settle.categorySymbol(plan.category)}</span>
           <span class="mini-main"><strong>${esc(plan.description)}</strong><small>${done ? 'Finished' : `Next ${money(info.nextAmountCents/100)} · ${dateLabel(plan.next_due)} · ${esc(info.relative)}`}</small></span>
-          <span class="mini-end"><strong>${money(info.remainingCents/100)}</strong><span class="bill-badge ${info.relative.startsWith('Overdue') ? 'is-overdue' : info.relative === 'Today' ? 'is-due' : ''}">${done ? 'Done' : `${info.paymentsMade}/${info.paymentsTotal}`}</span></span>
+          <span class="mini-end"><strong>${money(info.remainingCents/100)}</strong><span class="bill-badge ${done ? '' : window.Settle.urgency(plan.next_due, today)}">${done ? 'Done' : window.Settle.urgency(plan.next_due, today) ? info.relative : `${info.paymentsMade}/${info.paymentsTotal}`}</span></span>
           <span class="mini-chevron" aria-hidden="true">›</span>
         </button>
         <div class="loan-progress inst-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${info.progress}" aria-label="Paid"><span style="width:${info.progress}%"></span></div>
@@ -345,13 +346,14 @@
 
     // Dashboard: soonest payment, next-5 timeline, due-in-7/30 totals.
     const dash = window.Settle.billsDashboard(bills, today);
+    window.UI.updateAppBadge?.(dash.due3.count);
     const nextPay = dash.next;
     const everydayMonth = sum(thisMonth.filter(r => !r.recurring_id));
     const monthName = new Date(today + 'T00:00:00').toLocaleDateString('en-AU', { month: 'long' });
     const dueTile = (label, due, align) => `<div class="dash-tile tile-${align}"><span>${label}</span><strong>${money(due.cents / 100)}</strong><small>${due.count} payment${due.count === 1 ? '' : 's'}</small></div>`;
     const timelineRow = p => {
       const [day, mon] = dateLabel(p.date).split(' ');
-      return `<div class="dash-tl-row">
+      return `<div class="dash-tl-row ${p.urgency}">
         <span class="dash-tl-date" aria-hidden="true"><strong>${esc(day || '')}</strong><small>${esc(mon || '')}</small></span>
         <span class="dash-tl-main"><strong>${esc(p.bill.description)}</strong><small>${dateLabel(p.date)} · ${esc(p.relative)}</small></span>
         <span class="dash-chip ${p.type === 'installment' ? 'is-inst' : ''}">${p.type === 'installment' ? 'Installment' : 'Regular'}</span>
@@ -371,7 +373,7 @@
           <div class="expense-total">${money(sum(thisMonth))}</div></div>
           <span class="dash-top-chip">${dash.due30.count ? `${dash.due30.count} due in 30 days` : 'Nothing due soon'}</span>
         </div>
-        ${nextPay ? `<div class="dash-next ${nextPay.relative.startsWith('Overdue') ? 'is-overdue' : nextPay.relative === 'Today' ? 'is-today' : ''}">
+        ${nextPay ? `<div class="dash-next ${nextPay.urgency}">
           ${nextPay.info ? `<span class="dash-ring" style="--pct:${nextPay.info.progress}" role="img" aria-label="${nextPay.info.progress}% paid"><span>${nextPay.info.progress}%</span></span>`
             : `<span class="expense-row-icon dash-next-icon" aria-hidden="true">${window.Settle.categorySymbol(nextPay.bill.category)}</span>`}
           <span class="dash-next-main"><small>Next payment · ${nextPay.type === 'installment' ? 'Installment' : 'Regular bill'}</small>

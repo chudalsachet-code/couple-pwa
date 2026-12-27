@@ -3788,3 +3788,37 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 /* Safari Adaptive Dark Mode: we handle dark ourselves */
 :root { color-scheme: light dark; }
 :root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- v183: due within 3 days colour + app badge ---------- */
+.bill-card.is-due-soon, .hm-due-row.is-due-soon, #view-expenses .dash-tl-row.is-due-soon {
+  background: color-mix(in srgb, var(--sun-mustard) 16%, var(--sun-card));
+  box-shadow: inset 4px 0 0 var(--sun-mustard);
+}
+.bill-card.is-overdue, .hm-due-row.is-overdue, #view-expenses .dash-tl-row.is-overdue {
+  background: color-mix(in srgb, var(--danger) 16%, var(--sun-card));
+  box-shadow: inset 4px 0 0 var(--danger);
+}
+.home-page .swipe-shell > .hm-due-row.is-due-soon { background: color-mix(in srgb, var(--sun-mustard) 16%, var(--sun-card)); }
+.home-page .swipe-shell > .hm-due-row.is-overdue { background: color-mix(in srgb, var(--danger) 16%, var(--sun-card)); }
+#view-expenses .dash-tl-row.is-due-soon, #view-expenses .dash-tl-row.is-overdue {
+  border-radius: var(--radius-control, 14px); padding-left: var(--space-3); padding-right: var(--space-3);
+}
+.bill-badge.is-due-soon, .due-badge.is-due-soon {
+  background: color-mix(in srgb, var(--sun-mustard) 30%, var(--sun-card));
+  color: var(--warn); border-color: color-mix(in srgb, var(--sun-mustard) 55%, transparent);
+}
+.bill-badge.is-overdue, .due-badge.is-overdue {
+  background: color-mix(in srgb, var(--danger) 24%, var(--sun-card));
+  color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+.due-badge { display: inline-block; padding: calc(var(--space-1) / 2) var(--space-2); border-radius: 999px; border: 1px solid transparent; font-size: 11px; font-weight: 800; white-space: nowrap; vertical-align: 1px; }
+#view-expenses .dash-next.is-due-soon {
+  background: color-mix(in srgb, var(--sun-mustard) 28%, var(--hero-panel, var(--sun-card)));
+  border-color: color-mix(in srgb, var(--sun-mustard) 70%, transparent);
+  box-shadow: inset 4px 0 0 var(--sun-mustard);
+}
+#view-expenses .dash-next.is-overdue {
+  background: color-mix(in srgb, var(--danger) 28%, var(--hero-panel, var(--sun-card)));
+  border-color: color-mix(in srgb, var(--danger) 75%, transparent);
+  box-shadow: inset 4px 0 0 var(--danger);
+}

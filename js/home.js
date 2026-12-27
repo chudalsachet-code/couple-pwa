@@ -138,6 +138,7 @@
   function duesHtml(today) {
     if (!Array.isArray(state.recurring)) return '';
     const summary = window.Settle.dueSummary(state.recurring, today, 30);
+    window.UI.updateAppBadge?.(window.Settle.dueSoonCount(state.recurring, today));
     const money = value => window.Region.money(value);
     const dateText = date => date === today ? 'Today' : new Date(date + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
     const gap = summary.neededCents / 100;
@@ -148,8 +149,8 @@
       <div class="hm-dues-totals"><div><small>Total due (overdue + next 30 days)</small><strong>${money(summary.totalCents/100)}</strong></div><div><small>Amount still needed</small><strong>${money(gap)}</strong></div></div>
       ${summary.upcoming.length ? `<div class="hm-dues-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progress}"><span style="width:${summary.progress}%"></span></div>
       <div class="hm-dues-pace">${summary.progress}% covered · ${gap ? `Earn ${money(gap)} more to cover ${esc(names || 'your upcoming bills')} (about ${money(pace)} per day).` : 'Your upcoming bills are covered.'}</div>` : ''}
-      ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row">
-        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${window.Settle.isInstallment(item) ? `Installment ${window.Settle.installmentInfo(item).paymentsMade+1} of ${window.Settle.installmentInfo(item).paymentsTotal}` : esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' saved':''}</small></span>
+      ${summary.upcoming.length ? summary.upcoming.map(item=>`<div class="hm-due-row ${window.Settle.urgency(item.next_due, today)}">
+        <span class="hm-category-symbol" aria-hidden="true">${window.Settle.categorySymbol(item.category)}</span><span class="hm-due-date">${esc(dateText(item.next_due))}${window.Settle.urgency(item.next_due, today) ? ` <span class="due-badge ${window.Settle.urgency(item.next_due, today)}">${esc(window.Settle.relativeLabel(item.next_due, today))}</span>` : ''}</span><span class="hm-due-name"><strong>${esc(item.description)}</strong><small>${window.Settle.isInstallment(item) ? `Installment ${window.Settle.installmentInfo(item).paymentsMade+1} of ${window.Settle.installmentInfo(item).paymentsTotal}` : esc(item.category)} · ${esc(item.billing_cycle||'monthly')}${Number(item.covered_amount||0)>0?' · '+money(item.covered_amount)+' saved':''}</small></span>
         <strong class="hm-due-amount">${money(window.Settle.isInstallment(item) ? window.Settle.installmentInfo(item).nextAmountCents/100 : item.amount)}</strong><button type="button" class="hm-due-paid" data-pay-due="${esc(item.id)}">Paid</button><button type="button" class="hm-swipe-delete" tabindex="-1" aria-hidden="true" data-home-delete-recurring="${esc(item.id)}" aria-label="Delete ${esc(item.description)}">Delete</button>
       </div>`).join('') : '<p class="hm-empty hm-dues-empty">No active bills due · Next 30 days</p>'}
       ${summary.upcoming.length ? '<small class="hm-dues-note">Next 30 days</small>' : ''}
