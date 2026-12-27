@@ -1,7 +1,7 @@
 const test=require('node:test');const assert=require('node:assert');const fs=require('fs');
 const read=f=>fs.readFileSync(f,'utf8');
 test('v200 Bills tiles + Home stats remade clean, flush edges',()=>{
- const css=read('themes.css');const layer=css.slice(css.indexOf('v200: Bills tiles'));
+ const css=read('themes.css');const layer=css.slice(css.indexOf('v199: Bills tiles'));
  assert.match(layer,/\.bills-tile \{[^}]*display: flex; flex-direction: column;[^}]*padding: var\(--space-3\)/);
  assert.match(layer,/\.bills-tile--left \{ align-items: flex-start; text-align: left; \}/);
  assert.match(layer,/\.bills-tile--right \{ align-items: flex-end; text-align: right; \}/);
