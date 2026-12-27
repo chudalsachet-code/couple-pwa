@@ -3322,5 +3322,8 @@ html { scroll-behavior: auto !important; }
 /* v155: rolling schedule count right, dots above day */
 .hm-next7-card .hm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hm-next7-count { margin-left: auto; flex: 0 0 auto; }
-.hm-day-dots { display: flex; justify-content: center; gap: 3px; min-height: 7px; margin-bottom: 3px; }
+.hm-day { position: relative; overflow: visible; }
+.hm-week { margin-top: 10px; }
+.hm-day-dots { position: absolute; top: -11px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+.hm-stats .hm-stat:last-child { text-align: right; align-items: flex-end; }
 .hm-day-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }

@@ -30,5 +30,5 @@ test('v142: header rows aligned, 44px controls, September fits', () => {
   assert.match(layer, /\.cal-weekdays \{[^}]*grid-template-columns: repeat\(7/);
   assert.match(layer, /\.legend-item \{[^}]*text-transform: capitalize/);
   assert.match(layer, /max-width: 340px[\s\S]*cal-title-main \{ font-size: 16\.5px/);
-  assert.match(read('sw.js'), /couple-pwa-v159/);
+  assert.match(read('sw.js'), /couple-pwa-v160/);
 });
