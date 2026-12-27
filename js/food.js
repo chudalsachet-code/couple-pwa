@@ -153,7 +153,8 @@
   }
   async function addPhoto(file) {
     if (!file) return;
-    if (window.AIGuard?.checkImage && !window.AIGuard.checkImage(file)) return status('Photo too large or wrong type.');
+    const rejected = window.AIGuard?.checkImage?.(file); // '' means the photo is fine
+    if (rejected) return status(rejected);
     status('Looking at your meal…');
     try {
       const base64 = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1]); r.onerror = reject; r.readAsDataURL(file); });
@@ -166,7 +167,10 @@
     if (!sheetEl) return;
     sheetEl.querySelector('[data-food-add]')?.addEventListener('click', addTyped);
     sheetEl.querySelector('[data-food-text]')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
-    sheetEl.querySelector('[data-food-photo]')?.addEventListener('change', e => addPhoto(e.target.files?.[0]));
+    // Both pickers (camera and library). Reset the value so the same photo can be retried.
+    sheetEl.querySelectorAll('[data-food-photo]').forEach(input => input.addEventListener('change', () => {
+      const file = input.files?.[0]; input.value = ''; addPhoto(file);
+    }));
     sheetEl.querySelector('[data-food-goal]')?.addEventListener('click', async () => {
       const box = sheetEl.querySelector('[data-food-confirm]');
       box.innerHTML = `<div class="food-confirm"><strong>Daily goal (kcal)</strong>
