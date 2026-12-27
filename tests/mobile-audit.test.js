@@ -6,8 +6,8 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const themes = read('themes.css');
 const layer = themes.slice(themes.indexOf('Mobile audit fix layer (v122)'));
 
-test('mobile audit: nav geometry matches robot math, SW v138', () => {
-  assert.match(read('sw.js'), /couple-pwa-v138/);
+test('mobile audit: nav geometry matches robot math, SW v139', () => {
+  assert.match(read('sw.js'), /couple-pwa-v139/);
   const sunlit = read('sunlit.css');
   assert.doesNotMatch(sunlit, /\.bottom-nav \{[^}]*margin-bottom/);
   assert.match(sunlit, /\.bottom-nav \{[^}]*border-top: 1px/);
