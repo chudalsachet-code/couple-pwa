@@ -4,7 +4,7 @@ test('v212 redesign plan, quick add, search, help, hints',()=>{
  assert.match(read('docs/REDESIGN.md'),/Today/);assert.match(read('docs/REDESIGN.md'),/Quick add/);
  const js=read('js/redesign.js');assert.match(js,/quickAdd/);assert.match(js,/Search/);assert.match(js,/Help/);assert.match(js,/rd_hint_/);
  assert.match(read('index.html'),/redesign\.css/);assert.match(read('index.html'),/js\/redesign\.js/);
- assert.match(read('sw.js'),/couple-pwa-v213/);assert.match(read('sw.js'),/redesign/);
+ assert.match(read('sw.js'),/couple-pwa-v214/);assert.match(read('sw.js'),/redesign/);
  assert.doesNotMatch(read('redesign.css'),/backdrop-filter|blur\(/);
 });
 test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
@@ -16,5 +16,5 @@ test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
  assert.match(js,/FAB_HOLD_MS=1000/);assert.match(js,/rd_fab_pos_v1/);
  assert.match(js,/snapFab/);assert.match(js,/setPointerCapture/);
  assert.match(js,/suppress/);assert.match(js,/localStorage\.setItem\(FAB_KEY/);
- assert.match(read('sw.js'),/couple-pwa-v213/);
+ assert.match(read('sw.js'),/couple-pwa-v214/);
 });

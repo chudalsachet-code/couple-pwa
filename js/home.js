@@ -99,7 +99,7 @@
     const item = (action, name, label, add) => `<button type="button" data-go="${action}"${add ? ` data-add="${add}"` : ''}><span>${icon(name, 22)}</span>${label}</button>`;
     return `<section class="hm-actions" aria-label="Quick actions">
       ${item('roster', 'calendar', 'Add shift', 'shift')}${item('shopping', 'cart', 'Shopping', 'shopping')}${item('expenses', 'wallet', 'Expense', 'expense')}
-      ${item('reminders', 'bell', 'Reminder', 'reminder')}<button type="button" data-open-food><span>${icon('sparkle', 22)}</span>Food</button>${item('ai', 'sparkle', 'Ask AI')}
+      ${item('reminders', 'bell', 'Reminder', 'reminder')}<button type="button" data-open-food><span>${icon('utensils', 22)}</span>Food</button>${item('ai', 'chat', 'Ask AI')}
     </section>`;
   }
 

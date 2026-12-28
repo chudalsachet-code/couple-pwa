@@ -62,6 +62,25 @@
       .forEach(k => { counts[k] = Array.isArray(data.household[k]) ? data.household[k].length : 0; });
     return { ok: true, counts, hasLife: Boolean(data.life && typeof data.life === 'object') };
   }
+  function friendlyMsg(msg) {
+    return String(msg || '').replace(/\bOther:\s*/i, '')
+      .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m, y, mo, d) =>
+        new Date(+y, +mo - 1, +d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }))
+      .trim();
+  }
+  function localIncome() {
+    try {
+      const uid = String(window.DB?.currentUser?.id || '');
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (k.endsWith('_my_income') && (!uid || k.includes(uid))) {
+          const v = JSON.parse(localStorage.getItem(k) || 'null');
+          if (v && Number(v.amount) > 0) return { user_id: uid, amount: Number(v.amount), anchor_date: v.anchor_date || '' };
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
   function partnerActivity(history = [], myName = '', limit = 3) {
     const me = String(myName || '').trim().toLowerCase();
     return (history || []).filter(h => { const msg = String(h.message || '');
@@ -199,9 +218,12 @@
     return d;
   }
   function safeCard(data) {
-    const mine = (data.incomes || []).find(i => String(i.user_id) === String(window.DB?.currentUser?.id));
-    const payday = nextPayday(data.incomes);
-    if (!mine || !(Number(mine.amount) > 0) || !payday)
+    const mine = (data.incomes || []).find(i => String(i.user_id) === String(window.DB?.currentUser?.id) && Number(i.amount) > 0)
+      || ((data.incomes || []).filter(i => Number(i.amount) > 0).length === 1
+        ? (data.incomes || []).find(i => Number(i.amount) > 0) : null)
+      || localIncome();
+    const payday = nextPayday(data.incomes) || (mine?.anchor_date ? (() => { let d = mine.anchor_date; while (d < today()) d = addDays(d, 14); return d; })() : addDays(today(), 14));
+    if (!mine || !(Number(mine.amount) > 0))
       return `<section class="card rd-safe"><div class="rd-safe-main"><span>Safe to spend</span>
         <strong>Set income</strong><small>See what is safe until payday.</small></div>
         <button type="button" class="btn-ghost" data-rd-go="expenses">Bills</button></section>`;
@@ -229,7 +251,7 @@
     const when = latest.created_at ? new Date(latest.created_at) : null;
     if (when && Date.now() - when.getTime() > 7 * 86400000) return '';
     return `<section class="card rd-activity"><div class="rd-safe-main"><span>Partner</span>
-      <strong>${esc(latest.message)}</strong>${items.length > 1 ? `<small>+${items.length - 1} more in History</small>` : ''}</div>
+      <strong class="rd-activity-msg">${esc(friendlyMsg(latest.message))}</strong>${items.length > 1 ? `<small>+${items.length - 1} more in History</small>` : ''}</div>
       <button type="button" class="btn-ghost" data-rd-activity-ok>OK</button></section>`;
   }
   let homeSig = '';
@@ -439,6 +461,6 @@
     apply();
   }
   window.Premium = { undo, syncAll, settings, backup, restore, safeToSpend, usuals, defaultsFrom,
-    contrastRatio, validateBackup, partnerActivity, prefs, SECTIONS };
+    contrastRatio, validateBackup, partnerActivity, friendlyMsg, prefs, SECTIONS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
