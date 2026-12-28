@@ -98,9 +98,16 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
   padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px;
   background:var(--sun-paper,var(--bg,#faf7f2));
   transition:transform .28s ease,visibility 0s}
- .bottom-nav{transition:transform .28s ease,visibility 0s}
+ /* Nav: fully opaque pill when shown, fully offscreen when hidden.
+    Width auto (ios.css width:100% + left offset overflowed/half-cut),
+    no translucent layer showing black page behind. */
+ .app-shell .bottom-nav.bottom-nav-6{left:12px;right:12px;width:auto;max-width:none;margin:0;
+  bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;
+  background:var(--sun-card,#fff);
+  transform:translateY(0);visibility:visible;pointer-events:auto;
+  transition:transform .28s ease,visibility 0s}
  html.rd-header-hidden .app-header{transform:translateY(-100%);visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
- html.rd-nav-hidden .bottom-nav{transform:translateY(calc(110% + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
+ html.rd-nav-hidden .app-shell .bottom-nav.bottom-nav-6{transform:translateY(calc(100% + 32px + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
 }
 @media(prefers-reduced-motion:reduce){.app-header,.bottom-nav{transition:none}}
 /* v219 easy export: one file, pick sections */

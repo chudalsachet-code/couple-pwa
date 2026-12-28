@@ -49,12 +49,14 @@
       let d = load();
       data.forEach(r => { if (r.user_id === uid2 && new Date(r.updated_at).getTime() > (d.syncAt || 0)) d = mergeLife({ ...blank(), ...r.data }, d);
         else if (r.user_id !== uid2) d = mergeLife(d, r.data); }); // partner rows visible, merged
-      localStorage.setItem(key(), JSON.stringify(d)); refreshAll();
+      localStorage.setItem(key(), JSON.stringify(d)); refreshAll(); duelBanner(); if (duelEl && duelUi.stage === 'reveal') renderDuel();
     } catch (_) {}
   }
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('online', () => { syncNow(); refreshAll(); });
     window.addEventListener('offline', () => refreshAll());
+    window.addEventListener('household:changed', e => { if (e.detail?.table === 'life') pullSync(true); });
+    document.addEventListener?.('visibilitychange', () => { if (!document.hidden) pullSync(true); });
   }
   function mutate(fn) { const d = load(); fn(d); save(d); return d; }
 
@@ -289,8 +291,13 @@
     if (gift) lines.push(['🎁', `${gift.name} in ${daysTo(gift.date)}d`, 'reminders', 'gifts']);
     const duelDaily = duelState(d).games.find(g => g.id === 'daily-' + today());
     const duelSt = duelStats(duelState(d).games);
+    const duelMe = window.DB?.currentPersonName || '';
+    const duelMine = (duelDaily?.answers?.[duelMe] || []).length === 3;
+    const duelPartner = duelDaily?.players.find(n => n !== duelMe);
+    const duelTheirs = (duelDaily?.answers?.[duelPartner] || []).length === 3;
     lines.push(['⚔️', !duelDaily ? 'Daily Duel · play today' : duelDone(duelDaily)
-      ? `Daily Duel done · 🔥 ${duelSt.streak} streak` : 'Daily Duel · waiting for answers', 'home', 'duel']);
+      ? `Daily Duel done · 🔥 ${duelSt.streak} streak` : duelTheirs && !duelMine
+      ? `⚔️ ${duelPartner} played · your turn!` : duelMine ? `Daily Duel · waiting for ${duelPartner}` : 'Daily Duel · play your part', 'home', 'duel']);
     if (!lines.length) return '';
     return `<section class="hm-card life-home">${smartSort(lines, d.taps).slice(0, 3).map(([ico, text, tab, sec]) =>
       `<button type="button" class="life-home-line" data-life-go="${tab}:${sec}"><span aria-hidden="true">${ico}</span><span>${esc(text)}</span><span aria-hidden="true">›</span></button>`).join('')}</section>`;
@@ -384,9 +391,9 @@
     if (duelUi.stage === 'reveal') { const g = duelCurrent(); if (!g) { duelUi.stage = 'home'; return duelBody(); }
       if (!duelDone(g)) { const waiting = g.players.filter(n => (g.answers[n] || []).length < 3);
         return `${head}<div class="duel-pass"><h3>⏳ Waiting for ${waiting.map(esc).join(', ')}</h3>
-        <p>They answer on their phone, or pass this one.</p>
+        <p>${g.mode === 'family' ? 'Pass this phone to them.' : 'We popped a message on their screen. Reveal opens when they finish.'}</p>
         <button type="button" class="btn-primary duel-big" data-duel-refresh>Check again</button>
-        <button type="button" class="btn-ghost duel-big" data-duel-pass-next>Pass this phone</button></div>`; }
+        ${g.mode === 'family' ? '<button type="button" class="btn-ghost duel-big" data-duel-pass-next>Pass this phone</button>' : ''}</div>`; }
       const sc = duelScore(g);
       const confetti = `<span class="duel-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) =>
         `<i style="--x:${(i * 37) % 100}%;--d:${(i % 8) * 90}ms;--h:${i * 47 % 360}"></i>`).join('')}</span>`;
@@ -401,7 +408,7 @@
     const labelPlay = !daily ? '▶ Play today' : duelDone(daily) ? '🏆 See today’s result' : '▶ Continue duel';
     return `${head}<p class="mini-empty">3 secret questions. Match = points. Perfect = bonus.</p>
     <button type="button" class="btn-primary duel-big" data-duel-start="couple">${labelPlay}</button>
-    <button type="button" class="btn-ghost duel-big" data-duel-own>📱 Answer on my phone</button>
+    <p class="mini-empty">You only answer your part — ${esc(coupleNames().find(n => n !== window.DB?.currentPersonName) || 'your partner')} gets a pop-up on their phone.</p>
     <button type="button" class="btn-ghost duel-big" data-duel-start="family">👨‍👩‍👧 Family mode</button>
     <form class="life-form" data-duel-family-form><input name="name" required maxlength="24" placeholder="Add family name" aria-label="Family name">
     <button class="btn-ghost" type="submit">Add</button></form>
@@ -412,9 +419,60 @@
   function duelNext(g) {
     const next = g.players.find(n => (g.answers[n] || []).length < 3);
     if (!next) { duelUi.stage = 'reveal'; }
-    else if (duelUi.own && next !== window.DB?.currentPersonName) { duelUi.stage = 'reveal'; }
+    else if (g.mode !== 'family' && next !== window.DB?.currentPersonName) { duelUi.stage = 'reveal'; }
     else { duelUi.player = next; duelUi.stage = 'pass'; }
     renderDuel();
+  }
+  // Partner nudge: reminder row addressed to them -> push + in-app pop-up
+  // on their screen (realtime life_state change triggers duelBanner).
+  async function nudgePartner(g) {
+    try { const c = window.supabaseClient, hid = window.DB?.currentHouseholdId, me = window.DB?.currentPersonName;
+      const partner = g.players.find(n => n !== me);
+      if (!c || !hid || !partner || duelDone(g)) return;
+      await c.from('reminders').insert({ id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+        household_id: hid, created_by: window.DB.currentUser.id,
+        title: '⚔️ ' + me + ' played Daily Duel', description: 'Your turn — 3 secret questions!',
+        remind_at: new Date(Date.now() + 60000).toISOString(), for_person: partner, status: 'pending' });
+    } catch (_) {} // pop-up still works via life sync
+  }
+  const duelSnoozeKey = g => 'duel_snooze_' + g.id + '_' + (window.DB?.currentPersonName || '');
+  function duelTurn(g, me) { // pure: whose move / reveal state for me
+    if (!g || !me) return null;
+    const mine = (g.answers?.[me] || []).length === 3;
+    const partner = g.players.find(n => n !== me);
+    const theirs = (g.answers?.[partner] || []).length === 3;
+    if (duelDone(g)) return { kind: 'reveal', partner };
+    if (theirs && !mine) return { kind: 'your-turn', partner };
+    if (mine && !theirs) return { kind: 'waiting', partner };
+    return { kind: 'play', partner };
+  }
+  let duelBannerEl = null;
+  function duelBanner() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const me = window.DB?.currentPersonName; if (!me) return;
+    const g = duelState(load()).games.find(x => x.id === 'daily-' + today() && x.mode !== 'family');
+    const turn = duelTurn(g, me);
+    const snoozed = g && Number(localStorage.getItem(duelSnoozeKey(g)) || 0) > Date.now();
+    const show = turn && (turn.kind === 'your-turn' || turn.kind === 'reveal') && !snoozed
+      && !(duelEl && duelEl.isConnected && document.querySelector('.ui-sheet-backdrop'));
+    if (!show) { duelBannerEl?.remove(); duelBannerEl = null; return; }
+    if (duelBannerEl?.dataset.game === g.id + turn.kind) return;
+    duelBannerEl?.remove();
+    duelBannerEl = document.createElement('div');
+    duelBannerEl.className = 'duel-banner'; duelBannerEl.dataset.game = g.id + turn.kind;
+    duelBannerEl.setAttribute('role', 'alertdialog');
+    duelBannerEl.innerHTML = `<span>⚔️ <strong>${turn.kind === 'reveal' ? 'Daily Duel reveal ready!' : esc(turn.partner) + ' played Daily Duel — your turn!'}</strong></span>
+      <button type="button" class="btn-primary" data-duel-banner-play>${turn.kind === 'reveal' ? 'Reveal' : 'Play now'}</button>
+      <button type="button" class="btn-ghost" data-duel-banner-later>Later</button>`;
+    duelBannerEl.addEventListener('click', e => {
+      if (e.target.closest('[data-duel-banner-later]')) {
+        try { localStorage.setItem(duelSnoozeKey(g), String(Date.now() + 2 * 3600000)); } catch (_) {}
+        duelBannerEl.remove(); duelBannerEl = null; return; }
+      if (e.target.closest('[data-duel-banner-play]')) {
+        duelBannerEl.remove(); duelBannerEl = null; openDuel();
+        setTimeout(() => document.querySelector('[data-duel-start="couple"]')?.click(), 350); }
+    });
+    document.body.appendChild(duelBannerEl);
   }
   function openDuel() {
     if (!duelEl) {
@@ -427,13 +485,14 @@
         mutate(d => { const st = duelState(d); if (!st.family.includes(name)) st.family.push(name); d.duel = st; }); renderDuel(); });
       duelEl.addEventListener('click', async e => {
         const start = e.target.closest('[data-duel-start]');
-        if (start) { duelUi = { stage: 'home', mode: start.dataset.duelStart, own: false, round: 0, picks: [] };
-          mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode).id; }); duelNext(duelCurrent()); return; }
-        if (e.target.closest('[data-duel-own]')) { duelUi = { stage: 'home', mode: 'couple', own: true, round: 0, picks: [] };
-          mutate(d => { duelUi.gameId = duelGame(d, 'couple').id; });
-          const g = duelCurrent(), me = window.DB?.currentPersonName || g.players[0];
-          if ((g.answers[me] || []).length < 3) { duelUi.player = me; duelUi.stage = 'pass'; renderDuel(); }
-          else { duelUi.stage = 'reveal'; renderDuel(); } return; }
+        if (start) { duelUi = { stage: 'home', mode: start.dataset.duelStart, round: 0, picks: [] };
+          mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode).id; });
+          const g = duelCurrent();
+          if (g.mode !== 'family') { const me = window.DB?.currentPersonName || g.players[0];
+            if ((g.answers[me] || []).length < 3) { duelUi.player = me; duelUi.stage = 'answer'; duelUi.round = 0; duelUi.picks = []; renderDuel(); }
+            else { duelUi.stage = 'reveal'; renderDuel(); } }
+          else duelNext(g);
+          return; }
         if (e.target.closest('[data-duel-ready]')) { duelUi.stage = 'answer'; duelUi.round = 0; duelUi.picks = []; renderDuel(); return; }
         const pick = e.target.closest('[data-duel-pick]');
         if (pick) { duelUi.picks.push(Number(pick.dataset.duelPick));
@@ -441,11 +500,17 @@
           mutate(d => { const g = duelState(d).games.find(x => x.id === duelUi.gameId);
             if (g) g.answers[duelUi.player] = [...duelUi.picks]; d.duel = duelState(d); });
           if (navigator.vibrate) navigator.vibrate(30);
-          duelNext(duelCurrent()); return; }
+          const gDone = duelCurrent();
+          if (gDone && gDone.mode !== 'family') { syncNow(); nudgePartner(gDone); }
+          duelNext(gDone); return; }
         if (e.target.closest('[data-duel-refresh]')) { await pullSync(true); renderDuel(); return; }
-        if (e.target.closest('[data-duel-pass-next]')) { duelUi.own = false; duelNext(duelCurrent()); return; }
-        if (e.target.closest('[data-duel-rematch]')) { duelUi.own = false;
-          mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode || 'couple', true).id; }); duelNext(duelCurrent()); return; }
+        if (e.target.closest('[data-duel-pass-next]')) { if (duelCurrent()?.mode === 'family') duelNext(duelCurrent()); return; }
+        if (e.target.closest('[data-duel-rematch]')) {
+          mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode || 'couple', true).id; });
+          const g = duelCurrent();
+          if (g.mode !== 'family') { duelUi.player = window.DB?.currentPersonName || g.players[0]; duelUi.stage = 'answer'; duelUi.round = 0; duelUi.picks = []; renderDuel(); }
+          else duelNext(g);
+          return; }
         if (e.target.closest('[data-duel-home]')) { duelUi.stage = 'home'; renderDuel(); refreshAll(); }
       });
     }
@@ -727,8 +792,8 @@
   }
   function restore(data) { if (!data || typeof data !== 'object') return;
     const d = { ...blank(), ...data }; save(d); refreshAll(); }
-  function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(); } }
+  function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(true); duelBanner(); } }
 
-  window.LifeView = { openDuel, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
+  window.LifeView = { openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
     load, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
 })();

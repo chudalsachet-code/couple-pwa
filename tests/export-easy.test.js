@@ -26,7 +26,7 @@ const data = {
   food: [{ date: '2026-12-28', meal: 'Dinner', description: 'Momo', kcal: 420 }],
   settings: { prefs: { text: 'large' } } };
 
-test('v221 one-file CSV: sections, BOM, formula-safe, date range', () => {
+test('v222 one-file CSV: sections, BOM, formula-safe, date range', () => {
   const ex = load();
   const csv = ex.buildCSV(data, ['bills', 'pay', 'game'], '2026-12-01', '2026-12-31');
   assert.ok(csv.startsWith('﻿'));
@@ -38,7 +38,7 @@ test('v221 one-file CSV: sections, BOM, formula-safe, date range', () => {
   assert.doesNotMatch(csv, /"Rent"/); // next due Jan, outside range
   assert.match(ex.buildCSV(data, ['bills']), /"Rent"/); // no range = everything
 });
-test('v221 JSON backup keeps only picked sections', () => {
+test('v222 JSON backup keeps only picked sections', () => {
   const ex = load();
   const json = JSON.parse(ex.buildJSON(data, ['bills', 'food'], '2026-12-01', ''));
   assert.equal(json.app, 'couple-pwa');
@@ -47,7 +47,7 @@ test('v221 JSON backup keeps only picked sections', () => {
   assert.equal(json.household.shifts, undefined);
   assert.equal(json.life, undefined);
 });
-test('v221 counts + sheet wiring: More Export, checkboxes, share/download', () => {
+test('v222 counts + sheet wiring: More Export, checkboxes, share/download', () => {
   const ex = load();
   const c = ex.counts(data);
   assert.equal(c.bills, 3); assert.equal(c.shop, 1); assert.equal(c.game, 1); assert.equal(c.food, 1);
@@ -58,6 +58,6 @@ test('v221 counts + sheet wiring: More Export, checkboxes, share/download', () =
   assert.match(src, /rd-sheet rd-export/); // object-expand panel
   assert.match(src, /data-ex-all/); assert.match(src, /navigator\.share/);
   assert.match(src, /Excel \(CSV\)/); assert.match(src, /Backup \(JSON\)/);
-  assert.match(read('sw.js'), /couple-pwa-v221/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v221'/);
+  assert.match(read('sw.js'), /couple-pwa-v222/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v222'/);
 });

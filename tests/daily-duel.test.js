@@ -18,6 +18,13 @@ test('merge partner answers sync',()=>{const L=load();
 const m=L.mergeDuel({games:[{id:'daily-x',players:['A','B'],answers:{A:[0,0,0]}}],family:['Mum']},
 {games:[{id:'daily-x',players:['A','B'],answers:{B:[0,1,0]}}],family:['Dad']});
 assert.equal(L.duelDone(m.games[0]),true);assert.deepEqual(m.family.sort(),['Dad','Mum']);});
-test('wiring More Fun Today confetti SW v221',()=>{assert.match(read('index.html'),/data-life-open="duel"/);
+test('wiring More Fun Today confetti SW v222',()=>{assert.match(read('index.html'),/data-life-open="duel"/);
 assert.match(read('js/life.js'),/Daily Duel · play today/);assert.match(read('themes.css'),/duel-confetti/);
-assert.match(read('sw.js'),/couple-pwa-v221/);assert.match(read('js/account.js'),/APP_VERSION = 'v221'/);});
+assert.match(read('sw.js'),/couple-pwa-v222/);assert.match(read('js/account.js'),/APP_VERSION = 'v222'/);});
+test('own part only, partner pop-up turn states v222',()=>{const L=load();const g={id:'daily-x',mode:'couple',players:['Sachet','Sandhya'],answers:{Sachet:[0,0,0]}};
+assert.equal(L.duelTurn(g,'Sandhya').kind,'your-turn');assert.equal(L.duelTurn(g,'Sachet').kind,'waiting');
+g.answers.Sandhya=[1,1,1];assert.equal(L.duelTurn(g,'Sachet').kind,'reveal');
+const life=read('js/life.js');assert.doesNotMatch(life,/data-duel-own/);
+assert.match(life,/played Daily Duel — your turn/);assert.match(life,/data-duel-banner-later/);
+assert.match(life,/household:changed.*life/s);assert.match(life,/for_person: partner/);
+assert.match(read('themes.css'),/duel-banner/);});
