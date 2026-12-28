@@ -23,3 +23,10 @@ create policy life_state_write on public.life_state
   with check (user_id = auth.uid());
 revoke all on public.life_state from anon;
 grant select, insert, update, delete on public.life_state to authenticated;
+-- Same protections as the other household tables: no anonymous or TRUNCATE
+-- access, and suspended accounts are blocked.
+revoke all on public.life_state from public, anon;
+revoke truncate, references, trigger on public.life_state from authenticated;
+drop policy if exists account_active_guard on public.life_state;
+create policy account_active_guard on public.life_state as restrictive for all to authenticated
+  using (private.account_is_active()) with check (private.account_is_active());

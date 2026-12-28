@@ -1,0 +1,2 @@
+-- Rollback: re-run supabase/migrations/20261226230100_owner_delete_user_reauth_locked.sql
+-- to restore the previous owner_delete_user. Records already deleted cannot be restored.

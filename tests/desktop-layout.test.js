@@ -11,7 +11,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 test('desktop.css is linked last and precached, SW v142', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v208/);
+  assert.match(read('sw.js'), /couple-pwa-v209/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -144,10 +144,10 @@ test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
   ]) assert.match(css, needle, String(needle));
 });
 
-test('v208 desktop scroll free, Alerts button normal, tablet separate', () => {
+test('v209 desktop scroll free, Alerts button normal, tablet separate', () => {
   const css = read('desktop.css');
   assert.match(css, /@media \(min-width: 900px\) \{[^]*?html, body \{\s*overflow-y: auto; overscroll-behavior: auto; touch-action: auto;/);
   assert.match(css, /#view-reminders > \.sheet-open \{\s*align-self: start; height: 56px;/);
   assert.match(css, /@media \(min-width: 700px\) and \(max-width: 899px\)/);
-  assert.match(read('sw.js'), /couple-pwa-v208/);
+  assert.match(read('sw.js'), /couple-pwa-v209/);
 });
