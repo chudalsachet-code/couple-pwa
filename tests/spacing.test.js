@@ -42,6 +42,6 @@ test('grids, lists, rows, buttons, forms, sheets uniform', () => {
 });
 
 test('SW v209', () => {
-  assert.match(read('sw.js'), /couple-pwa-v214/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v214'/);
+  assert.match(read('sw.js'), /couple-pwa-v215/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v215'/);
 });

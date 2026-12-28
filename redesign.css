@@ -86,3 +86,13 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
 #view-reminders .reminder-row p{margin:0;font-size:14px}
 #view-reminders .reminder-row small{font-size:13px}
 #view-reminders [data-life-sec]{margin-bottom:var(--rd-gap)}
+
+/* v215: scroll down hides header+bottom nav (phones), up/stop brings back. + and robot stay. */
+@media(max-width:699px){
+ .app-shell{padding-top:var(--rd-header-h,96px)}
+ .app-header{position:fixed;top:0;left:0;right:0;z-index:45;transition:transform .28s ease,visibility 0s}
+ .bottom-nav{transition:transform .28s ease,visibility 0s}
+ html.rd-chrome-hidden .app-header{transform:translateY(-110%);visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
+ html.rd-chrome-hidden .bottom-nav{transform:translateY(calc(110% + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
+}
+@media(prefers-reduced-motion:reduce){.app-header,.bottom-nav{transition:none}}

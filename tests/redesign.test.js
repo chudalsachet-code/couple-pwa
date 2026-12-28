@@ -4,7 +4,7 @@ test('v212 redesign plan, quick add, search, help, hints',()=>{
  assert.match(read('docs/REDESIGN.md'),/Today/);assert.match(read('docs/REDESIGN.md'),/Quick add/);
  const js=read('js/redesign.js');assert.match(js,/quickAdd/);assert.match(js,/Search/);assert.match(js,/Help/);assert.match(js,/rd_hint_/);
  assert.match(read('index.html'),/redesign\.css/);assert.match(read('index.html'),/js\/redesign\.js/);
- assert.match(read('sw.js'),/couple-pwa-v214/);assert.match(read('sw.js'),/redesign/);
+ assert.match(read('sw.js'),/couple-pwa-v215/);assert.match(read('sw.js'),/redesign/);
  assert.doesNotMatch(read('redesign.css'),/backdrop-filter|blur\(/);
 });
 test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
@@ -16,5 +16,18 @@ test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
  assert.match(js,/FAB_HOLD_MS=1000/);assert.match(js,/rd_fab_pos_v1/);
  assert.match(js,/snapFab/);assert.match(js,/setPointerCapture/);
  assert.match(js,/suppress/);assert.match(js,/localStorage\.setItem\(FAB_KEY/);
- assert.match(read('sw.js'),/couple-pwa-v214/);
+ assert.match(read('sw.js'),/couple-pwa-v215/);
+});
+test('v215 scroll down hides header+nav, up/stop 1s shows, phone only',()=>{
+ const css=read('redesign.css'),js=read('js/redesign.js');
+ assert.match(css,/@media\(max-width:699px\)\{[\s\S]*?\.app-header\{position:fixed/);
+ assert.match(css,/html\.rd-chrome-hidden \.app-header\{transform:translateY\(-110%\)/);
+ assert.match(css,/html\.rd-chrome-hidden \.bottom-nav\{transform:translateY\(calc\(110%/);
+ assert.match(css,/\.app-shell\{padding-top:var\(--rd-header-h/);
+ assert.match(js,/CHROME_STOP_MS=1000/);assert.match(js,/setTimeout\(show,CHROME_STOP_MS\)/);
+ assert.match(js,/acc<=-CHROME_UP_PX\)\{show\(\)/);assert.match(js,/y<=CHROME_TOP_PX/);
+ assert.match(js,/chromeBlocked/);assert.match(js,/header-more-menu\[open\]/);
+ assert.match(js,/matchMedia\('\(max-width:699px\)'\)/);
+ assert.doesNotMatch(css,/rd-chrome-hidden[^{]*\{[^}]*rd-fab|rd-chrome-hidden[^{]*\{[^}]*ai-widget/);
+ assert.match(read('sw.js'),/couple-pwa-v215/);assert.match(read('js/account.js'),/APP_VERSION = 'v215'/);
 });
