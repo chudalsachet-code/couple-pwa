@@ -1065,6 +1065,7 @@
     renderDayPanel(container, model);
     renderAddSheet(container, model);
     renderInsights(container, model);
+    { const old = container.querySelector('[data-life-roster]'); const wrap = document.createElement('div'); wrap.dataset.lifeRoster = '1'; wrap.innerHTML = window.LifeView?.rosterHtml?.(state.shifts || []) || ''; if (old) old.replaceWith(wrap); else container.appendChild(wrap); window.LifeView?.bind?.(container); }
     window.UI.syncLock();
   }
 

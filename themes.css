@@ -3316,13 +3316,13 @@ html { scroll-behavior: auto !important; }
 
 /* v151: calendar dots = member colours (everyone) / company colours (filtered) */
 #view-roster .roster-calendar-main .has-entries::after { content: none; }
-#view-roster .roster-calendar-main .yr-dots { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; gap: 2px; }
+#view-roster .roster-calendar-main .yr-dots { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; gap: var(--space-1); }
 #view-roster .roster-calendar-main .yr-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
 
 /* v153: Food & calories */
 .food-sheet-trigger { display: none !important; }
 .food-home { display: flex; align-items: center; gap: 14px; cursor: pointer; }
-.food-home-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.food-home-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: var(--space-1); }
 .food-home-copy small { color: var(--sun-ink-2); }
 .food-home-add { color: var(--sun-terra-text, var(--sun-ink)); }
 .food-ring { width: 56px; height: 56px; flex: 0 0 56px; transform: rotate(-90deg); }
@@ -3330,7 +3330,7 @@ html { scroll-behavior: auto !important; }
 .food-ring-track { stroke: var(--sun-recess); }
 .food-ring-fill { stroke: var(--accent-fill, var(--sun-terra-fill)); stroke-linecap: round; }
 .food-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
-.food-hero > span { flex: 1 1 auto; display: grid; gap: 2px; }
+.food-hero > span { flex: 1 1 auto; display: grid; gap: var(--space-1); }
 .food-hero strong { font-size: 24px; }
 .food-hero small { color: var(--sun-ink-2); }
 .food-goal-btn { min-height: 40px; padding: 0 14px; border: var(--border-card); border-radius: var(--radius-chip); background: var(--sun-recess); color: var(--sun-ink); font: inherit; font-weight: 700; cursor: pointer; }
@@ -3345,7 +3345,7 @@ html { scroll-behavior: auto !important; }
 .food-confirm-btns button { min-height: 44px; padding: 0 18px; border-radius: var(--radius-chip); font: inherit; font-weight: 700; cursor: pointer; }
 .food-list { display: grid; gap: 8px; margin-top: 6px; }
 .food-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: var(--border-card); border-radius: var(--radius-control); background: var(--sun-card); }
-.food-row-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.food-row-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: var(--space-1); }
 .food-row-copy small { color: var(--sun-ink-2); }
 .food-kcal { border: 0; background: none; color: var(--sun-ink); font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; min-height: 44px; }
 .food-del { border: 0; background: none; color: var(--danger, var(--sun-terra-text)); font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
@@ -3973,7 +3973,7 @@ body { -webkit-overflow-scrolling: touch; }
 /* v203: inputs at least 16px, Safari never zooms on tap */
 input, textarea, select { font-size: max(1rem, 16px); }
 
-/* v207: any row of exactly 3 stat boxes — left text left, middle
+/* v208: any row of exactly 3 stat boxes — left text left, middle
    centre, right text right. Pickers, segmented controls, nav and
    form fields keep their own alignment. */
 #view-pay .pay-hero-stats:has(> :nth-child(3):last-child) > :first-child,
@@ -3999,6 +3999,37 @@ input, textarea, select { font-size: max(1rem, 16px); }
 #view-pay .pd-date { width: 56px; box-sizing: border-box; padding: var(--space-2) var(--space-1); border-radius: 16px; }
 #view-pay .pd-date span { letter-spacing: .06em; white-space: nowrap; }
 
-/* v207: person label row follows its box alignment */
+/* v208: person label row follows its box alignment */
 #view-pay .pay-person-strip:has(> :nth-child(3):last-child) > :nth-child(2) .label { justify-content: center; }
 #view-pay .pay-person-strip:has(> :nth-child(3):last-child) > :nth-child(3) .label { justify-content: flex-end; }
+
+/* v208: organised life features — collapsed sections, one-line Home */
+.more-group { padding: var(--space-3) var(--space-3) var(--space-1); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sun-ink-2); }
+.life-sec .life-summary { margin-left: auto; color: var(--sun-ink-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.life-toggle { min-height: 44px; }
+.life-body { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.life-row { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; }
+.life-row-main { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
+.life-row-main small { color: var(--sun-ink-2); }
+.life-row-end { display: flex; gap: var(--space-1); flex: 0 0 auto; }
+.life-row-end button { min-height: 44px; }
+.life-bar { display: block; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--sun-ink) 12%, transparent); overflow: hidden; }
+.life-bar i { display: block; height: 100%; border-radius: 999px; background: var(--sun-accent, var(--accent)); }
+.life-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+.life-form input { min-height: 48px; min-width: 0; }
+.life-form button { grid-column: 1 / -1; min-height: 48px; }
+.life-photo { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; cursor: pointer; }
+.life-status, .life-note { color: var(--sun-ink-2); margin: 0; }
+.life-days, .life-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.life-day, .life-chip { min-height: 44px; padding: 0 var(--space-3); border-radius: 999px; border: 1px solid var(--sun-line); background: var(--sun-card); color: var(--sun-ink); }
+.life-day.is-on, .life-chip.is-on { background: var(--sun-accent, var(--accent)); color: var(--sun-card); border-color: transparent; }
+.life-home { display: grid; gap: 0; padding: var(--space-1) var(--card-pad); }
+.life-home-line { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; width: 100%; background: none; border: 0; color: var(--sun-ink); text-align: left; font: inherit; }
+.life-home-line span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.life-3box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-card); }
+.life-3box > div { display: grid; gap: var(--space-1); min-width: 0; }
+.life-3box > div:first-child { text-align: left; justify-items: start; }
+.life-3box > div:nth-child(2) { text-align: center; justify-items: center; }
+.life-3box > div:nth-child(3) { text-align: right; justify-items: end; }
+.life-3box span { color: var(--sun-ink-2); font-size: 12px; }
+.life-sheet-trigger { display: none; }

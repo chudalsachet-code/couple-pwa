@@ -925,8 +925,19 @@
 }
 
 @media (min-width: 900px) {
-  /* v207: 3 chooser boxes in a row — left / centre / right */
+  /* v208: 3 chooser boxes in a row — left / centre / right */
   #view-expenses .add-chooser:has(> :nth-child(3):last-child) > :first-child { align-items: flex-start; text-align: left; }
   #view-expenses .add-chooser:has(> :nth-child(3):last-child) > :nth-child(2) { align-items: center; text-align: center; }
   #view-expenses .add-chooser:has(> :nth-child(3):last-child) > :nth-child(3) { align-items: flex-end; text-align: right; }
+}
+
+/* v208 tablet/desktop: life sections two-up, phone untouched */
+@media (min-width: 700px) and (max-width: 899px) {
+  .life-form { grid-template-columns: repeat(4, 1fr); }
+  .life-form button { grid-column: auto; }
+}
+@media (min-width: 900px) {
+  .life-form { grid-template-columns: repeat(4, 1fr); }
+  .life-form button { grid-column: auto; }
+  .life-home-line:hover { opacity: .85; }
 }

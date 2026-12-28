@@ -10,7 +10,7 @@
     catch (error) { loadError = error?.message || 'Could not sync the shopping list. Please try again.'; }
     if (seq !== renderSeq) return;
     if (!Array.isArray(items)) items = [];
-    const __html = `
+    let __html = `
       <div class="card shopping-card">
         <div class="shopping-heading"><div class="page-heading"><span class="page-heading-icon">${window.UIIcons?.cart?.(22) || ''}</span><div><h3>Shopping list</h3><p class="muted">A simple list of things you need.</p></div></div><span class="shopping-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
         <form id="shop-form" class="inline-form shopping-add-form" style="margin-bottom:8px;">
@@ -27,7 +27,9 @@
         </div>
         ${items.some(i => i.checked) ? '<button type="button" id="shop-clear" class="btn-ghost shop-clear">Remove ticked items</button>' : ''}
       </div>`;
+    __html += window.LifeView?.shopHtml?.() || '';
     if (!window.UI.setHTML(container, __html)) return;
+    window.LifeView?.bind?.(container);
     container.querySelector('#shop-clear')?.addEventListener('click', async e => {
       const done = items.filter(i => i.checked);
       const button = e.currentTarget;

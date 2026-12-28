@@ -99,6 +99,12 @@ Red error = stop, screenshot, send to Muse. Never `supabase db push`.
    File: `supabase/migrations/20261227190000_food_log.sql`
    (Guide: `docs/APPLY_FOOD.md`)
 
+## Step G — Life features sync (optional, 3 min)
+Goals, budgets, borrowed, chores, pantry, documents, free days and
+date ideas work on your phone without this. Applying it prepares sync.
+File: `supabase/migrations/20261228180000_life_features.sql`
+(Guide: `docs/APPLY_LIFE.md`) — same 5 taps as Step E.
+
 ## Step F — Owner: delete a household + all its users
 Needs the new `owner-delete-household` Edge Function from Step A
 (JWT **ON**). Full beginner guide: `docs/APPLY_OWNER_DELETE_HOUSEHOLD.md`.

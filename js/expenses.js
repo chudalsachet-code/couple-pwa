@@ -394,7 +394,7 @@
           ? owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')
           : `<span>${shared ? 'Everyone is square' : 'Just you here'}</span>`}</div>
       </section>
-      ${moneyHtml}
+      ${moneyHtml}${window.LifeView?.billsHtml?.(spending) || ''}
       <section class="card expense-form-card" id="expense-form-card">
         <div class="expense-section-title"><div><h3 id="expense-form-title">${editing ? 'Edit' : 'Add transaction'}</h3></div></div>
         <div class="add-chooser" id="expense-chooser" role="group" aria-label="What are you adding?" ${editing || addStep !== 'chooser' ? 'hidden' : ''}>
@@ -499,6 +499,7 @@
         </div>
       </section>` : ''}`;
     if (!window.UI.setHTML(root, __html)) return;
+    window.LifeView?.bind?.(root);
 
     bindMoneyControls(root);
 
