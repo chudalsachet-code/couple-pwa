@@ -1,6 +1,7 @@
 /* v212 revolution: clear, warm, systematic. Phone-first. */
-:root{--rd-radius:24px;--rd-gap:12px;--rd-pad:16px;--rd-shadow:0 10px 30px rgba(20,16,40,.10)}
-body{background:linear-gradient(180deg,color-mix(in srgb,var(--sun-accent,#c0392b) 7%,var(--sun-bg,#faf7f2)),var(--sun-bg,#faf7f2) 320px)}
+:root{--sun-accent:var(--sun-terra,#c0392b);--sun-bg:var(--sun-paper,#faf7f2);--rd-radius:24px;--rd-gap:12px;--rd-pad:16px;--rd-shadow:0 10px 30px rgba(20,16,40,.10)}
+html{background:var(--sun-paper,#faf7f2)}
+body{background:linear-gradient(180deg,color-mix(in srgb,var(--sun-terra,#c0392b) 7%,var(--sun-paper,#faf7f2)),var(--sun-paper,#faf7f2) 320px)}
 .app-header{padding-inline:var(--rd-pad)}
 #header-title{font-size:30px;letter-spacing:-.02em}
 .tab-view{padding-inline:var(--rd-pad)}
@@ -123,3 +124,12 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
 .rd-ex-dates{display:flex;gap:8px}.rd-ex-dates input{min-height:48px;border-radius:12px;padding:0 8px;font-size:16px;max-width:42vw}
 .rd-ex-actions{display:flex;gap:10px;margin-top:10px}.rd-ex-actions .btn-primary{flex:1}
 .rd-ex-actions .btn-ghost{min-height:52px;padding:0 20px;border-radius:16px;font-weight:700}
+
+/* v224 urgent: no giant/repeated cards, no red half background.
+   Fixed decorative body layers (wash/grain) painted as a solid red
+   half-page in WebKit; sections must keep natural height on every
+   page and never stretch to fill a tall container. */
+body::before,body::after{display:none!important}
+.home-page{align-content:start;grid-auto-rows:min-content}
+.tab-view{justify-content:flex-start}
+.tab-view>section,.tab-view>article,.home-page>section{height:auto;flex:0 0 auto}

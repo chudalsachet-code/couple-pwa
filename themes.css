@@ -3973,7 +3973,9 @@ html, body { overscroll-behavior-x: none; overscroll-behavior-y: auto; }
   overscroll-behavior-x: none; overscroll-behavior-y: contain; touch-action: pan-y; }
 
 /* v202: smoother scroll, no visual change */
-.home-page > section, .home-page > .hm-actions { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+.home-page > section, .home-page > .hm-actions { content-visibility: visible; }
+/* v224: skipped-rendering removed — WebKit painted skipped
+   Today sections as giant empty 320px placeholder cards. */
 html.is-scrolling .ai-widget-launcher *, html.is-scrolling .hm-hero::after { animation-play-state: paused !important; }
 body { -webkit-overflow-scrolling: touch; }
 
