@@ -44,7 +44,7 @@ test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v209', () =>
   assert.match(js, /Not Muse personally/);
   for (const v of ['Beach', 'City', 'Nature', 'Relax', 'Food']) assert.match(js, new RegExp(v));
   assert.match(read('sw.js'), /holiday\.js/);
-  assert.match(read('sw.js'), /couple-pwa-v227/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v227'/);
+  assert.match(read('sw.js'), /couple-pwa-v228/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v228'/);
   assert.match(read('themes.css'), /v176: Holiday ideas/);
 });

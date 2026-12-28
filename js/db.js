@@ -479,6 +479,24 @@
       }
     },
 
+    // Asks the server whether this sign-in is still good. Only a clear "no"
+    // counts: offline, slow or server errors leave the person signed in.
+    async sessionStillAllowed() {
+      const client = window.supabaseClient;
+      if (!client?.auth?.getUser || navigator.onLine === false) return true;
+      let timer;
+      try {
+        const { data, error } = await Promise.race([
+          client.auth.getUser(),
+          new Promise((resolve) => { timer = setTimeout(() => resolve({ data: null, error: null }), 4000); })
+        ]);
+        if (error) return !(error.name === 'AuthSessionMissingError' || [401, 403].includes(error.status) || /banned/i.test(error.message || ''));
+        return !(Date.parse(data?.user?.banned_until || '') > Date.now());
+      } catch (_) {
+        return true;
+      } finally { clearTimeout(timer); }
+    },
+
     async getSession() {
       const client = window.supabaseClient;
       if (!client) return null;
@@ -487,6 +505,12 @@
       this.currentUser = session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
+      // A saved sign-in is not enough: a suspended or deleted account must not
+      // get back into the app.
+      if (this.currentUser && !(await this.sessionStillAllowed())) {
+        await this.signOut();
+        throw new Error('You have been signed out. Please sign in again.');
+      }
       if (this.currentUser) { await this.assertAccountApproved(); try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return session;
     },
@@ -505,6 +529,11 @@
 
     async signOut() {
       try { await this.offlineQueue()?.clear(); } catch (_) {}
+      // Upload life features first; the phone copy is removed only if that worked.
+      let lifeSaved = false;
+      try { lifeSaved = (await window.LifeView?.syncNow?.()) === true; } catch (_) {}
+      const lifeKey = `life_v1_${this.currentHouseholdId || 'home'}_${this.currentUser?.id}`;
+      if (lifeSaved) { try { localStorage.removeItem(lifeKey); } catch (_) {} }
       const client = window.supabaseClient;
       if (client) {
         try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}

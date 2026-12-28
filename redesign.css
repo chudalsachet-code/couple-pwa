@@ -158,3 +158,14 @@ body::before,body::after{display:none!important}
 .home-page{align-content:start;grid-auto-rows:min-content}
 .tab-view{justify-content:flex-start}
 .tab-view>section,.tab-view>article,.home-page>section{height:auto;flex:0 0 auto}
+
+/* v228: the fixed header, bottom menu and + button painted over the open
+   assistant (hiding its close button and message box), so they step aside */
+@media(max-width:699px){
+ html.ai-page-locked .app-shell>header.app-header,body.ai-page-locked .app-shell>header.app-header{visibility:hidden;pointer-events:none}
+}
+/* Phones and small tablets: the message box sits where the menu is */
+@media(max-width:899px){
+ html.ai-page-locked #app-screen .bottom-nav,body.ai-page-locked #app-screen .bottom-nav,
+ html.ai-page-locked .rd-fab,body.ai-page-locked .rd-fab{visibility:hidden!important;pointer-events:none}
+}
