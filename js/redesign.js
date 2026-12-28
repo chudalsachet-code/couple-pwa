@@ -174,6 +174,10 @@ function init(){
  const fab=document.createElement('button');fab.className='rd-fab';fab.textContent='+';
  fab.setAttribute('aria-label','Quick add. Hold to move.');fab.title='Quick add — hold to move';document.body.append(fab);makeDraggable(fab);
  const more=document.querySelector('.header-more-popover');
+ /* More always opens at its top — a retained internal scroll
+    position left the first rows half-cut under the panel edge. */
+ const moreMenu=document.querySelector('.header-more-menu');
+ if(more&&moreMenu)moreMenu.addEventListener('toggle',()=>{if(moreMenu.open)more.scrollTop=0});
  if(more&&!more.querySelector('[data-rd-search]')){
   const mk=(label,fn,attr)=>{const b=document.createElement('button');b.type='button';b.className='header-menu-item';b.dataset[attr]='1';b.innerHTML=`<span>${label}</span>`;b.onclick=fn;more.prepend(b)};
   mk('Help / tour',help,'rdHelp');mk('Search',search,'rdSearch');

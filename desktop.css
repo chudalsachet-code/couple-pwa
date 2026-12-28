@@ -922,6 +922,8 @@
     width: 100%; margin: 0;
   }
   #view-reminders .card { margin: 0; height: auto; }
+  /* More menu ends above the tablet bottom nav, scrolls inside. */
+  .header-more-popover { max-height: calc(100dvh - 200px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 }
 
 @media (min-width: 900px) {

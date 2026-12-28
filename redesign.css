@@ -88,35 +88,53 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
 #view-reminders .reminder-row small{font-size:13px}
 #view-reminders [data-life-sec]{margin-bottom:var(--rd-gap)}
 
-/* v223 chrome: header idle 2s, nav stop 1s, down hides, up shows.
-   Header is a FIXED overlay at top:0 — a sticky header's slot scrolls
-   away mid-page, so transforming it could never bring it back on
-   scroll up. Fixed means translateY alone hides/shows it anywhere.
-   Safe-area is counted ONCE, in the header's own top padding; the
-   shell's top padding is the header's measured height (--rd-header-h,
-   set in js/redesign.js; fallback below until first measure), so
-   content starts exactly under the header with no gap and no overlap.
-   Opaque paper background: page never shows through it. */
+/* v225 chrome remake (v223 behaviour kept): header idle 2s, nav
+   stop 1s, down hides, up shows anywhere. Root cause of the huge
+   black gap: ios.css `.app-header:is(header)` (specificity 0,1,1)
+   beat redesign's `.app-header` (0,1,0), so the header stayed
+   STICKY in flow and the shell's measured-height padding pushed it
+   down — safe-area/header counted twice. Every chrome selector
+   below is now stronger than the legacy sheets it overrides.
+   Header: fixed flush top:0, safe-area once in its own padding,
+   shell padding = exact measured height (--rd-header-h).
+   Shown state uses transform:none (not translateY(0)) so the fixed
+   More popover inside is viewport-relative, never header-relative.
+   More: fixed under the header, bottom edge above the nav, scrolls
+   internally, Version reachable at its scroll end; header stacking
+   rises above nav/FAB while open and the + hides so nothing covers
+   the menu. */
 @media(max-width:699px){
- .app-shell{padding-top:var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px))}
- .app-header{position:fixed;top:0;left:0;right:0;width:auto;z-index:45;margin:0;
-  box-sizing:border-box;height:auto;min-height:0;
+ #app-screen.app-shell{padding-top:var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px))}
+ .app-shell>header.app-header{position:fixed;top:0;left:0;right:0;width:auto;z-index:45;margin:0;
+  box-sizing:border-box;height:auto;min-height:0;align-items:center;
   padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px;
   padding-left:max(var(--rd-pad),env(safe-area-inset-left,0px));
   padding-right:max(var(--rd-pad),env(safe-area-inset-right,0px));
-  background:var(--sun-paper,var(--bg,#faf7f2))!important;
-  transform:translateY(0);visibility:visible;pointer-events:auto;
+  background:var(--sun-paper,var(--bg,#faf7f2))!important;border-bottom:0;
+  transform:none;visibility:visible;pointer-events:auto;
   transition:transform .28s ease,visibility 0s}
- /* Nav: fully opaque pill when shown, fully offscreen when hidden.
-    Width auto (ios.css width:100% + left offset overflowed/half-cut),
-    no translucent layer showing black page behind. */
+ .app-shell>header.app-header:has(.header-more-menu[open]){z-index:80}
+ /* Nav: fully opaque pill when shown, fully offscreen when hidden. */
  .app-shell .bottom-nav.bottom-nav-6{left:12px;right:12px;width:auto;max-width:none;margin:0;
   bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;
   background:var(--sun-card,#fff);
-  transform:translateY(0);visibility:visible;pointer-events:auto;
+  transform:none;visibility:visible;pointer-events:auto;
   transition:transform .28s ease,visibility 0s}
- html.rd-header-hidden .app-header{transform:translateY(-100%);visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
+ html.rd-header-hidden .app-shell>header.app-header{transform:translateY(-100%);visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
  html.rd-nav-hidden .app-shell .bottom-nav.bottom-nav-6{transform:translateY(calc(100% + 32px + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
+ /* More menu: one fixed panel between header and nav. Top is the
+    measured header height + 8px; max-height leaves the nav
+    (10px offset + ~68px pill + safe-area) and an 8px gap clear, so
+    it can never extend under the nav or off screen. Internal
+    scroll only; bottom padding keeps Version clear at the end. */
+ .app-shell>header.app-header .header-more-popover{position:fixed;
+  top:calc(var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) + 8px);
+  right:12px;left:auto;width:min(300px,82vw);max-width:82vw;z-index:81;
+  max-height:calc(100dvh - var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) - 94px - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scroll-padding-top:6px;padding-bottom:16px}
+ .app-shell>header.app-header .header-more-popover .app-version{padding:12px 0 4px;text-align:center}
+ body:has(.header-more-menu[open]) .rd-fab{visibility:hidden;pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.app-header,.bottom-nav{transition:none}}
 /* v219 easy export: one file, pick sections */
