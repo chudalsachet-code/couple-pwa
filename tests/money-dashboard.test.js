@@ -102,7 +102,7 @@ test('wiring: dashboard, storage fallback, migration, SW v209', () => {
   assert.match(db, /member_income/);
   assert.match(db, /my_income/);
   assert.match(fs.readFileSync('index.html', 'utf8'), /js\/money\.js/);
-  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v211/);
+  assert.match(fs.readFileSync('sw.js', 'utf8'), /couple-pwa-v212/);
   assert.match(fs.readFileSync('sw.js', 'utf8'), /money\.js/);
   const sql = fs.readFileSync('supabase/migrations/20261227180000_member_income.sql', 'utf8');
   assert.match(sql, /enable row level security/);

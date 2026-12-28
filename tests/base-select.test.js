@@ -38,6 +38,6 @@ test('picker and options use theme tokens, 44px rows', () => {
 });
 
 test('SW v209', () => {
-  assert.match(read('sw.js'), /couple-pwa-v211/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v211'/);
+  assert.match(read('sw.js'), /couple-pwa-v212/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v212'/);
 });

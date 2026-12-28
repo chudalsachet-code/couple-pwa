@@ -43,5 +43,5 @@ test('symbols applied on Home, Bills, dashboard, upcoming and money categories',
   for (const call of ['bill.description, bill.category', 'plan.description, plan.category', 'nextPay.bill.description', 'r.description, r.category', 'p.bill.description, p.bill.category', 'c.name, c.name'])
     assert.ok(exp.includes(call), call);
   assert.match(read('themes.css'), /v187: expense symbols[\s\S]*?font-size: 20px/);
-  assert.match(read('sw.js'), /couple-pwa-v211/);
+  assert.match(read('sw.js'), /couple-pwa-v212/);
 });

@@ -23,8 +23,8 @@ test('v209 organised: grouped More, bottom 6, life in own pages', () => {
   assert.match(read('js/reminders.js'), /LifeView\?\.alertsHtml/);
   assert.match(read('js/roster.js'), /LifeView\?\.rosterHtml/);
   assert.match(read('js/home.js'), /LifeView\?\.homeHtml/);
-  assert.match(read('sw.js'), /couple-pwa-v211/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v211'/);
+  assert.match(read('sw.js'), /couple-pwa-v212/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v212'/);
 });
 
 test('life maths: goals, budgets 80%, expiry, free overlap, weekly', () => {
@@ -79,10 +79,10 @@ test('v209 fixes: Free filter, tapped both-free, in-app amount, budget case, cho
   assert.doesNotMatch(src, /prompt\(/);
   assert.match(src, /data-life-amount-cancel/);
   assert.match(src, /bothFreeDays\(shifts, d\.free, t\)/);
-  assert.match(read('sw.js'), /couple-pwa-v211/);
+  assert.match(read('sw.js'), /couple-pwa-v212/);
 });
 
-test('v211 systematic everything: sync, smart, voice, roster photo, payslip, prices, meals, gifts, car, offline', () => {
+test('v212 systematic everything: sync, smart, voice, roster photo, payslip, prices, meals, gifts, car, offline', () => {
   const L = loadLife();
   assert.deepEqual(L.parseVoice('Add groceries $40', '2026-12-28'), { kind:'expense', amount:40, name:'groceries', date:'2026-12-28' });
   const sh = L.parseVoice('Shift tomorrow 7 to 2', '2026-12-28');
@@ -100,5 +100,5 @@ test('v211 systematic everything: sync, smart, voice, roster photo, payslip, pri
   assert.match(src, /Photo not saved anywhere/);
   assert.equal((html.match(/class="nav-item/g) || []).length, 6);
   assert.match(read('js/pay.js'), /LifeView\?\.payHtml/);
-  assert.match(read('sw.js'), /couple-pwa-v211/);
+  assert.match(read('sw.js'), /couple-pwa-v212/);
 });
