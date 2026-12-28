@@ -923,3 +923,10 @@
   }
   #view-reminders .card { margin: 0; height: auto; }
 }
+
+@media (min-width: 900px) {
+  /* v206: 3 chooser boxes in a row — left / centre / right */
+  #view-expenses .add-chooser:has(> :nth-child(3):last-child) > :first-child { align-items: flex-start; text-align: left; }
+  #view-expenses .add-chooser:has(> :nth-child(3):last-child) > :nth-child(2) { align-items: center; text-align: center; }
+  #view-expenses .add-chooser:has(> :nth-child(3):last-child) > :nth-child(3) { align-items: flex-end; text-align: right; }
+}

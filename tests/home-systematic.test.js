@@ -29,7 +29,7 @@ test('week boxes 64 centred, quick actions 56, hero token padding', () => {
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/);
 });
 
-test('SW v205', () => {
-  assert.match(read('sw.js'), /couple-pwa-v205/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v205'/);
+test('SW v206', () => {
+  assert.match(read('sw.js'), /couple-pwa-v206/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v206'/);
 });

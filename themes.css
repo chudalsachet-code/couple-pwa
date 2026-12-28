@@ -3972,3 +3972,29 @@ body { -webkit-overflow-scrolling: touch; }
 
 /* v203: inputs at least 16px, Safari never zooms on tap */
 input, textarea, select { font-size: max(1rem, 16px); }
+
+/* v206: any row of exactly 3 stat boxes — left text left, middle
+   centre, right text right. Pickers, segmented controls, nav and
+   form fields keep their own alignment. */
+.pay-hero-stats:has(> :nth-child(3):last-child) > :first-child,
+.pay-person-strip:has(> :nth-child(3):last-child) > :first-child,
+.summary-strip:has(> :nth-child(3):last-child) > :first-child,
+.account-tiles:has(> :nth-child(3):last-child) > :first-child {
+  text-align: left; justify-items: start;
+}
+.pay-hero-stats:has(> :nth-child(3):last-child) > :nth-child(2),
+.pay-person-strip:has(> :nth-child(3):last-child) > :nth-child(2),
+.summary-strip:has(> :nth-child(3):last-child) > :nth-child(2),
+.account-tiles:has(> :nth-child(3):last-child) > :nth-child(2) {
+  text-align: center; justify-items: center;
+}
+.pay-hero-stats:has(> :nth-child(3):last-child) > :nth-child(3),
+.pay-person-strip:has(> :nth-child(3):last-child) > :nth-child(3),
+.summary-strip:has(> :nth-child(3):last-child) > :nth-child(3),
+.account-tiles:has(> :nth-child(3):last-child) > :nth-child(3) {
+  text-align: right; justify-items: end;
+}
+/* Payday planner date box: fixed width so 5 / JAN fits comfortably */
+#view-pay .pd-item { grid-template-columns: 56px minmax(0, 1fr) auto; }
+#view-pay .pd-date { width: 56px; box-sizing: border-box; padding: var(--space-2) var(--space-1); border-radius: 16px; }
+#view-pay .pd-date span { letter-spacing: .06em; white-space: nowrap; }

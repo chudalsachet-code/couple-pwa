@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v205'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v206'; // keep in step with CACHE_NAME in sw.js
   window.APP_VERSION = APP_VERSION;
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
