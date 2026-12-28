@@ -193,7 +193,7 @@
     const ratesMode = !ratesAllSet ? 'editing' : (state.ratesMode || (ratesPref() === 'shown' ? 'shown' : 'collapsed'));
     const ratesLocked = ratesMode !== 'editing';
 
-    const __html = `
+    let __html = `
       <div class="pay-hero-card">
         <div class="pay-hero-top">
           <div>
@@ -311,7 +311,9 @@
         </div>
       </details>
     `;
+    __html += window.LifeView?.payHtml?.() || '';
     if (!window.UI.setHTML(container, __html)) return;
+    window.LifeView?.bind?.(container);
 
     container.querySelectorAll('[data-pay-delete-shift]').forEach(btn => btn.addEventListener('click', async () => {
       const target = monthShifts.find(x => String(x.id) === String(btn.dataset.payDeleteShift));

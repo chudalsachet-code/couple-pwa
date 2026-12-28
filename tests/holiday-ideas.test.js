@@ -30,7 +30,7 @@ test('offline fallback respects vibe and budget, AU + Nepal curated', () => {
   for (const idea of [...beach, ...big]) { assert.ok(idea.why && idea.when && idea.cost); }
 });
 
-test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v210', () => {
+test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v209', () => {
   assert.match(read('index.html'), /data-open-holiday[\s\S]*Holiday ideas/);
   assert.match(read('index.html'), /js\/holiday\.js/);
   assert.match(read('js/home.js'), /HolidayView\?\.homeCardHtml/);

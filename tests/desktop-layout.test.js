@@ -144,7 +144,7 @@ test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
   ]) assert.match(css, needle, String(needle));
 });
 
-test('v210 desktop scroll free, Alerts button normal, tablet separate', () => {
+test('v209 desktop scroll free, Alerts button normal, tablet separate', () => {
   const css = read('desktop.css');
   assert.match(css, /@media \(min-width: 900px\) \{[^]*?html, body \{\s*overflow-y: auto; overscroll-behavior: auto; touch-action: auto;/);
   assert.match(css, /#view-reminders > \.sheet-open \{\s*align-self: start; height: 56px;/);

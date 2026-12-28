@@ -13,7 +13,7 @@ function loadLife() {
   return global.window.LifeView;
 }
 
-test('v210 organised: grouped More, bottom 6, life in own pages', () => {
+test('v209 organised: grouped More, bottom 6, life in own pages', () => {
   const html = read('index.html');
   for (const g of ['Money', 'Home', 'Fun', 'Settings']) assert.match(html, new RegExp('more-group">' + g));
   assert.equal((html.match(/class="nav-item/g) || []).length, 6);
@@ -59,4 +59,46 @@ test('receipt photo never stored, sections collapsed, 3-box rule', () => {
   assert.match(css, /\.life-3box > div:nth-child\(3\) \{ text-align: right/);
   assert.match(read('desktop.css'), /min-width: 700px\) and \(max-width: 899px\)[\s\S]*life-form/);
   assert.match(read('supabase/migrations/20261228180000_life_features.sql'), /enable row level security/);
+});
+
+test('v209 fixes: Free filter, tapped both-free, in-app amount, budget case, chore turns', () => {
+  const L = loadLife();
+  assert.ok(L.dateIdeasFor('Free').length >= 4);
+  assert.ok(L.dateIdeasFor('Free').every(([, cost]) => cost === 'Free'));
+  assert.deepEqual(L.bothFreeDays(
+    [{ shift_date: '2026-12-29', entry_type: 'Shift' }],
+    { '2026-12-28': true, '2026-12-29': true, '2026-12-30': false }, '2026-12-28'),
+    ['2026-12-28']);
+  assert.equal(L.spentForCategory(
+    [{ spent_on: '2026-12-02', category: 'groceries', amount: 30 },
+     { spent_on: '2026-12-03', category: 'GROCERIES', amount: 20 },
+     { spent_on: '2026-11-03', category: 'Groceries', amount: 99 }], 'Groceries', '2026-12'), 50);
+  assert.equal(L.nextTurn(['Sachet', 'Sandhya'], 'Sachet'), 'Sandhya');
+  assert.equal(L.nextTurn(['Sachet', 'Sandhya'], 'Sandhya'), 'Sachet');
+  const src = read('js/life.js');
+  assert.doesNotMatch(src, /prompt\(/);
+  assert.match(src, /data-life-amount-cancel/);
+  assert.match(src, /bothFreeDays\(shifts, d\.free, t\)/);
+  assert.match(read('sw.js'), /couple-pwa-v210/);
+});
+
+test('v210 systematic everything: sync, smart, voice, roster photo, payslip, prices, meals, gifts, car, offline', () => {
+  const L = loadLife();
+  assert.deepEqual(L.parseVoice('Add groceries $40', '2026-12-28'), { kind:'expense', amount:40, name:'groceries', date:'2026-12-28' });
+  const sh = L.parseVoice('Shift tomorrow 7 to 2', '2026-12-28');
+  assert.equal(sh.date, '2026-12-29'); assert.equal(sh.start, '07:00');
+  assert.equal(L.payslipCheck(1000, 900).under, true);
+  assert.equal(L.priceWatch([{description:'Power',spent_on:'2026-11-01',amount:100},{description:'Power',spent_on:'2026-12-01',amount:120}])[0].pct, 20);
+  assert.deepEqual(L.missingIngredients([{ingredients:['Milk','Rice']}], [{name:'milk'}]), ['Rice']);
+  assert.equal(L.fuelPerWeek([{date:'2026-12-28',amount:80}], '2026-12-28'), 20);
+  assert.equal(L.smartSort([['','','','a'],['','','','b']], {b:5})[0][3], 'b');
+  const merged = L.mergeLife({goals:[{id:'1'}],budgets:{},free:{},dates:[]}, {goals:[{id:'2'}],budgets:{Food:10},free:{},dates:['x']});
+  assert.equal(merged.goals.length, 2);
+  const src = read('js/life.js'), html = read('index.html');
+  for (const x of ['life_state','pendingSync','Offline · will sync later','data-life-roster-photo','Payslip check','Price watch','Meal planner','Anniversary & gifts','Voice add','Car'])
+    assert.ok(src.includes(x) || html.includes(x), x);
+  assert.match(src, /Photo not saved anywhere/);
+  assert.equal((html.match(/class="nav-item/g) || []).length, 6);
+  assert.match(read('js/pay.js'), /LifeView\?\.payHtml/);
+  assert.match(read('sw.js'), /couple-pwa-v210/);
 });

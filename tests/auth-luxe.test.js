@@ -15,6 +15,6 @@ test('distinct sign in and sign up panels with switch',()=>{
 });
 test('inputs at least 16px, no blur in auth layer',()=>{
   assert.ok(css.includes('input, textarea, select { font-size: max(1rem, 16px); }'));
-  const layer=css.slice(css.indexOf('v210: luxurious'));
+  const layer=css.slice(css.indexOf('v209: luxurious'));
   assert.ok(!/blur\(/.test(layer));
 });

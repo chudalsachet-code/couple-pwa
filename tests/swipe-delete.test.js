@@ -101,7 +101,7 @@ test('SW v142', () => {
   assert.match(read('js/account.js'), /APP_VERSION = 'v210'/);
 });
 
-test('v210 right drag clamped, cancel resets, close resets any offset', () => {
+test('v209 right drag clamped, cancel resets, close resets any offset', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /if \(raw > 0\) return 0;/);
   assert.doesNotMatch(ui, /raw \* 0\.25/);
@@ -110,7 +110,7 @@ test('v210 right drag clamped, cancel resets, close resets any offset', () => {
   assert.match(read('sw.js'), /couple-pwa-v210/);
 });
 
-test('v210 no pinch zoom', () => {
+test('v209 no pinch zoom', () => {
   assert.match(read('index.html'), /maximum-scale=1\.0, user-scalable=no/);
   assert.match(read('js/ui.js'), /gesturestart/);
   assert.match(read('themes.css'), /v201: no pinch zoom[\s\S]*?touch-action: pan-x pan-y/);

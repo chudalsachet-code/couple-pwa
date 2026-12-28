@@ -8,7 +8,7 @@ test('food estimate local',()=>{
   assert.equal(window.FoodView.estimateLocal('xyzzy'),null);
   assert.deepEqual(window.FoodView.totals([{kcal:100,protein:5,carbs:10,fat:2},{kcal:50,protein:1,carbs:2,fat:3}]),{kcal:150,protein:6,carbs:12,fat:5});
 });
-test('food wiring v210',()=>{
+test('food wiring v209',()=>{
   assert.match(read('index.html'),/data-open-food[\s\S]*Food &amp; calories/);
   assert.match(read('index.html'),/js\/food\.js/);
   assert.match(read('js/home.js'),/data-open-food/);assert.match(read('js/home.js'),/homeCardHtml/);

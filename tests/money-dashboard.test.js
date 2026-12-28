@@ -77,7 +77,7 @@ test('no income yet: hasIncome false, rate null', () => {
   assert.equal(out.rate, null);
 });
 
-test('wiring: dashboard, storage fallback, migration, SW v210', () => {
+test('wiring: dashboard, storage fallback, migration, SW v209', () => {
   const exp = fs.readFileSync('js/expenses.js', 'utf8');
   const db = fs.readFileSync('js/db.js', 'utf8');
   assert.match(exp, /Money in, money out/);
