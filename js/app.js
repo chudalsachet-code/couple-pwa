@@ -128,7 +128,7 @@
 
   const TAB_TITLES = {
     admin: 'Admin',
-    home: 'Home',
+    home: 'Today',
     roster: 'Roster',
     pay: 'Pay',
     shopping: 'Shop',

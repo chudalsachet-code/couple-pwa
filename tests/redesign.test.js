@@ -4,7 +4,7 @@ test('v212 redesign plan, quick add, search, help, hints',()=>{
  assert.match(read('docs/REDESIGN.md'),/Today/);assert.match(read('docs/REDESIGN.md'),/Quick add/);
  const js=read('js/redesign.js');assert.match(js,/quickAdd/);assert.match(js,/Search/);assert.match(js,/Help/);assert.match(js,/rd_hint_/);
  assert.match(read('index.html'),/redesign\.css/);assert.match(read('index.html'),/js\/redesign\.js/);
- assert.match(read('sw.js'),/couple-pwa-v217/);assert.match(read('sw.js'),/redesign/);
+ assert.match(read('sw.js'),/couple-pwa-v218/);assert.match(read('sw.js'),/redesign/);
  assert.doesNotMatch(read('redesign.css'),/backdrop-filter|blur\(/);
 });
 test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
@@ -16,18 +16,28 @@ test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
  assert.match(js,/FAB_HOLD_MS=1000/);assert.match(js,/rd_fab_pos_v1/);
  assert.match(js,/snapFab/);assert.match(js,/setPointerCapture/);
  assert.match(js,/suppress/);assert.match(js,/localStorage\.setItem\(FAB_KEY/);
- assert.match(read('sw.js'),/couple-pwa-v217/);
+ assert.match(read('sw.js'),/couple-pwa-v218/);
 });
-test('v217 scroll down hides header+nav, up/stop 1s shows, phone only',()=>{
+test('v218 scroll down hides header+nav, up/stop 1s shows, phone only, no top gap',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js');
- assert.match(css,/@media\(max-width:699px\)\{[\s\S]*?\.app-header\{position:fixed/);
- assert.match(css,/html\.rd-chrome-hidden \.app-header\{transform:translateY\(-110%\)/);
+ /* Sticky in flow, no fixed header, no JS spacer: safe-area counted once. */
+ assert.match(css,/@media\(max-width:699px\)\{[\s\S]*?\.app-header\{position:sticky;top:0/);
+ assert.doesNotMatch(css,/\.app-header\{position:fixed/);
+ assert.doesNotMatch(css,/padding-top:var\(--rd-header-h/);
+ assert.match(css,/\.app-shell\{padding-top:0\}/);
+ assert.match(css,/\.app-header\{[^}]*padding-top:calc\(env\(safe-area-inset-top,0px\) \+ 12px\)/);
+ assert.doesNotMatch(js,/setProperty\('--rd-header-h'/);
+ assert.match(css,/html\.rd-chrome-hidden \.app-header\{transform:translateY\(-100%\)/);
  assert.match(css,/html\.rd-chrome-hidden \.bottom-nav\{transform:translateY\(calc\(110%/);
- assert.match(css,/\.app-shell\{padding-top:var\(--rd-header-h/);
+ /* Slow scroll-up deltas accumulate instead of being discarded. */
+ assert.doesNotMatch(js,/Math\.abs\(d\)<2/);
+ /* Header title matches the Today nav label. */
+ assert.match(read('js/app.js'),/home: 'Today',/);
+ assert.match(read('index.html'),/<span>Today<\/span>/);
  assert.match(js,/CHROME_STOP_MS=1000/);assert.match(js,/setTimeout\(show,CHROME_STOP_MS\)/);
  assert.match(js,/acc<=-CHROME_UP_PX\)\{show\(\)/);assert.match(js,/y<=CHROME_TOP_PX/);
  assert.match(js,/chromeBlocked/);assert.match(js,/header-more-menu\[open\]/);
  assert.match(js,/matchMedia\('\(max-width:699px\)'\)/);
  assert.doesNotMatch(css,/rd-chrome-hidden[^{]*\{[^}]*rd-fab|rd-chrome-hidden[^{]*\{[^}]*ai-widget/);
- assert.match(read('sw.js'),/couple-pwa-v217/);assert.match(read('js/account.js'),/APP_VERSION = 'v217'/);
+ assert.match(read('sw.js'),/couple-pwa-v218/);assert.match(read('js/account.js'),/APP_VERSION = 'v218'/);
 });
