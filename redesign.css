@@ -87,16 +87,24 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
 #view-reminders .reminder-row small{font-size:13px}
 #view-reminders [data-life-sec]{margin-bottom:var(--rd-gap)}
 
-/* v221 chrome: header idle 2s, nav stop 1s, down hides, up shows.
-   v218 chrome remake: header stays sticky IN FLOW (no fixed, no spacer,
-   safe-area counted once in its own padding) so there is never a gap at
-   the top. Scroll down slides it up out of its sticky slot — content
-   scrolls beneath that slot, so nothing jumps. Up/stop slides it back. */
+/* v223 chrome: header idle 2s, nav stop 1s, down hides, up shows.
+   Header is a FIXED overlay at top:0 — a sticky header's slot scrolls
+   away mid-page, so transforming it could never bring it back on
+   scroll up. Fixed means translateY alone hides/shows it anywhere.
+   Safe-area is counted ONCE, in the header's own top padding; the
+   shell's top padding is the header's measured height (--rd-header-h,
+   set in js/redesign.js; fallback below until first measure), so
+   content starts exactly under the header with no gap and no overlap.
+   Opaque paper background: page never shows through it. */
 @media(max-width:699px){
- .app-shell{padding-top:0}
- .app-header{position:sticky;top:0;z-index:45;margin:0;
+ .app-shell{padding-top:var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px))}
+ .app-header{position:fixed;top:0;left:0;right:0;width:auto;z-index:45;margin:0;
+  box-sizing:border-box;height:auto;min-height:0;
   padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px;
-  background:var(--sun-paper,var(--bg,#faf7f2));
+  padding-left:max(var(--rd-pad),env(safe-area-inset-left,0px));
+  padding-right:max(var(--rd-pad),env(safe-area-inset-right,0px));
+  background:var(--sun-paper,var(--bg,#faf7f2))!important;
+  transform:translateY(0);visibility:visible;pointer-events:auto;
   transition:transform .28s ease,visibility 0s}
  /* Nav: fully opaque pill when shown, fully offscreen when hidden.
     Width auto (ios.css width:100% + left offset overflowed/half-cut),

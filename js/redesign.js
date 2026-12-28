@@ -102,11 +102,13 @@ function makeDraggable(fab){
  addEventListener('resize',()=>{const r=fab.getBoundingClientRect();if(fab.style.left)placeFab(fab,snapFab(r.left,r.top))});
 }
 
-/* v221 scroll chrome, split timers: header and bottom nav hide only
+/* v223 scroll chrome, split timers: header and bottom nav hide only
    while scrolling down toward the bottom, and both return at once on
-   scroll up. Nav returns after 1s stopped; header returns after 2s
-   idle. Header is sticky in flow — no spacer, no top gap. At/near the
-   page bottom both always show (rubber-band included). */
+   scroll up anywhere mid-page. Nav returns after 1s stopped; header
+   returns after 2s idle. Header is a fixed top overlay (sticky slot
+   scrolled away, so it could never return); shell top padding is set
+   to its measured height, safe-area counted once inside the header.
+   At/near the page bottom both always show (rubber-band included). */
 const CHROME_STOP_MS=1000,HEADER_IDLE_MS=2000,CHROME_DOWN_PX=28,CHROME_UP_PX=12,CHROME_TOP_PX=24,CHROME_BOTTOM_PX=96;
 function chromeMaxY(){
  const de=document.documentElement,body=document.body;
@@ -121,7 +123,15 @@ function chromeBlocked(){
 function scrollChrome(){
  const mq=matchMedia('(max-width:699px)'),header=document.querySelector('.app-header');
  if(!header)return;
- document.documentElement.style.removeProperty('--rd-header-h');
+ /* Exact content offset: shell padding-top = measured header height
+    (which already includes the safe-area padding — never add it
+    again). Re-measure on any header resize: sign-in reveal, font
+    load, rotation, text-size change. Height 0 while the app screen
+    is hidden is ignored so the CSS fallback stands until visible. */
+ const measureHeader=()=>{const h=header.offsetHeight;if(h>0)document.documentElement.style.setProperty('--rd-header-h',h+'px')};
+ measureHeader();
+ if(window.ResizeObserver)new ResizeObserver(measureHeader).observe(header);
+ addEventListener('resize',measureHeader);
  let lastY=scrollY||0,acc=0,timer=0,headerTimer=0,ticking=false;
  const showHeader=()=>document.documentElement.classList.remove('rd-header-hidden');
  const showNav=()=>document.documentElement.classList.remove('rd-nav-hidden');

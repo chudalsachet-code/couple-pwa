@@ -43,5 +43,5 @@ test('field shake: explicit amount/rate spots wired, SW v142 total', () => {
   assert.match(read('js/expenses.js'), /shakeFields\?\.\(\[actualInput\]\.filter\(Boolean\), 'Enter amount paid\.'\)/);
   assert.match(read('js/expenses.js'), /shakeFields\?\.\(\[input\], 'Enter repayment amount\.'\)/);
   assert.match(read('js/pay.js'), /shakeFields\?\.\(\[input\]/);
-  assert.match(read('sw.js'), /couple-pwa-v222/);
+  assert.match(read('sw.js'), /couple-pwa-v223/);
 });

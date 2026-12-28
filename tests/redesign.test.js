@@ -4,7 +4,7 @@ test('v212 redesign plan, quick add, search, help, hints',()=>{
  assert.match(read('docs/REDESIGN.md'),/Today/);assert.match(read('docs/REDESIGN.md'),/Quick add/);
  const js=read('js/redesign.js');assert.match(js,/quickAdd/);assert.match(js,/Search/);assert.match(js,/Help/);assert.match(js,/rd_hint_/);
  assert.match(read('index.html'),/redesign\.css/);assert.match(read('index.html'),/js\/redesign\.js/);
- assert.match(read('sw.js'),/couple-pwa-v222/);assert.match(read('sw.js'),/redesign/);
+ assert.match(read('sw.js'),/couple-pwa-v223/);assert.match(read('sw.js'),/redesign/);
  assert.doesNotMatch(read('redesign.css'),/backdrop-filter|blur\(/);
 });
 test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
@@ -16,17 +16,24 @@ test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
  assert.match(js,/FAB_HOLD_MS=1000/);assert.match(js,/rd_fab_pos_v1/);
  assert.match(js,/snapFab/);assert.match(js,/setPointerCapture/);
  assert.match(js,/suppress/);assert.match(js,/localStorage\.setItem\(FAB_KEY/);
- assert.match(read('sw.js'),/couple-pwa-v222/);
+ assert.match(read('sw.js'),/couple-pwa-v223/);
 });
-test('v222 header idle 2s, nav stop 1s, down hides, up shows, phone only, no top gap',()=>{
+test('v223 fixed header overlay idle 2s, nav stop 1s, down hides, up shows anywhere, phone only, no top gap',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js');
- /* Sticky in flow, no fixed header, no JS spacer: safe-area counted once. */
- assert.match(css,/@media\(max-width:699px\)\{[\s\S]*?\.app-header\{position:sticky;top:0/);
- assert.doesNotMatch(css,/\.app-header\{position:fixed/);
- assert.doesNotMatch(css,/padding-top:var\(--rd-header-h/);
- assert.match(css,/\.app-shell\{padding-top:0\}/);
+ /* Fixed overlay at top:0 so scroll-up/idle can return it anywhere
+    mid-page (sticky slot scrolled away). Shell padding is the exact
+    measured header height; safe-area counted once, in the header. */
+ assert.match(css,/@media\(max-width:699px\)\{[\s\S]*?\.app-header\{position:fixed;top:0;left:0;right:0/);
+ assert.doesNotMatch(css,/\.app-header\{position:sticky/);
+ assert.match(css,/\.app-shell\{padding-top:var\(--rd-header-h,calc\(env\(safe-area-inset-top,0px\) \+ 84px\)\)\}/);
+ assert.doesNotMatch(css,/\.app-shell\{padding-top:calc\(env\(safe-area-inset-top/);
  assert.match(css,/\.app-header\{[^}]*padding-top:calc\(env\(safe-area-inset-top,0px\) \+ 12px\)/);
- assert.doesNotMatch(js,/setProperty\('--rd-header-h'/);
+ assert.match(css,/\.app-header\{[^}]*background:var\(--sun-paper,var\(--bg,#faf7f2\)\)!important/);
+ assert.doesNotMatch(css,/backdrop-filter|blur\(/);
+ assert.match(css,/\.app-header\{[^}]*transform:translateY\(0\);visibility:visible/);
+ assert.match(js,/const measureHeader=\(\)=>\{const h=header\.offsetHeight;if\(h>0\)document\.documentElement\.style\.setProperty\('--rd-header-h',h\+'px'\)\}/);
+ assert.match(js,/new ResizeObserver\(measureHeader\)\.observe\(header\)/);
+ assert.doesNotMatch(js,/removeProperty\('--rd-header-h'\)/);
  assert.match(css,/html\.rd-header-hidden \.app-header\{transform:translateY\(-100%\)/);
  assert.match(css,/html\.rd-nav-hidden \.app-shell \.bottom-nav\.bottom-nav-6\{transform:translateY\(calc\(100% \+ 32px/);
  /* Slow scroll-up deltas accumulate instead of being discarded. */
@@ -43,7 +50,7 @@ test('v222 header idle 2s, nav stop 1s, down hides, up shows, phone only, no top
  assert.match(js,/chromeBlocked/);assert.match(js,/header-more-menu\[open\]/);
  assert.match(js,/matchMedia\('\(max-width:699px\)'\)/);
  assert.doesNotMatch(css,/rd-(header|nav)-hidden[^{]*\{[^}]*rd-fab|rd-(header|nav)-hidden[^{]*\{[^}]*ai-widget/);
- assert.match(read('sw.js'),/couple-pwa-v222/);assert.match(read('js/account.js'),/APP_VERSION = 'v222'/);
+ assert.match(read('sw.js'),/couple-pwa-v223/);assert.match(read('js/account.js'),/APP_VERSION = 'v223'/);
 });
 test('v222 bottom menu always shows at page bottom, rubber-band cannot re-hide',()=>{
  const js=read('js/redesign.js');
@@ -57,7 +64,7 @@ test('v222 bottom menu always shows at page bottom, rubber-band cannot re-hide',
  /* Stop timer armed synchronously per scroll event + re-armed on scrollend. */
  assert.match(js,/const armStop=\(\)=>\{clearTimeout\(timer\);clearTimeout\(headerTimer\);/);
  assert.match(js,/addEventListener\('scrollend',armStop/);
- assert.match(read('sw.js'),/couple-pwa-v222/);assert.match(read('js/account.js'),/APP_VERSION = 'v222'/);
+ assert.match(read('sw.js'),/couple-pwa-v223/);assert.match(read('js/account.js'),/APP_VERSION = 'v223'/);
 });
 test('v222 nav opaque fully offscreen no half cut',()=>{const css=read('redesign.css');
 assert.match(css,/\.app-shell \.bottom-nav\.bottom-nav-6\{[^}]*width:auto[^}]*z-index:60[^}]*background:var\(--sun-card/s);
