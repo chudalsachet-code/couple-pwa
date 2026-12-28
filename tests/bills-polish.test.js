@@ -29,5 +29,5 @@ test('no section add buttons, compact empty state, sidebar guard unconditional',
   assert.match(js, /<p class="mini-empty">No installments yet\.<\/p>/);
   assert.match(desk, /nav\.bottom-nav\.bottom-nav-6 \{/);
   assert.doesNotMatch(desk, /bottom-nav-6\.has-slide-pill/);
-  assert.match(read('sw.js'), /couple-pwa-v204/);
+  assert.match(read('sw.js'), /couple-pwa-v205/);
 });

@@ -11,7 +11,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 test('desktop.css is linked last and precached, SW v142', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('./desktop.css') > html.indexOf('./themes.css'), 'desktop.css loads after themes.css');
-  assert.match(read('sw.js'), /couple-pwa-v204/);
+  assert.match(read('sw.js'), /couple-pwa-v205/);
   assert.match(read('sw.js'), /'\.\/desktop\.css'/, 'desktop.css in APP_SHELL');
 });
 
@@ -25,7 +25,7 @@ test('every desktop rule lives inside a min-width media query', () => {
     const open = css.indexOf('{', i);
     assert.ok(open > -1, 'unterminated top-level rule');
     const prelude = css.slice(i, open).trim();
-    assert.match(prelude, /^@media \(min-width: (900|1280)px\)$/,
+    assert.match(prelude, /^@media \((min-width: (900|1280)px|min-width: 700px\) and \(max-width: 899px)\)$/,
       `ungated top-level rule would hit mobile: ${prelude}`);
     let depth = 0;
     for (; i < css.length; i++) {
@@ -34,7 +34,7 @@ test('every desktop rule lives inside a min-width media query', () => {
     }
     blocks++;
   }
-  assert.equal(blocks, 2, '900px tier + 1280px tier only');
+  assert.ok(blocks >= 2, 'desktop/tablet tiers only, nothing ungated');
   assert.doesNotMatch(css, /max-width:\s*\d+px\)\s*\{[^}]*\.bottom-nav/, 'no mobile nav overrides');
 });
 
@@ -142,4 +142,12 @@ test('desktop home screenshot fixes: header, hero, grid, sidebar', () => {
     /#view-home \.hm-stat \{[^}]*min-height: 64px;/,
     /bottom-nav-6 > button\.nav-item \{[^}]*flex: 0 0 48px;[^}]*margin: 0;/,
   ]) assert.match(css, needle, String(needle));
+});
+
+test('v205 desktop scroll free, Alerts button normal, tablet separate', () => {
+  const css = read('desktop.css');
+  assert.match(css, /@media \(min-width: 900px\) \{[^]*?html, body \{\s*overflow-y: auto; overscroll-behavior: auto; touch-action: auto;/);
+  assert.match(css, /#view-reminders > \.sheet-open \{\s*align-self: start; height: 56px;/);
+  assert.match(css, /@media \(min-width: 700px\) and \(max-width: 899px\)/);
+  assert.match(read('sw.js'), /couple-pwa-v205/);
 });

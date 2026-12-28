@@ -879,3 +879,47 @@
   #view-shopping .shopping-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* v205 desktop/PC scroll + Alerts button (desktop only, >=900px).
+   Mobile rules (overscroll none, touch-action pan, content-visibility)
+   must not leak to PC: wheel/trackpad scrolls the page normally. */
+@media (min-width: 900px) {
+  html, body {
+    overflow-y: auto; overscroll-behavior: auto; touch-action: auto;
+    height: auto; max-height: none;
+  }
+  body:not(.has-sheet) { position: static; overflow-x: hidden; }
+  .app-shell, .tab-view, .tab-view:not(.hidden) {
+    height: auto; max-height: none; overflow: visible;
+  }
+  .home-page > section, .home-page > .hm-actions { content-visibility: visible; }
+  /* Alerts: button is a normal 56px button, never stretched to row height */
+  #view-reminders:not(.hidden) { align-items: start; }
+  #view-reminders > .sheet-open {
+    align-self: start; height: 56px; min-height: 56px; max-height: 56px;
+    width: 100%; margin: 0; display: inline-flex;
+    align-items: center; justify-content: center; line-height: 1;
+  }
+  #view-reminders .card { height: auto; }
+}
+
+/* v205 tablet tier (700-899px): separate from phone (<700) and PC (>=900).
+   Same scroll freedom + Alerts layout, bottom nav kept. */
+@media (min-width: 700px) and (max-width: 899px) {
+  html, body {
+    overflow-y: auto; overscroll-behavior: auto; touch-action: auto;
+    height: auto; max-height: none;
+  }
+  body:not(.has-sheet) { position: static; overflow-x: hidden; }
+  .app-shell { max-width: 860px; margin: 0 auto; }
+  .tab-view, .tab-view:not(.hidden) { height: auto; max-height: none; overflow: visible; }
+  #view-reminders:not(.hidden) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 18px; align-items: start;
+  }
+  #view-reminders > .sheet-open {
+    align-self: start; height: 56px; min-height: 56px; max-height: 56px;
+    width: 100%; margin: 0;
+  }
+  #view-reminders .card { margin: 0; height: auto; }
+}
