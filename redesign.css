@@ -8,7 +8,6 @@ body{background:linear-gradient(180deg,color-mix(in srgb,var(--sun-terra,#c0392b
 .tab-view section,.tab-view article{border-radius:var(--rd-radius)}
 .btn-primary,button[type=submit]{min-height:52px;border-radius:16px;font-weight:700}
 input,select,textarea{min-height:52px;border-radius:14px}
-.bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:28px;box-shadow:var(--rd-shadow);padding:6px}
 .nav-item{min-height:56px;border-radius:22px}
 .nav-item.active{background:color-mix(in srgb,var(--sun-accent,#c0392b) 14%,transparent)}
 .rd-hint{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--sun-accent,#c0392b) 10%,var(--sun-card,#fff));border:1px solid color-mix(in srgb,var(--sun-accent,#c0392b) 25%,transparent);border-radius:var(--rd-radius);padding:14px 16px;margin:0 0 var(--rd-gap)}
@@ -88,8 +87,9 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
 #view-reminders .reminder-row small{font-size:13px}
 #view-reminders [data-life-sec]{margin-bottom:var(--rd-gap)}
 
-/* v225 chrome remake (v223 behaviour kept): header idle 2s, nav
-   stop 1s, down hides, up shows anywhere. Root cause of the huge
+/* v227: bottom menu bar NEVER hides — flush to the bottom edge
+   (rule below the phone block). Only the header hides on scroll
+   down, returns on scroll up anywhere / 2s idle. Root cause of the huge
    black gap: ios.css `.app-header:is(header)` (specificity 0,1,1)
    beat redesign's `.app-header` (0,1,0), so the header stayed
    STICKY in flow and the shell's measured-height padding pushed it
@@ -114,27 +114,34 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
   transform:none;visibility:visible;pointer-events:auto;
   transition:transform .28s ease,visibility 0s}
  .app-shell>header.app-header:has(.header-more-menu[open]){z-index:80}
- /* Nav: fully opaque pill when shown, fully offscreen when hidden. */
- .app-shell .bottom-nav.bottom-nav-6{left:12px;right:12px;width:auto;max-width:none;margin:0;
-  bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;
-  background:var(--sun-card,#fff);
-  transform:none;visibility:visible;pointer-events:auto;
-  transition:transform .28s ease,visibility 0s}
  html.rd-header-hidden .app-shell>header.app-header{transform:translateY(-100%);visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
- html.rd-nav-hidden .app-shell .bottom-nav.bottom-nav-6{transform:translateY(calc(100% + 32px + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
  /* More menu: one fixed panel between header and nav. Top is the
-    measured header height + 8px; max-height leaves the nav
-    (10px offset + ~68px pill + safe-area) and an 8px gap clear, so
+    measured header height + 8px; max-height leaves the flush nav
+    bar (~72px + safe-area) and an 8px gap clear, so
     it can never extend under the nav or off screen. Internal
     scroll only; bottom padding keeps Version clear at the end. */
  .app-shell>header.app-header .header-more-popover{position:fixed;
   top:calc(var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) + 8px);
   right:12px;left:auto;width:min(300px,82vw);max-width:82vw;z-index:81;
-  max-height:calc(100dvh - var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) - 94px - env(safe-area-inset-bottom,0px));
+  max-height:calc(100dvh - var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) - 80px - env(safe-area-inset-bottom,0px));
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;scroll-padding-top:6px;padding-bottom:16px}
  .app-shell>header.app-header .header-more-popover .app-version{padding:12px 0 4px;text-align:center}
  body:has(.header-more-menu[open]) .rd-fab{visibility:hidden;pointer-events:none}
+}
+/* v227 bottom menu bar: NEVER hides, strictly flush to the bottom
+   edge of the screen (phone + tablet; >=900px it is the desktop
+   sidebar). Full width, bottom:0, safe-area inside its own bottom
+   padding so labels clear the home indicator, opaque theme card
+   colour with no blur/translucency, square corners, no transform,
+   no transition — nothing can slide it away or half-cut it. */
+@media(max-width:899px){
+ .app-shell .bottom-nav.bottom-nav-6{position:fixed;left:0;right:0;bottom:0;top:auto;
+  width:auto;max-width:none;margin:0;z-index:60;box-sizing:border-box;
+  padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+  background:var(--sun-card,#fff);border:0;border-top:1px solid var(--sun-line,transparent);
+  border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  transform:none;visibility:visible;pointer-events:auto;transition:none}
 }
 @media(prefers-reduced-motion:reduce){.app-header,.bottom-nav{transition:none}}
 /* v219 easy export: one file, pick sections */

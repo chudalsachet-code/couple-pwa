@@ -102,14 +102,15 @@ function makeDraggable(fab){
  addEventListener('resize',()=>{const r=fab.getBoundingClientRect();if(fab.style.left)placeFab(fab,snapFab(r.left,r.top))});
 }
 
-/* v223 scroll chrome, split timers: header and bottom nav hide only
-   while scrolling down toward the bottom, and both return at once on
-   scroll up anywhere mid-page. Nav returns after 1s stopped; header
-   returns after 2s idle. Header is a fixed top overlay (sticky slot
+/* v227 scroll chrome: ONLY the top header hides, while scrolling
+   down toward the bottom; it returns at once on scroll up anywhere
+   mid-page and after 2s idle. The bottom menu bar NEVER hides — it
+   is fixed flush to the bottom edge (see redesign.css) and no code
+   here touches it. Header is a fixed top overlay (sticky slot
    scrolled away, so it could never return); shell top padding is set
    to its measured height, safe-area counted once inside the header.
-   At/near the page bottom both always show (rubber-band included). */
-const CHROME_STOP_MS=1000,HEADER_IDLE_MS=2000,CHROME_DOWN_PX=28,CHROME_UP_PX=12,CHROME_TOP_PX=24,CHROME_BOTTOM_PX=96;
+   At/near the page bottom the header always shows (rubber-band too). */
+const HEADER_IDLE_MS=2000,CHROME_DOWN_PX=28,CHROME_UP_PX=12,CHROME_TOP_PX=24,CHROME_BOTTOM_PX=96;
 function chromeMaxY(){
  const de=document.documentElement,body=document.body;
  return Math.max(de?de.scrollHeight:0,body?body.scrollHeight:0)-(innerHeight||0);
@@ -132,18 +133,15 @@ function scrollChrome(){
  measureHeader();
  if(window.ResizeObserver)new ResizeObserver(measureHeader).observe(header);
  addEventListener('resize',measureHeader);
- let lastY=scrollY||0,acc=0,timer=0,headerTimer=0,ticking=false;
- const showHeader=()=>document.documentElement.classList.remove('rd-header-hidden');
- const showNav=()=>document.documentElement.classList.remove('rd-nav-hidden');
- const show=()=>{showHeader();showNav()};
+ let lastY=scrollY||0,acc=0,headerTimer=0,ticking=false;
+ const show=()=>document.documentElement.classList.remove('rd-header-hidden');
  const atBottom=()=>chromeNearBottom(Math.max(0,scrollY||0),chromeMaxY());
- const hide=()=>{if(mq.matches&&!chromeBlocked()&&!atBottom())document.documentElement.classList.add('rd-header-hidden','rd-nav-hidden')};
- /* Stop/idle timers are (re)armed synchronously on every scroll event,
+ const hide=()=>{if(mq.matches&&!chromeBlocked()&&!atBottom())document.documentElement.classList.add('rd-header-hidden')};
+ /* Idle timer is (re)armed synchronously on every scroll event,
     not inside rAF, so dropped/coalesced frames can never lose a show.
-    Nav: 1s after scrolling stops. Header: 2s idle. */
- const armStop=()=>{clearTimeout(timer);clearTimeout(headerTimer);
-  timer=setTimeout(()=>{acc=0;showNav()},CHROME_STOP_MS);
-  headerTimer=setTimeout(()=>{acc=0;showHeader()},HEADER_IDLE_MS)};
+    Header returns after 2s idle. */
+ const armStop=()=>{clearTimeout(headerTimer);
+  headerTimer=setTimeout(()=>{acc=0;show()},HEADER_IDLE_MS)};
  const onScroll=()=>{
   armStop();
   if(atBottom()){acc=0;show()}
@@ -160,7 +158,7 @@ function scrollChrome(){
  };
  addEventListener('scroll',onScroll,{passive:true});
  /* Momentum can end after the last scroll event: re-arm on scrollend so
-    nav returns 1s and header 2s after scrolling truly stops. */
+    the header returns 2s after scrolling truly stops. */
  addEventListener('scrollend',armStop,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)show()});
  addEventListener('pageshow',show);
@@ -187,6 +185,6 @@ function init(){
  Object.entries(labels).forEach(([tab,label])=>{const el=document.querySelector(`[data-tab="${tab}"] span:last-child`);if(el)el.textContent=label});
  hints();new MutationObserver(()=>hints()).observe(document.body,{childList:true,subtree:true});
 }
-window.Redesign={quickAdd,search,help,FEATURES,HINTS,_chrome:{CHROME_STOP_MS,HEADER_IDLE_MS,CHROME_DOWN_PX,CHROME_UP_PX,CHROME_BOTTOM_PX,chromeBlocked,chromeMaxY,chromeNearBottom},_fab:{clampFab,snapFab,FAB_HOLD_MS,FAB_KEY}};
+window.Redesign={quickAdd,search,help,FEATURES,HINTS,_chrome:{HEADER_IDLE_MS,CHROME_DOWN_PX,CHROME_UP_PX,CHROME_BOTTOM_PX,chromeBlocked,chromeMaxY,chromeNearBottom},_fab:{clampFab,snapFab,FAB_HOLD_MS,FAB_KEY}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

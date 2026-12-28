@@ -30,6 +30,6 @@ test('week boxes 64 centred, quick actions 56, hero token padding', () => {
 });
 
 test('SW v209', () => {
-  assert.match(read('sw.js'), /couple-pwa-v226/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v226'/);
+  assert.match(read('sw.js'), /couple-pwa-v227/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v227'/);
 });
