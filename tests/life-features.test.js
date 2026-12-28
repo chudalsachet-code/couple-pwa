@@ -13,7 +13,7 @@ function loadLife() {
   return global.window.LifeView;
 }
 
-test('v209 organised: grouped More, bottom 6, life in own pages', () => {
+test('v210 organised: grouped More, bottom 6, life in own pages', () => {
   const html = read('index.html');
   for (const g of ['Money', 'Home', 'Fun', 'Settings']) assert.match(html, new RegExp('more-group">' + g));
   assert.equal((html.match(/class="nav-item/g) || []).length, 6);
@@ -23,8 +23,8 @@ test('v209 organised: grouped More, bottom 6, life in own pages', () => {
   assert.match(read('js/reminders.js'), /LifeView\?\.alertsHtml/);
   assert.match(read('js/roster.js'), /LifeView\?\.rosterHtml/);
   assert.match(read('js/home.js'), /LifeView\?\.homeHtml/);
-  assert.match(read('sw.js'), /couple-pwa-v209/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v209'/);
+  assert.match(read('sw.js'), /couple-pwa-v210/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v210'/);
 });
 
 test('life maths: goals, budgets 80%, expiry, free overlap, weekly', () => {
