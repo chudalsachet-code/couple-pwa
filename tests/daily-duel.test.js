@@ -18,6 +18,6 @@ test('merge partner answers sync',()=>{const L=load();
 const m=L.mergeDuel({games:[{id:'daily-x',players:['A','B'],answers:{A:[0,0,0]}}],family:['Mum']},
 {games:[{id:'daily-x',players:['A','B'],answers:{B:[0,1,0]}}],family:['Dad']});
 assert.equal(L.duelDone(m.games[0]),true);assert.deepEqual(m.family.sort(),['Dad','Mum']);});
-test('wiring More Fun Today confetti SW v219',()=>{assert.match(read('index.html'),/data-life-open="duel"/);
+test('wiring More Fun Today confetti SW v220',()=>{assert.match(read('index.html'),/data-life-open="duel"/);
 assert.match(read('js/life.js'),/Daily Duel · play today/);assert.match(read('themes.css'),/duel-confetti/);
-assert.match(read('sw.js'),/couple-pwa-v219/);assert.match(read('js/account.js'),/APP_VERSION = 'v219'/);});
+assert.match(read('sw.js'),/couple-pwa-v220/);assert.match(read('js/account.js'),/APP_VERSION = 'v220'/);});

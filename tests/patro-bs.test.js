@@ -79,5 +79,5 @@ test('patro: theme tokens still present, cache v101', () => {
   assert.match(css, /data-palette="patro"\]\[data-theme="dark"\]/);
   assert.match(css, /--sun-paper:#0D0D10/);
   assert.match(css, /--sun-terra:#FF5A52/);
-  assert.match(read('sw.js'), /couple-pwa-v219/);
+  assert.match(read('sw.js'), /couple-pwa-v220/);
 });

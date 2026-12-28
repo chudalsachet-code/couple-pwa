@@ -102,9 +102,17 @@ function makeDraggable(fab){
  addEventListener('resize',()=>{const r=fab.getBoundingClientRect();if(fab.style.left)placeFab(fab,snapFab(r.left,r.top))});
 }
 
-/* v218 scroll chrome: down hides header+nav, up shows at once, stop 1s
-   shows. Header is sticky in flow — no spacer to measure, no top gap. */
-const CHROME_STOP_MS=1000,CHROME_DOWN_PX=28,CHROME_UP_PX=12,CHROME_TOP_PX=24;
+/* v220 scroll chrome: down hides header+nav, up shows at once, stop 1s
+   shows. Header is sticky in flow — no spacer to measure, no top gap.
+   At/near the page bottom chrome always shows: swiping all the way down
+   (including rubber-band overscroll past the end) must never leave the
+   user without the bottom menu. */
+const CHROME_STOP_MS=1000,CHROME_DOWN_PX=28,CHROME_UP_PX=12,CHROME_TOP_PX=24,CHROME_BOTTOM_PX=96;
+function chromeMaxY(){
+ const de=document.documentElement,body=document.body;
+ return Math.max(de?de.scrollHeight:0,body?body.scrollHeight:0)-(innerHeight||0);
+}
+function chromeNearBottom(y,maxY){return maxY<=CHROME_TOP_PX||y>=maxY-CHROME_BOTTOM_PX}
 function chromeBlocked(){
  const a=document.activeElement;
  if(a&&a.matches&&a.matches('input,textarea,select,[contenteditable]'))return true;
@@ -116,12 +124,17 @@ function scrollChrome(){
  document.documentElement.style.removeProperty('--rd-header-h');
  let lastY=scrollY||0,acc=0,timer=0,ticking=false;
  const show=()=>document.documentElement.classList.remove('rd-chrome-hidden');
- const hide=()=>{if(mq.matches&&!chromeBlocked())document.documentElement.classList.add('rd-chrome-hidden')};
+ const atBottom=()=>chromeNearBottom(Math.max(0,scrollY||0),chromeMaxY());
+ const hide=()=>{if(mq.matches&&!chromeBlocked()&&!atBottom())document.documentElement.classList.add('rd-chrome-hidden')};
+ /* Stop timer is (re)armed synchronously on every scroll event, not
+    inside rAF, so dropped/coalesced frames can never lose the 1s show. */
+ const armStop=()=>{clearTimeout(timer);timer=setTimeout(()=>{acc=0;show()},CHROME_STOP_MS)};
  const onScroll=()=>{
+  armStop();
+  if(atBottom()){acc=0;show()}
   if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;
    const raw=scrollY||0,y=Math.max(0,raw),d=raw-lastY;lastY=raw;
-   clearTimeout(timer);timer=setTimeout(show,CHROME_STOP_MS);
-   if(!mq.matches||y<=CHROME_TOP_PX||chromeBlocked()){acc=0;show();return}
+   if(!mq.matches||y<=CHROME_TOP_PX||chromeNearBottom(y,chromeMaxY())||chromeBlocked()){acc=0;show();return}
    if(!d)return;
    /* Accumulate every delta, even 1px/frame slow drags — discarding
       small deltas meant a gentle scroll up never brought chrome back. */
@@ -131,6 +144,11 @@ function scrollChrome(){
   });
  };
  addEventListener('scroll',onScroll,{passive:true});
+ /* Momentum can end after the last scroll event: re-arm on scrollend so
+    chrome returns a full 1s after scrolling truly stops. */
+ addEventListener('scrollend',armStop,{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)show()});
+ addEventListener('pageshow',show);
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.nav-item'))show()});
  document.addEventListener('focusin',()=>{if(chromeBlocked())show()});
  mq.addEventListener?mq.addEventListener('change',()=>{if(!mq.matches)show()}):mq.addListener(()=>{if(!mq.matches)show()});
@@ -150,6 +168,6 @@ function init(){
  Object.entries(labels).forEach(([tab,label])=>{const el=document.querySelector(`[data-tab="${tab}"] span:last-child`);if(el)el.textContent=label});
  hints();new MutationObserver(()=>hints()).observe(document.body,{childList:true,subtree:true});
 }
-window.Redesign={quickAdd,search,help,FEATURES,HINTS,_chrome:{CHROME_STOP_MS,CHROME_DOWN_PX,CHROME_UP_PX,chromeBlocked},_fab:{clampFab,snapFab,FAB_HOLD_MS,FAB_KEY}};
+window.Redesign={quickAdd,search,help,FEATURES,HINTS,_chrome:{CHROME_STOP_MS,CHROME_DOWN_PX,CHROME_UP_PX,CHROME_BOTTOM_PX,chromeBlocked,chromeMaxY,chromeNearBottom},_fab:{clampFab,snapFab,FAB_HOLD_MS,FAB_KEY}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
