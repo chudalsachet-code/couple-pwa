@@ -568,7 +568,7 @@
       if (!token || !window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('AI off');
       const res = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/dynamic-processor`, {
         method: 'POST',
-        signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined,
+        signal: typeof AbortSignal!=="undefined"&&AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: window.APP_CONFIG.SUPABASE_ANON_KEY },
         body: JSON.stringify({
           model: 'gemini-3.5-flash-lite',
@@ -620,7 +620,7 @@
       const token = session?.data?.session?.access_token;
       if (!token || !window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('AI off');
       const res = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/dynamic-processor`, {
-        method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined,
+        method: 'POST', signal: typeof AbortSignal!=="undefined"&&AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: window.APP_CONFIG.SUPABASE_ANON_KEY },
         body: JSON.stringify({ model: 'gemini-3.5-flash-lite',
           contents: [{ role: 'user', parts: [{ text: 'Read this work roster for the signed-in person if named, else all shifts. Reply ONLY JSON array: [{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","company":"name"}]. Today is ' + today() + '.' },

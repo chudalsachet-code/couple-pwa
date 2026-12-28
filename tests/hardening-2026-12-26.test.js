@@ -37,9 +37,9 @@ test('service worker precache is best-effort, core-verified and cache-scoped', (
   assert.match(appJs, /addEventListener\('controllerchange', reloadOnce\)/, 'controllerchange reloads once');
   assert.match(appJs, /setTimeout\(reloadOnce, 3000\)/, 'fallback reload if controllerchange never fires');
   assert.match(sw, /key\.startsWith\('couple-pwa-'\) && key !== CACHE_NAME/);
-  assert.match(sw, /fetchWithTimeout\(request, 3500\)/);
+  assert.match(sw, /const network = fetch\(request\); \/\/ cache copy must survive slow navigations/);
   assert.match(sw, /RUNTIME_CACHE_LIMIT/);
-  assert.match(sw, /couple-pwa-v225/);
+  assert.match(sw, /couple-pwa-v226/);
 });
 
 const guardSandbox = { window: {} };

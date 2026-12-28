@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Sunlit Kitchen Table — final editorial layer (loaded last).
+   Sunlit Kitchen Table — editorial token layer (loaded before themes/desktop/redesign).
    Warm paper, espresso ink, terracotta / sage / mustard, ink-blue at night.
    Only re-skins via shared tokens + targeted surfaces; layout, robots,
    sheets and hardening from earlier sheets are preserved.
@@ -83,7 +83,6 @@
   --danger: #A9372C;
 }
 
-
 /* ---------- Tokens: dark (warm espresso, never pure black) ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -124,7 +123,6 @@
   --danger: #F0A196;
 }
 
-
 /* ---------- Time-of-day + seasonal washes (classes set in ui.js) ---------- */
 :root.sun-morning { --sun-wash: rgba(227, 200, 120, .42); --sun-wash-2: rgba(192, 86, 47, .14); }
 :root.sun-day { --sun-wash: rgba(227, 200, 120, .26); --sun-wash-2: rgba(110, 132, 100, .10); }
@@ -160,18 +158,11 @@ body::after {
   opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
 }
-.app-shell, .auth-wrapper { position: relative; z-index: 1; }
-
-/* ---------- Typography ---------- */
-h1, h2, h3, .app-header h2, .auth-brand h1, .sheet-bar strong,
-.cal-month-title span, .hm-hero h1, .expense-hero h2, .money-hero h2,
-.expense-total, .money-total, .hm-stat strong, .money-stat strong,
-.header-date, .pd-date, .pay-hero-amount {
+.app-shell, .auth-wrapper { position: relative; z-index: 1; }/* ---------- Typography ---------- */
+h1, h2, h3, .app-header h2, .sheet-bar strong, .cal-month-title span, .hm-hero h1, .expense-hero h2, .money-hero h2, .expense-total, .money-total, .hm-stat strong, .money-stat strong, .header-date, .pd-date, .pay-hero-amount {
   font-family: var(--sun-serif);
   letter-spacing: -.01em;
-}
-.eyebrow, .expense-kicker, .mini-hero-label, .hm-next-label, .pay-hero-label,
-.expense-total-label, .field label, .expense-field > span, .bot-settings-title {
+}.eyebrow, .mini-hero-label, .hm-next-label, .pay-hero-label, .expense-total-label, .field label, .expense-field > span, .bot-settings-title {
   text-transform: uppercase;
   letter-spacing: .14em;
   font-size: 11px;
@@ -229,16 +220,12 @@ h1, h2, h3, .app-header h2, .auth-brand h1, .sheet-bar strong,
 button:focus-visible, summary:focus-visible, a:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--sun-mustard) 55%, transparent);
   outline-offset: 2px;
-}
-.cat-chip, .mini-chip, .hx-chips button, .type-chips button, .company-chip,
-.ai-chip, .ai-suggest-btn, .tag-pill {
+}.cat-chip, .hx-chips button, .type-chips button, .company-chip, .ai-chip, .ai-suggest-btn, .tag-pill {
   border: 1px solid var(--sun-line-2);
   background: var(--sun-card);
   color: var(--sun-ink-2);
   transition: transform .22s var(--sun-spring), background .15s ease, color .15s ease, border-color .15s ease;
-}
-.cat-chip:active, .mini-chip:active, .hx-chips button:active,
-.type-chips button:active, .ai-chip:active { transform: scale(.93); }
+}.cat-chip:active, .hx-chips button:active, .type-chips button:active, .ai-chip:active { transform: scale(.93); }
 .hx-chips button[aria-pressed="true"], .type-chips button[aria-checked="true"],
 .type-option:has(input:checked), .seg-btn[aria-pressed="true"],
 .ai-mode-switch button[aria-pressed="true"] {
@@ -512,9 +499,7 @@ details[open] > .header-more-popover { animation: sun-rise .28s var(--sun-damped
   .tab-view:not(.hidden) > section.card,
   .tab-view:not(.hidden) .mini-section,
   details[open] > .header-more-popover,
-  .is-confirming { animation: none; }
-  .btn-primary, .cat-chip, .mini-chip, .hx-chips button,
-  .type-chips button, .ai-chip, .bot-picker .bot-card, .form-sheet {
+  .is-confirming { animation: none; }.btn-primary, .cat-chip, .hx-chips button, .type-chips button, .ai-chip, .bot-picker .bot-card, .form-sheet {
     transition: none;
   }
   .btn-primary:active, .cat-chip:active, .bot-picker .bot-card:active { transform: none; }

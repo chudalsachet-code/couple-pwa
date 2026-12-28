@@ -425,15 +425,6 @@
       } catch (_) { return { shared: false }; }
     },
 
-    getTaxPercent() {
-      const val = Number(readLocal('tax_percent', 0));
-      return Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0;
-    },
-
-    async setTaxPercent(pct) {
-      const val = Math.min(100, Math.max(0, Number(pct) || 0));
-      await this.syncSetting('tax_percent', val);
-    },
 
 
     async createHouseholdInvite() {
@@ -963,15 +954,6 @@
       return true;
     },
 
-    async markReminderNotified(id) {
-      const client = window.supabaseClient;
-      if (!client) throw new Error('Supabase is not connected.');
-      const household_id = await this.requireHousehold();
-      const { error } = await client.from('reminders')
-        .update({ notified_at: new Date().toISOString() })
-        .eq('id', id).eq('household_id', household_id).is('notified_at', null);
-      if (error) throw new Error(error.message || 'Could not update reminder notification status.');
-    },
 
     async listShifts() {
       const client = window.supabaseClient;
@@ -1679,8 +1661,6 @@
       } catch (error) { console.warn('Could not create the due-date reminder:', error); }
     },
 
-    // Bills are no longer silently recorded as paid on their due date. Members mark payment explicitly.
-    async addDueRecurring() { return 0; },
 
     // Records that one member paid another. Once nobody owes anything, shared items are marked settled.
     async recordSettlement({ from, to, cents }) {

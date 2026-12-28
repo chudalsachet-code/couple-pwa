@@ -388,16 +388,6 @@
       await window.DB.setPaySchedule(person, company, frequency, anchorDate);
     };
 
-    const runScheduleSave = async control => {
-      const group = control.closest('.company-pay-schedule');
-      const company = control.dataset.company, person = control.dataset.person;
-      const frequencyControl = group?.querySelector('.pay-frequency');
-      const anchorControl = group?.querySelector('.pay-anchor-date');
-      const frequency = frequencyControl?.value || '';
-      const anchorDate = anchorControl?.value || '';
-      if (!frequency && control.classList.contains('pay-anchor-date')) return;
-      await saveControl(group, control, () => savePaySchedule(person, company, frequency, anchorDate), 'Could not save pay cycle.');
-    };
 
     container.querySelector('#rates-show')?.addEventListener('click', () => { state.ratesMode = 'shown'; setRatesPref('shown'); render(); });
     container.querySelector('#rates-hide')?.addEventListener('click', () => { state.ratesMode = 'collapsed'; setRatesPref('collapsed'); render(); });

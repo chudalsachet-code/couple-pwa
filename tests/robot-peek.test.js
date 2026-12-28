@@ -74,14 +74,14 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v225/);
+  assert.match(read('sw.js'), /couple-pwa-v226/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
   const js = read('js/widget.js');
   const css = read('mobile.css');
   const html = read('index.html');
-  assert.match(html, /<aside id="robot-peek-2" class="robot-peek-2" aria-label="Friendly peeking robot" data-robot-peek="2" hidden><\/aside>/);
+  assert.match(html, /<aside id="robot-peek-2" class="robot-peek-2" aria-label="Friendly peeking robot" hidden><\/aside>/);
   assert.match(js, /violet: \{ name: 'Bubbles', hands: '#f9a8d4' \}/);
   assert.match(js, /function robot2Svg\(suffix = ''\)/);
   assert.match(js, /viewBox="0 0 176 208"/);

@@ -94,7 +94,6 @@ button:disabled { opacity:.55; }
 
 /* Touch targets */
 #view-roster .calendar-filter-tools button { min-height:44px; min-width:44px; background:var(--fill); border:0; color:var(--text); }
-#view-roster .calendar-filter-tools .weather-icon-toggle { width:44px; }
 .shop-delete, .time-modal-close, .roster-date-popover-close { min-width:44px; min-height:44px; }
 .shop-row, .expense-row, .shift-row, .reminder-row { border-color:var(--line); }
 
@@ -103,8 +102,6 @@ button:disabled { opacity:.55; }
 .cal-day { touch-action:manipulation; }
 .cal-day.is-pressing { transform:scale(.92); }
 #view-roster .cal-day { background:var(--fill); }
-
-.cal-day .day-top { color:var(--text); }
 
 /* Weather card stays a calm solid colour in both themes */
 .wx { color:var(--on-accent); background:var(--accent-fill) !important; box-shadow:none; }
@@ -288,10 +285,8 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 
 /* Short notices and the app update prompt */
 .app-toast, .app-toast.is-error, #pwa-update-banner { border:var(--hairline); border-radius:var(--r-l); background:color-mix(in srgb, var(--surface) 92%, transparent); color:var(--text); box-shadow:0 10px 30px rgba(0,0,0,.2); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); font-size:var(--t-body); font-weight:600; }
-.app-toast.is-error { border-color:color-mix(in srgb, var(--danger) 45%, transparent); color:var(--danger); }
-
-/* Empty, loading and error states */
-.hm-empty, .hx-empty, .cal-empty, .pay-empty, .pay-schedule-empty, .shopping-empty, .household-chat-empty, .roster-date-popover-empty, .label-hint { color:var(--text-2); font-size:var(--t-body); line-height:1.45; }
+.app-toast.is-error { border-color:color-mix(in srgb, var(--danger) 45%, transparent); color:var(--danger); }/* Empty, loading and error states */
+.hm-empty, .hx-empty, .pay-empty, .pay-schedule-empty, .shopping-empty, .household-chat-empty, .roster-date-popover-empty, .label-hint { color:var(--text-2); font-size:var(--t-body); line-height:1.45; }
 .hm-empty, .hx-empty, .shopping-empty, .household-chat-empty, .pay-empty { padding:var(--sp-5) var(--sp-4); text-align:center; }
 .expense-loading, .household-chat-loading, .shopping-status, .label-hint { display:flex; align-items:center; justify-content:center; gap:var(--sp-2); }
 .expense-loading::before, .household-chat-loading::before, button[disabled][aria-busy=true]::before { content:""; width:16px; height:16px; flex:0 0 16px; border-radius:50%; border:2px solid var(--line-2); border-top-color:var(--accent); animation:ui-spin .8s linear infinite; }
@@ -431,12 +426,7 @@ body.has-sheet .sheet-scrim { touch-action:none; }
 #view-roster .cal-day.is-selected { background:var(--fill); border:2px solid var(--text); box-shadow:0 6px 14px rgba(17,26,51,.18); }
 #view-roster .cal-day.is-today { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); border:2px solid var(--brand); box-shadow:none; }
 #view-roster .cal-day.is-today.is-selected { border-color:var(--text); box-shadow:0 6px 14px rgba(17,26,51,.18); }
-#view-roster .cal-day.is-holiday .day-top { color:var(--text); font-weight:700; }
-#view-roster .cal-day.is-holiday .day-top span { color:var(--text); font-weight:700; }
 #view-roster .cal-day.is-holiday .dot { box-shadow:0 0 0 1px rgba(255,255,255,.85); }
-#view-roster .cal-day.is-selected:not(.is-today) .day-top > span:first-child { position:relative; z-index:3; display:grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border-radius:var(--r-s); background:var(--surface); color:var(--accent); font-weight:700; }
-#view-roster .cal-day.is-selected.is-holiday:not(.is-today) .day-top > span:first-child { color:var(--text); }
-#view-roster .cal-day.is-today .day-top > span:first-child { display:grid; place-items:center; min-width:25px; height:25px; border-radius:var(--r-s); background:var(--brand); color:var(--on-accent); font-weight:700; }
 
 /* Calendar file menu and offline notice in Roster */
 .cal-menu { position:relative; }
@@ -690,7 +680,6 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid var(--luxe-gold-line); border-radius: var(--r-xl); box-shadow: var(--luxe-shadow);
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, var(--luxe-gold) 5%), var(--surface));
 }
-.auth-brand h1 { font-family: var(--luxe-serif); font-weight: 650; }
 .brand-badge { background: var(--luxe-hero); border: 1px solid color-mix(in srgb,var(--sun-mustard) 55%,transparent); box-shadow: 0 12px 28px color-mix(in srgb,var(--sun-ink) 35%,transparent); }
 .auth-signup-divider { color: var(--luxe-gold); }
 

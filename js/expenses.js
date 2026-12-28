@@ -205,11 +205,7 @@
     let rows = expR.v;
     let recurring = recR.e ? null : recR.v;
     if (recR.e) { console.warn('Regular bills:', recR.e); window.UI.notify(recR.e.message); }
-    try {
-      if (recurring && await window.DB.addDueRecurring(recurring)) {
-        [rows, recurring] = await Promise.all([window.DB.listExpenses(), window.DB.listRecurring()]);
-      }
-    } catch (err) { console.warn('Regular bills:', err); window.UI.notify(err.message); }
+    // Bills are never auto-recorded as paid; members use Mark paid.
     if (seq !== renderSeq) return;
     // Money lent is optional: null (tables not applied yet) hides the section.
     const loans = loanR.e ? [] : loanR.v;
@@ -249,7 +245,6 @@
     const memberNames = freshMembers.map(m => String(m.display_name || '').trim()).filter(Boolean);
     const payerName=r=>(r.paid_by_id&&(window.DB.members||[]).find(m=>m.user_id===r.paid_by_id)?.display_name)||String(r.paid_by||'').trim();
     const people=[...new Set([window.DB.currentPersonName,...memberNames,...rosterPeople,...allRows.map(payerName).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
-    const payerTotals=Object.fromEntries(people.map(person=>[person,spending.filter(r=>payerName(r)===person).reduce((total,r)=>total+Number(r.amount),0)]));
     const regularAvailable = Array.isArray(recurring);
     if (!regularAvailable && formKind !== 'everyday' && !editingBillId) formKind = 'everyday';
     const editing = Boolean(editingId || editingBillId);

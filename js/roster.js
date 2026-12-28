@@ -194,7 +194,6 @@
     while (days >= bsDaysInMonth(y, mo)) { days -= bsDaysInMonth(y, mo); mo++; }
     return { year: y, month: mo, day: days + 1 };
   }
-  const bsLabel = dateStr => { const b = adToBs(dateStr); return b ? `${BS_MONTHS[b.month]} ${b.day}` : ''; };
   const bsFullLabel = dateStr => { const b = adToBs(dateStr); return b ? `${BS_MONTHS[b.month]} ${b.day}, ${b.year}` : ''; };
   function relativeShort(dateStr, todayStr) {
     const n = dayDiff(todayStr, dateStr);

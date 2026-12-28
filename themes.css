@@ -11,8 +11,7 @@
    --accent-fill, each >=4.5:1 under #fff. See tests/themes-loan-edit. */
 input, select, textarea { color: var(--sun-ink); background-color: var(--sun-recess); }
 input::placeholder, textarea::placeholder { color: var(--sun-ink-2); opacity: 1; }
-.muted, .mini-main small, .mini-actions small, .bot-hint { color: var(--sun-ink-2); }
-.bill-badge, .mini-chip { color: var(--sun-ink); }
+.muted, .mini-main small, .mini-actions small, .bot-hint { color: var(--sun-ink-2); }.bill-badge { color: var(--sun-ink); }
 button:disabled, input:disabled, select:disabled { color: var(--sun-ink-2); opacity: .85; }
 :focus-visible { outline: 2px solid var(--sun-terra-text); outline-offset: 2px; }
 a { color: var(--sun-terra-text); }
@@ -25,18 +24,13 @@ a { color: var(--sun-terra-text); }
    background via --company, never tinted, deepened or recoloured. Text on
    them is --on-company (black or white by luminance, js/ui.js onColor),
    which is >=4.58:1 on every possible hex. Full rules in the final layer. */
-.legend-item, .pay-comp-name, .company-chip, .pay-chart-legend span { color: var(--sun-ink); }
-/* Solid accent/success fills with white text (dark-mode accents are
+.legend-item, .pay-comp-name, .company-chip, .pay-chart-legend span { color: var(--sun-ink); }/* Solid accent/success fills with white text (dark-mode accents are
    bright, so white on them failed): use the deep fill variants. */
-.mini-add, .ampm-btn.is-active, .patro-picker-select, .bsad-toggle button.is-on,
-#view-roster .cal-day.is-today .day-top > span:first-child,
-#view-roster .cal-day.is-today .bs-day, #view-roster .yr-day.is-selected {
+.mini-add, .ampm-btn.is-active, .patro-picker-select, .bsad-toggle button.is-on, #view-roster .cal-day.is-today .bs-day, #view-roster .yr-day.is-selected {
   background: var(--sun-terra-fill); color: var(--on-accent);
 }
-.email-confirmed-icon { background: var(--success-fill); color: var(--on-accent); }
-/* Hero small labels sit on the accent gradient, not on card. */
-.hm-hero .eyebrow, .hm-hero .hm-next-label, .expense-hero .expense-kicker,
-.money-hero .eyebrow, .pay-hero-card .pay-hero-label { color: var(--on-accent); }
+.email-confirmed-icon { background: var(--success-fill); color: var(--on-accent); }/* Hero small labels sit on the accent gradient, not on card. */
+.hm-hero .eyebrow, .hm-hero .hm-next-label, .money-hero .eyebrow, .pay-hero-card .pay-hero-label { color: var(--on-accent); }
 :root[data-palette="patro"] .hm-hero .eyebrow,
 :root[data-palette="patro"] .money-hero .eyebrow { color: var(--sun-ink-2); }
 /* Translucent white panels on the accent gradient washed white text out. */
@@ -181,7 +175,6 @@ a { color: var(--sun-terra-text); }
   --danger: #F1A69B;
 }
 
-
 /* ---------- 4 Botanical Conservatory ---------- */
 :root[data-palette="botanical"] {
   --sun-paper:#EFF2E6; --sun-card:#FBFCF4; --sun-recess:#E1E8CF; --sun-recess-2:#CBD8AE;
@@ -253,9 +246,7 @@ a { color: var(--sun-terra-text); }
   --danger: #F0A499;
 }
 
-:root[data-palette="scrapbook"] .card { border: 1.5px dashed var(--sun-line-2); }
-:root[data-palette="scrapbook"] .bill-badge,
-:root[data-palette="scrapbook"] .mini-chip {
+:root[data-palette="scrapbook"] .card { border: 1.5px dashed var(--sun-line-2); }:root[data-palette="scrapbook"] .bill-badge {
   transform: rotate(-2deg); background: var(--sun-mustard-soft); color: #3A2A05; font-weight: 700;
 }
 :root[data-palette="scrapbook"] .avatar, :root[data-palette="scrapbook"] .member-avatar {
@@ -296,7 +287,6 @@ a { color: var(--sun-terra-text); }
   --warn: #EFDBA3;
   --danger: #F1A69B;
 }
-
 
 /* ---------- 7 Kyoto Tea Room ---------- */
 :root[data-palette="kyoto"] {
@@ -584,12 +574,9 @@ html.theme-fading, html.theme-fading body, html.theme-fading body * {
 :root[data-palette="patro"] .mini-card { padding:6px 14px; }
 :root[data-palette="patro"] .mini-row { min-height:56px; }
 :root[data-palette="patro"] .mini-main strong { font-size:16px; font-weight:700; }
-:root[data-palette="patro"] .mini-end > strong { color:var(--sun-terra-text); font-size:17px; font-weight:800; }
-:root[data-palette="patro"] .bill-badge,:root[data-palette="patro"] .mini-chip,:root[data-palette="patro"] .tag-pill {
+:root[data-palette="patro"] .mini-end > strong { color:var(--sun-terra-text); font-size:17px; font-weight:800; }:root[data-palette="patro"] .bill-badge, :root[data-palette="patro"] .tag-pill {
   border-radius:999px; padding:3px 10px; font-weight:700; background:var(--patro-soft); color:var(--sun-terra-text);
-}
-:root[data-palette="patro"][data-theme="dark"] .bill-badge,
-:root[data-palette="patro"][data-theme="dark"] .mini-chip { color:var(--sun-terra-text); }
+}:root[data-palette="patro"][data-theme="dark"] .bill-badge { color:var(--sun-terra-text); }
 :root[data-palette="patro"] .btn-primary { border-radius:999px; min-height:50px; font-weight:700; background:var(--accent-fill); }
 :root[data-palette="patro"] .btn-ghost { border-radius:999px; min-height:44px; font-weight:600; }
 :root[data-palette="patro"] input,:root[data-palette="patro"] select,:root[data-palette="patro"] textarea {
@@ -907,10 +894,7 @@ body.has-sheet {
    dark ink). Company colours are used EXACTLY as stored. */
 .hm-hero h1, .expense-hero h2, .expense-hero h3, .money-hero h2,
 .pay-hero-card .pay-hero-amount, .expense-hero .expense-total,
-.money-hero .money-total { color: var(--hero-ink, #FFF6E8); }
-.hm-hero .eyebrow, .expense-hero .expense-kicker, .expense-hero p,
-.money-hero .eyebrow, .money-hero small, .pay-hero-card .pay-hero-label,
-.pay-hero-card .pay-hero-stats span { color: var(--hero-ink-2, #FFF6E8); }
+.money-hero .money-total { color: var(--hero-ink, #FFF6E8); }.hm-hero .eyebrow, .expense-hero p, .money-hero .eyebrow, .money-hero small, .pay-hero-card .pay-hero-label, .pay-hero-card .pay-hero-stats span { color: var(--hero-ink-2, #FFF6E8); }
 :root[data-palette="patro"] .hm-next strong { color: inherit; }
 /* Next-shift company integration: final cohesion layer below. */
 .company-pill {
@@ -1074,9 +1058,7 @@ button.company-chip.company-pill.is-active {
 :root[data-palette="glass"][data-theme="dark"] textarea {
   background:linear-gradient(160deg,rgba(70,95,112,.4),rgba(28,40,50,.42));
   box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.12);
-}
-:root[data-palette="glass"] .cat-chip,:root[data-palette="glass"] .type-option,
-:root[data-palette="glass"] .bill-badge,:root[data-palette="glass"] .mini-chip {
+}:root[data-palette="glass"] .cat-chip, :root[data-palette="glass"] .type-option, :root[data-palette="glass"] .bill-badge {
   border-radius:999px; background:var(--glass-bg) padding-box,var(--glass-edge) border-box;
   border:1px solid transparent; color:var(--sun-ink);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
@@ -1177,11 +1159,7 @@ button.company-chip.company-pill.is-active {
 .expense-hero .expense-total, .money-hero .money-total,
 .pay-hero-card .pay-hero-amount, .wx-now, .wx-temp {
   color: var(--hero-ink) !important;
-}
-.hm-hero .eyebrow, .expense-hero .expense-kicker, .expense-hero p,
-.money-hero .eyebrow, .money-hero .mini-hero-label, .money-hero small,
-.pay-hero-card .pay-hero-label, .pay-hero-card .pay-hero-stats span,
-.wx small, .wx em, .wx dt, .wx .wx-cond {
+}.hm-hero .eyebrow, .expense-hero p, .money-hero .eyebrow, .money-hero .mini-hero-label, .money-hero small, .pay-hero-card .pay-hero-label, .pay-hero-card .pay-hero-stats span, .wx small, .wx em, .wx dt, .wx .wx-cond {
   color: var(--hero-ink-2) !important; opacity: 1;
 }
 .mini-stats > div, .pay-hero-stats > div, .wx dl, .wx-days button {
@@ -1197,9 +1175,7 @@ button.company-chip.company-pill.is-active {
 /* Amounts/labels: accent-text on card, never mustard/gold strays. */
 .expense-total, .hm-stat strong, .mini-end > strong, .money-total {
   color: var(--sun-terra-text);
-}
-.eyebrow, .expense-kicker, .mini-hero-label, .hm-next-label, .pay-hero-label,
-.hm-stat span, .hm-next7-heading > small, .field label, .expense-field > span {
+}.eyebrow, .mini-hero-label, .hm-next-label, .pay-hero-label, .hm-stat span, .hm-next7-heading > small, .field label, .expense-field > span {
   color: var(--sun-ink-2);
 }
 .hm-next7-heading > small, .hm-stat span { color: var(--sun-ink-2); }
@@ -1209,9 +1185,7 @@ button.company-chip.company-pill.is-active {
   background: var(--icon-chip-bg) !important;
   color: var(--icon-chip-ink) !important;
   border: 1px solid var(--sun-line);
-}
-.bill-badge, .mini-chip, .tag-pill:not(.company-pill), .hm-next7-count,
-.sync-pill, .rel-day-pill {
+}.bill-badge, .tag-pill:not(.company-pill), .hm-next7-count, .sync-pill, .rel-day-pill {
   background: var(--badge-bg);
   color: var(--badge-ink);
   border: 1px solid var(--sun-line);
@@ -1950,7 +1924,6 @@ input:focus, select:focus, textarea:focus {
 .swipe-shell:has(> .hm-event.swipe-row) { margin-top: 8px; }
 .swipe-row input, .swipe-row textarea, .swipe-row select { user-select: text; -webkit-user-select: text; }
 
-
 /* ---------- Home polish (desktop + iPhone, v116) ----------
    Next-shift uses two real grid columns (main/meta), so the countdown
    can never sit on top of the date/time. Quick actions are compact
@@ -2329,7 +2302,6 @@ html{scroll-padding-top:calc(90px + env(safe-area-inset-top,0px));
 :root[data-palette="glass"] #view-expenses .mini-card{padding:0}
 #view-expenses .mini-owes{flex-wrap:wrap}
 #view-expenses .mini-owes>span{flex:1 1 160px;min-width:0}
-#view-expenses .mini-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #view-expenses .loan-section{margin-top:0}
 #view-expenses>.sheet-open{margin-bottom:0}
 #view-expenses .mini-paid-row{flex-wrap:wrap}
@@ -2824,9 +2796,7 @@ body.has-sheet .bottom-nav { z-index: 30; }
 .pay-card-title, .roster-insights-head h3, .account-body h3 {
   font-size: var(--font-h); line-height: 1.25; font-weight: 700; color: var(--sun-ink);
 }
-.tab-view small, .muted { font-size: var(--font-small); }
-.eyebrow, .hm-next-label, .expense-kicker, .pay-hero-label, .mini-hero-label,
-.stat-label, .account-body h4, .field-label, label > span:first-child {
+.tab-view small, .muted { font-size: var(--font-small); }.eyebrow, .hm-next-label, .pay-hero-label, .mini-hero-label, .stat-label, .account-body h4, .field-label, label > span:first-child {
   font-size: var(--font-label); letter-spacing: .04em;
 }
 
@@ -2886,13 +2856,11 @@ body.has-sheet .bottom-nav { z-index: 30; }
 .pay-nav-btn, .cal-nav-btn, .logout-btn {
   min-height: var(--btn-h-2); border-radius: var(--radius-control) !important;
   font-size: var(--font-body); font-weight: 600;
-}
-.cat-chip, .type-chip, .dash-chip, .company-chip, .mini-chip, .bill-badge {
+}.cat-chip, .type-chip, .dash-chip, .company-chip, .bill-badge {
   min-height: var(--chip-h); border-radius: var(--radius-chip) !important;
   font-size: var(--font-small); font-weight: 600;
   display: inline-flex; align-items: center; padding: 0 14px;
-}
-.bill-badge, .mini-chip { min-height: 28px; padding: 0 10px; font-size: var(--font-label); }
+}.bill-badge { min-height: 28px; padding: 0 10px; font-size: var(--font-label); }
 
 /* Inputs: one height/radius/fill (16px font stops iOS zoom) */
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
@@ -3462,7 +3430,6 @@ select, textarea { padding: var(--space-2) var(--space-3); }
 .money-dash .money-year { gap: var(--space-2) var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); }
 #view-shopping .shopping-card { padding: var(--card-pad) !important; }
 
-
 /* v167: Home stats as one combined card + compact rolling week */
 .home-page .hm-stats {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3531,19 +3498,11 @@ select, textarea { padding: var(--space-2) var(--space-3); }
   .account-body h4, .bill-group h4, .money-sub,
   .roster-insights-head strong {
     text-box: trim-both cap alphabetic;
-  }
-  /* Single-line labels and eyebrows */
-  .eyebrow, .roster-insights-eyebrow, .hm-next-label, .expense-kicker,
-  .pay-hero-label, .mini-hero-label, .stat-label, .field-label,
-  .time-modal-label, .home-page .hm-stat span, .dash-tile span {
+  }/* Single-line labels and eyebrows */
+  .eyebrow, .roster-insights-eyebrow, .hm-next-label, .pay-hero-label, .mini-hero-label, .stat-label, .field-label, .time-modal-label, .home-page .hm-stat span, .dash-tile span {
     text-box: trim-both cap alphabetic;
-  }
-  /* Buttons and chips (fixed min-heights, so no layout shift) */
-  .btn-primary, .btn-ghost, .mini-btn, .account-btn, .login-btn,
-  .signup-btn, .shift-save-btn, .edit-save-btn, .shop-add-btn,
-  .add-transaction-btn, .push-enable-btn, .logout-btn, .cal-today-btn,
-  .cat-chip, .type-chip, .dash-chip, .company-chip,
-  .mini-chip, .bill-badge, .home-page .hm-next7-count {
+  }/* Buttons and chips (fixed min-heights, so no layout shift) */
+  .btn-primary, .btn-ghost, .mini-btn, .account-btn, .login-btn, .signup-btn, .shift-save-btn, .edit-save-btn, .shop-add-btn, .add-transaction-btn, .push-enable-btn, .logout-btn, .cal-today-btn, .cat-chip, .type-chip, .dash-chip, .company-chip, .bill-badge, .home-page .hm-next7-count {
     text-box: trim-both cap alphabetic;
   }
   /* Stat and hero values */
@@ -3978,7 +3937,6 @@ html, body { overscroll-behavior-x: none; overscroll-behavior-y: auto; }
    Today sections as giant empty 320px placeholder cards. */
 html.is-scrolling .ai-widget-launcher *, html.is-scrolling .hm-hero::after { animation-play-state: paused !important; }
 body { -webkit-overflow-scrolling: touch; }
-
 
 /* v203: inputs at least 16px, Safari never zooms on tap */
 input, textarea, select { font-size: max(1rem, 16px); }

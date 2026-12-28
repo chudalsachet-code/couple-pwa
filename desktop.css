@@ -222,7 +222,6 @@
   .ai-widget-root.is-robot1-pearl .bot-hands { bottom: 6px; }
   .robot-peek-2 { right: 22px; bottom: 16px; }
 
-
   /* ---- Crisp rendering: no frosted blur on large surfaces ----
      Bills/Roster stack many large cards; blur(18px) backdrop-filter
      on every card + sticky header + sidebar, the fixed grain/sheen
@@ -296,14 +295,12 @@
   input, select, textarea { font-size: 15.5px; }
   h3 { font-size: 19px; }
 
-
   /* Add transaction chooser: centred modal, three option cards across.
      No backdrop blur (crisp fix): solid theme surfaces only. */
   #view-expenses .add-chooser { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:10px 0 14px; }
   #view-expenses .add-option { flex-direction:column; align-items:flex-start; min-height:148px; padding:18px; }
   #view-expenses .add-option-chev { display:none; }
   #view-expenses .add-option:hover { border-color:var(--sun-terra-text); }
-
 
   /* ---- Card internal alignment (desktop audit) ----
      Paired cards stretch to one row height; inside, headers sit on
@@ -348,9 +345,7 @@
   .pay-hero-amount, .hm-stat strong, .account-tiles strong,
   .mini-paid-row strong, .hx-row strong {
     font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
-  .bill-badge, .company-pill, .mini-chip, .rel-day-pill,
-  .pay-saved-badge, .hm-next7-count {
+  }.bill-badge, .company-pill, .rel-day-pill, .pay-saved-badge, .hm-next7-count {
     display: inline-flex; align-items: center; justify-content: center;
     min-height: 24px; line-height: 1; vertical-align: middle;
     white-space: nowrap;
@@ -722,7 +717,6 @@
     right: 24px !important; bottom: 10px !important; left: auto !important;
   }
   .robot-peek-2 { right: 24px; bottom: 18px; left: auto; }
-
 
   /* ---- Home screenshot fixes (Patro desktop) ----
      Clipped header date, floating header actions, cavernous hero with

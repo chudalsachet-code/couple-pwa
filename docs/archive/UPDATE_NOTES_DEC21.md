@@ -1,3 +1,5 @@
+DO NOT FOLLOW — historical archive only. Current steps: docs/NEXT_SUPABASE_STEPS.md
+
 # Our Roster — follow-up UI and reliability update
 
 ## Included

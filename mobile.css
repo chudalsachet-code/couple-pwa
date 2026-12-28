@@ -1,4 +1,4 @@
-/* Mobile-first layer — loaded last. PWA on phones only:
+/* Mobile-first layer (loaded before themes/desktop/redesign). PWA on phones only:
    few words, big numbers, big tap targets, no clutter. */
 
 /* ---------- Header: fixed height, one short word, never wraps ---------- */
@@ -41,10 +41,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   background: var(--hero-ink); color: var(--sun-sage-text); font-weight: 750; font-size: 14px; cursor: pointer;
 }
 .mini-upcoming { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
-.mini-chip {
-  padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 650;
-  background: rgba(255, 255, 255, .14); white-space: nowrap;
-}
 
 /* ---------- Bills: minimal cards ---------- */
 .mini-section { padding: 14px; margin-bottom: 12px; }
@@ -186,7 +182,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 .ai-widget-root.bot-paused .bot-eyes { animation-play-state: paused; }
 .bot-picker .ai-bot .bot-eyes { animation: none; }
-
 
 /* ---------- Robot 1 "Pearl": glossy claw robot, right corner ---------- */
 /* Small right-corner peek (40% of the original 126px size): visual

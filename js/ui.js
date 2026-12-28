@@ -1199,13 +1199,9 @@
   let scrollIdle; window.addEventListener('scroll', () => { document.documentElement.classList.add('is-scrolling'); clearTimeout(scrollIdle); scrollIdle=setTimeout(()=>document.documentElement.classList.remove('is-scrolling'),120); if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeSwipe());
 
-  // Amount privacy (banking style): amounts in Home/Pay/Bills cards are
-  // masked by default on every load, tap any amount to reveal all,
-  // tap again to hide. No eye button — the amount itself is the toggle. Reveal is memory-only — never
-  // persisted — and re-hides when the app is backgrounded. Forms, inputs
-  // and AI chat are never masked.
+  // Amount privacy: shown by default; tap any amount to hide/show all.
+  // The choice persists. No eye button. Forms, inputs and AI chat are never masked.
   let amountsHidden = (() => { try { return localStorage.getItem('couple_pwa_amounts') === 'hidden'; } catch { return false; } })();
-  let amtAutoHideTimer = null;
   const AMT_RE = /((?:[~+\-]\s*)?[$£€¥₹]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
   const AMT_SCOPES = '#view-home, #view-pay, #view-expenses';
   const AMT_SKIP = 'form, .form-sheet, .expense-form-card, input, select, textarea, script, style, .amt, [data-no-mask]';

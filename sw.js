@@ -4,7 +4,7 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v225';
+const CACHE_NAME = 'couple-pwa-v226';
 const APP_SHELL = [
   './', './index.html',
   './styles.css', './pay.css', './ai.css', './ui-refresh.css', './theme.css', './ios.css', './mobile.css', './sunlit.css', './themes.css', './desktop.css', './redesign.css',
@@ -113,14 +113,6 @@ function trimRuntimeCache(cache) {
   return trimChain;
 }
 
-function fetchWithTimeout(request, ms) {
-  let timer;
-  return Promise.race([
-    fetch(request),
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('network timeout')), ms); })
-  ]).finally(() => clearTimeout(timer));
-}
-
 // Prefer this version's cache so an update never mixes old and new files;
 // fall back to any older cache only when this one has no copy (e.g. storage
 // was partially evicted between install and activate).
@@ -148,7 +140,7 @@ self.addEventListener('fetch', (event) => {
   // kill the worker between responding and storing (the old fire-and-forget
   // put could silently lose the update) — including when we answer from
   // cache on a slow network and the fresh copy arrives afterwards.
-  const network = isNavigation ? fetchWithTimeout(request, 3500) : fetch(request);
+  const network = fetch(request); // cache copy must survive slow navigations; respondWith races a 3.5s timer
   if (cacheable) {
     // Clone in the first .then on the network promise, before respondWith
     // can hand the original to the page and disturb its body.
@@ -169,7 +161,7 @@ self.addEventListener('fetch', (event) => {
       // request keeps running and refreshes the cache via waitUntil above.
       // With no cached copy, a subresource keeps waiting for the network
       // rather than failing a load that would have succeeded a moment
-      // later; a navigation is already bounded by fetchWithTimeout above,
+      // later; a navigation falls back to the precached shell,
       // and its shell is precached, so the cached copy is the normal path.
       const SLOW = Symbol('slow');
       let timer;

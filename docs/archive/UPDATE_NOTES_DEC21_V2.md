@@ -1,3 +1,5 @@
+DO NOT FOLLOW — historical archive only. Current steps: docs/NEXT_SUPABASE_STEPS.md
+
 # Our Roster — update notes (21 Dec 2026, v28)
 
 1. **AI model** – any saved Gemini 1.x/2.x model is replaced by `gemini-3.5-flash-lite`; a "no longer available" reply now auto-switches to the default and retries once. Edge-function default model corrected too.

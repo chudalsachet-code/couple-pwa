@@ -48,7 +48,7 @@
     },
     backup: async () => {
       const data = await window.DB.exportHousehold();
-      download(`household-data-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', JSON.stringify(data, null, 2));
+      download(`household-data-${new Date().toLocaleDateString('en-CA')}.json`, 'application/json', JSON.stringify(data, null, 2));
       return 'Household data exported.';
     },
     accounts: async () => { if (!window.AdminView.exportAccounts()) { window.UI.notify('Open Admin first so the account list can load.'); return ''; } return 'Account list exported.'; }
@@ -132,7 +132,7 @@
       case 'settings': return { head: ['Section', 'Item', 'Detail'], rows: flatRows(data.settings) };
       default: return { head: [], rows: [] }; } }
   function buildCSV(data, selected, from = '', to = '') {
-    const lines = [['couple-pwa export', new Date().toISOString().slice(0, 10)],
+    const lines = [['couple-pwa export', new Date().toLocaleDateString('en-CA')],
       ...(from || to ? [['Dates', `${from || '…'} to ${to || '…'}`]] : []), []];
     for (const [id, label] of SECTIONS) {
       if (!selected.includes(id)) continue;
@@ -207,7 +207,7 @@
       const sel = selected(); if (!sel.length) { status.textContent = 'Pick at least one.'; return null; }
       const from = d.querySelector('[data-ex-from]').value, to = d.querySelector('[data-ex-to]').value;
       if (from && to && from > to) { status.textContent = 'From date is after To date.'; return null; }
-      const day = new Date().toISOString().slice(0, 10);
+      const day = new Date().toLocaleDateString('en-CA');
       return fmt === 'csv'
         ? { name: `couple-pwa-${day}.csv`, type: 'text/csv;charset=utf-8', body: buildCSV(data, sel, from, to) }
         : { name: `couple-pwa-backup-${day}.json`, type: 'application/json', body: buildJSON(data, sel, from, to) }; };

@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v225'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v226'; // keep in step with CACHE_NAME in sw.js
   window.APP_VERSION = APP_VERSION;
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
@@ -197,7 +197,7 @@
       button.disabled = true; error.textContent = '';
       try {
         const url = URL.createObjectURL(new Blob([JSON.stringify(await db.exportHousehold(), null, 2)], { type: 'application/json' }));
-        const link = Object.assign(document.createElement('a'), { href: url, download: `household-data-${new Date().toISOString().slice(0, 10)}.json` });
+        const link = Object.assign(document.createElement('a'), { href: url, download: `household-data-${new Date().toLocaleDateString('en-CA')}.json` });
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch (err) { error.textContent = err.message; }

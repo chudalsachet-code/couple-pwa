@@ -88,7 +88,6 @@ label { color:var(--text-2); font-size:12px; font-weight:700; }
   background:var(--surface);
 }
 .auth-card { border-radius:var(--r-xl); padding:clamp(25px,5vw,38px); }
-.auth-brand h1 { color:var(--ui-ink); letter-spacing:-.05em; }
 .auth-subtitle, .auth-foot { color:var(--ui-muted); }
 @media(min-width:760px) {
   .app-shell { padding-bottom:36px; }
@@ -155,9 +154,6 @@ button:active { transform:scale(.97); }
   padding:5px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill);
 }
 
-.day-top { justify-content:flex-start; gap:5px; }
-.note-indicator { display:inline-block; flex:0 0 6px; width:6px; height:6px; border-radius:50%; background:var(--fill-2); box-shadow:0 0 0 1px rgba(255,255,255,.9); }
-
 .push-toggle {
   display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:4px 7px 4px 9px;
   border:1px solid var(--line); border-radius:var(--r-m); background:color-mix(in srgb, var(--surface) 92%, transparent);
@@ -190,9 +186,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Calendar, forecast and time-sheet refinements */
 .person-lock { display:inline-flex; align-items:center; gap:5px; padding:7px 11px; border-radius:var(--r-pill); font-size:11px; font-weight:700; white-space:nowrap; }
-
-.day-top { align-items:center; flex-wrap:wrap; }
-.note-indicator { display:inline-grid; place-items:center; width:16px; height:16px; border-radius:5px; background:var(--fill); color:var(--text-2); font-size:10px; line-height:1; }
 
 .calendar-filter-tools { display:flex; flex-wrap:wrap; gap:7px; align-items:center; min-width:0; }
 
@@ -253,11 +246,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .weather-enable.is-on { background:color-mix(in srgb, var(--success) 10%, var(--surface)); border-color:color-mix(in srgb, var(--success) 30%, transparent); color:var(--success); }
 
 .cal-grid { grid-auto-rows:minmax(66px,auto); gap:4px; align-items:stretch; }
-.cal-empty { min-height:0; height:100%; }
 .cal-day { min-height:66px; height:100%; padding:5px 4px; border-radius:var(--r-s); gap:4px; justify-content:flex-start; }
-.day-top { display:flex; width:100%; min-height:20px; flex-wrap:nowrap; justify-content:space-between; gap:2px; }
-
-.note-indicator { flex:0 0 17px; width:17px; height:17px; border:1px solid var(--text); background:var(--surface); color:var(--text); font-size:10px; font-weight:700; }
 
 .time-option-grid.hours { grid-template-columns:1fr; }
 .time-modal .time-modal-label { margin-top:10px; }
@@ -301,7 +290,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .calendar-filter-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:nowrap; margin-left:auto; }
 .calendar-filter-tools .weather-enable { margin-left:4px; }
 .cal-day { position:relative; overflow:visible; }
-.note-indicator { position:absolute; top:-5px; right:-5px; z-index:5; display:grid; place-items:center; width:18px; height:18px; border:1.5px solid var(--text); border-radius:50%; background:var(--surface); color:var(--text); font-size:11px; box-shadow:0 1px 4px rgba(0,0,0,.22); }
 .calendar-mark { position:absolute; top:-6px; left:-5px; z-index:5; display:grid; place-items:center; width:19px; height:19px; border:1px solid var(--warn); border-radius:50%; background:color-mix(in srgb, var(--warn) 10%, var(--surface)); font-size:11px; box-shadow:0 1px 4px rgba(0,0,0,.16); }
 
 .today-jump { border:0; border-radius:var(--r-s); padding:8px 12px; background:color-mix(in srgb, var(--success) 10%, var(--surface)); color:var(--success); font-size:12px; font-weight:700; }
@@ -410,9 +398,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* ---- Calendar header: smaller Prev/Next, icon-only weather toggle ---- */
 .filter-bar .calendar-filter-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; width: auto; margin-left: auto; }
 .filter-bar .calendar-filter-tools .cal-nav-btn { min-height: 30px; padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: var(--r-s); line-height: 1; }
-.filter-bar .calendar-filter-tools .weather-icon-toggle { display: grid; place-items: center; width: 32px; min-width: 32px; min-height: 32px; padding: 0; margin: 0; border-radius: var(--r-s); font-size: 16px; line-height: 1; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--line); }
-.filter-bar .calendar-filter-tools .weather-icon-toggle.is-on { background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
-.filter-bar .calendar-filter-tools .weather-icon-toggle:active { transform: scale(.92); }
 @media (max-width: 560px) {
   .filter-bar { flex-wrap: nowrap; }
   .filter-bar .calendar-filter-tools { display: flex; grid-template-columns: none; width: auto; gap: 5px; }
@@ -584,8 +569,7 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
  .calendar-filter-tools { gap:5px; }
  .cal-nav-btn { min-width:34px; min-height:36px; }
  .cal-today-btn { min-height:36px; padding:0 10px; }
- .cal-month-title { font-size:18px; letter-spacing:-.035em; }
- .cal-day,.cal-empty { min-height:58px; }
+ .cal-month-title { font-size:18px; letter-spacing:-.035em; }.cal-day { min-height:58px; }
 }
 @media(min-width:760px) {
 
@@ -667,14 +651,11 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-roster .cal-weekdays { gap:6px; margin-bottom:9px; color:var(--text-2); font-size:10px; letter-spacing:.08em; }
 #view-roster .cal-weekdays .wknd { color:var(--warn); }
 #view-roster .cal-grid { gap:7px; }
-#view-roster .cal-empty { min-height:clamp(62px,8vw,86px); }
 #view-roster .cal-day {
   min-height:clamp(62px,8vw,86px); padding:8px 7px 7px;
   border-radius:var(--r-m); border-color:var(--line); background:var(--surface);
   box-shadow:0 2px 5px rgba(30,45,70,.025);
 }
-
-#view-roster .day-top { gap:4px; font-size:13px; font-weight:700; }
 #view-roster .cal-dots-lanes { display:flex; flex-direction:column; gap:3px; width:100%; margin-top:auto; }
 #view-roster .dot-lane { display:flex; gap:3px; min-height:5px; align-items:center; }
 #view-roster .dot { width:6px; height:6px; flex:0 0 6px; border-radius:50%; }
@@ -714,10 +695,8 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
   #view-roster .filter-bar { gap:10px; align-items:flex-start; }
   #view-roster .calendar-filter-tools { gap:5px; }
   #view-roster .cal-nav-btn { min-height:35px; padding:7px 9px; font-size:10px; }
-  #view-roster .cal-grid { gap:4px; }
-  #view-roster .cal-empty, #view-roster .cal-day { min-height:59px; }
+  #view-roster .cal-grid { gap:4px; }#view-roster .cal-day { min-height:59px; }
   #view-roster .cal-day { padding:6px 4px; border-radius:var(--r-s); }
-  #view-roster .day-top { gap:2px; font-size:11px; }
   
   #view-roster .dot { width:5px; height:5px; flex-basis:5px; }
   #view-roster .cal-weekdays { gap:4px; font-size:10px; }
@@ -729,8 +708,7 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
   #view-roster .summary-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
   #view-roster .stat-card { min-height:76px; padding:11px 7px; }
   #view-roster .stat-card .stat-label { font-size:10px; }
-  #view-roster .stat-card .stat-value { font-size:22px; }
-  #view-roster .cal-empty, #view-roster .cal-day { min-height:52px; }
+  #view-roster .stat-card .stat-value { font-size:22px; }#view-roster .cal-day { min-height:52px; }
   #view-roster .cal-weekdays { font-size:10px; }
   #view-roster #shift-form { grid-template-columns:1fr; }
   #view-roster #shift-form > * { grid-column:1 / -1; }
@@ -859,7 +837,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-roster .cal-jump input { min-height:44px; padding:0 10px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--fill); color:var(--text); font:inherit; font-size:16px; }
 #view-roster .cal-nav-btn, #view-roster .cal-today-btn { min-height:44px; min-width:44px; }
 #view-roster .cal-day.is-selected { outline:2px solid var(--accent); outline-offset:-2px; }
-#view-roster .cal-day.is-today .day-top > span:first-child { display:inline-grid; place-items:center; min-width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--on-accent); }
 #view-roster .rel-day-pill { display:inline-block; vertical-align:middle; margin-left:6px; padding:3px 9px; border-radius:var(--r-pill); background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.01em; white-space:nowrap; }
 #view-roster .yr-year { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 14px; }
 @media(min-width:640px){ #view-roster .yr-year { grid-template-columns:repeat(3,minmax(0,1fr)); } }
@@ -888,7 +865,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-roster .roster-calendar-main .cal-nav-btn:active { background:var(--fill); }
 #view-roster .roster-calendar-main .cal-today-btn { min-height:44px; border-radius:999px; padding:0 16px; border:1.5px solid var(--accent); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); font:inherit; font-weight:700; cursor:pointer; }
 #view-roster .roster-calendar-main .cal-month-title { flex:1 1 auto; min-width:0; }
-#view-roster .roster-calendar-main .calendar-filter-tools .weather-icon-toggle { width:44px; min-width:44px; height:44px; min-height:44px; border-radius:50%; display:inline-grid; place-items:center; }
 #view-roster .roster-calendar-main .cal-view-bar { margin-bottom:14px; }
 #view-roster .roster-calendar-main .cal-weekdays { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:6px; }
 #view-roster .roster-calendar-main .cal-weekdays span { text-align:center; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); padding:4px 0; }
@@ -898,7 +874,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-roster .roster-calendar-main .cal-day { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:1px; min-height:68px; min-width:0; padding:6px 2px 5px; border:1px solid transparent; border-radius:14px; background:transparent; color:var(--text); font:inherit; cursor:pointer; box-shadow:none; overflow:hidden; transition:background .16s ease,transform .12s ease; }
 #view-roster .roster-calendar-main .cal-day.has-people { background:var(--day-tint); }
 #view-roster .roster-calendar-main .cal-day:active { transform:scale(.96); background:var(--fill); }
-#view-roster .roster-calendar-main .cal-day .day-top { display:flex; align-items:center; justify-content:center; gap:2px; width:100%; }
 #view-roster .roster-calendar-main .cal-day .ad-num { display:inline-grid; place-items:center; min-width:30px; height:30px; padding:0 4px; border-radius:50%; font-size:16px; font-weight:600; line-height:1; color:var(--text); background:transparent; box-shadow:none; }
 #view-roster .roster-calendar-main .cal-day.is-sat .ad-num { color:color-mix(in srgb,var(--danger) 55%,var(--text-2)); }
 #view-roster .roster-calendar-main .cal-day.is-sun .ad-num, #view-roster .roster-calendar-main .cal-day.is-holiday .ad-num { color:var(--danger); }
@@ -915,7 +890,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 #view-roster .roster-calendar-main .cal-day .dot { width:6px; height:6px; flex:0 0 6px; border-radius:50%; }
 #view-roster .roster-calendar-main .cal-day .dot-more { background:var(--text-2); opacity:.6; }
 #view-roster .roster-calendar-main .cal-day .calendar-mark { font-size:11px; line-height:1; }
-#view-roster .roster-calendar-main .cal-day .note-indicator { font-size:10px; color:var(--text-2); }
 #view-roster .roster-calendar-main .legend-row { display:flex; flex-wrap:wrap; gap:7px 13px; padding-top:12px; margin-top:12px; border-top:1px solid var(--line); }
 #view-roster .roster-day-panel .cal-day-head h3 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:21px; font-weight:800; letter-spacing:-.02em; margin:0; color:var(--text); }
 #view-roster .roster-day-panel .rel-day-pill { margin-left:0; }

@@ -9,6 +9,13 @@
         window.__pendingHouseholdPushDeepLink = detail;
       }
       window.dispatchEvent(new CustomEvent('couple-pwa:household-chat-deeplink', { detail }));
+      // Warm tap: reminder/briefing targets carry ?tab=… — navigate the open app.
+      try {
+        const tab = new URL(detail.url || '', location.href).searchParams.get('tab');
+        const map = { reminders: 'alerts', home: 'home' };
+        const target = map[tab] || tab;
+        if (target && target !== 'household') document.querySelector(`[data-tab="${target}"]`)?.click();
+      } catch (_) {}
     });
   }
 

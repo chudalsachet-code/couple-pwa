@@ -40,9 +40,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 .ai-bot { display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 8px 10px color-mix(in srgb,var(--sun-ink) 28%,transparent)); }
 .ai-bot * { transform-box:fill-box; }
 .ai-bot .bot-float { animation:bot-float 3.2s ease-in-out infinite; }
-.ai-bot .bot-head { transform-origin:50% 90%; animation:bot-tilt 6s ease-in-out infinite; }
 .ai-bot .bot-eyes { transform-origin:center; animation:bot-blink 4.5s infinite; }
-.ai-bot .bot-arm { transform-box:view-box; transform-origin:73px 68px; animation:bot-hello 2.8s ease-in-out infinite; }
 .ai-bot .bot-shadow { transform-origin:center; animation:bot-shadow 3.2s ease-in-out infinite; }
 @keyframes bot-float { 50% { transform:translateY(-5px); } }
 @keyframes bot-shadow { 50% { transform:scaleX(.8); opacity:.6; } }
@@ -130,13 +128,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea
 #view-roster .calendar-filter-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; width:auto; margin:0; }
 #view-roster .calendar-filter-tools button { min-height:36px; min-width:36px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); color:var(--text); font-size:12px; font-weight:700; }
 #view-roster .calendar-filter-tools .cal-nav-btn { padding:0; font-size:20px; }
-#view-roster .calendar-filter-tools .weather-icon-toggle { width:36px; padding:0; }
-#view-roster .calendar-filter-tools .weather-icon-toggle.is-on { background:color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color:color-mix(in srgb, var(--warn) 30%, transparent); }
 #view-roster .cal-weekdays { gap:3px; }
-#view-roster .cal-grid { gap:3px; grid-auto-rows:60px; }
-#view-roster .cal-day, #view-roster .cal-empty { min-height:0; height:100%; }
+#view-roster .cal-grid { gap:3px; grid-auto-rows:60px; }#view-roster .cal-day { min-height:0; height:100%; }
 #view-roster .cal-day { align-items:center; padding:6px 2px; border-radius:var(--r-m); border:1px solid transparent; box-shadow:none; background:var(--fill); }
-#view-roster .cal-day .day-top { justify-content:center; gap:2px; width:100%; font-size:14px; }
 
 /* Selected day and add form */
 .day-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }

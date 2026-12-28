@@ -78,11 +78,6 @@ button {
   box-shadow: var(--shadow-lg);
 }
 
-.auth-brand {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
 .brand-badge {
   width: 64px;
   height: 64px;
@@ -100,13 +95,6 @@ button {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-.auth-brand h1 {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
 }
 
 .auth-subtitle {
@@ -472,11 +460,6 @@ select:focus {
   gap: 5px;
 }
 
-.cal-empty {
-  min-height: 56px;
-  border-radius: var(--r-m);
-}
-
 .cal-day {
   position: relative;
   min-width: 0;
@@ -499,21 +482,6 @@ select:focus {
 
 .cal-day:active {
   transform: scale(0.95);
-}
-
-.day-top {
-  min-width: 0;
-  gap: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-weight: 700;
-  font-size: 0.84rem;
-  line-height: 1;
-}
-
-.day-top > span:first-child {
-  flex-shrink: 0;
 }
 
 /* Time-lane dot alignment: left (morning), mid (day), right (night) — no overlap */
@@ -874,10 +842,7 @@ select:focus {
 
   .cal-grid {
     gap: 3px;
-  }
-
-  .cal-day,
-  .cal-empty {
+  }.cal-day {
     min-height: 50px;
     border-radius: var(--r-m);
   }
@@ -1016,7 +981,6 @@ select:focus {
   .swipe-shell:hover > .swipe-action { opacity: 1; visibility: visible; }
 }
 
-
 /* v203: luxurious distinct sign-in / sign-up + 16px inputs (no Safari zoom) */
 #auth-screen .auth-wrapper {
   background:
@@ -1035,13 +999,13 @@ select:focus {
   background: var(--hero-bg); color: var(--hero-ink);
   transition: background .55s ease;
 }
-#auth-screen .auth-hero::before, #auth-screen .auth-hero::after {
+#auth-screen .auth-hero::before, .auth-hero::after {
   content: ""; position: absolute; border-radius: 50%; pointer-events: none;
   border: 1px solid color-mix(in srgb, var(--hero-ink) 26%, transparent);
 }
 #auth-screen .auth-hero::before { width: 300px; height: 300px; right: -130px; top: -170px; box-shadow: 0 0 0 26px color-mix(in srgb, var(--hero-ink) 6%, transparent), 0 0 0 58px color-mix(in srgb, var(--hero-ink) 4%, transparent); }
 #auth-screen .auth-hero::after { width: 190px; height: 190px; left: -96px; bottom: -118px; box-shadow: 0 0 0 20px color-mix(in srgb, var(--hero-ink) 5%, transparent); }
-#auth-screen .auth-stage[data-auth-mode="signup"] #auth-screen .auth-hero {
+#auth-screen .auth-stage[data-auth-mode="signup"] .auth-hero {
   background: linear-gradient(150deg, color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 82%, #10231a), color-mix(in srgb, var(--sun-mustard) 46%, #241a05) 135%);
   color: #fff8ea;
 }
@@ -1056,8 +1020,8 @@ select:focus {
 #auth-screen .auth-hero h1 { position: relative; z-index: 1; margin: 0; font-family: var(--sun-serif, Georgia, serif); font-size: 34px; font-weight: 650; letter-spacing: -.01em; color: inherit; }
 #auth-screen .auth-subtitle { position: relative; z-index: 1; margin: 7px 0 0; min-height: 21px; font-size: 14.5px; color: inherit; opacity: .88; }
 #auth-screen .auth-sub { display: none; }
-#auth-screen .auth-stage[data-auth-mode="signin"] #auth-screen .auth-sub--signin,
-#auth-screen .auth-stage[data-auth-mode="signup"] #auth-screen .auth-sub--signup { display: inline; animation: auth-sub-in .45s ease both; }
+#auth-screen .auth-stage[data-auth-mode="signin"] .auth-sub--signin,
+#auth-screen .auth-stage[data-auth-mode="signup"] .auth-sub--signup { display: inline; animation: auth-sub-in .45s ease both; }
 @keyframes auth-sub-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 #auth-screen .auth-switch {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 20px 22px 4px; padding: 4px;
@@ -1069,7 +1033,7 @@ select:focus {
   box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--sun-terra) 65%, transparent);
   transition: transform .45s cubic-bezier(.22,1.25,.36,1);
 }
-#auth-screen .auth-stage[data-auth-mode="signup"] #auth-screen .auth-switch::before { transform: translateX(100%); background: color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 88%, #0d2016); }
+#auth-screen .auth-stage[data-auth-mode="signup"] .auth-switch::before { transform: translateX(100%); background: color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 88%, #0d2016); }
 #auth-screen .auth-switch button {
   position: relative; z-index: 1; min-height: 46px; border: 0; background: transparent; cursor: pointer;
   font: inherit; font-size: 15px; font-weight: 700; color: var(--sun-ink-2); transition: color .3s ease;
@@ -1078,15 +1042,15 @@ select:focus {
 #auth-screen .auth-panels { position: relative; transition: height .45s cubic-bezier(.22,1,.36,1); }
 #auth-screen .auth-panel { padding: 16px 22px 6px; }
 #auth-screen .auth-panel:not(.is-active):not(.is-entering) { display: none; }
-#auth-screen .auth-panels.is-animating #auth-screen .auth-panel { position: absolute; left: 0; right: 0; top: 0; }
+#auth-screen .auth-panels.is-animating .auth-panel { position: absolute; left: 0; right: 0; top: 0; }
 #auth-screen .auth-panel.is-leaving { opacity: 0; transform: scale(.92); transform-origin: var(--pop-ox,50%) var(--pop-oy,0%); transition: opacity .32s ease, transform .4s ease; pointer-events: none; }
 
 #auth-screen .auth-panel.is-entering { opacity: 0; transform: scale(.92); transform-origin: var(--pop-ox,50%) var(--pop-oy,0%); pointer-events: none; }
 
 #auth-screen .auth-panel.is-entering.is-in { opacity: 1; transform: scale(1); transform-origin: var(--pop-ox,50%) var(--pop-oy,0%); transition: opacity .38s ease .05s, transform .45s cubic-bezier(.22,1.35,.36,1); }
 #auth-screen .auth-panel-title { margin: 2px 0 14px; font-family: var(--sun-serif, Georgia, serif); font-size: 23px; font-weight: 650; color: var(--sun-ink); }
-#auth-screen .auth-panel--signup #auth-screen .auth-panel-title { color: color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 72%, var(--sun-ink)); }
-#auth-screen .auth-stage #auth-screen .auth-form { gap: 13px; }
+#auth-screen .auth-panel--signup .auth-panel-title { color: color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 72%, var(--sun-ink)); }
+#auth-screen .auth-stage .auth-form { gap: 13px; }
 #auth-screen .auth-stage .field label { font-size: 13px; font-weight: 700; color: var(--sun-ink); }
 #auth-screen .auth-stage input {
   min-height: 52px; padding: 12px 14px; border-radius: 14px; box-sizing: border-box; width: 100%;
@@ -1101,7 +1065,7 @@ select:focus {
   width: 46px; height: 46px; min-height: 46px; display: grid; place-items: center;
   border: 0; border-radius: 12px; background: transparent; color: var(--sun-ink-2); cursor: pointer;
 }
-#auth-screen .password-visibility-toggle:hover, #auth-screen .password-visibility-toggle:focus-visible { background: var(--sun-recess-2, var(--sun-recess)); color: var(--sun-ink); outline: none; }
+#auth-screen .password-visibility-toggle:hover, .password-visibility-toggle:focus-visible { background: var(--sun-recess-2, var(--sun-recess)); color: var(--sun-ink); outline: none; }
 #auth-screen .password-visibility-toggle .pw-icon { width: 22px; height: 22px; grid-area: 1 / 1; transition: opacity .18s ease, transform .18s ease; }
 #auth-screen .password-visibility-toggle .pw-icon--hide { opacity: 0; transform: scale(.8); }
 #auth-screen .password-visibility-toggle[aria-pressed="true"] .pw-icon--show { opacity: 0; transform: scale(.8); }
@@ -1112,17 +1076,17 @@ select:focus {
   background: linear-gradient(135deg, var(--sun-terra-fill), color-mix(in srgb, var(--sun-terra-deep, var(--sun-terra)) 82%, #2a0d05));
   box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--sun-terra) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.28);
 }
-#auth-screen .auth-panel--signup #auth-screen .auth-submit { background: linear-gradient(135deg, color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 92%, #0d2016), color-mix(in srgb, var(--sun-mustard) 58%, #3a2a05)); box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--sun-sage) 65%, transparent), inset 0 1px 0 rgba(255,255,255,.28); }
+#auth-screen .auth-panel--signup .auth-submit { background: linear-gradient(135deg, color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 92%, #0d2016), color-mix(in srgb, var(--sun-mustard) 58%, #3a2a05)); box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--sun-sage) 65%, transparent), inset 0 1px 0 rgba(255,255,255,.28); }
 #auth-screen .auth-submit::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.32) 50%, transparent 65%); transform: translateX(-120%); transition: transform .6s ease; pointer-events: none; }
-#auth-screen .auth-submit:hover::after, #auth-screen .auth-submit:active::after { transform: translateX(120%); }
+#auth-screen .auth-submit:hover::after, .auth-submit:active::after { transform: translateX(120%); }
 #auth-screen .auth-submit:active { transform: scale(.985); }
 #auth-screen .auth-alt { margin: 16px 0 8px; text-align: center; font-size: 14px; color: var(--sun-ink-2); }
 #auth-screen .auth-alt-btn { border: 0; background: none; padding: 8px 4px; font: inherit; font-weight: 750; color: var(--sun-terra-text); cursor: pointer; }
-#auth-screen .auth-panel--signup #auth-screen .auth-alt-btn { color: color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 78%, var(--sun-ink)); }
-#auth-screen .auth-stage #auth-screen .auth-signup-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--sun-ink-2); }
-#auth-screen .auth-stage #auth-screen .auth-signup-feedback { margin: 14px 22px 0; }
+#auth-screen .auth-panel--signup .auth-alt-btn { color: color-mix(in srgb, var(--sun-sage-deep, var(--sun-sage)) 78%, var(--sun-ink)); }
+#auth-screen .auth-stage .auth-signup-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--sun-ink-2); }
+#auth-screen .auth-stage .auth-signup-feedback { margin: 14px 22px 0; }
 #auth-screen .auth-stage .email-confirmed-card { margin: 18px 22px 0; padding: 16px; }
-#auth-screen .auth-stage #auth-screen .auth-foot { margin: 0; padding: 10px 22px 20px; font-size: 12.5px; color: var(--sun-ink-2); }
+#auth-screen .auth-stage .auth-foot { margin: 0; padding: 10px 22px 20px; font-size: 12.5px; color: var(--sun-ink-2); }
 @media (min-width: 900px) { #auth-screen .auth-stage { width: min(460px, 100%); } #auth-screen .auth-hero { padding: 40px 30px 30px; } #auth-screen .auth-panel { padding: 18px 28px 8px; } #auth-screen .auth-switch { margin: 22px 28px 4px; } }
 @media (prefers-reduced-motion: reduce) {
   #auth-screen .auth-hero, #auth-screen .auth-hero .brand-badge, #auth-screen .auth-switch::before, #auth-screen .auth-panels,

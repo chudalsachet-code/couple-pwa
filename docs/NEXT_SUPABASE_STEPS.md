@@ -35,7 +35,10 @@ For **each** function in the table:
 **Stop-and-report:** after all 6, tell Muse "functions deployed"
 (or send any error exactly as shown).
 
-## Step B — Apply 4 database updates, one by one (10 min)
+## Step B — Already applied 2026-12-26 (do not re-run)
+These 4 were hand-applied and recorded in MIGRATION_RECONCILIATION. Skip this step unless Muse asks you to check.
+<!-- original instructions kept for reference
+
 For **each** file below, in this exact order:
 1. Open the file in GitHub, copy **everything** in it.
 2. Supabase Dashboard → **SQL Editor** → **New query**.
@@ -56,6 +59,7 @@ Order:
 **Stop-and-report:** if any file errors, stop there and send Muse the
 exact error + which file. The app still works; later files can wait.
 
+-->
 ## Step C — Smoke tests on your phone (5 min)
 1. Close the app fully, reopen, tap **Update** if shown.
 2. Ask the AI one question — it should reply normally.
@@ -99,13 +103,13 @@ Red error = stop, screenshot, send to Muse. Never `supabase db push`.
    File: `supabase/migrations/20261227190000_food_log.sql`
    (Guide: `docs/APPLY_FOOD.md`)
 
-## Step G — Life features sync (optional, 3 min)
+## Step F — Life features sync (optional, 3 min)
 Goals, budgets, borrowed, chores, pantry, documents, free days and
 date ideas work on your phone without this. Applying it prepares sync.
 File: `supabase/migrations/20261228180000_life_features.sql`
 (Guide: `docs/APPLY_LIFE.md`) — same 5 taps as Step E.
 
-## Step F — Owner: delete a household + all its users
+## Step G — Owner: delete a household + all its users
 Needs the new `owner-delete-household` Edge Function from Step A
 (JWT **ON**). Full beginner guide: `docs/APPLY_OWNER_DELETE_HOUSEHOLD.md`.
 Until it is deployed, the Admin button deletes nothing and says so.

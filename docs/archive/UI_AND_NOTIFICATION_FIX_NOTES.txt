@@ -1,3 +1,5 @@
+DO NOT FOLLOW — historical archive only. Current steps: docs/NEXT_SUPABASE_STEPS.md
+
 COUPLE PWA — UI REFRESH + DUPLICATE FOREGROUND ALERT FIX
 
 This package is based on the newly uploaded current GitHub ZIP.
