@@ -12,5 +12,5 @@ test('home stats one combined card, aligned columns, compact week', () => {
   assert.match(layer, /hm-stat:last-child[^}]*text-align: right[^}]*border-left/);
   assert.match(layer, /\.hm-day \{[^}]*height: 52px; min-height: 52px/);
   assert.match(layer, /hm-day-dots \{ position: absolute; top: -11px/);
-  assert.match(read('sw.js'), /couple-pwa-v212/);
+  assert.match(read('sw.js'), /couple-pwa-v213/);
 });

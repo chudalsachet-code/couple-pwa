@@ -207,6 +207,9 @@
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
     if (!window.UI.setHTML(root, `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${window.FoodView?.homeCardHtml?.() || ''}${window.HolidayView?.homeCardHtml?.() || ''}${window.LifeView?.homeHtml?.() || ''}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`)) return;
+    // Cache Today (scoped, wiped on sign-out) so reopening paints instantly.
+    try { localStorage.setItem(`couple_pwa_${window.DB.currentUser?.id || 'guest'}_${window.DB.currentHouseholdId || 'unassigned'}_today_cache`,
+      JSON.stringify({ at: Date.now(), html: root.innerHTML.slice(0, 200000) })); } catch (_) {}
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', (e) => { if (e.target.closest('[data-home-delete-upcoming], .swipe-action')) return;
       const { go, add, date } = button.dataset;
@@ -282,7 +285,15 @@
   async function refresh() {
     const root = $('view-home'); if (!root) return;
     const seq = ++refreshSeq;
-    if (!root.querySelector('.home-page')) root.innerHTML = '<div class="hm-empty">Loading your day…</div>';
+    if (!root.querySelector('.home-page')) {
+      // Instant cached Today, no spinner; fresh data replaces it in place.
+      let cached = '';
+      try { const raw = localStorage.getItem(`couple_pwa_${window.DB.currentUser?.id || 'guest'}_${window.DB.currentHouseholdId || 'unassigned'}_today_cache`);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed?.html && Date.now() - parsed.at < 86400000) cached = parsed.html; } catch (_) {}
+      root.innerHTML = cached || '<div class="hm-empty">Today</div>';
+      root.setAttribute('aria-busy', 'true');
+    }
     try {
       const [rows, reminders, shopping, recurring, expenses] = await Promise.all([
         window.DB.listShifts(),
@@ -293,6 +304,7 @@
       ]);
       if (seq !== refreshSeq) return;
       Object.assign(state, { rows, reminders, shopping, recurring, expenses });
+      root.removeAttribute('aria-busy');
       render();
     } catch (err) {
       if (seq !== refreshSeq) return;

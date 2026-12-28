@@ -47,6 +47,6 @@ test('name placeholders are clear examples, not a bare Phone', () => {
 });
 
 test('SW v209', () => {
-  assert.match(read('sw.js'), /couple-pwa-v212/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v212'/);
+  assert.match(read('sw.js'), /couple-pwa-v213/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v213'/);
 });

@@ -552,7 +552,7 @@
       const changed = (table) => window.dispatchEvent(new CustomEvent('household:changed', { detail: { table } }));
       try {
         const channel = client.channel('couple-pwa-sync');
-        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', recurring_expenses: 'recurring', shift_history: 'history', app_settings: 'settings', reminders: 'reminders' };
+        const tables = { shifts: 'shifts', shopping_items: 'shopping', household_expenses: 'expenses', recurring_expenses: 'recurring', shift_history: 'history', app_settings: 'settings', reminders: 'reminders', life_state: 'life' };
         for (const [table, name] of Object.entries(tables)) {
           for (const event of ['INSERT', 'UPDATE', 'DELETE']) {
             const filter = event === 'DELETE' ? {} : { filter: `household_id=eq.${household}` };

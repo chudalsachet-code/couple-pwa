@@ -39,8 +39,8 @@
     out.dates = [...new Set([...(local.dates || []), ...(remote?.dates || [])])];
     return out;
   }
-  async function pullSync() {
-    if (pulled) return; pulled = true;
+  async function pullSync(force) {
+    if (pulled && !force) return; pulled = true;
     const c = window.supabaseClient, hid = window.DB?.currentHouseholdId, uid2 = window.DB?.currentUser?.id;
     if (!c || !hid || !uid2) return;
     try { const { data, error } = await c.from('life_state').select('user_id,data,updated_at').eq('household_id', hid);
@@ -484,8 +484,11 @@
     if (delBtn) {
       const [kind, id] = delBtn.dataset.lifeDel.split(/:(.+)/);
       if (!await window.UI.confirm('Delete this?')) return;
+      const before = load();
       mutate(d => { if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
-      refreshAll(); return;
+      refreshAll();
+      window.Premium?.undo?.('Deleted', () => restore(before));
+      return;
     }
     if (e.target.closest?.('[data-life-amount-cancel]')) { amountFor = null; refreshAll(); return; }
     const add = e.target.closest?.('[data-life-goal-add]');
@@ -560,8 +563,10 @@
         <div><span>Next bill</span><strong>${s.next ? esc(s.next.name) + ' ' + money(s.next.amount) : 'None'}</strong></div></div>`;
     } catch (_) { el.innerHTML = '<p class="mini-empty">Summary unavailable.</p>'; }
   }
+  function restore(data) { if (!data || typeof data !== 'object') return;
+    const d = { ...blank(), ...data }; save(d); refreshAll(); }
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(); } }
 
   window.LifeView = { billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
-    load, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
+    load, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
 })();
