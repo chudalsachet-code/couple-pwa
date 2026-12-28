@@ -104,5 +104,5 @@ test('dashboard CSS: full-width sections, theme-token decoration', () => {
   const desk = read('desktop.css');
   assert.match(desk, /\.dash-stats \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
   assert.match(desk, /\.dash-upcoming \{ grid-column: 1 \/ -1; \}/);
-  assert.match(read('sw.js'), /couple-pwa-v216/);
+  assert.match(read('sw.js'), /couple-pwa-v217/);
 });

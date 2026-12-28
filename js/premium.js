@@ -328,7 +328,7 @@
     ['receipt', 'Receipt scan'], ['prices', 'Price watch'], ['voice', 'Voice add'],
     ['chores', 'Chores'], ['pantry', 'Pantry'], ['meals', 'Meal planner'],
     ['docs', 'Documents'], ['weekly', 'Weekly summary'], ['gifts', 'Anniversary & gifts'],
-    ['car', 'Car'], ['free', 'Free days'], ['payslip', 'Payslip check'], ['rosterphoto', 'Roster photo']];
+    ['car', 'Car'], ['duel', 'Daily Duel'], ['free', 'Free days'], ['payslip', 'Payslip check'], ['rosterphoto', 'Roster photo']];
   function applyHidden() {
     const hidden = prefs().hidden || {};
     document.querySelectorAll('[data-life-sec]').forEach(el => {

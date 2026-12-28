@@ -12,7 +12,7 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, pendingSync: false, syncAt: 0 });
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, pendingSync: false, syncAt: 0 });
   function load() { try { return { ...blank(), ...JSON.parse(localStorage.getItem(key()) || '{}') }; } catch (_) { return blank(); } }
   function save(d) { d.syncAt = Date.now(); try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {} queueSync(); }
   // ---- sync: optional life_state table, silent local fallback ----
@@ -37,6 +37,7 @@
     out.budgets = { ...(remote?.budgets || {}), ...(local.budgets || {}) };
     out.free = { ...(remote?.free || {}), ...(local.free || {}) };
     out.dates = [...new Set([...(local.dates || []), ...(remote?.dates || [])])];
+    out.duel = mergeDuel(local.duel, remote?.duel);
     return out;
   }
   async function pullSync(force) {
@@ -286,9 +287,169 @@
     else if (d.pendingSync) lines.push(['↻', 'Sync pending', 'home', 'offline']);
     const gift = [...d.gifts].sort((a,b)=>a.date<b.date?-1:1).find(g => daysTo(g.date) >= 0 && daysTo(g.date) <= 14);
     if (gift) lines.push(['🎁', `${gift.name} in ${daysTo(gift.date)}d`, 'reminders', 'gifts']);
+    const duelDaily = duelState(d).games.find(g => g.id === 'daily-' + today());
+    const duelSt = duelStats(duelState(d).games);
+    lines.push(['⚔️', !duelDaily ? 'Daily Duel · play today' : duelDone(duelDaily)
+      ? `Daily Duel done · 🔥 ${duelSt.streak} streak` : 'Daily Duel · waiting for answers', 'home', 'duel']);
     if (!lines.length) return '';
     return `<section class="hm-card life-home">${smartSort(lines, d.taps).slice(0, 3).map(([ico, text, tab, sec]) =>
       `<button type="button" class="life-home-line" data-life-go="${tab}:${sec}"><span aria-hidden="true">${ico}</span><span>${esc(text)}</span><span aria-hidden="true">›</span></button>`).join('')}</section>`;
+  }
+
+
+  // ---- Daily Duel: couple/family game, secret answers, reveal ----
+  const DUEL_QS = [
+    ['Would You Rather','Beach holiday','Mountain holiday'],['Would You Rather','Always early','Always relaxed'],
+    ['Would You Rather','Cook together','Eat out'],['Would You Rather','Big party','Cosy night in'],
+    ['Would You Rather','Road trip','Fly away'],['Would You Rather','Sunrise person','Night owl'],
+    ['Would You Rather','Save first','Enjoy first'],['Would You Rather','City lights','Quiet village'],
+    ['Would You Rather','Dance floor','Karaoke mic'],['Would You Rather','Summer forever','Winter forever'],
+    ['Would You Rather','Phone-free day','TV marathon'],['Would You Rather','Surprise gift','Planned gift'],
+    ['Know Me','I recharge by…','People','Quiet time'],['Know Me','My love language…','Kind words','Helping hands'],
+    ['Know Me','I stress about…','Money','Time'],['Know Me','My perfect Sunday…','Slow morning','Big adventure'],
+    ['Know Me','I forgive…','Fast','Slowly'],['Know Me','I plan…','Everything','Nothing'],
+    ['Know Me','My comfort food…','Home cooked','Takeaway'],['Know Me','I show love by…','Gifts','Time together'],
+    ['Know Me','My dream home…','Near family','New city'],['Know Me','I laugh most at…','Silly jokes','Stories'],
+    ['Know Me','My superpower wish…','Fly','Read minds'],['Know Me','I need most…','Sleep','Snacks'],
+    ['This or That','Tea','Coffee'],['This or That','Momo','Pizza'],['This or That','Movie','Series'],
+    ['This or That','Text','Call'],['This or That','Sweet','Spicy'],['This or That','Walk','Drive'],
+    ['This or That','Photos','Memories'],['This or That','Early dinner','Late dinner'],
+    ['This or That','Board game','Video game'],['This or That','Rain','Sunshine'],
+    ['This or That','New place','Favourite place'],['This or That','Sing','Dance'],
+  ].map(x => x.length === 4 ? { cat: x[0], q: x[1], a: x[2], b: x[3] } : { cat: x[0], q: x[0] + '?', a: x[1], b: x[2] });
+  const duelHash = str => { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  function duelQuestions(seed) { // one per category, same on both phones
+    return ['Would You Rather', 'Know Me', 'This or That'].map((cat, i) => {
+      const pool = DUEL_QS.map((q, idx) => [q, idx]).filter(([q]) => q.cat === cat);
+      return pool[duelHash(seed + ':' + i) % pool.length][1]; });
+  }
+  const duelDone = g => !!g && g.players.length >= 2 && g.players.every(n => (g.answers?.[n] || []).length === 3);
+  function duelScore(g) {
+    const pts = {}; (g?.players || []).forEach(n => pts[n] = 0); let matches = 0;
+    for (let r = 0; r < 3; r++) { const vals = g.players.map(n => g.answers?.[n]?.[r]);
+      if (vals.every(v => v === vals[0])) matches++;
+      g.players.forEach((n, i) => { pts[n] += vals.filter((v, j) => j !== i && v === vals[i]).length * 10; }); }
+    const top = Math.max(0, ...Object.values(pts));
+    return { pts, matches, perfect: matches === 3, winners: g.players.filter(n => pts[n] === top) };
+  }
+  function duelStats(games, now = today()) {
+    const done = (games || []).filter(duelDone);
+    const wins = {}, xp = done.reduce((a, g) => a + duelScore(g).matches * 10 + (duelScore(g).perfect ? 20 : 0), 0);
+    done.forEach(g => duelScore(g).winners.forEach(n => wins[n] = (wins[n] || 0) + 1));
+    const days = new Set(done.filter(g => String(g.id).startsWith('daily-')).map(g => g.day));
+    let streak = 0, cur = days.has(now) ? now : addDays(now, -1);
+    while (days.has(cur)) { streak++; cur = addDays(cur, -1); }
+    const level = 1 + Math.floor(xp / 100);
+    return { wins, xp, level, streak, played: done.length,
+      board: Object.entries(wins).sort((a, b) => b[1] - a[1]) };
+  }
+  function mergeDuel(local, remote) {
+    const games = new Map();
+    [...(remote?.games || []), ...(local?.games || [])].forEach(g => {
+      if (!g?.id) return; const old = games.get(g.id);
+      if (!old) { games.set(g.id, { ...g, answers: { ...(g.answers || {}) } }); return; }
+      old.players = [...new Set([...(old.players || []), ...(g.players || [])])];
+      Object.entries(g.answers || {}).forEach(([n, a]) => { if ((a || []).length >= (old.answers[n] || []).length) old.answers[n] = a; });
+    });
+    return { games: [...games.values()].slice(-60),
+      family: [...new Set([...(local?.family || []), ...(remote?.family || [])])].slice(0, 6) };
+  }
+  const duelState = d => ({ games: [], family: [], ...(d.duel || {}) });
+  const coupleNames = () => { const n = memberNames(); return n.length >= 2 ? n.slice(0, 2) : [n[0] || 'Me', 'Partner']; };
+  function duelGame(d, mode, rematch) {
+    const st = duelState(d), players = mode === 'family'
+      ? [...new Set([...coupleNames(), ...st.family])].slice(0, 6) : coupleNames();
+    const id = rematch ? 'game-' + uid() : 'daily-' + today() + (mode === 'family' ? '-family' : '');
+    let g = st.games.find(x => x.id === id);
+    if (!g) { g = { id, day: today(), seed: id, mode, players, qs: duelQuestions(id), answers: {} };
+      st.games.push(g); d.duel = st; }
+    return g;
+  }
+  let duelEl = null, duelCtl = null, duelUi = { stage: 'home', mode: 'couple', gameId: '', player: '', round: 0, picks: [] };
+  const duelCurrent = () => duelState(load()).games.find(g => g.id === duelUi.gameId);
+  function duelBody() {
+    const d = load(), st = duelState(d), stats = duelStats(st.games);
+    const head = `<div class="life-3box duel-stats"><div><span>Streak</span><strong>🔥 ${stats.streak}</strong></div>
+      <div><span>Level</span><strong>${stats.level}</strong></div>
+      <div><span>Wins</span><strong>${stats.board.map(([n, w]) => esc(n) + ' ' + w).join(' · ') || '—'}</strong></div></div>`;
+    if (duelUi.stage === 'pass') return `${head}<div class="duel-pass"><p>🤫 Secret answers</p>
+      <h3>Pass to ${esc(duelUi.player)}</h3>
+      <button type="button" class="btn-primary duel-big" data-duel-ready>I'm ${esc(duelUi.player)}</button></div>`;
+    if (duelUi.stage === 'answer') { const g = duelCurrent(); if (!g) { duelUi.stage = 'home'; return duelBody(); }
+      const q = DUEL_QS[g.qs[duelUi.round]];
+      return `${head}<p class="duel-round">${esc(duelUi.player)} · Round ${duelUi.round + 1}/3 · ${esc(q.cat)}</p>
+      <h3 class="duel-q">${esc(q.q)}</h3><div class="duel-choices">
+      <button type="button" class="duel-choice" data-duel-pick="0">${esc(q.a)}</button>
+      <button type="button" class="duel-choice" data-duel-pick="1">${esc(q.b)}</button></div>`; }
+    if (duelUi.stage === 'reveal') { const g = duelCurrent(); if (!g) { duelUi.stage = 'home'; return duelBody(); }
+      if (!duelDone(g)) { const waiting = g.players.filter(n => (g.answers[n] || []).length < 3);
+        return `${head}<div class="duel-pass"><h3>⏳ Waiting for ${waiting.map(esc).join(', ')}</h3>
+        <p>They answer on their phone, or pass this one.</p>
+        <button type="button" class="btn-primary duel-big" data-duel-refresh>Check again</button>
+        <button type="button" class="btn-ghost duel-big" data-duel-pass-next>Pass this phone</button></div>`; }
+      const sc = duelScore(g);
+      const confetti = `<span class="duel-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) =>
+        `<i style="--x:${(i * 37) % 100}%;--d:${(i % 8) * 90}ms;--h:${i * 47 % 360}"></i>`).join('')}</span>`;
+      return `${head}${confetti}<h3 class="duel-q">${sc.perfect ? '💯 Perfect match!' : sc.matches + '/3 matched'} · ${sc.winners.map(esc).join(' & ')} win${sc.winners.length === 1 ? 's' : ''} 🏆</h3>
+      ${g.qs.map((qi, r) => { const q = DUEL_QS[qi]; const vals = g.players.map(n => g.answers[n][r]);
+        return `<div class="duel-reveal ${vals.every(v => v === vals[0]) ? 'is-match' : ''}"><strong>${esc(q.cat)} ${vals.every(v => v === vals[0]) ? '✓' : ''}</strong>
+        ${g.players.map(n => `<span>${esc(n)}: ${esc(g.answers[n][r] === 0 ? q.a : q.b)}</span>`).join('')}</div>`; }).join('')}
+      <p class="life-note">${g.players.map(n => esc(n) + ' ' + sc.pts[n] + ' pts').join(' · ')}</p>
+      <button type="button" class="btn-primary duel-big" data-duel-rematch>🔁 Rematch</button>
+      <button type="button" class="btn-ghost duel-big" data-duel-home>Done</button>`; }
+    const daily = st.games.find(g => g.id === 'daily-' + today());
+    const labelPlay = !daily ? '▶ Play today' : duelDone(daily) ? '🏆 See today’s result' : '▶ Continue duel';
+    return `${head}<p class="mini-empty">3 secret questions. Match = points. Perfect = bonus.</p>
+    <button type="button" class="btn-primary duel-big" data-duel-start="couple">${labelPlay}</button>
+    <button type="button" class="btn-ghost duel-big" data-duel-own>📱 Answer on my phone</button>
+    <button type="button" class="btn-ghost duel-big" data-duel-start="family">👨‍👩‍👧 Family mode</button>
+    <form class="life-form" data-duel-family-form><input name="name" required maxlength="24" placeholder="Add family name" aria-label="Family name">
+    <button class="btn-ghost" type="submit">Add</button></form>
+    ${st.family.length ? `<p class="life-note">Family: ${[...coupleNames(), ...st.family].map(esc).join(' · ')}</p>` : ''}
+    ${stats.board.length ? `<h3>Leaderboard</h3>${stats.board.map(([n, w], i) => row((i === 0 ? '👑 ' : '') + esc(n), w + ' win' + (w === 1 ? '' : 's'))).join('')}` : ''}`;
+  }
+  function renderDuel() { if (duelEl) duelEl.querySelector('[data-duel-body]').innerHTML = duelBody(); }
+  function duelNext(g) {
+    const next = g.players.find(n => (g.answers[n] || []).length < 3);
+    if (!next) { duelUi.stage = 'reveal'; }
+    else if (duelUi.own && next !== window.DB?.currentPersonName) { duelUi.stage = 'reveal'; }
+    else { duelUi.player = next; duelUi.stage = 'pass'; }
+    renderDuel();
+  }
+  function openDuel() {
+    if (!duelEl) {
+      duelEl = document.createElement('section'); duelEl.className = 'card life-sheet duel-sheet';
+      duelEl.innerHTML = '<div data-duel-body></div>'; document.body.appendChild(duelEl);
+      duelCtl = window.UI.sheet(duelEl, { id: 'duel', title: 'Daily Duel', button: 'Daily Duel' });
+      duelEl.previousElementSibling?.classList?.add('life-sheet-trigger');
+      duelEl.addEventListener('submit', e => { const f = e.target.closest('[data-duel-family-form]'); if (!f) return;
+        e.preventDefault(); const name = new FormData(f).get('name')?.toString().trim(); if (!name) return;
+        mutate(d => { const st = duelState(d); if (!st.family.includes(name)) st.family.push(name); d.duel = st; }); renderDuel(); });
+      duelEl.addEventListener('click', async e => {
+        const start = e.target.closest('[data-duel-start]');
+        if (start) { duelUi = { stage: 'home', mode: start.dataset.duelStart, own: false, round: 0, picks: [] };
+          mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode).id; }); duelNext(duelCurrent()); return; }
+        if (e.target.closest('[data-duel-own]')) { duelUi = { stage: 'home', mode: 'couple', own: true, round: 0, picks: [] };
+          mutate(d => { duelUi.gameId = duelGame(d, 'couple').id; });
+          const g = duelCurrent(), me = window.DB?.currentPersonName || g.players[0];
+          if ((g.answers[me] || []).length < 3) { duelUi.player = me; duelUi.stage = 'pass'; renderDuel(); }
+          else { duelUi.stage = 'reveal'; renderDuel(); } return; }
+        if (e.target.closest('[data-duel-ready]')) { duelUi.stage = 'answer'; duelUi.round = 0; duelUi.picks = []; renderDuel(); return; }
+        const pick = e.target.closest('[data-duel-pick]');
+        if (pick) { duelUi.picks.push(Number(pick.dataset.duelPick));
+          if (duelUi.round < 2) { duelUi.round++; renderDuel(); return; }
+          mutate(d => { const g = duelState(d).games.find(x => x.id === duelUi.gameId);
+            if (g) g.answers[duelUi.player] = [...duelUi.picks]; d.duel = duelState(d); });
+          if (navigator.vibrate) navigator.vibrate(30);
+          duelNext(duelCurrent()); return; }
+        if (e.target.closest('[data-duel-refresh]')) { await pullSync(true); renderDuel(); return; }
+        if (e.target.closest('[data-duel-pass-next]')) { duelUi.own = false; duelNext(duelCurrent()); return; }
+        if (e.target.closest('[data-duel-rematch]')) { duelUi.own = false;
+          mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode || 'couple', true).id; }); duelNext(duelCurrent()); return; }
+        if (e.target.closest('[data-duel-home]')) { duelUi.stage = 'home'; renderDuel(); refreshAll(); }
+      });
+    }
+    duelUi.stage = 'home'; renderDuel(); duelCtl.open(); pullSync(true).then(renderDuel);
   }
 
   // ---- Date ideas sheet ----
@@ -467,7 +628,7 @@
   }
   document.addEventListener('click', async e => {
     const go = e.target.closest?.('[data-life-go]');
-    if (go) { const [tab, sec] = go.dataset.lifeGo.split(':'); mutate(d => { d.taps[sec] = (d.taps[sec] || 0) + 1; }); if (tab !== 'home') openSection(tab, sec); return; }
+    if (go) { const [tab, sec] = go.dataset.lifeGo.split(':'); mutate(d => { d.taps[sec] = (d.taps[sec] || 0) + 1; }); if (sec === 'duel') openDuel(); else if (tab !== 'home') openSection(tab, sec); return; }
     const openBtn = e.target.closest?.('[data-life-open]');
     if (openBtn) {
       const menu = openBtn.closest('.header-more-menu'); if (menu) menu.open = false;
@@ -475,6 +636,7 @@
         receipt: ['expenses', 'receipt'], chores: ['shopping', 'chores'], pantry: ['shopping', 'pantry'],
         docs: ['reminders', 'docs'], weekly: ['reminders', 'weekly'], free: ['roster', 'free'], voice: ['expenses', 'voice'], prices: ['expenses', 'prices'], meals: ['shopping', 'meals'], gifts: ['reminders', 'gifts'], car: ['reminders', 'car'], payslip: ['pay', 'payslip'], rosterphoto: ['roster', 'rosterphoto'] };
       if (openBtn.dataset.lifeOpen === 'dates') return openDates();
+      if (openBtn.dataset.lifeOpen === 'duel') return openDuel();
       const [tab, sec] = map[openBtn.dataset.lifeOpen] || ['home', ''];
       openSection(tab, sec); return;
     }
@@ -567,6 +729,6 @@
     const d = { ...blank(), ...data }; save(d); refreshAll(); }
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(); } }
 
-  window.LifeView = { billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
+  window.LifeView = { openDuel, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
     load, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
 })();

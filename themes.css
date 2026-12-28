@@ -4041,3 +4041,17 @@ input, textarea, select { font-size: max(1rem, 16px); }
 .life-3box > div:nth-child(3) { text-align: right; justify-items: end; }
 .life-3box span { color: var(--sun-ink-2); font-size: 12px; }
 .life-sheet-trigger { display: none; }
+
+/* v217: Daily Duel */
+.duel-stats{margin-bottom:var(--space-2)} .duel-big{width:100%;min-height:52px;margin-top:var(--space-2)}
+.duel-pass{text-align:center;display:grid;gap:var(--space-2);padding:var(--space-4) 0}
+.duel-q{text-align:center;font-size:22px;margin:var(--space-3) 0}.duel-round{text-align:center;color:var(--sun-ink-2)}
+.duel-choices{display:grid;gap:var(--space-3);}
+.duel-choice{min-height:76px;border-radius:20px;border:2px solid var(--sun-line);background:var(--sun-card);color:var(--sun-ink);font:inherit;font-size:18px;font-weight:700;padding:var(--space-3)}
+.duel-choice:active{transform:scale(.97);border-color:var(--sun-accent,var(--accent))}
+.duel-reveal{display:grid;gap:var(--space-1);padding:var(--space-2) var(--space-3);border:1px solid var(--sun-line);border-radius:16px;margin-top:var(--space-2)}
+.duel-reveal.is-match{border-color:var(--sun-accent,var(--accent));background:color-mix(in srgb,var(--sun-accent,var(--accent)) 10%,transparent)}
+.duel-confetti{position:relative;display:block;height:0;overflow:visible;pointer-events:none}
+.duel-confetti i{position:absolute;left:var(--x);top:-8px;width:8px;height:12px;border-radius:2px;background:hsl(var(--h) 85% 55%);animation:duel-fall 1.6s ease-in var(--d) both}
+@keyframes duel-fall{from{transform:translateY(0) rotate(0);opacity:1}to{transform:translateY(260px) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.duel-confetti{display:none}.duel-choice:active{transform:none}}

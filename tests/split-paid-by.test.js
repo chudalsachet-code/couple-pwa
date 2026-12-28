@@ -145,5 +145,5 @@ test('migration enforces own-behalf rules server-side, guide exists', () => {
   assert.match(sql, /only edit your own/);
   assert.ok(fs.existsSync('supabase/rollback/20261227130000_own_behalf_split_paid_by.down.sql'));
   assert.match(read('docs/APPLY_SPLIT_PAID_BY.md'), /SQL Editor/);
-  assert.match(read('sw.js'), /couple-pwa-v216/);
+  assert.match(read('sw.js'), /couple-pwa-v217/);
 });
