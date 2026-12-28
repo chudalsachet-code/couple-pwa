@@ -745,7 +745,7 @@
   });
 
   // Sign in <-> Create account: distinct panels, smooth height + slide morph.
-  window.switchAuthMode = (mode) => {
+  window.switchAuthMode = (mode, trigger) => {
     const stage = document.querySelector('.auth-stage');
     if (!stage || stage.dataset.authMode === mode) return;
     const panels = stage.querySelector('.auth-panels');
@@ -753,6 +753,10 @@
     const to = stage.querySelector(`.auth-panel--${mode}`);
     if (!panels || !from || !to) return;
     stage.dataset.authMode = mode;
+    // Grow from the tapped Sign in / Create account object itself.
+    if (trigger) { const r = trigger.getBoundingClientRect(), pr = panels.getBoundingClientRect();
+      panels.style.setProperty('--pop-ox', Math.min(125, Math.max(-25, ((r.left + r.width / 2 - pr.left) / pr.width) * 100)) + '%');
+      panels.style.setProperty('--pop-oy', Math.min(125, Math.max(-25, ((r.top + r.height / 2 - pr.top) / pr.height) * 100)) + '%'); }
     stage.querySelectorAll('[data-auth-switch]').forEach((b) => {
       if (b.getAttribute('role') === 'tab') b.setAttribute('aria-selected', String(b.dataset.authSwitch === mode));
     });
@@ -775,7 +779,7 @@
   };
   document.addEventListener('click', (event) => {
     const sw = event.target.closest('[data-auth-switch]');
-    if (sw) window.switchAuthMode(sw.dataset.authSwitch);
+    if (sw) window.switchAuthMode(sw.dataset.authSwitch, sw);
   });
 
   document.addEventListener('click', (event) => {

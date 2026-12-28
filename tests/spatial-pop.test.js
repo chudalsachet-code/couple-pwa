@@ -19,7 +19,7 @@ test('spatial pop: every menu/sheet/popover panel is covered', () => {
     '.patro-picker', '.time-modal', '.roster-date-popover', '.header-more-popover',
     '.cal-menu-list', '.ai-widget-panel']) assert.ok(ui.includes(sel), sel);
   assert.match(ui, /new MutationObserver/);
-  assert.match(ui, /attributeFilter: \['class', 'hidden', 'open'\]/);
+  assert.match(ui, /attributeFilter: \['class', 'hidden', 'open', 'data-weather'\]/);
 });
 
 test('spatial pop: origin vars computed from trigger, clamped, fallback bottom-centre', () => {
@@ -59,7 +59,7 @@ test('spatial pop: reduced motion instant, panels not clipped, SW v142', () => {
   assert.match(rm, /animation: none !important; transform: none/);
   assert.match(ui, /reducedMotion\(\)/);
   assert.match(layer, /overflow: visible/);
-  assert.match(read('sw.js'), /couple-pwa-v215/);
+  assert.match(read('sw.js'), /couple-pwa-v216/);
 });
 
 test('spatial pop: observer cannot loop on its own class writes (Add transaction freeze)', () => {
@@ -75,4 +75,27 @@ test('spatial pop: observer cannot loop on its own class writes (Add transaction
   // Sheet scrim starts hidden and close cleans pop classes so reopen works.
   assert.match(ui, /scrim\.hidden = true;/);
   assert.match(ui, /if \(!on\) card\.classList\.remove\('spatial-pop', 'spatial-closing'\)/);
+});
+
+test('v216: every popup/expand grows from tapped object, rubber-band vertical only', () => {
+  for (const sel of ['.rd-sheet', '.cal-picker', '.rd-undo', '.life-body', '.mini-actions', '#loan-body'])
+    assert.ok(ui.includes(sel), sel);
+  assert.match(ui, /lifeToggle !== sec/); // only tapped section grows
+  assert.match(read('js/redesign.js'), /spatialClose\(d/);
+  assert.match(read('js/premium.js'), /spatialClose\(d/);
+  assert.match(read('js/app.js'), /switchAuthMode\(sw\.dataset\.authSwitch, sw\)/);
+  assert.match(read('styles.css'), /auth-panel\.is-entering \{[^}]*scale\(\.92\)[^}]*--pop-ox/);
+  assert.doesNotMatch(read('redesign.css'), /rd-sheet\{[^}]*translateX\(-50%\)/);
+  const th = read('themes.css');
+  assert.match(th, /overscroll-behavior-x: none; overscroll-behavior-y: auto/);
+  assert.match(th, /\.rd-sheet[^{]*\{[^}]*overscroll-behavior-y: contain; touch-action: pan-y/);
+  assert.match(read('sw.js'), /couple-pwa-v216/);
+});
+test('v216 masked reveal wipe + weather wipe, reduced motion instant', () => {
+  const th = read('themes.css');
+  assert.match(th, /clip-path: circle\(0% at var\(--pop-ox/);
+  assert.match(th, /99% \{ clip-path: circle\(150%/);
+  assert.match(th, /@keyframes wx-wipe/);
+  assert.match(th, /prefers-reduced-motion: reduce\) \{ \.wx\.wx-wipe \{ animation: none/);
+  assert.match(ui, /data-weather/); assert.match(ui, /lastWxMood/);
 });

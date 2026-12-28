@@ -211,7 +211,8 @@
   // so menus created anywhere in the app get it without wiring.
   const POP_PANELS = '.form-sheet.is-open, .edit-shift-form, .ui-confirm, .theme-sheet, ' +
     '.patro-picker, .time-modal, .roster-date-popover, .roster-toast, ' +
-    '.header-more-popover, .cal-menu-list, .ai-widget-panel';
+    '.header-more-popover, .cal-menu-list, .ai-widget-panel, .rd-sheet, ' +
+    '.cal-picker, .rd-undo, .life-body, .mini-actions, #loan-body, #loan-form';
   const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let lastTrigger = null; // { el, rect, at }
   const captureTrigger = (e) => {
@@ -256,7 +257,7 @@
     panel.classList.remove('spatial-closing', 'spatial-pop');
     void panel.offsetWidth; // restart the animation on every open
     panel.classList.add('spatial-pop');
-    const back = panel.closest('.ui-sheet-backdrop, .time-modal-backdrop, .theme-sheet-backdrop, .patro-picker-backdrop, .roster-toast-backdrop');
+    const back = panel.closest('.ui-sheet-backdrop, .time-modal-backdrop, .theme-sheet-backdrop, .patro-picker-backdrop, .roster-toast-backdrop') || (panel.classList.contains('rd-sheet') ? panel.previousElementSibling : null);
     if (back) { back.classList.remove('spatial-closing'); back.classList.add('spatial-backdrop-in'); }
   }
   // Shrink back toward the same button, then run `done` (remove/hide).
@@ -273,14 +274,35 @@
     const panels = [];
     if (node.matches(POP_PANELS) && !node.hidden) panels.push(node);
     node.querySelectorAll?.(POP_PANELS).forEach(p => { if (!p.hidden) panels.push(p); });
-    for (const p of panels) { if (!seen.has(p)) { seen.add(p); popFrom(p); } }
+    for (const p of panels) {
+      if (seen.has(p)) continue; seen.add(p);
+      // Expandable bodies re-render with their page: only grow the one whose
+      // own Show/tap button was just tapped, never every open section.
+      if (p.matches('.life-body')) {
+        const sec = p.closest('[data-life-sec]')?.dataset.lifeSec;
+        if (lastTrigger?.el?.dataset?.lifeToggle !== sec) continue;
+      }
+      popFrom(p);
+    }
+  };
+  let lastWxMood = null;
+  const wxWipe = (node, changed) => {
+    if (!(node instanceof Element) || reducedMotion()) return;
+    const wx = node.matches?.('.wx[data-weather]') ? node : node.querySelector?.('.wx[data-weather]');
+    if (!wx) return;
+    const mood = wx.dataset.weather;
+    if (!changed && mood === lastWxMood) return; // re-render, same condition: no wipe
+    lastWxMood = mood;
+    wx.classList.remove('wx-wipe'); void wx.offsetWidth; wx.classList.add('wx-wipe');
+    setTimeout(() => wx.classList.remove('wx-wipe'), 650);
   };
   const startPopObserver = () => {
     if (!document.body) return;
     new MutationObserver((muts) => {
       const seen = new Set(); // one pop per panel per batch, never a loop
       for (const m of muts) {
-        if (m.type === 'childList') m.addedNodes.forEach(n => popIfPanel(n, seen));
+        if (m.type === 'childList') m.addedNodes.forEach(n => { popIfPanel(n, seen); wxWipe(n); });
+        else if (m.attributeName === 'data-weather') wxWipe(m.target, true);
         // Transition-only: popFrom's own spatial-pop/spatial-closing class
         // writes must not retrigger. Only a closed->open edge counts.
         else if (m.attributeName === 'open' && m.target.open && m.oldValue === null) popIfPanel(m.target, seen);
@@ -293,7 +315,7 @@
           else if (!isOpen && wasOpen) m.target.classList?.remove('spatial-pop');
         }
       }
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'open'] });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'open', 'data-weather'] });
   };
   if (document.body) startPopObserver();
   else document.addEventListener('DOMContentLoaded', startPopObserver);

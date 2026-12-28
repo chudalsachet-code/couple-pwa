@@ -1773,11 +1773,16 @@ input:focus, select:focus, textarea:focus {
   animation: spatial-pop-in .52s cubic-bezier(.22,1.35,.36,1) both;
   will-change: transform, opacity;
 }
+/* Masked reveal: circle wipe grows from the tapped object, not a fade swap */
 @keyframes spatial-pop-in {
-  0% { opacity: 0; transform: translate(var(--pop-dx, 0px), var(--pop-dy, 18px)) scale(.55); }
-  70% { opacity: 1; transform: translate(0, 0) scale(1.02); }
-  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+  0% { opacity: 1; clip-path: circle(0% at var(--pop-ox, 50%) var(--pop-oy, 100%)); transform: translate(var(--pop-dx, 0px), var(--pop-dy, 18px)) scale(.55); }
+  70% { opacity: 1; clip-path: circle(120% at var(--pop-ox, 50%) var(--pop-oy, 100%)); transform: translate(0, 0) scale(1.02); }
+  99% { clip-path: circle(150% at var(--pop-ox, 50%) var(--pop-oy, 100%)); }
+  100% { opacity: 1; clip-path: none; transform: translate(0, 0) scale(1); }
 }
+@keyframes wx-wipe { from { clip-path: inset(0 100% 0 0 round 24px); } to { clip-path: inset(0 0 0 0 round 24px); } }
+.wx.wx-wipe { animation: wx-wipe .6s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .wx.wx-wipe { animation: none !important; clip-path: none; } }
 .spatial-closing.spatial-closing.spatial-closing {
   transform-origin: var(--pop-ox, 50%) var(--pop-oy, 100%);
   animation: spatial-pop-out .3s cubic-bezier(.5,0,.75,0) both !important;
@@ -1785,7 +1790,7 @@ input:focus, select:focus, textarea:focus {
 }
 @keyframes spatial-pop-out {
   0% { opacity: 1; transform: translate(0, 0) scale(1); }
-  100% { opacity: 0; transform: translate(var(--pop-dx, 0px), var(--pop-dy, 18px)) scale(.55); }
+  100% { opacity: 0; clip-path: circle(0% at var(--pop-ox, 50%) var(--pop-oy, 100%)); transform: translate(var(--pop-dx, 0px), var(--pop-dy, 18px)) scale(.55); }
 }
 /* Backdrop fades in/out with its panel; never clips the growing panel. */
 .spatial-backdrop-in { animation: spatial-backdrop-in .3s ease both; }
@@ -3961,8 +3966,11 @@ html.vt-expense::view-transition-old(root), html.vt-expense::view-transition-new
 /* v201: no pinch zoom */
 html, body { touch-action: pan-x pan-y; }
 
-/* v201: no overscroll past page end */
-html, body { overscroll-behavior: none; }
+/* v216: rubber-band past top/bottom only; horizontal locked, no sideways bounce */
+html, body { overscroll-behavior-x: none; overscroll-behavior-y: auto; }
+.form-sheet, .edit-shift-form, .rd-sheet, .ui-confirm, .time-modal, .theme-sheet,
+.patro-picker, .roster-date-popover, .ai-widget-panel, .cal-picker {
+  overscroll-behavior-x: none; overscroll-behavior-y: contain; touch-action: pan-y; }
 
 /* v202: smoother scroll, no visual change */
 .home-page > section, .home-page > .hm-actions { content-visibility: auto; contain-intrinsic-size: auto 320px; }

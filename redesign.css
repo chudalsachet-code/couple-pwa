@@ -21,7 +21,7 @@ input,select,textarea{min-height:52px;border-radius:14px}
 .rd-list{display:grid;gap:8px}
 .rd-search{width:100%;margin-bottom:12px}
 .rd-scrim{position:fixed;inset:0;background:rgba(10,8,20,.45);z-index:79}
-@media(min-width:700px){.rd-sheet{left:50%;right:auto;transform:translateX(-50%);width:min(560px,92vw)}.rd-fab{right:28px}}
+@media(min-width:700px){.rd-sheet{left:calc(50% - min(280px,46vw));right:auto;width:min(560px,92vw)}.rd-fab{right:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* v212: no text selection/callout app-wide; fields stay selectable. */

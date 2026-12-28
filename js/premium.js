@@ -381,7 +381,7 @@
   }
 
   // ---------- Settings sheet (More → App settings) ----------
-  function closeSheet() { document.querySelectorAll('.rd-sheet,.rd-scrim').forEach(e => e.remove()); }
+  function closeSheet() { const d = document.querySelector('.rd-sheet'), s = document.querySelector('.rd-scrim'); if (!d) { s?.remove(); return; } if (window.UI?.spatialClose) window.UI.spatialClose(d, () => { d.remove(); s?.remove(); }); else { d.remove(); s?.remove(); } }
   function settings() {
     closeSheet();
     const p = prefs();

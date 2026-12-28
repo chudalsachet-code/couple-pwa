@@ -16,7 +16,7 @@ const HINTS={
  shopping:['Add items here. Chores and pantry are below.','Got it'],
  reminders:['Reminders, documents and car dates live here.','Got it']};
 function go(tab){document.querySelector(`[data-tab="${tab}"]`)?.click()}
-function close(){document.querySelectorAll('.rd-sheet,.rd-scrim').forEach(e=>e.remove())}
+function close(){const d=document.querySelector('.rd-sheet'),s=document.querySelector('.rd-scrim');if(!d){s?.remove();return}if(window.UI?.spatialClose)window.UI.spatialClose(d,()=>{d.remove();s?.remove()});else{d.remove();s?.remove()}}
 function sheet(title,sub,body){
  close();const s=document.createElement('div');s.className='rd-scrim';s.onclick=close;
  const d=document.createElement('section');d.className='rd-sheet';d.setAttribute('role','dialog');d.setAttribute('aria-label',title);
