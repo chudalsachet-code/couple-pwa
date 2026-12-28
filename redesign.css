@@ -102,3 +102,8 @@ html.rd-contrast .rd-safe-main span,html.rd-contrast .rd-safe-main small,html.rd
  html.rd-chrome-hidden .bottom-nav{transform:translateY(calc(110% + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
 }
 @media(prefers-reduced-motion:reduce){.app-header,.bottom-nav{transition:none}}
+/* v219 easy export: one file, pick sections */
+.rd-export input[type=checkbox]{width:26px;height:26px;accent-color:var(--sun-accent,#c0392b);flex:none}
+.rd-ex-dates{display:flex;gap:8px}.rd-ex-dates input{min-height:48px;border-radius:12px;padding:0 8px;font-size:16px;max-width:42vw}
+.rd-ex-actions{display:flex;gap:10px;margin-top:10px}.rd-ex-actions .btn-primary{flex:1}
+.rd-ex-actions .btn-ghost{min-height:52px;padding:0 20px;border-radius:16px;font-weight:700}
