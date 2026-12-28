@@ -59,7 +59,7 @@ test('spatial pop: reduced motion instant, panels not clipped, SW v142', () => {
   assert.match(rm, /animation: none !important; transform: none/);
   assert.match(ui, /reducedMotion\(\)/);
   assert.match(layer, /overflow: visible/);
-  assert.match(read('sw.js'), /couple-pwa-v220/);
+  assert.match(read('sw.js'), /couple-pwa-v221/);
 });
 
 test('spatial pop: observer cannot loop on its own class writes (Add transaction freeze)', () => {
@@ -77,7 +77,7 @@ test('spatial pop: observer cannot loop on its own class writes (Add transaction
   assert.match(ui, /if \(!on\) card\.classList\.remove\('spatial-pop', 'spatial-closing'\)/);
 });
 
-test('v220: every popup/expand grows from tapped object, rubber-band vertical only', () => {
+test('v221: every popup/expand grows from tapped object, rubber-band vertical only', () => {
   for (const sel of ['.rd-sheet', '.cal-picker', '.rd-undo', '.life-body', '.mini-actions', '#loan-body'])
     assert.ok(ui.includes(sel), sel);
   assert.match(ui, /lifeToggle !== sec/); // only tapped section grows
@@ -89,9 +89,9 @@ test('v220: every popup/expand grows from tapped object, rubber-band vertical on
   const th = read('themes.css');
   assert.match(th, /overscroll-behavior-x: none; overscroll-behavior-y: auto/);
   assert.match(th, /\.rd-sheet[^{]*\{[^}]*overscroll-behavior-y: contain; touch-action: pan-y/);
-  assert.match(read('sw.js'), /couple-pwa-v220/);
+  assert.match(read('sw.js'), /couple-pwa-v221/);
 });
-test('v220 masked reveal wipe + weather wipe, reduced motion instant', () => {
+test('v221 masked reveal wipe + weather wipe, reduced motion instant', () => {
   const th = read('themes.css');
   assert.match(th, /clip-path: circle\(0% at var\(--pop-ox/);
   assert.match(th, /99% \{ clip-path: circle\(150%/);
