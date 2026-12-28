@@ -19,7 +19,7 @@ test('v209 Bills tiles + Home stats remade clean, flush edges',()=>{
  assert.match(home,/class="home-stat home-stat--\$\{align\}"/);
  assert.match(home,/stat\('shopping', 'To buy', toBuy, 'right'\)/);
  assert.doesNotMatch(home,/class="hm-stat"/);
- assert.match(read('sw.js'),/couple-pwa-v210/);
+ assert.match(read('sw.js'),/couple-pwa-v211/);
 });
 test('v209 robot picker one ring only',()=>{
  assert.doesNotMatch(read('js/ui.js'),/'\.bot-picker', 'button\[aria-checked/);

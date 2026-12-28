@@ -1,0 +1,25 @@
+/* v211 revolution: clear, warm, systematic. Phone-first. */
+:root{--rd-radius:24px;--rd-gap:12px;--rd-pad:16px;--rd-shadow:0 10px 30px rgba(20,16,40,.10)}
+body{background:linear-gradient(180deg,color-mix(in srgb,var(--sun-accent,#c0392b) 7%,var(--sun-bg,#faf7f2)),var(--sun-bg,#faf7f2) 320px)}
+.app-header{padding-inline:var(--rd-pad)}
+#header-title{font-size:30px;letter-spacing:-.02em}
+.tab-view{padding-inline:var(--rd-pad)}
+.tab-view section,.tab-view article{border-radius:var(--rd-radius)}
+.btn-primary,button[type=submit]{min-height:52px;border-radius:16px;font-weight:700}
+input,select,textarea{min-height:52px;border-radius:14px}
+.bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:28px;box-shadow:var(--rd-shadow);padding:6px}
+.nav-item{min-height:56px;border-radius:22px}
+.nav-item.active{background:color-mix(in srgb,var(--sun-accent,#c0392b) 14%,transparent)}
+.rd-hint{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--sun-accent,#c0392b) 10%,var(--sun-card,#fff));border:1px solid color-mix(in srgb,var(--sun-accent,#c0392b) 25%,transparent);border-radius:var(--rd-radius);padding:14px 16px;margin:0 0 var(--rd-gap)}
+.rd-hint p{margin:0;flex:1;font-size:15px;line-height:1.35}
+.rd-hint button{min-height:48px;border-radius:14px;padding:0 16px;font-weight:700}
+.rd-fab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--sun-accent,#c0392b);color:#fff;font-size:32px;line-height:1;box-shadow:var(--rd-shadow);z-index:40}
+.rd-sheet{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));z-index:80;background:var(--sun-card,#fff);color:var(--sun-ink,#191423);border-radius:28px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.28);max-height:82dvh;overflow:auto}
+.rd-sheet h2{margin:0 0 6px;font-size:22px}.rd-sheet p{margin:0 0 14px;opacity:.75}
+.rd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rd-grid button,.rd-list button{min-height:56px;border-radius:16px;text-align:left;padding:12px 14px;font-size:16px;font-weight:650}
+.rd-list{display:grid;gap:8px}
+.rd-search{width:100%;margin-bottom:12px}
+.rd-scrim{position:fixed;inset:0;background:rgba(10,8,20,.45);z-index:79}
+@media(min-width:700px){.rd-sheet{left:50%;right:auto;transform:translateX(-50%);width:min(560px,92vw)}.rd-fab{right:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

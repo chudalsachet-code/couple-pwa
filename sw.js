@@ -4,10 +4,10 @@
 // - Never caches or intercepts cross-origin requests (Supabase, weather) so private data and
 //   location-bearing URLs are not stored in the cache.
 // - Shows Web Push reminders and routes household chat taps into the floating Household conversation.
-const CACHE_NAME = 'couple-pwa-v210';
+const CACHE_NAME = 'couple-pwa-v211';
 const APP_SHELL = [
   './', './index.html',
-  './styles.css', './pay.css', './ai.css', './ui-refresh.css', './theme.css', './ios.css', './mobile.css', './sunlit.css', './themes.css', './desktop.css',
+  './styles.css', './pay.css', './ai.css', './ui-refresh.css', './theme.css', './ios.css', './mobile.css', './sunlit.css', './themes.css', './desktop.css', './redesign.css',
   './manifest.json', './icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './js/vendor/supabase-js-2.95.0.js',
@@ -16,7 +16,7 @@ const APP_SHELL = [
   './js/household-admin.js',
   './js/ics.js', './js/weather.js', './js/roster.js', './js/home.js',
   './js/pay-utils.js', './js/pay.js', './js/ai-guard.js', './js/ai-actions.js', './js/ai.js', './js/shopping.js',
-  './js/settle.js', './js/money.js', './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/transfers.js', './js/food.js', './js/holiday.js', './js/life.js', './js/app.js'
+  './js/settle.js', './js/money.js', './js/expenses.js', './js/history.js', './js/reminders.js', './js/push.js', './js/widget.js', './js/account.js', './js/admin.js', './js/share-route.js', './js/transfers.js', './js/food.js', './js/holiday.js', './js/life.js', './js/app.js', './js/redesign.js'
 ];
 
 // Everything the shell needs to boot. Derived from APP_SHELL so a newly added

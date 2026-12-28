@@ -1,0 +1,78 @@
+/* v211: quick add, global search, help tour, first-use hints. */
+(function(){
+'use strict';
+const FEATURES=[
+ ['Today','home','See today at a glance'],['Roster','roster','Shifts and calendar'],['Pay','pay','Hours and estimated pay'],
+ ['Bills','expenses','Bills, goals and budgets'],['Shop','shopping','List, chores and pantry'],['Alerts','reminders','Reminders and documents'],
+ ['Savings goals','expenses','goals'],['Budget limits','expenses','budgets'],['Receipt scan','expenses','receipt'],['Voice add','expenses','voice'],
+ ['Food & calories','home','food'],['Holiday ideas','home','holiday'],['Date ideas','home','dates'],['Chores','shopping','chores'],
+ ['Pantry','shopping','pantry'],['Meal planner','shopping','meals'],['Documents','reminders','docs'],['Car','reminders','car'],
+ ['Payslip check','pay','payslip'],['Free days','roster','free'],['Roster photo','roster','rosterphoto']];
+const HINTS={
+ home:['Your day in one place. Tap + to add anything.','Got it'],
+ roster:['Tap a day, then Add shift.','Got it'],
+ pay:['Your hours and estimated pay live here.','Got it'],
+ expenses:['Tap Add transaction for bills and spending.','Got it'],
+ shopping:['Add items here. Chores and pantry are below.','Got it'],
+ reminders:['Reminders, documents and car dates live here.','Got it']};
+function go(tab){document.querySelector(`[data-tab="${tab}"]`)?.click()}
+function close(){document.querySelectorAll('.rd-sheet,.rd-scrim').forEach(e=>e.remove())}
+function sheet(title,sub,body){
+ close();const s=document.createElement('div');s.className='rd-scrim';s.onclick=close;
+ const d=document.createElement('section');d.className='rd-sheet';d.setAttribute('role','dialog');d.setAttribute('aria-label',title);
+ d.innerHTML=`<h2>${title}</h2><p>${sub}</p>`;d.append(body);document.body.append(s,d);
+ d.querySelector('input,button')?.focus({preventScroll:true});return d;
+}
+function openFeature(f){
+ go(f[1]);close();
+ setTimeout(()=>{
+  if(f[2]==='food')document.querySelector('[data-open-food]')?.click();
+  else if(f[2]==='holiday')document.querySelector('[data-open-holiday]')?.click();
+  else if(f[2])document.querySelector(`[data-life-open="${f[2]}"]`)?.click();
+ },350);
+}
+function quickAdd(){
+ const g=document.createElement('div');g.className='rd-grid';
+ [['＋ Shift','roster'],['＋ Bill','expenses'],['＋ Shop item','shopping'],['＋ Reminder','reminders'],['🎙 Voice add','expenses','voice'],['🍽 Food','home','food']]
+ .forEach(([label,tab,act])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>openFeature([label,tab,act]);g.append(b)});
+ sheet('Quick add','Pick one. We take you to the right place.',g);
+}
+function search(){
+ const wrap=document.createElement('div');
+ const input=document.createElement('input');input.className='rd-search';input.placeholder='Search: goal, chore, car…';input.setAttribute('aria-label','Search features');
+ const list=document.createElement('div');list.className='rd-list';wrap.append(input,list);
+ const render=q=>{list.innerHTML='';FEATURES.filter(f=>f.join(' ').toLowerCase().includes(q.toLowerCase())).slice(0,12)
+  .forEach(f=>{const b=document.createElement('button');b.textContent=f[0];b.onclick=()=>openFeature(f);list.append(b)})};
+ input.oninput=()=>render(input.value);render('');sheet('Search','Find anything in the app.',wrap);
+}
+function help(){
+ const list=document.createElement('div');list.className='rd-list';
+ [['Today','Your day at a glance'],['Roster','Shifts and free days'],['Pay','Money in'],['Bills','Money out'],['Shop','List, chores, pantry'],['Alerts','Reminders and expiry dates'],['+ button','Add anything, from anywhere']]
+ .forEach(([a,b])=>{const d=document.createElement('button');d.textContent=`${a} — ${b}`;d.onclick=close;list.append(d)});
+ sheet('Help','One page, one job. Tap + to add.',list);
+}
+function hints(){
+ Object.entries(HINTS).forEach(([tab,[text,action]])=>{
+  const view=document.getElementById('view-'+tab);if(!view||view.querySelector('.rd-hint')||localStorage.getItem('rd_hint_'+tab))return;
+  const h=document.createElement('div');h.className='rd-hint';
+  h.innerHTML=`<p>${text}</p>`;const b=document.createElement('button');b.textContent=action;
+  b.onclick=()=>{localStorage.setItem('rd_hint_'+tab,'1');h.remove()};h.append(b);view.prepend(h);
+ });
+}
+function init(){
+ if(document.querySelector('.rd-fab'))return;
+ const fab=document.createElement('button');fab.className='rd-fab';fab.textContent='+';
+ fab.setAttribute('aria-label','Quick add');fab.onclick=quickAdd;document.body.append(fab);
+ const more=document.querySelector('.header-more-popover');
+ if(more&&!more.querySelector('[data-rd-search]')){
+  const mk=(label,fn,attr)=>{const b=document.createElement('button');b.type='button';b.className='header-menu-item';b.dataset[attr]='1';b.innerHTML=`<span>${label}</span>`;b.onclick=fn;more.prepend(b)};
+  mk('Help / tour',help,'rdHelp');mk('Search',search,'rdSearch');
+ }
+ // Clearer first-use labels, ids/data-tab untouched.
+ const labels={home:'Today',pay:'Pay',expenses:'Bills'};
+ Object.entries(labels).forEach(([tab,label])=>{const el=document.querySelector(`[data-tab="${tab}"] span:last-child`);if(el)el.textContent=label});
+ hints();new MutationObserver(()=>hints()).observe(document.body,{childList:true,subtree:true});
+}
+window.Redesign={quickAdd,search,help,FEATURES,HINTS};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
