@@ -279,12 +279,18 @@
       if (!x || !y) return Infinity;
       return Math.hypot(x[0]-y[0], x[1]-y[1], x[2]-y[2]);
     },
+    // 'Rose Lodge', 'rose  lodge 🏠' and 'Rose-Lodge' are one company.
+    normalizeCompanyName(name) {
+      return String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+    },
     // Other company using this exact colour (or too close a shade), or null.
+    // The same company (normalized) always keeps its own colour.
     companyColorConflict(hex, company, companies = []) {
-      const mine = String(company || '').trim().toLowerCase();
+      const mine = this.normalizeCompanyName(company);
       for (const c of companies) {
         const name = String(c?.name || '').trim();
-        if (!name || name.toLowerCase() === mine || !isHexColor(c.hex)) continue;
+        if (!name || this.normalizeCompanyName(name) === mine || !isHexColor(c.hex)) continue;
         const d = this.colorDistance(hex, c.hex);
         if (d < 64) return { name, hex: c.hex, exact: d === 0 };
       }
@@ -303,12 +309,14 @@
     },
 
     getSavedColorForCompany(company, shiftsList = []) {
-      const key = (company || '').trim().toLowerCase();
+      const key = this.normalizeCompanyName(company);
       if (!key) return null;
       const localMap = this.getCompanyColors();
-      if (isHexColor(localMap[key])) return localMap[key];
+      for (const [k, v] of Object.entries(localMap)) {
+        if (this.normalizeCompanyName(k) === key && isHexColor(v)) return v;
+      }
       const match = shiftsList.find(
-        (s) => (s.company || '').trim().toLowerCase() === key && s.color
+        (s) => (s.entry_type || 'Shift') === 'Shift' && this.normalizeCompanyName(s.company) === key && s.color
       );
       return match && isHexColor(match.color) ? match.color : null;
     },

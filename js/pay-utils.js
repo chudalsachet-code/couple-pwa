@@ -121,7 +121,7 @@
     const conflicts = [];
     for (let i = 0; i < intervals.length; i++) for (let j = i + 1; j < intervals.length; j++) {
       const a = intervals[i], b = intervals[j];
-      if (a.shift.person === b.shift.person && a.start < b.end && b.start < a.end) conflicts.push({ first:a.shift, second:b.shift });
+      if (String(a.shift.person).trim().toLowerCase() === String(b.shift.person).trim().toLowerCase() && a.start < b.end && b.start < a.end) conflicts.push({ first:a.shift, second:b.shift });
     }
     return conflicts;
   }

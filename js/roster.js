@@ -883,7 +883,7 @@
         <div id="add-sheet"><span class="person-lock"></span>
         <form id="shift-form" class="shift-form-grid">
           <div class="field full type-field">
-            <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}"><i>${t.icon}</i>${t.value}</button>`).join('')}</div>
+            <div class="type-chips" role="radiogroup" aria-label="Type">${ENTRY_TYPES.map((t, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-type-chip="${t.value}" aria-label="${t.value}"><i aria-hidden="true">${t.icon}</i><span>${t.value}</span></button>`).join('')}</div>
             <select id="shift-type" hidden>${ENTRY_TYPES.map(t => `<option value="${t.value}">${t.value}</option>`).join('')}</select>
           </div>
           <div class="field full company-field">
@@ -1376,14 +1376,17 @@
 
   function colorClashError(company, color, alsoExclude = '') {
     const known = new Map();
+    // Only work-shift companies own a colour; events/personal entries
+    // (often named after a person, in member blue) must never block a shift.
     for (const sh of state.shifts) {
+      if (!isWorkShift(sh)) continue;
       const name = String(sh.company || '').trim();
-      if (name && sh.color) known.set(name.toLowerCase(), { name, hex: sh.color });
+      if (name && sh.color) known.set(window.DB.normalizeCompanyName(name), { name, hex: sh.color });
     }
     for (const [key, hex] of Object.entries(window.DB.getCompanyColors() || {})) {
-      if (!known.has(key)) known.set(key, { name: key.replace(/\b\w/g, l => l.toUpperCase()), hex });
+      const nk = window.DB.normalizeCompanyName(key); if (nk && !known.has(nk)) known.set(nk, { name: key.replace(/\b\w/g, l => l.toUpperCase()), hex });
     }
-    const clash = window.DB.companyColorConflict?.(color, company, [...known.values()].filter(c => c.name.toLowerCase() !== String(alsoExclude).trim().toLowerCase()));
+    const clash = window.DB.companyColorConflict?.(color, company, [...known.values()].filter(c => window.DB.normalizeCompanyName(c.name) !== window.DB.normalizeCompanyName(alsoExclude)));
     return clash ? new Error(`That colour is ${clash.exact ? 'already used by' : 'too close to'} ${clash.name}. Pick a different colour for ${company}.`) : null;
   }
 

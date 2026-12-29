@@ -173,3 +173,10 @@ button:active,summary:active,.cal-day:active{opacity:.72}
 .form-sheet.is-open,.edit-shift-form,.ui-confirm,.theme-sheet,.patro-picker,.time-modal,.roster-toast,.roster-date-popover,.header-more-popover,.cal-menu-list,.cal-picker,.rd-sheet,.rd-undo,.app-toast,.duel-banner,.ai-widget-panel,.sheet-scrim,.rd-scrim,.ui-sheet-backdrop,.time-modal-backdrop,.theme-sheet-backdrop,.patro-picker-backdrop,.roster-toast-backdrop,.cal-picker-backdrop{animation:none!important;transition:none!important}
 
 /* v230 no tap blink */ button:active,summary:active,.cal-day:active{opacity:1!important} .wx{transition:none!important} .cal-slide{animation:none!important;opacity:1!important}
+
+/* v231 double shift: Shift type tile label/icon always visible (slide pill
+   painted solid accent over the text), FAB never covers an open sheet. */
+.type-chips .slide-pill{display:none!important}
+.type-chips button[aria-checked="true"]{background:color-mix(in srgb,var(--sun-terra) 18%,var(--sun-card))!important;color:var(--sun-ink)!important;border-color:var(--sun-terra)!important}
+.type-chips button i,.type-chips button span{position:relative;z-index:2;opacity:1!important;visibility:visible!important;color:inherit}
+body:has(.form-sheet.is-open,.rd-sheet,.time-modal,.ui-confirm,.theme-sheet) .rd-fab{visibility:hidden!important;pointer-events:none!important}
