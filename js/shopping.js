@@ -34,7 +34,7 @@
       const done = items.filter(i => i.checked);
       const button = e.currentTarget;
       if (!await window.UI.confirm(`Remove ${done.length} ticked item${done.length === 1 ? '' : 's'}?`, 'Remove')) return;
-      button.disabled = true; button.textContent = 'Removing…';
+      button.disabled = true;
       try { for (const item of done) await window.DB.deleteShopping(item.id); } catch (err) { window.UI.notify(err.message || 'Could not remove every item.'); }
       await render();
     });
@@ -49,9 +49,9 @@
       const name = input?.value.trim() || '';
       if (!name) return;
       adding = true;
-      if (button) { button.disabled = true; button.textContent = 'Adding…'; }
+      if (button) button.disabled = true;
       if (input) input.disabled = true;
-      if (status) status.textContent = 'Adding to the shared shopping list…';
+      
       try {
         await window.DB.addShopping(name);
         await render();
@@ -67,18 +67,18 @@
       if (cb.disabled) return;
       cb.disabled = true;
       const status = container.querySelector('#shop-status');
-      if (status) status.textContent = 'Updating shopping item…';
-      try { await Promise.race([window.DB.toggleShopping(cb.dataset.id, cb.checked), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Update timed out')),8000))]); if(status) status.textContent=''; }
-      catch (error) { cb.checked=!cb.checked; if (status) status.textContent = error?.message || 'Could not update item.'; }
+      cb.closest('.shop-row')?.classList.toggle('done',cb.checked);
+      try { await Promise.race([window.DB.toggleShopping(cb.dataset.id, cb.checked), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Update timed out')),8000))]); }
+      catch (error) { cb.checked=!cb.checked; cb.closest('.shop-row')?.classList.toggle('done',cb.checked); if (status) status.textContent = error?.message || 'Could not update item.'; }
       finally { cb.disabled=false; }
-      render().catch(()=>{});
+      // optimistic in place, silent background sync, no rerender blink
     }));
     container.querySelectorAll('[data-delete-id]').forEach(btn => btn.addEventListener('click', async () => {
       const item=items.find(x => String(x.id)===btn.dataset.deleteId); if(!item)return;
       if(!await window.UI.confirm(`Delete “${item.name}” from the shopping list?`))return;
       btn.disabled = true;
       const status = container.querySelector('#shop-status');
-      if (status) status.textContent = 'Removing shopping item…';
+      btn.closest('.shop-row')?.remove();
       try {
         await window.DB.deleteShopping(item.id);
         await render();

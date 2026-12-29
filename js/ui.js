@@ -1320,25 +1320,41 @@
   // When something did change, restore scroll/focus/expanded/input state.
   const stateKey = (el) => el.id ? '#' + el.id
     : [...el.attributes].find(a => a.name.startsWith('data-') && a.value)?.name + '=' + [...el.attributes].find(a => a.name.startsWith('data-') && a.value)?.value;
+  // v230 no-blink morph: reconcile in place, reuse existing nodes.
+  // Only changed text/attrs/rows update; scroll/focus/inputs untouched.
+  function morphNode(oldNode,newNode){ if(oldNode.nodeType===1&&oldNode.classList?.contains('swipe-shell')&&!newNode.classList?.contains('swipe-shell')){const row=[...oldNode.children].find(c=>!c.classList.contains('swipe-action'));if(row)morphNode(row,newNode);return oldNode;} if(oldNode.nodeType===1&&oldNode.classList?.contains('amt'))return oldNode;
+    if(oldNode.nodeType!==newNode.nodeType||oldNode.nodeName!==newNode.nodeName){oldNode.replaceWith(newNode);return newNode;}
+    if(oldNode.nodeType===3||oldNode.nodeType===8){if(oldNode.nodeValue!==newNode.nodeValue)oldNode.nodeValue=newNode.nodeValue;return oldNode;}
+    if(oldNode.nodeType!==1)return oldNode;
+    const focused=document.activeElement===oldNode;
+    for(const a of [...oldNode.attributes])if(!newNode.hasAttribute(a.name)&&!['open','hidden','style'].includes(a.name)&&!/^data-.*bound$/.test(a.name)&&!a.name.startsWith('data-real-'))oldNode.removeAttribute(a.name);
+    for(const a of [...newNode.attributes])if(oldNode.getAttribute(a.name)!==a.value)oldNode.setAttribute(a.name,a.value);
+    if(!focused&&oldNode.dataset?.dirty===undefined&&'value' in oldNode&&oldNode.tagName!=='SELECT'&&oldNode.value!==newNode.value&&oldNode.type!=='checkbox'&&oldNode.type!=='radio')oldNode.value=newNode.value;
+    if((oldNode.type==='checkbox'||oldNode.type==='radio')&&oldNode.checked!==newNode.checked)oldNode.checked=newNode.checked;
+    morphChildren(oldNode,newNode);return oldNode;
+  }
+  const nodeKey=n=>n.nodeType===1?(n.id?'#'+n.id:[...n.attributes].find(a=>a.name.startsWith('data-')&&a.value)?[...n.attributes].find(a=>a.name.startsWith('data-')&&a.value).name+'='+[...n.attributes].find(a=>a.name.startsWith('data-')&&a.value).value:''):'';
+  function morphChildren(oldParent,newParent){ if(oldParent.dataset?.morphKeep!==undefined&&oldParent!==document.body&&oldParent.classList?.contains('rd-home-slot'))return;
+    const oldKids=[...oldParent.childNodes],newKids=[...newParent.childNodes];
+    const keyed=new Map();oldKids.forEach(n=>{const k=nodeKey(n);if(k&&!keyed.has(k))keyed.set(k,n);});
+    let cursor=oldParent.firstChild;
+    for(const nn of newKids){
+      const k=nodeKey(nn);let match=k?keyed.get(k):null;if(match)keyed.delete(k);
+      if(match&&match.parentNode!==oldParent)match=null;
+      while(cursor&&cursor.nodeType===1&&cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill'))cursor=cursor.nextSibling;
+      if(!match&&cursor&&cursor.nodeType===nn.nodeType&&cursor.nodeName===nn.nodeName&&!nodeKey(cursor))match=cursor;
+      if(match){if(match!==cursor)oldParent.insertBefore(match,cursor);morphNode(match,nn);cursor=match.nextSibling;}
+      else{const fresh=nn.cloneNode(true);oldParent.insertBefore(fresh,cursor);}
+    }
+    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.swipe-shell')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
+  }
   function setHTML(el, html) {
-    if (!el) return false;
-    if (el.__html === html) return false;
-    const y = window.scrollY;
-    const focused = el.contains(document.activeElement) ? document.activeElement : null;
-    const focusKey = focused && stateKey(focused);
-    const sel = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
-    const open = new Set(), values = new Map(), scrollers = new Map();
-    el.querySelectorAll('details[open], [aria-expanded="true"], .is-open').forEach(n => { const k = stateKey(n); if (k) open.add(k); });
-    el.querySelectorAll('input, textarea, select').forEach(n => { const k = stateKey(n); if (k && n.value !== n.defaultValue) values.set(k, n.value); });
-    el.querySelectorAll('*').forEach(n => { if (n.scrollTop || n.scrollLeft) { const k = stateKey(n); if (k) scrollers.set(k, [n.scrollTop, n.scrollLeft]); } });
-    el.innerHTML = html;
-    el.__html = html;
-    const find = (k) => k?.startsWith('#') ? el.querySelector(k) : el.querySelector(`[${k.split('=')[0]}="${CSS.escape(k.slice(k.indexOf('=') + 1))}"]`);
-    open.forEach(k => { const n = find(k); if (n?.tagName === 'DETAILS') n.open = true; else n?.classList.add('is-open'); });
-    values.forEach((v, k) => { const n = find(k); if (n && document.activeElement !== n) n.value = v; });
-    scrollers.forEach(([t, l], k) => { const n = find(k); if (n) { n.scrollTop = t; n.scrollLeft = l; } });
-    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' });
-    if (focusKey) { const n = find(focusKey); if (n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
+    if (!el||el.__html===html) return false;
+    const y=window.scrollY;
+    const tpl=document.createElement('template');tpl.innerHTML=html;
+    morphChildren(el,tpl.content);
+    el.__html=html;
+    if(Math.abs(window.scrollY-y)>1)window.scrollTo({ top: y, left: 0, behavior: 'instant' });
     return true;
   }
   // Home Screen icon badge: bills due within 3 days (incl. overdue).

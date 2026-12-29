@@ -740,7 +740,6 @@
     if (t) { const nowOpen = !load().open[t.dataset.lifeToggle];
       // Instant feedback first: flip the button now, render after.
       t.textContent = nowOpen ? 'Hide' : 'Show'; t.setAttribute('aria-expanded', String(nowOpen));
-      t.classList.add('is-busy');
       mutate(d => { d.open[t.dataset.lifeToggle] = nowOpen; }); refreshAll(); return; }
     const delBtn = e.target.closest?.('[data-life-del]');
     if (delBtn) {

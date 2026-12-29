@@ -162,12 +162,14 @@ body::before,body::after{display:none!important}
 /* v228 perf: instant tap feedback everywhere; no 300ms-style delay */
 button,summary,a,[role="button"],.cal-day,.life-toggle{touch-action:manipulation}
 button:active,summary:active,.cal-day:active{opacity:.72}
-.life-toggle.is-busy{opacity:.6;pointer-events:none}
+/* v230 no busy blink */
 
-/* v229 anti-ghost: instant opaque switches, no masked/clip/scale ghosts */
+/* v230 anti-ghost: instant opaque switches, no masked/clip/scale ghosts */
 .tab-view,.tab-view *,.form-sheet,.ui-sheet,.rd-sheet,.time-modal,.header-more-popover,.cal-menu-list,.wx{clip-path:none!important}
 .spatial-pop.spatial-pop.spatial-pop,.spatial-closing.spatial-closing.spatial-closing,.spatial-backdrop-in,.wx.wx-wipe{animation:none!important;transform:none!important;opacity:1!important;will-change:auto!important}
 .tab-view.hidden{display:none!important}
 .tab-view:not(.hidden){animation:none!important;opacity:1!important;transform:none!important}
 ::view-transition-old(root),::view-transition-new(root),::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 .form-sheet.is-open,.edit-shift-form,.ui-confirm,.theme-sheet,.patro-picker,.time-modal,.roster-toast,.roster-date-popover,.header-more-popover,.cal-menu-list,.cal-picker,.rd-sheet,.rd-undo,.app-toast,.duel-banner,.ai-widget-panel,.sheet-scrim,.rd-scrim,.ui-sheet-backdrop,.time-modal-backdrop,.theme-sheet-backdrop,.patro-picker-backdrop,.roster-toast-backdrop,.cal-picker-backdrop{animation:none!important;transition:none!important}
+
+/* v230 no tap blink */ button:active,summary:active,.cal-day:active{opacity:1!important} .wx{transition:none!important} .cal-slide{animation:none!important;opacity:1!important}

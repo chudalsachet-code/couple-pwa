@@ -164,7 +164,7 @@ test('audit: every template button declares its type; submits disable while savi
   }
   // Double-submit guards already in place on the main forms.
   assert.match(read('js/expenses.js'), /btn\.disabled=true; btn\.classList\.add\('is-confirming'\); btn\.textContent='Saving…'/);
-  assert.match(read('js/shopping.js'), /button\.disabled = true; button\.textContent = 'Adding…'/);
+  assert.match(read('js/shopping.js'), /button\.disabled = true/);
   assert.match(read('js/ai.js'), /state\.busy \? 'disabled' : ''\}>Send/);
   assert.match(read('js/account.js'), /button\.disabled = true; button\.textContent = 'Please wait…'/);
 });

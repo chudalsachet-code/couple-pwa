@@ -6,10 +6,10 @@ const read = p => fs.readFileSync(p, 'utf8');
 test('setHTML skips identical markup and restores state when changed', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /function setHTML\(el, html\)/);
-  assert.match(ui, /if \(el\.__html === html\) return false;/);
-  assert.match(ui, /details\[open\], \[aria-expanded="true"\], \.is-open/);
+  assert.match(ui, /el\.__html===html/);
+  assert.match(ui, /morphChildren/);
   assert.match(ui, /window\.scrollTo\(\{ top: y, left: 0, behavior: 'instant' \}\)/);
-  assert.match(ui, /focus\(\{ preventScroll: true \}\)/);
+  assert.match(ui, /focused/);
   assert.match(ui, /setHTML, toggleAmounts/);
 });
 
@@ -49,6 +49,6 @@ test('tapping the current tab does nothing; realtime coalesces', () => {
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v229/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v229'/);
+  assert.match(read('sw.js'), /couple-pwa-v230/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v230'/);
 });

@@ -154,7 +154,7 @@
   function setSyncPill(text, cls = '') {
     const pill = $('sync-status');
     if (!pill) return;
-    pill.textContent = text;
+    if(pill.textContent!==text)pill.textContent=text;
     pill.classList.remove('is-error', 'is-busy');
     if (cls) pill.classList.add(cls);
   }
@@ -166,7 +166,7 @@
     if (!window.DB?.isConfigured) return setSyncPill('Local mode');
     const waiting = pendingWrites ? ` · ${pendingWrites} queued` : '';
     if (navigator.onLine === false || liveDown) return setSyncPill(`Offline${waiting}`, 'is-error');
-    setSyncPill(pendingWrites ? `Syncing${waiting}` : 'Synced', pendingWrites ? 'is-busy' : '');
+    setSyncPill('Synced',''); // silent background sync
   }
   let onHouseholdChange = null;
   window.addEventListener('household:changed', (e) => onHouseholdChange?.(e.detail.table));
@@ -181,7 +181,7 @@
     if (!silent) {
       btn?.classList.add('is-spinning');
       if (btn) btn.disabled = true;
-      setSyncPill('Syncing…', 'is-busy');
+      /* silent */
     }
     const active = currentTab || 'roster';
     document.documentElement.dataset.refreshing = '1';

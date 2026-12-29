@@ -35,7 +35,7 @@
     if (statusError) button.title = statusError;
     else button.removeAttribute('title');
     button.disabled = busy;
-    const status = busy ? 'Updating…' : statusError ? 'Status unknown' : enabled ? 'On' : 'Off';
+    const status = busy ? (enabled?'On':'Off') : statusError ? 'Status unknown' : enabled ? 'On' : 'Off';
     button.innerHTML = `
       <span class="push-toggle-copy"><strong>Alerts</strong><small>${status}</small></span>
       <span class="ios-switch" aria-hidden="true"><span></span></span>

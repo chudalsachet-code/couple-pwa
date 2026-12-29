@@ -47,5 +47,5 @@ test('more menu v177: small width mobile, compact rows, picker fits, no x-scroll
   assert.match(v177, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(v177, /text-overflow: ellipsis/);
   assert.doesNotMatch(desktop, /header-more-popover \{ width: 360px/);
-  assert.match(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), /couple-pwa-v229/);
+  assert.match(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), /couple-pwa-v230/);
 });
