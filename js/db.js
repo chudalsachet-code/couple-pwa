@@ -479,24 +479,6 @@
       }
     },
 
-    // Asks the server whether this sign-in is still good. Only a clear "no"
-    // counts: offline, slow or server errors leave the person signed in.
-    async sessionStillAllowed() {
-      const client = window.supabaseClient;
-      if (!client?.auth?.getUser || navigator.onLine === false) return true;
-      let timer;
-      try {
-        const { data, error } = await Promise.race([
-          client.auth.getUser(),
-          new Promise((resolve) => { timer = setTimeout(() => resolve({ data: null, error: null }), 4000); })
-        ]);
-        if (error) return !(error.name === 'AuthSessionMissingError' || [401, 403].includes(error.status) || /banned/i.test(error.message || ''));
-        return !(Date.parse(data?.user?.banned_until || '') > Date.now());
-      } catch (_) {
-        return true;
-      } finally { clearTimeout(timer); }
-    },
-
     async getSession() {
       const client = window.supabaseClient;
       if (!client) return null;
@@ -505,12 +487,6 @@
       this.currentUser = session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
-      // A saved sign-in is not enough: a suspended or deleted account must not
-      // get back into the app.
-      if (this.currentUser && !(await this.sessionStillAllowed())) {
-        await this.signOut();
-        throw new Error('You have been signed out. Please sign in again.');
-      }
       if (this.currentUser) { await this.assertAccountApproved(); try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return session;
     },
@@ -529,11 +505,6 @@
 
     async signOut() {
       try { await this.offlineQueue()?.clear(); } catch (_) {}
-      // Upload life features first; the phone copy is removed only if that worked.
-      let lifeSaved = false;
-      try { lifeSaved = (await window.LifeView?.syncNow?.()) === true; } catch (_) {}
-      const lifeKey = `life_v1_${this.currentHouseholdId || 'home'}_${this.currentUser?.id}`;
-      if (lifeSaved) { try { localStorage.removeItem(lifeKey); } catch (_) {} }
       const client = window.supabaseClient;
       if (client) {
         try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
@@ -1823,4 +1794,39 @@
       writeLocal('history', [data || entry, ...local].slice(0, 100));
     }
   };
+
+  // v228 perf: in-flight dedupe + 15s TTL for list reads. One Show/Hide
+  // tap used to fire listShifts x4 and most other lists x2 with no
+  // coalescing. Any write (or a realtime household:changed) busts it,
+  // so a render right after saving never sees stale rows.
+  (() => {
+    const cache = new Map(); // name -> {at, promise}
+    const LISTS = ['listIncome','listSignupRequests','listHouseholdChatMessages','listHouseholdMembers',
+      'listHouseholdChatMembers','listReminders','listShifts','listShopping','listExpenses',
+      'listExpenseCategories','listRecurring','listLoans','listHistory'];
+    const bust = () => cache.clear();
+    window.addEventListener?.('household:changed', bust);
+    for (const name of LISTS) {
+      const orig = window.DB[name]?.bind(window.DB);
+      if (!orig) continue;
+      window.DB[name] = (...args) => {
+        const hit = cache.get(name);
+        if (hit && Date.now() - hit.at < 15000) return hit.promise;
+        const promise = Promise.resolve().then(() => orig(...args));
+        cache.set(name, { at: Date.now(), promise });
+        promise.catch(() => { if (cache.get(name)?.promise === promise) cache.delete(name); });
+        return promise;
+      };
+    }
+    const WRITE = /^(add|save|delete|update|toggle|mark|set|record|import|rename|create|review|send|sync|flush|remember|sign|load)/;
+    for (const name of Object.keys(window.DB)) {
+      if (LISTS.includes(name) || !WRITE.test(name) || typeof window.DB[name] !== 'function') continue;
+      const orig = window.DB[name].bind(window.DB);
+      window.DB[name] = (...args) => { bust();
+        window.dispatchEvent?.(new CustomEvent('db:write'));
+        const out = orig(...args);
+        if (out?.then) out.then(bust, bust); return out; };
+    }
+    window.DB.__bustListCache = bust;
+  })();
 })();

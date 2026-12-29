@@ -123,10 +123,17 @@
     bar.append(text, btn); document.body.append(bar);
     undoTimer = setTimeout(() => bar.remove(), 10000);
   }
+  // v228 perf: visible page only, and no household:changed dispatch —
+  // that event re-entered our own observer, cleared the data cache and
+  // refetched 7 tables after every undo/usual tap.
   function refreshAll() {
-    window.dispatchEvent(new CustomEvent('household:changed', { detail: { table: 'premium' } }));
-    window.HomeView?.refresh?.(); window.ExpensesView?.render?.(); window.ShoppingView?.render?.();
-    window.RemindersView?.render?.(); window.RosterView?.render?.();
+    dataCache = null; homeSig = '';
+    const visible = document.querySelector('.tab-view:not(.hidden)')?.id?.replace('view-', '');
+    const views = { home: () => window.HomeView?.refresh?.(), expenses: () => window.ExpensesView?.render?.(),
+      shopping: () => window.ShoppingView?.render?.(), reminders: () => window.RemindersView?.render?.(),
+      roster: () => window.RosterView?.render?.() };
+    try { (views[visible] || views.home)?.(); } catch (_) {}
+    apply();
   }
   const cacheRows = name => { try {
     const key = `couple_pwa_${window.DB?.currentUser?.id || 'guest'}_${window.DB?.currentHouseholdId || 'unassigned'}_${name}`;
@@ -180,6 +187,10 @@
   // ---------- 1. Sync everywhere ----------
   let syncing = false, lastSync = 0;
   async function syncAll(manual) {
+    // v228: background sync was flush+settings+life pull+push every 60s
+    // plus on every focus/visibility return, competing with taps.
+    // Realtime covers live changes; background sync now at most 5-minutely.
+    if (!manual && Date.now() - lastSync < 300000) return false;
     if (syncing || !window.DB?.currentUser) return false;
     syncing = true;
     try {
@@ -437,8 +448,13 @@
   // ---------- init / observers ----------
   let applyTimer = null;
   function apply() {
+    // v228 perf: coalesce DOM-mutation bursts; skip work for hidden pages.
     clearTimeout(applyTimer);
-    applyTimer = setTimeout(() => { applyHidden(); injectHome(); prefill(); }, 120);
+    applyTimer = setTimeout(() => {
+      if (document.querySelector('[data-life-sec],[data-life-open]')) applyHidden();
+      if (!document.querySelector('#view-home')?.classList.contains('hidden')) injectHome();
+      if (document.getElementById?.('expense-category') || document.getElementById?.('shift-company')) prefill();
+    }, 250);
   }
   function init() {
     applyPrefs(); wrapDeletes();
@@ -451,7 +467,14 @@
       const settingsGroup = [...more.querySelectorAll('.more-group')].find(g => g.textContent.trim() === 'Settings');
       if (settingsGroup) settingsGroup.after(b); else more.prepend(b);
     }
-    new MutationObserver(apply).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver((muts) => {
+      // Only batches that add a page/section/form can need us; text and
+      // class churn from taps must not schedule a full apply.
+      const relevant = muts.some(m => [...m.addedNodes].some(n => n.nodeType === 1 &&
+        (n.matches?.('.tab-view,.home-page,[data-life-sec],#expense-category,#shift-company') ||
+         n.querySelector?.('.home-page,[data-life-sec],#expense-category,#shift-company'))));
+      if (relevant) apply();
+    }).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('household:changed', () => { dataCache = null; homeSig = ''; apply(); });
     window.addEventListener('online', () => syncAll(false));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(false); });

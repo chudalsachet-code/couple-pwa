@@ -57,23 +57,27 @@
   });
   const LANGUAGE_CURRENCY = { AU: 'AUD', NZ: 'NZD', GB: 'GBP', US: 'USD', CA: 'CAD', IN: 'INR', NP: 'NPR', IE: 'EUR', SG: 'SGD' };
 
-  function timeZone() {
-    return window.APP_CONFIG?.TIME_ZONE || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  let tzCache = '';
+  function timeZone() { // v228: was Intl resolvedOptions per calendar cell
+    if (!tzCache) tzCache = window.APP_CONFIG?.TIME_ZONE || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    return tzCache;
   }
 
   function language() { return (typeof navigator !== 'undefined' && navigator.language) || 'en'; }
 
   // Without a saved choice, devices on Australian time keep the Victorian holidays.
-  function id() {
+  let idCache = '';
+  function id() { // v228: was a localStorage read per calendar cell/money call
+    if (idCache) return idCache;
     let saved = null;
     try { saved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-    if (saved && PACKS[saved]) return saved;
-    return timeZone().startsWith('Australia/') ? 'AU-VIC' : 'NONE';
+    idCache = (saved && PACKS[saved]) ? saved : (timeZone().startsWith('Australia/') ? 'AU-VIC' : 'NONE');
+    return idCache;
   }
 
   function set(value) {
     if (!PACKS[value]) throw new Error('Unknown region.');
-    try { localStorage.setItem(STORAGE_KEY, value); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, value); } catch (_) {} idCache = value; fmtCache = null;
   }
 
   const holidays = () => PACKS[id()].holidays;
@@ -83,9 +87,11 @@
     return PACKS[id()].currency || LANGUAGE_CURRENCY[language().split('-')[1]] || 'USD';
   }
 
-  function formatter() {
-    const code = currency();
-    return new Intl.NumberFormat(code === 'AUD' ? 'en-AU' : language(), { style: 'currency', currency: code });
+  let fmtCache = null;
+  function formatter() { // v228: was a new Intl.NumberFormat per money() call
+    if (!fmtCache) { const code = currency();
+      fmtCache = new Intl.NumberFormat(code === 'AUD' ? 'en-AU' : language(), { style: 'currency', currency: code }); }
+    return fmtCache;
   }
 
   const money = value => { const n = Number(value); return formatter().format(Number.isFinite(n) ? n : 0); };

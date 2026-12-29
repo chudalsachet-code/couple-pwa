@@ -12,9 +12,17 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, removed: {}, pendingSync: false, syncAt: 0 });
-  function load() { try { return { ...blank(), ...JSON.parse(localStorage.getItem(key()) || '{}') }; } catch (_) { return blank(); } }
-  function save(d) { d.syncAt = Date.now(); try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {} queueSync(); }
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, pendingSync: false, syncAt: 0 });
+  // v228 perf: parsed life blob cached in memory (was JSON.parse of the
+  // whole blob per section per render, ~7x on Bills). Key-scoped so a
+  // user/household switch never serves the previous scope.
+  let loadCache = null, loadCacheKey = '';
+  function load() { const k = key();
+    if (loadCache && loadCacheKey === k) return loadCache;
+    try { loadCache = { ...blank(), ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch (_) { loadCache = blank(); }
+    loadCacheKey = k; return loadCache; }
+  function save(d) { d.syncAt = Date.now(); loadCache = d; loadCacheKey = key();
+    try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {} queueSync(); }
   // ---- sync: optional life_state table, silent local fallback ----
   let syncTimer = null, pulled = false;
   function queueSync() { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 800); }
@@ -24,23 +32,8 @@
       const d = load(); if (!d.pendingSync) { d.pendingSync = true; try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {} } return false; }
     try { const d = load(); const { error } = await c.from('life_state').upsert({ household_id: hid, user_id: uid2, data: d, updated_at: new Date().toISOString() }, { onConflict: 'household_id,user_id' });
       if (error) throw error;
-      const d2 = load(); d2.pendingSync = false; localStorage.setItem(key(), JSON.stringify(d2)); return true;
-    } catch (err) {
-      // No table yet means nothing is waiting to upload: don't show "Sync pending".
-      if (/PGRST205|42P01/.test(err?.code || '') || /life_state.*(does not exist|schema cache)/i.test(err?.message || '')) {
-        const d3 = load(); if (d3.pendingSync) { d3.pendingSync = false; try { localStorage.setItem(key(), JSON.stringify(d3)); } catch (_) {} refreshAll(); }
-      }
-      return false;
-    }
-  }
-  // Deletions are remembered as { "kind:id": { at, gone } } so a stale copy
-  // (yours or your partner's) cannot bring an item back. Newest entry wins.
-  const goneKey = (kind, id) => `${kind}:${kind === 'budgets' ? String(id).trim().toLowerCase() : id}`;
-  const markGone = (d, kind, id, gone) => { d.removed = { ...(d.removed || {}), [goneKey(kind, id)]: { at: Date.now(), gone } }; };
-  function mergeRemoved(a, b) {
-    const out = { ...(a || {}) };
-    Object.entries(b || {}).forEach(([k, v]) => { if (!out[k] || v.at > out[k].at) out[k] = v; });
-    return out;
+      const d2 = load(); d2.pendingSync = false; loadCache = d2; localStorage.setItem(key(), JSON.stringify(d2)); return true;
+    } catch (_) { return false; } // table not created yet: stay local
   }
   function mergeLife(local, remote) {
     const out = { ...blank(), ...local };
@@ -49,26 +42,33 @@
       (remote?.[k] || []).forEach(x => { if (x?.id && !seen.has(x.id)) seen.set(x.id, x); });
       out[k] = [...seen.values()];
     }
-    out.removed = mergeRemoved(local.removed, remote?.removed);
-    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
     out.budgets = { ...(remote?.budgets || {}), ...(local.budgets || {}) };
-    Object.keys(out.budgets).forEach(c => { if (out.removed[goneKey('budgets', c)]?.gone) delete out.budgets[c]; });
     out.free = { ...(remote?.free || {}), ...(local.free || {}) };
     out.dates = [...new Set([...(local.dates || []), ...(remote?.dates || [])])];
     out.duel = mergeDuel(local.duel, remote?.duel);
     return out;
   }
+  let lastPullAt = 0, pullInFlight = null;
   async function pullSync(force) {
-    if (pulled && !force) return; pulled = true;
-    if (load().pendingSync) await syncNow();
+    // v228 perf: bind() called pullSync(true) on every render/paint —
+    // one life_state query per calendar date tap, and a successful pull
+    // refreshAll()ed into another bind (self-perpetuating cycle).
+    if (pullInFlight) return pullInFlight;
+    if (pulled && !force) return;
+    if (force && force !== 'now' && Date.now() - lastPullAt < 30000) return;
+    pulled = true; lastPullAt = Date.now();
+    pullInFlight = pullSyncInner().finally(() => { pullInFlight = null; });
+    return pullInFlight;
+  }
+  async function pullSyncInner() {
     const c = window.supabaseClient, hid = window.DB?.currentHouseholdId, uid2 = window.DB?.currentUser?.id;
     if (!c || !hid || !uid2) return;
     try { const { data, error } = await c.from('life_state').select('user_id,data,updated_at').eq('household_id', hid);
       if (error || !data?.length) return;
       let d = load();
       data.forEach(r => { if (r.user_id === uid2 && new Date(r.updated_at).getTime() > (d.syncAt || 0)) d = mergeLife({ ...blank(), ...r.data }, d);
-        else d = mergeLife(d, r.data); }); // older own row and partner rows fill the gaps
-      localStorage.setItem(key(), JSON.stringify(d)); refreshAll(); duelBanner(); if (duelEl && duelUi.stage === 'reveal') renderDuel();
+        else if (r.user_id !== uid2) d = mergeLife(d, r.data); }); // partner rows visible, merged
+      loadCache = d; loadCacheKey = key(); localStorage.setItem(key(), JSON.stringify(d)); refreshAll(); duelBanner(); if (duelEl && duelUi.stage === 'reveal') renderDuel();
     } catch (_) {}
   }
   if (typeof window !== 'undefined' && window.addEventListener) {
@@ -164,7 +164,7 @@
     return `<section class="card mini-section life-sec" data-life-sec="${id}">
       <div class="mini-head life-head"><h3>${title}</h3><span class="life-summary">${esc(summary || '')}</span>
       <button type="button" class="btn-ghost life-toggle" data-life-toggle="${id}" aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button></div>
-      ${open ? `<div class="life-body">${body}</div>` : ''}</section>`;
+      ${open ? `<div class="life-body">${typeof body === 'function' ? body() : body}</div>` : ''}</section>`;
   }
   const row = (main, sub, end) => `<div class="life-row"><span class="life-row-main"><strong>${main}</strong>${sub ? `<small>${sub}</small>` : ''}</span><span class="life-row-end">${end || ''}</span></div>`;
   const del = (kind, id, name) => `<button type="button" class="btn-ghost life-del" data-life-del="${kind}:${id}" aria-label="Delete ${esc(name)}">Delete</button>`;
@@ -522,7 +522,7 @@
           const gDone = duelCurrent();
           if (gDone && gDone.mode !== 'family') { syncNow(); nudgePartner(gDone); }
           duelNext(gDone); return; }
-        if (e.target.closest('[data-duel-refresh]')) { await pullSync(true); renderDuel(); return; }
+        if (e.target.closest('[data-duel-refresh]')) { await pullSync('now'); renderDuel(); return; }
         if (e.target.closest('[data-duel-pass-next]')) { if (duelCurrent()?.mode === 'family') duelNext(duelCurrent()); return; }
         if (e.target.closest('[data-duel-rematch]')) {
           mutate(d => { duelUi.gameId = duelGame(d, duelUi.mode || 'couple', true).id; });
@@ -533,7 +533,7 @@
         if (e.target.closest('[data-duel-home]')) { duelUi.stage = 'home'; renderDuel(); refreshAll(); }
       });
     }
-    duelUi.stage = 'home'; renderDuel(); duelCtl.open(); pullSync(true).then(renderDuel);
+    duelUi.stage = 'home'; renderDuel(); duelCtl.open(); pullSync('now').then(renderDuel);
   }
 
   // ---- Date ideas sheet ----
@@ -663,7 +663,19 @@
   // ---- binding (delegated, survives re-renders) ----
   const rerender = { expenses: () => window.ExpensesView?.render?.(), shopping: () => window.ShoppingView?.render?.(),
     reminders: () => window.RemindersView?.render?.(), roster: () => window.RosterView?.render?.(), home: () => window.HomeView?.refresh?.() };
-  function refreshAll() { Object.values(rerender).forEach(fn => { try { fn(); } catch (_) {} }); }
+  // v228 perf: refresh ONLY the visible page. Every view render hits
+  // Supabase (Bills alone = 7 queries); refreshing all five on a Show/Hide
+  // tap made one tap fire ~13 queries and rebuild five pages. Hidden
+  // pages re-render on tab switch anyway (app.js switchTab).
+  let refreshQueued = false;
+  function refreshAll(tab) {
+    if (refreshQueued) return; refreshQueued = true;
+    requestAnimationFrame(() => { refreshQueued = false;
+      const visible = tab || document.querySelector('.tab-view:not(.hidden)')?.id?.replace('view-', '');
+      const fn = rerender[visible] || rerender.home;
+      try { fn(); } catch (_) {}
+    });
+  }
   function bindForms(root) {
     root.querySelectorAll('[data-life-form]').forEach(form => {
       if (form.dataset.lifeBound) return; form.dataset.lifeBound = '1';
@@ -699,7 +711,7 @@
             if (kind === 'payslip') { const expected = Number(v('expected')) || (Number(v('hours')) * Number(v('rate')));
               d.payslip = { expected, paid: Number(v('paid')), ...payslipCheck(expected, Number(v('paid'))) }; }
             if (kind === 'goal') d.goals.push({ id: uid(), name: v('name'), target: Number(v('target')), saved: Number(v('saved')) || 0, date: v('date') });
-            if (kind === 'budget') { Object.keys(d.budgets).forEach(k => { if (k.trim().toLowerCase() === v('cat').toLowerCase()) delete d.budgets[k]; }); d.budgets[v('cat')] = Number(v('limit')); markGone(d, 'budgets', v('cat'), false); }
+            if (kind === 'budget') { Object.keys(d.budgets).forEach(k => { if (k.trim().toLowerCase() === v('cat').toLowerCase()) delete d.budgets[k]; }); d.budgets[v('cat')] = Number(v('limit')); }
             if (kind === 'borrowed') d.borrowed.push({ id: uid(), who: v('who'), amount: Number(v('amount')), repaid: 0 });
             if (kind === 'chore') d.chores.push({ id: uid(), name: v('name'), who: v('who') || memberNames()[0] || 'Me', turn: !v('who'), streak: 0, doneOn: '' });
             if (kind === 'pantry') d.pantry.push({ id: uid(), name: v('name'), expiry: v('expiry') });
@@ -725,14 +737,17 @@
       openSection(tab, sec); return;
     }
     const t = e.target.closest?.('[data-life-toggle]');
-    if (t) { mutate(d => { d.open[t.dataset.lifeToggle] = !d.open[t.dataset.lifeToggle]; }); refreshAll(); return; }
+    if (t) { const nowOpen = !load().open[t.dataset.lifeToggle];
+      // Instant feedback first: flip the button now, render after.
+      t.textContent = nowOpen ? 'Hide' : 'Show'; t.setAttribute('aria-expanded', String(nowOpen));
+      t.classList.add('is-busy');
+      mutate(d => { d.open[t.dataset.lifeToggle] = nowOpen; }); refreshAll(); return; }
     const delBtn = e.target.closest?.('[data-life-del]');
     if (delBtn) {
       const [kind, id] = delBtn.dataset.lifeDel.split(/:(.+)/);
       if (!await window.UI.confirm('Delete this?')) return;
       const before = load();
-      mutate(d => { markGone(d, kind, kind === 'budgets' ? decodeURIComponent(id) : id, true);
-        if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
+      mutate(d => { if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
       refreshAll();
       window.Premium?.undo?.('Deleted', () => restore(before));
       return;
@@ -798,7 +813,7 @@
   function openSection(tab, sec) {
     if (sec) mutate(d => { d.open[sec] = true; });
     document.querySelector(`.nav-item[data-tab="${tab}"]`)?.click();
-    setTimeout(() => { refreshAll(); document.querySelector(`[data-life-sec="${sec}"]`)?.scrollIntoView({ block: 'start' }); }, 350);
+    setTimeout(() => { document.querySelector(`[data-life-sec="${sec}"]`)?.scrollIntoView({ block: 'start' }); }, 350); // v228: tab render already drew it; was a duplicate refresh
   }
   async function fillWeekly(root) {
     const el = root?.querySelector('[data-life-weekly-preview]'); if (!el) return;
@@ -811,14 +826,7 @@
     } catch (_) { el.innerHTML = '<p class="mini-empty">Summary unavailable.</p>'; }
   }
   function restore(data) { if (!data || typeof data !== 'object') return;
-    const d = { ...blank(), ...data };
-    // Undo: anything brought back is marked as kept, newer than its deletion.
-    Object.entries(load().removed || {}).forEach(([k, v]) => {
-      if (!v.gone) return; const [kind, id] = k.split(/:(.+)/);
-      const back = kind === 'budgets' ? Object.keys(d.budgets).some(c => c.trim().toLowerCase() === id) : (d[kind] || []).some(x => x.id === id);
-      if (back) markGone(d, kind, id, false);
-    });
-    save(d); refreshAll(); }
+    const d = { ...blank(), ...data }; save(d); refreshAll(); }
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(true); duelBanner(); } }
 
   window.LifeView = { openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,

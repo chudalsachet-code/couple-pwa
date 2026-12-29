@@ -51,12 +51,14 @@ function help(){
  .forEach(([a,b])=>{const d=document.createElement('button');d.textContent=`${a} — ${b}`;d.onclick=close;list.append(d)});
  sheet('Help','One page, one job. Tap + to add.',list);
 }
+const hintDone={};
 function hints(){
  Object.entries(HINTS).forEach(([tab,[text,action]])=>{
-  const view=document.getElementById('view-'+tab);if(!view||view.querySelector('.rd-hint')||localStorage.getItem('rd_hint_'+tab))return;
+  if(hintDone[tab]===undefined){try{hintDone[tab]=!!localStorage.getItem('rd_hint_'+tab)}catch(e){hintDone[tab]=false}}
+  const view=document.getElementById('view-'+tab);if(!view||hintDone[tab]||view.querySelector('.rd-hint'))return;
   const h=document.createElement('div');h.className='rd-hint';
   h.innerHTML=`<p>${text}</p>`;const b=document.createElement('button');b.textContent=action;
-  b.onclick=()=>{localStorage.setItem('rd_hint_'+tab,'1');h.remove()};h.append(b);view.prepend(h);
+  b.onclick=()=>{hintDone[tab]=true;try{localStorage.setItem('rd_hint_'+tab,'1')}catch(e){}h.remove()};h.append(b);view.prepend(h);
  });
 }
 
@@ -143,8 +145,7 @@ function scrollChrome(){
  const armStop=()=>{clearTimeout(headerTimer);
   headerTimer=setTimeout(()=>{acc=0;show()},HEADER_IDLE_MS)};
  const onScroll=()=>{
-  armStop();
-  if(atBottom()){acc=0;show()}
+  armStop(); // v228: atBottom() scrollHeight read moved into rAF below
   if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;
    const raw=scrollY||0,y=Math.max(0,raw),d=raw-lastY;lastY=raw;
    if(!mq.matches||y<=CHROME_TOP_PX||chromeNearBottom(y,chromeMaxY())||chromeBlocked()){acc=0;show();return}
@@ -183,7 +184,19 @@ function init(){
  // Clearer first-use labels, ids/data-tab untouched.
  const labels={home:'Today',pay:'Pay',expenses:'Bills'};
  Object.entries(labels).forEach(([tab,label])=>{const el=document.querySelector(`[data-tab="${tab}"] span:last-child`);if(el)el.textContent=label});
- hints();new MutationObserver(()=>hints()).observe(document.body,{childList:true,subtree:true});
+ hints();
+ // v228 perf: was hints() on EVERY DOM mutation batch (6 view queries +
+ // 6 localStorage reads per tap render). Now: only when a tab view's
+ // content is replaced, coalesced to one run per frame, and the
+ // observer disconnects once every hint is dismissed.
+ let hintQueued=false;
+ const hintObserver=new MutationObserver(muts=>{
+  if(Object.keys(HINTS).every(t=>hintDone[t])){hintObserver.disconnect();return}
+  const relevant=muts.some(m=>m.target?.classList?.contains?.('tab-view')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.classList?.contains('tab-view')||n.classList?.contains('home-page'))));
+  if(!relevant||hintQueued)return;hintQueued=true;
+  requestAnimationFrame(()=>{hintQueued=false;hints()});
+ });
+ hintObserver.observe(document.body,{childList:true,subtree:true});
 }
 window.Redesign={quickAdd,search,help,FEATURES,HINTS,_chrome:{HEADER_IDLE_MS,CHROME_DOWN_PX,CHROME_UP_PX,CHROME_BOTTOM_PX,chromeBlocked,chromeMaxY,chromeNearBottom},_fab:{clampFab,snapFab,FAB_HOLD_MS,FAB_KEY}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

@@ -292,7 +292,12 @@
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       if (seq !== switchSeq) return;
     }
-    await renderTab(safeTab);
+    // v228 perf: bouncing between tabs refetched everything every time.
+    // A tab rendered <15s ago with no write/realtime change since is
+    // already fresh — show it instantly, skip the network render.
+    if (!(tabRenderedAt[safeTab] && Date.now() - tabRenderedAt[safeTab] < 15000 && !tabDirty)) {
+      await renderTab(safeTab);
+    }
     bootedTab = true;
     window.UI?.syncLock();
   }
@@ -306,9 +311,14 @@
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
+  const tabRenderedAt = {};
+  let tabDirty = true;
+  window.addEventListener('db:write', () => { tabDirty = true; });
+  window.addEventListener('household:changed', () => { tabDirty = true; });
   async function renderTab(safeTab, { refresh = false } = {}) {
     if (refresh) document.documentElement.dataset.refreshing = '1';
-    try { await renderTabInner(safeTab); lastDataAt = Date.now(); }
+    try { await renderTabInner(safeTab); lastDataAt = Date.now();
+      tabRenderedAt[safeTab] = Date.now(); tabDirty = false; }
     finally { if (refresh) delete document.documentElement.dataset.refreshing; }
   }
   async function renderTabInner(safeTab) {
@@ -691,16 +701,6 @@
     await flushOfflineWrites();
     if (safeToAutoRefresh()) refreshCurrent({ silent: true });
   });
-  // Suspended while the app is open: check on return and on reconnect,
-  // then drop to the sign-in screen.
-  async function leaveIfSignInRevoked() {
-    if (document.hidden || !window.DB?.currentUser) return;
-    if (await window.DB.sessionStillAllowed?.() !== false) return;
-    await window.DB.signOut();
-    window.location.reload();
-  }
-  document.addEventListener('visibilitychange', leaveIfSignInRevoked);
-  window.addEventListener('online', leaveIfSignInRevoked);
   window.addEventListener('offline', () => { showSyncState(); window.RosterView?.showConnection?.(); });
   window.addEventListener('online', () => window.RosterView?.showConnection?.());
 

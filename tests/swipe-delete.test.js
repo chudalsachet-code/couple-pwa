@@ -105,7 +105,7 @@ test('v209 right drag clamped, cancel resets, close resets any offset', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /if \(raw > 0\) return 0;/);
   assert.doesNotMatch(ui, /raw \* 0\.25/);
-  assert.match(ui, /querySelectorAll\('\.swipe-shell'\)\.forEach/);
+  assert.match(ui, /Only one shell can be open/);
   assert.match(ui, /addEventListener\('pointercancel', \(e\) => \{[\s\S]*?setSwipeOffset\(drag\.shell, 0\)/);
   assert.match(read('sw.js'), /couple-pwa-v228/);
 });

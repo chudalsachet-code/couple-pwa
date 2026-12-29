@@ -230,7 +230,13 @@
     if (rect.width && rect.height) lastTrigger = { el, rect, at: Date.now() };
   };
   document.addEventListener('pointerdown', captureTrigger, true);
-  document.addEventListener('click', captureTrigger, true);
+  // v228: click capture duplicated pointerdown (2nd closest walks +
+  // forced-layout rect read after DOM writes). Keyboard/programmatic
+  // clicks have no pointerdown, so only capture those.
+  document.addEventListener('click', (e) => {
+    if (lastTrigger && Date.now() - lastTrigger.at < 700) return;
+    captureTrigger(e);
+  }, true);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   function popFrom(panel, triggerEl) {
     // Guard: never re-pop a panel that is already popping. popFrom mutates
@@ -998,10 +1004,12 @@
     if (action) action.setAttribute('aria-hidden', x <= -8 ? 'false' : 'true');
   }
   function closeSwipe(except = null) {
-    document.querySelectorAll('.swipe-shell').forEach(shell => {
-      if (shell !== except && shell.dataset.swipeOffset !== '0') setSwipeOffset(shell, 0);
-    });
-    if (openSwipeShell && openSwipeShell !== except) openSwipeShell = null;
+    // v228: was querySelectorAll('.swipe-shell') over every view on
+    // every pointerdown/scroll event. Only one shell can be open.
+    if (openSwipeShell && openSwipeShell !== except) {
+      if (openSwipeShell.dataset.swipeOffset !== '0') setSwipeOffset(openSwipeShell, 0);
+      openSwipeShell = null;
+    }
   }
   function openSwipe(shell) {
     closeSwipe(shell);
@@ -1196,7 +1204,7 @@
     e.preventDefault();
     requestSwipeDelete(shell);
   });
-  let scrollIdle; window.addEventListener('scroll', () => { document.documentElement.classList.add('is-scrolling'); clearTimeout(scrollIdle); scrollIdle=setTimeout(()=>document.documentElement.classList.remove('is-scrolling'),120); if (!swipeDrag && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
+  let scrollIdle; window.addEventListener('scroll', () => { document.documentElement.classList.add('is-scrolling'); clearTimeout(scrollIdle); scrollIdle=setTimeout(()=>document.documentElement.classList.remove('is-scrolling'),120); if (!swipeDrag && openSwipeShell && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeSwipe());
 
   // Amount privacy: shown by default; tap any amount to hide/show all.

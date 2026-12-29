@@ -1669,7 +1669,6 @@ input:focus, select:focus, textarea:focus {
   transform:translateX(0) scaleX(1); transform-origin:left center;
   /* Spring: control point 1.8 overshoots the 20px travel by ~3px, then settles */
   transition:transform .38s cubic-bezier(.34,1.8,.4,1);
-  will-change:transform;
 }
 .theme-switch input[type="checkbox"]:checked, .bot-switch input[type="checkbox"]:checked,
 .allday-toggle input[type="checkbox"]:checked, .shift-range-toggle input[type="checkbox"]:checked,
@@ -1744,7 +1743,7 @@ input:focus, select:focus, textarea:focus {
    shrinks back toward the same button. Transform/opacity only, no blur. */
 .spatial-pop.spatial-pop.spatial-pop {
   transform-origin: var(--pop-ox, 50%) var(--pop-oy, 100%);
-  animation: spatial-pop-in .52s cubic-bezier(.22,1.35,.36,1) both;
+  animation: spatial-pop-in .34s cubic-bezier(.22,1.35,.36,1) both; /* v228: was .52s slo-mo; panels felt unresponsive */
   will-change: transform, opacity;
 }
 /* Masked reveal: circle wipe grows from the tapped object, not a fade swap */
@@ -1892,9 +1891,9 @@ input:focus, select:focus, textarea:focus {
   position: relative; z-index: 1; margin: 0 !important; height: 100%;
   box-sizing: border-box; touch-action: pan-y;
   transition: transform .34s cubic-bezier(.34,1.45,.4,1);
-  will-change: transform; user-select: none; -webkit-user-select: none;
+  user-select: none; -webkit-user-select: none; /* v228: no permanent will-change layer per row */
 }
-.swipe-shell.is-dragging > .swipe-row { transition: none; }
+.swipe-shell.is-dragging > .swipe-row { transition: none; will-change: transform; }
 .swipe-shell.is-collapsing {
   opacity: 0; margin-bottom: 0 !important;
   transition: height .32s ease, opacity .25s ease, margin .32s ease;
@@ -4020,18 +4019,3 @@ input, textarea, select { font-size: max(1rem, 16px); }
 .duel-banner span{flex:1}.duel-banner button{min-height:48px}
 @keyframes duel-banner-in{from{transform:translateY(-16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.duel-banner{animation:none}}
-
-/* v209: the typed-meal box was squeezed to nothing beside the two photo buttons */
-.food-add { flex-wrap: wrap; }
-.food-add input[type="text"] { order: -2; flex: 1 1 60%; }
-.food-add .food-add-btn { order: -1; flex: 0 0 auto; }
-.food-add .food-photo-btn { flex: 1 1 40%; justify-content: center; }
-
-/* v209: long names or amounts must never widen Home past a small phone */
-@media (max-width: 899px) {
-  #view-home .home-page { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 360px) {
-  .home-stat span { letter-spacing: 0; white-space: normal; text-wrap: balance; }
-  .home-stat--left { padding-right: var(--space-2); }
-}

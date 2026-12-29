@@ -9,7 +9,7 @@ const layer = css.slice(css.indexOf('Spatial-origin pop-outs'), css.indexOf('Inp
 
 test('spatial pop: trigger captured on pointerdown and click', () => {
   assert.match(ui, /addEventListener\('pointerdown', captureTrigger, true\)/);
-  assert.match(ui, /addEventListener\('click', captureTrigger, true\)/);
+  assert.match(ui, /lastTrigger\.at < 700/);
   assert.match(ui, /closest\('button, summary, a, \[role="button"\], \.cal-day, label'\)/);
   assert.match(ui, /lastTrigger = \{ el, rect, at: Date\.now\(\) \}/);
 });
@@ -31,7 +31,7 @@ test('spatial pop: origin vars computed from trigger, clamped, fallback bottom-c
 });
 
 test('spatial pop: slo-mo spring grow with overshoot in CSS', () => {
-  assert.match(layer, /animation: spatial-pop-in \.52s cubic-bezier\(\.22,1\.35,\.36,1\) both/);
+  assert.match(layer, /animation: spatial-pop-in \.34s cubic-bezier\(\.22,1\.35,\.36,1\) both/);
   assert.match(layer, /scale\(\.55\)/);
   assert.match(layer, /70% \{[^}]*scale\(1\.02\)/);
   assert.match(layer, /100% \{[^}]*scale\(1\)/);

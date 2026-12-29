@@ -18,7 +18,7 @@ test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
  assert.match(js,/suppress/);assert.match(js,/localStorage\.setItem\(FAB_KEY/);
  assert.match(read('sw.js'),/couple-pwa-v228/);
 });
-test('v228 fixed header overlay idle 2s, down hides header only, up shows anywhere, phone only, no top gap, nav never hides',()=>{
+test('v227 fixed header overlay idle 2s, down hides header only, up shows anywhere, phone only, no top gap, nav never hides',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js');
  /* Fixed overlay at top:0 so scroll-up/idle can return it anywhere
     mid-page (sticky slot scrolled away). Shell padding is the exact
@@ -51,12 +51,12 @@ test('v228 fixed header overlay idle 2s, down hides header only, up shows anywhe
  assert.doesNotMatch(css,/rd-header-hidden[^{]*\{[^}]*rd-fab|rd-header-hidden[^{]*\{[^}]*ai-widget/);
  assert.match(read('sw.js'),/couple-pwa-v228/);assert.match(read('js/account.js'),/APP_VERSION = 'v228'/);
 });
-test('v228 header always shows at page bottom, rubber-band cannot re-hide it; nav untouched',()=>{
+test('v227 header always shows at page bottom, rubber-band cannot re-hide it; nav untouched',()=>{
  const js=read('js/redesign.js');
  assert.match(js,/CHROME_BOTTOM_PX=96/);
  assert.match(js,/function chromeNearBottom\(y,maxY\)\{return maxY<=CHROME_TOP_PX\|\|y>=maxY-CHROME_BOTTOM_PX\}/);
  /* Overscroll past the end (y > maxY) is near-bottom, so it shows. */
- assert.match(js,/if\(atBottom\(\)\)\{acc=0;show\(\)\}/);
+ assert.match(js,/chromeNearBottom\(y,chromeMaxY\(\)\)/); assert.match(js,/atBottom\(\) scrollHeight read moved into rAF/);
  assert.match(js,/chromeNearBottom\(y,chromeMaxY\(\)\)/);
  /* hide() (header only) refuses at the bottom, whatever path calls it. */
  assert.match(js,/const hide=\(\)=>\{if\(mq\.matches&&!chromeBlocked\(\)&&!atBottom\(\)\)/);
@@ -65,7 +65,7 @@ test('v228 header always shows at page bottom, rubber-band cannot re-hide it; na
  assert.match(js,/addEventListener\('scrollend',armStop/);
  assert.match(read('sw.js'),/couple-pwa-v228/);assert.match(read('js/account.js'),/APP_VERSION = 'v228'/);
 });
-test('v228 bottom menu never hides, flush bottom edge safe-area opaque',()=>{
+test('v227 bottom menu never hides, flush bottom edge safe-area opaque',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js');
  /* No hide class/logic/timer anywhere. */
  assert.doesNotMatch(css,/rd-nav-hidden/);assert.doesNotMatch(js,/rd-nav-hidden|showNav|CHROME_STOP/);

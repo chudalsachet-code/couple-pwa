@@ -147,10 +147,17 @@
   }
   const dotColors = entries => dotColorsFor(entries, state.filterPerson, n => window.DB.memberColor(n), e => window.DB.entryColor(e));
   // Event/birthday symbols for a date; birthdays recur every year (month/day).
+  let birthdayCache = { shifts: null, filter: null, set: new Set() };
   function symbolsFor(dateStr, entries) {
     const types = new Set((entries || []).filter(e => !isWorkShift(e)).map(e => e.entry_type || 'Event'));
     const md = String(dateStr).slice(5);
-    if (state.shifts.some(e => e.entry_type === 'Birthday' && String(e.shift_date).slice(5) === md && window.PayUtils.matchesPerson(e, state.filterPerson))) types.add('Birthday');
+    // v228: was a full shifts scan per calendar cell (42 x N per paint)
+    if (birthdayCache.shifts !== state.shifts || birthdayCache.filter !== state.filterPerson) {
+      birthdayCache = { shifts: state.shifts, filter: state.filterPerson,
+        set: new Set(state.shifts.filter(e => e.entry_type === 'Birthday' && window.PayUtils.matchesPerson(e, state.filterPerson))
+          .map(e => String(e.shift_date).slice(5))) };
+    }
+    if (birthdayCache.set.has(md)) types.add('Birthday');
     return [...types].slice(0, 2).map(t => typeMeta(t).icon);
   }
 
@@ -944,6 +951,7 @@
     renderAddSheet(document.getElementById('view-roster'), buildModel());
   }
 
+  const paintSwatchesRef = { current: null };
   function renderAddSheet(container, model) {
     const { myName, companyLegend } = model;
     const slot = slotOf(container, 'add');
@@ -1005,7 +1013,10 @@
       });
     };
     paintSwatches();
-    card.querySelector('#shift-company')?.addEventListener('input', paintSwatches);
+    const companyInput = card.querySelector('#shift-company');
+    if (companyInput && !companyInput.__swatchBound) { companyInput.__swatchBound = true;
+      companyInput.addEventListener('input', () => paintSwatchesRef.current?.()); }
+    paintSwatchesRef.current = paintSwatches;
     if (chips || usual) applyAddFormType(false);
   }
 
@@ -1043,8 +1054,9 @@
     setSlot(slotOf(container, 'insights'), monthlyHoursHtml);
   }
 
-  // Redraw from already-loaded data.
-  function paint() {
+  // Redraw from already-loaded data. v228: parts lets a date tap repaint
+  // only calendar+day+add instead of summary/weather/insights/life too.
+  function paint(parts) {
     const container = document.getElementById('view-roster');
     if (!container) return;
     closeDatePopover();
@@ -1058,13 +1070,17 @@
     }
     showConnection();
     const model = buildModel();
-    renderSummary(container, model);
-    renderWeather(container, model);
-    renderCalendar(container, model);
-    renderDayPanel(container, model);
-    renderAddSheet(container, model);
-    renderInsights(container, model);
-    { const old = container.querySelector('[data-life-roster]'); const wrap = document.createElement('div'); wrap.dataset.lifeRoster = '1'; wrap.innerHTML = window.LifeView?.rosterHtml?.(state.shifts || []) || ''; if (old) old.replaceWith(wrap); else container.appendChild(wrap); window.LifeView?.bind?.(container); }
+    const want = name => !parts || parts.includes(name);
+    if (want('summary')) renderSummary(container, model);
+    if (want('weather')) renderWeather(container, model);
+    if (want('calendar')) renderCalendar(container, model);
+    if (want('day')) renderDayPanel(container, model);
+    if (want('add')) renderAddSheet(container, model);
+    if (want('insights')) renderInsights(container, model);
+    if (want('life')) { const html = window.LifeView?.rosterHtml?.(state.shifts || []) || '';
+      let old = container.querySelector('[data-life-roster]');
+      if (!old) { old = document.createElement('div'); old.dataset.lifeRoster = '1'; container.appendChild(old); }
+      if (old.__html !== html) { old.innerHTML = html; old.__html = html; window.LifeView?.bind?.(container); } }
     window.UI.syncLock();
   }
 
@@ -1200,8 +1216,18 @@
       openDatePopover(button, date); return;
     }
     lastCalendarTap = { date, at: now };
+    const sameMonth = state.year === Number(date.slice(0, 4)) && state.month === Number(date.slice(5, 7)) - 1;
     syncFromSelected(); // tapping a faded other-month day moves to that month
-    paint();
+    if (sameMonth) { // instant selection, then only the changed panels
+      button.closest('.cal-grid')?.querySelectorAll('.cal-day.is-selected')
+        .forEach(el => el.classList.remove('is-selected'));
+      button.classList.add('is-selected');
+      const tag = document.querySelector('#view-roster .cal-title-tag');
+      if (tag) { const t = fmtDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+        tag.textContent = relativeDayLabel(date, t);
+        tag.className = 'cal-title-tag ' + (date === t ? 'is-today' : date < t ? 'is-past' : 'is-future'); }
+      paint(['day', 'add', 'weather']);
+    } else paint(['summary', 'calendar', 'day', 'add', 'weather', 'insights']);
   }
 
   function pickCompany(chip) {
