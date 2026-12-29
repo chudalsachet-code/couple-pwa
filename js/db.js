@@ -308,6 +308,44 @@
       writeLocal('company_colors', map);
     },
 
+    // Companies that truly own a colour: work-shift companies only.
+    // Saved colours alone do not own one when work shifts exist — older
+    // builds copied colours from events/personal entries (e.g. "Yo") into
+    // company_colors, and those must never block a real company.
+    knownCompanies(shiftsList = []) {
+      const known = new Map();
+      for (const sh of shiftsList || []) {
+        if ((sh?.entry_type || 'Shift') !== 'Shift') continue;
+        const name = String(sh.company || '').trim();
+        const key = this.normalizeCompanyName(name);
+        if (key && isHexColor(sh.color) && !known.has(key)) known.set(key, { name, hex: sh.color });
+      }
+      if (!known.size) {
+        for (const [key, hex] of Object.entries(this.getCompanyColors() || {})) {
+          const nk = this.normalizeCompanyName(key);
+          if (nk && isHexColor(hex) && !known.has(nk)) known.set(nk, { name: key.replace(/\b\w/g, l => l.toUpperCase()), hex });
+        }
+      }
+      return [...known.values()];
+    },
+    // An existing company (work shifts or a saved colour) must never be
+    // hard-blocked by a colour clash — warn only. Only a brand-new company
+    // choosing a taken colour is blocked.
+    isExistingCompany(company, shiftsList = []) {
+      const key = this.normalizeCompanyName(company);
+      if (!key) return false;
+      if ((shiftsList || []).some(sh => (sh?.entry_type || 'Shift') === 'Shift' && this.normalizeCompanyName(sh.company) === key)) return true;
+      return Object.keys(this.getCompanyColors() || {}).some(k => this.normalizeCompanyName(k) === key);
+    },
+    companyColorDecision(company, color, shiftsList = [], alsoExclude = '') {
+      const existing = this.isExistingCompany(company, shiftsList)
+        || Boolean(alsoExclude && this.normalizeCompanyName(company) === this.normalizeCompanyName(alsoExclude));
+      const owners = this.knownCompanies(shiftsList)
+        .filter(c => this.normalizeCompanyName(c.name) !== this.normalizeCompanyName(alsoExclude));
+      const clash = this.companyColorConflict(color, company, owners);
+      return { existing, clash, block: Boolean(clash && !existing), warn: Boolean(clash && existing) };
+    },
+
     getSavedColorForCompany(company, shiftsList = []) {
       const key = this.normalizeCompanyName(company);
       if (!key) return null;
@@ -980,6 +1018,7 @@
         // Sync remembered company colors from existing records
         const colorMap = this.getCompanyColors();
         (data || []).forEach((s) => {
+          if ((s.entry_type || 'Shift') !== 'Shift') return;
           const k = (s.company || '').trim().toLowerCase();
           if (k && s.color && !colorMap[k]) {
             colorMap[k] = s.color;

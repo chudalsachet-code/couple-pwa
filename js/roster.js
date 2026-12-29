@@ -62,7 +62,7 @@
 
   // Every entry type is stored in the shared `shifts` table (entry_type column), so all of them sync between devices.
   const ENTRY_TYPES = [
-    { value: 'Shift', icon: '💼', allDay: false, title: 'Company / Label', placeholder: 'e.g. Rose Lodge, Opal' },
+    { value: 'Shift', icon: '💼', allDay: false, title: 'Company / Label', placeholder: 'e.g. Rose Lodge' },
     { value: 'Event', icon: '🎉', allDay: false, title: 'Event name', placeholder: 'e.g. Dinner with friends' },
     { value: 'Appointment', icon: '🗓️', allDay: false, title: 'Appointment', placeholder: 'e.g. Dentist' },
     { value: 'Plan', icon: '★', allDay: true, title: 'Plan', placeholder: 'e.g. Weekend away' },
@@ -889,7 +889,7 @@
           <div class="field full company-field">
             <label for="shift-company" id="shift-company-label">Company / Label</label>
             <div class="r-slot" data-add="chips"></div>
-            <input id="shift-company" list="company-suggestions" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Rose Lodge, Opal" required />
+            <input id="shift-company" list="company-suggestions" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Rose Lodge" required />
             <datalist id="company-suggestions"></datalist>
           </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" role="switch" aria-label="All day" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
@@ -981,10 +981,13 @@
     updateRangePreview();
 
     const uniqueCompanies = companyList(companyLegend);
-    const chips = setSlot(card.querySelector('[data-add="chips"]'), uniqueCompanies.length
-      ? `<div class="company-chips">${uniqueCompanies.map(item => `<button type="button" class="company-chip company-pill" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}" style="${window.UI.companyVars(item.hex)}">${escapeHtml(item.name)}</button>`).join('')}</div>`
+    // Opal is not a default suggestion (Sachet): no pill, no datalist entry.
+    // Existing Opal shifts/data stay, and typing Opal by hand still works.
+    const pillCompanies = uniqueCompanies.filter(item => window.DB.normalizeCompanyName(item.name) !== 'opal');
+    const chips = setSlot(card.querySelector('[data-add="chips"]'), pillCompanies.length
+      ? `<div class="company-chips">${pillCompanies.map(item => `<button type="button" class="company-chip company-pill" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}" style="${window.UI.companyVars(item.hex)}">${escapeHtml(item.name)}</button>`).join('')}</div>`
       : '');
-    setSlot(card.querySelector('#company-suggestions'), uniqueCompanies.map(item => `<option value="${escapeHtml(item.name)}"></option>`).join(''));
+    setSlot(card.querySelector('#company-suggestions'), pillCompanies.map(item => `<option value="${escapeHtml(item.name)}"></option>`).join(''));
 
     // Quick picks built from your own earlier shifts, most used first.
     const myShifts = myWorkShifts(myName);
@@ -1000,14 +1003,19 @@
 
     const paintSwatches = () => {
       const currentCompany = card.querySelector('#shift-company')?.value || '';
+      const existingCompany = window.DB.isExistingCompany?.(currentCompany, state.shifts);
       card.querySelectorAll('.color-swatch').forEach(swatch => {
         const color = PRESET_COLORS.find(c => c.hex === swatch.dataset.color);
         const owner = window.DB.colorOwner(color.hex, myName);
-        const clash = window.DB.companyColorConflict?.(color.hex, currentCompany, uniqueCompanies);
-        const label = owner ? `${color.name}: reserved for ${owner}`
-          : clash ? `${color.name}: ${clash.exact ? 'used by' : 'too close to'} ${clash.name}` : color.name;
-        swatch.disabled = Boolean(owner || clash);
-        swatch.classList.toggle('is-taken', Boolean(clash));
+        const decision = window.DB.companyColorDecision?.(currentCompany, color.hex, state.shifts);
+        const clash = decision?.clash || null;
+        // Existing company pill/name: warn in the label, never disable.
+        // Only a brand-new typed company is blocked from a taken colour.
+        const blocked = Boolean(currentCompany.trim() && !existingCompany && (owner || decision?.block));
+        const label = blocked && owner ? `${color.name}: reserved for ${owner}`
+          : clash ? `${color.name}: ${clash.exact ? 'also used by' : 'too close to'} ${clash.name}${existingCompany ? ' — you can still save' : ''}` : color.name;
+        swatch.disabled = blocked;
+        swatch.classList.toggle('is-taken', blocked && Boolean(clash));
         swatch.title = label;
         swatch.setAttribute('aria-label', label);
       });
@@ -1262,7 +1270,10 @@
       markSwatch(saved);
       const custom = container.querySelector('#shift-color-custom');
       if (custom) custom.value = saved;
-      if (colorNote) colorNote.textContent = `Using saved color for "${companyInput.value.trim()}".`;
+      const decision = window.DB.companyColorDecision?.(companyInput.value, saved, state.shifts);
+      if (colorNote) colorNote.textContent = decision?.warn
+        ? `Using saved color for "${companyInput.value.trim()}" (also used by ${decision.clash.name} — you can still save).`
+        : `Using saved color for "${companyInput.value.trim()}".`;
     } else if (colorNote) {
       colorNote.textContent = 'Pick a color once—it will be saved for this company.';
     }
@@ -1375,21 +1386,15 @@
   }
 
   function colorClashError(company, color, alsoExclude = '') {
-    const known = new Map();
-    // Only work-shift companies own a colour; events/personal entries
-    // (often named after a person, in member blue) must never block a shift.
-    for (const sh of state.shifts) {
-      if (!isWorkShift(sh)) continue;
-      const name = String(sh.company || '').trim();
-      if (name && sh.color) known.set(window.DB.normalizeCompanyName(name), { name, hex: sh.color });
-    }
-    for (const [key, hex] of Object.entries(window.DB.getCompanyColors() || {})) {
-      const nk = window.DB.normalizeCompanyName(key); if (nk && !known.has(nk)) known.set(nk, { name: key.replace(/\b\w/g, l => l.toUpperCase()), hex });
-    }
-    const clash = window.DB.companyColorConflict?.(color, company, [...known.values()].filter(c => window.DB.normalizeCompanyName(c.name) !== window.DB.normalizeCompanyName(alsoExclude)));
-    return clash ? new Error(`That colour is ${clash.exact ? 'already used by' : 'too close to'} ${clash.name}. Pick a different colour for ${company}.`) : null;
+    // Existing company (pill selected / known name): never hard-block,
+    // even if another label like "Yo" shares the colour — warn inline
+    // via the colour note/swatch labels instead. Only a brand-new
+    // company choosing a taken colour is blocked.
+    const decision = window.DB.companyColorDecision?.(company, color, state.shifts, alsoExclude);
+    if (!decision?.block) return null;
+    const clash = decision.clash;
+    return new Error(`That colour is ${clash.exact ? 'already used by' : 'too close to'} ${clash.name}. Pick a different colour for ${company}.`);
   }
-
   async function submitEdit(e, form) {
     e.preventDefault();
     const id = form.dataset.id;
