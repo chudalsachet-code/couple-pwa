@@ -94,19 +94,7 @@
   // Cross-fade a colour change. View Transitions where Safari has them (18+),
   // a short CSS colour transition on iOS 16/17, nothing with reduced motion.
   let fadeTimer = null;
-  function crossFade(change) {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return change();
-    if (document.startViewTransition) {
-      // A skipped transition (tab hidden, rapid taps) still applies the change.
-      const transition = document.startViewTransition(change);
-      transition.ready?.catch(() => {});
-      return;
-    }
-    root.classList.add('theme-fading');
-    change();
-    clearTimeout(fadeTimer);
-    fadeTimer = setTimeout(() => root.classList.remove('theme-fading'), 360);
-  }
+  function crossFade(change) { return change(); }
   // Theme picker: bottom sheet of swatch cards, applies instantly.
   function openThemeSheet() {
     document.querySelector('.theme-sheet-backdrop')?.remove();
@@ -238,7 +226,7 @@
     captureTrigger(e);
   }, true);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  function popFrom(panel, triggerEl) {
+  function popFrom(panel, triggerEl) { return; // v229 instant opaque, no ghost animation
     // Guard: never re-pop a panel that is already popping. popFrom mutates
     // the panel's class, which the observer below watches -- without this
     // (and the transition-only observer) a .form-sheet.is-open re-triggered
@@ -267,7 +255,7 @@
     if (back) { back.classList.remove('spatial-closing'); back.classList.add('spatial-backdrop-in'); }
   }
   // Shrink back toward the same button, then run `done` (remove/hide).
-  function spatialClose(node, done) {
+  function spatialClose(node, done) { done?.(); return; // v229 instant close
     const panel = node?.matches?.(POP_PANELS) ? node : node?.querySelector?.(POP_PANELS);
     if (!panel || reducedMotion() || !panel.isConnected) { done?.(); return; }
     panel.classList.remove('spatial-pop');
@@ -619,7 +607,7 @@
       if (on) openSheets.add(id); else openSheets.delete(id);
       if (on && !wasOpen) syncLock(true); // freeze the page before the sheet paints: no scroll jump
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; card.classList.remove('spatial-closing'); scrim.classList.remove('spatial-closing'); }
-      if (!on && wasOpen && focus && !reducedMotion()) {
+      if (false) { // v229 instant close
         // Shrink back into the button that opened it, then hide. onClose
         // (which may re-render the page) and focus return wait until the
         // sheet is gone and scroll is restored, so nothing shakes behind it.
@@ -649,7 +637,7 @@
       if (on && at === -1) sheetStack.push({ close, card });
       if (!on && at !== -1) sheetStack.splice(at, 1);
       syncLock(on ? true : undefined);
-      if (!on && after && !(wasOpen && focus && !reducedMotion())) after();
+      if (!on && after) after();
       if (!focus || on === wasOpen) return;
       if (on) {
         // Never focus a field on open: that pops the keyboard and jumps the
@@ -680,7 +668,7 @@
     openSheets.clear();
     document.querySelectorAll('.form-sheet.is-open').forEach(c => c.classList.remove('is-open', 'spatial-pop', 'spatial-closing'));
     document.querySelectorAll('.sheet-scrim').forEach(sc => { sc.hidden = true; sc.classList.remove('spatial-closing'); });
-    document.querySelectorAll('details[open]').forEach(d => { d.open = false; });
+    document.querySelectorAll('details[open]').forEach(d => { d.open = false; }); document.querySelectorAll('.ui-sheet-backdrop,.time-modal-backdrop,.theme-sheet-backdrop,.patro-picker-backdrop,.roster-toast-backdrop,.rd-sheet,.rd-scrim,.roster-date-popover,.roster-date-scrim,.cal-picker-backdrop').forEach(n=>n.remove()); document.querySelectorAll('.spatial-pop,.spatial-closing').forEach(n=>n.classList.remove('spatial-pop','spatial-closing'));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     syncLock();
   };

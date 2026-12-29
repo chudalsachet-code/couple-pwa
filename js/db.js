@@ -1812,7 +1812,7 @@
       window.DB[name] = (...args) => {
         const hit = cache.get(name);
         if (hit && Date.now() - hit.at < 15000) return hit.promise;
-        const promise = Promise.resolve().then(() => orig(...args));
+        const promise = Promise.race([Promise.resolve().then(() => orig(...args)), new Promise((_,rej)=>{const t=globalThis.setTimeout; if(t) t(()=>rej(new Error('Loading timed out — tap Try again')),8000);})]);
         cache.set(name, { at: Date.now(), promise });
         promise.catch(() => { if (cache.get(name)?.promise === promise) cache.delete(name); });
         return promise;
@@ -1825,7 +1825,7 @@
       window.DB[name] = (...args) => { bust();
         window.dispatchEvent?.(new CustomEvent('db:write'));
         const out = orig(...args);
-        if (out?.then) out.then(bust, bust); return out; };
+        const settle=()=>{bust();window.dispatchEvent?.(new CustomEvent('db:write'));}; if (out?.then) out.then(settle,settle); return out; };
     }
     window.DB.__bustListCache = bust;
   })();

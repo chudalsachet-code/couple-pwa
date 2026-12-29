@@ -57,14 +57,10 @@ test('edit flows open the form directly, no chooser or back arrow', () => {
   assert.ok(edits.length >= 2, 'both edit handlers go straight to form');
 });
 
-test('transition: 220ms slide/fade + height, reduced-motion off, no keyboard', () => {
-  assert.match(themes, /\.step-enter-right \{ animation:add-step-in-right \.22s ease; \}/);
-  assert.match(themes, /@keyframes add-step-in-right \{ from \{ opacity:0; transform:translateX\(24px\); \} \}/);
-  assert.match(themes, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.step-enter-right, \.step-enter-left \{ animation:none !important; \}/);
-  assert.match(exp, /prefers-reduced-motion: reduce/);
-  assert.match(exp, /card\.style\.transition = 'height \.22s ease'/, 'sheet height animates, no jump');
+test('transition instant anti-ghost, no keyboard', () => {
+  assert.match(exp, /const animateStep = \(toStep, focusEl\) => \{ addStep = toStep; paintStep\(\);/);
+  assert.doesNotMatch(exp, /startViewTransition|step-leave-left/);
   assert.doesNotMatch(exp, /autofocus/);
-  // Tap-outside / Escape still come from the shared sheet.
   assert.match(read('js/ui.js'), /scrim\.addEventListener\('click', close\)/);
 });
 
@@ -73,5 +69,5 @@ test('desktop: chooser is a centred modal row, gated, no large blur', () => {
   assert.ok(at > desktop.indexOf('@media (min-width: 900px)'), 'desktop chooser rules gated >=900px');
   assert.match(desktop, /#view-expenses \.add-chooser \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(desktop.slice(at, at + 600), /backdrop-filter|blur\(/, 'crisp fix preserved');
-  assert.match(read('sw.js'), /couple-pwa-v228/);
+  assert.match(read('sw.js'), /couple-pwa-v229/);
 });

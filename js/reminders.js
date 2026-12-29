@@ -16,11 +16,9 @@
   async function render() {
     const root = $('view-reminders'); if (!root) return;
     const seq = ++renderSeq;
-    if (!root.querySelector('.reminder-card')) root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>';
+    if (!root.querySelector('.reminder-card')) { root.__html=''; root.innerHTML = '<div class="card"><p>Loading shared reminders…</p></div>'; }
     try {
-      const [rows, shifts] = await Promise.all([window.DB.listReminders(), window.DB.listShifts()]);
-      let memberNames=[]; try { memberNames=(await window.DB.listHouseholdMembers()).map(m=>String(m.display_name||'').trim()).filter(Boolean); } catch (err) { console.warn('Could not load household member names for reminders:',err); }
-      const people = [...new Set([window.DB.currentPersonName || 'Me', ...memberNames, ...shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+      const rows = await window.DB.listReminders();
       const now = Date.now();
       if (seq !== renderSeq) return;
       const pending = dedupeReminders(rows.filter(r => r.status === 'pending')).sort((a,b)=>new Date(a.remind_at)-new Date(b.remind_at));
@@ -56,7 +54,7 @@
         } catch(err) { msg.textContent=err.message || 'Could not save reminder.'; b.disabled=false; }
       });
       root.querySelectorAll('.reminder-delete').forEach(btn=>btn.addEventListener('click',async()=>{ const item=pending.find(r=>String(r.id)===String(btn.dataset.id)); if(!await window.UI.confirm(`Delete “${item?.title || 'this'}” reminder?`)) return; btn.disabled=true; try{await window.DB.deleteReminder(btn.dataset.id); await render();}catch(e){window.UI.notify(e.message);btn.disabled=false;} }));
-    } catch(err) { root.innerHTML=`<div class="card"><h3>Reminders unavailable</h3><p>${esc(err.message || 'Could not load reminders.')}</p><button type="button" class="btn-ghost" id="reminder-retry">Try again</button></div>`; $('reminder-retry')?.addEventListener('click',render); }
+    } catch(err) { if(seq!==renderSeq) return; root.__html=''; root.innerHTML=`<div class="card"><h3>Reminders unavailable</h3><p>${esc(err.message || 'Could not load reminders.')}</p><button type="button" class="btn-ghost" id="reminder-retry">Try again</button></div>`; $('reminder-retry')?.addEventListener('click',render); }
   }
   window.RemindersView = { render, dedupeReminders, formatDateTimeAU, openAdd: () => window.UI.setOpen('reminder') };
 })();

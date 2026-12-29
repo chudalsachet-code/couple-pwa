@@ -68,9 +68,10 @@
       cb.disabled = true;
       const status = container.querySelector('#shop-status');
       if (status) status.textContent = 'Updating shopping item…';
-      try { await window.DB.toggleShopping(cb.dataset.id, cb.checked); }
-      catch (error) { if (status) status.textContent = error?.message || 'Could not update item.'; }
-      await render();
+      try { await Promise.race([window.DB.toggleShopping(cb.dataset.id, cb.checked), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Update timed out')),8000))]); if(status) status.textContent=''; }
+      catch (error) { cb.checked=!cb.checked; if (status) status.textContent = error?.message || 'Could not update item.'; }
+      finally { cb.disabled=false; }
+      render().catch(()=>{});
     }));
     container.querySelectorAll('[data-delete-id]').forEach(btn => btn.addEventListener('click', async () => {
       const item=items.find(x => String(x.id)===btn.dataset.deleteId); if(!item)return;

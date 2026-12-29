@@ -186,7 +186,7 @@
     const active = currentTab || 'roster';
     document.documentElement.dataset.refreshing = '1';
     try {
-      await window.DB.pullSettings();
+      await Promise.race([window.DB.pullSettings(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Sync timed out')),8000))]);
       if (active === 'roster' && window.RosterView?.refresh) {
         await window.RosterView.refresh();
         await renderAdminApprovals();
@@ -202,7 +202,7 @@
       if (!silent) showToast(err?.message || 'Could not refresh. Check your connection and try again.', true);
     } finally {
       delete document.documentElement.dataset.refreshing;
-      refreshing = false;
+      refreshing = false; showSyncState();
       if (!silent) {
         btn?.classList.remove('is-spinning');
         if (btn) btn.disabled = false;
@@ -295,10 +295,10 @@
     // v228 perf: bouncing between tabs refetched everything every time.
     // A tab rendered <15s ago with no write/realtime change since is
     // already fresh — show it instantly, skip the network render.
-    if (!(tabRenderedAt[safeTab] && Date.now() - tabRenderedAt[safeTab] < 15000 && !tabDirty)) {
+    if (!(tabRenderedAt[safeTab] && Date.now() - tabRenderedAt[safeTab] < 15000 && tabRenderedGen[safeTab] === dataGen)) {
       await renderTab(safeTab);
     }
-    bootedTab = true;
+    if(seq!==switchSeq) return; TABS.forEach(n=>$(`view-${n}`)?.classList.toggle('hidden',n!==safeTab)); bootedTab = true;
     window.UI?.syncLock();
   }
 
@@ -311,14 +311,12 @@
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  const tabRenderedAt = {};
-  let tabDirty = true;
-  window.addEventListener('db:write', () => { tabDirty = true; });
-  window.addEventListener('household:changed', () => { tabDirty = true; });
-  async function renderTab(safeTab, { refresh = false } = {}) {
+  const tabRenderedAt = {}; const tabRenderedGen={}; const tabRenderSeq={}; let dataGen=0; const bumpDataGen=()=>{dataGen++;};
+  window.addEventListener('db:write', bumpDataGen);
+  window.addEventListener('household:changed', bumpDataGen);
+  async function renderTab(safeTab, { refresh = false } = {}) { const gen=dataGen; const seq=(tabRenderSeq[safeTab]=(tabRenderSeq[safeTab]||0)+1);
     if (refresh) document.documentElement.dataset.refreshing = '1';
-    try { await renderTabInner(safeTab); lastDataAt = Date.now();
-      tabRenderedAt[safeTab] = Date.now(); tabDirty = false; }
+    try { await Promise.race([renderTabInner(safeTab), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Page load timed out')),10000))]); if(seq===tabRenderSeq[safeTab]){ tabRenderedAt[safeTab]=Date.now(); tabRenderedGen[safeTab]=gen; if(gen===dataGen) lastDataAt=Date.now(); } }
     finally { if (refresh) delete document.documentElement.dataset.refreshing; }
   }
   async function renderTabInner(safeTab) {
@@ -512,7 +510,7 @@
       const tables = [...pendingTables];
       pendingTables.clear();
       try {
-        if (tables.includes('settings')) await window.DB.pullSettings();
+        if (tables.includes('settings')) await Promise.race([window.DB.pullSettings(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Sync timed out')),8000))]);
         if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) { const y = window.scrollY; await renderTab(currentTab, { refresh: true }); if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
       } catch (err) {
         console.warn('Live update failed:', err);

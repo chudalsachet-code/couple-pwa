@@ -83,14 +83,15 @@
     return {from:addDays(previous,1),to:next,next};
   }
 
-  async function render() {
+  let renderSeq=0;
+  async function render() { const seq=++renderSeq;
     const container = document.getElementById('view-pay');
     if (!container) return;
 
     const currentPerson = String(window.DB.currentPersonName || '');
     if (!currentPerson) { if (!container.children.length) container.innerHTML = '<p class="label-hint">Loading your pay…</p>'; return; }
-    try { state.shifts = await window.DB.listShifts(); }
-    catch (err) { container.innerHTML = '<p class="label-hint label-error">' + escapeHtml(err?.message || 'Could not load your pay.') + '</p>'; return; }
+    try { state.shifts = await window.DB.listShifts(); if(seq!==renderSeq) return; }
+    catch (err) { if(seq!==renderSeq) return; container.innerHTML = '<p class="label-hint label-error">' + escapeHtml(err?.message || 'Could not load your pay.') + '</p>'; return; }
     const memberNames = window.DB.members.map(m => String(m.display_name || '').trim()).filter(Boolean);
     const people = [...new Set([currentPerson, ...memberNames, ...state.shifts.map(s=>String(s.person||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
     if(state.filterPerson!=='All' && !people.includes(state.filterPerson)) state.filterPerson='All';

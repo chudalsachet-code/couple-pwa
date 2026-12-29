@@ -1084,11 +1084,12 @@
     window.UI.syncLock();
   }
 
-  async function render() {
+  let renderSeq=0;
+  async function render() { const seq=++renderSeq;
     if (!document.getElementById('view-roster')) return;
     closeDatePopover();
     if (window.DB.currentPersonName) await hydrateState();
-    paint();
+    if(seq!==renderSeq) return; paint();
   }
 
   // ---------- Form helpers ----------

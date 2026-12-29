@@ -576,38 +576,7 @@
       barTitle.textContent = editingNow ? 'Edit' : onChooser ? 'Add transaction' : (KIND_TITLES[formKind] || 'Add transaction');
       root.querySelector('.type-picker',root).hidden = editingNow || viaChooser;
     };
-    const animateStep = (toStep, focusEl) => {
-      const fromEl = addStep === 'chooser' ? chooserEl : formEl;
-      addStep = toStep;
-      const toEl = toStep === 'chooser' ? chooserEl : formEl;
-      if (reducedMotion() || !card.classList.contains('is-open')) { paintStep(); focusEl?.focus({preventScroll:true}); return; }
-      if (typeof document.startViewTransition === 'function') {
-        document.documentElement.classList.add('vt-expense');
-        try {
-          const vt = document.startViewTransition(() => paintStep());
-          vt.finished.catch(() => {}).finally(() => {
-            document.documentElement.classList.remove('vt-expense');
-            focusEl?.focus({preventScroll:true});
-          });
-          return;
-        } catch { document.documentElement.classList.remove('vt-expense'); /* existing slide */ }
-      }
-      const startH = card.offsetHeight;
-      fromEl.classList.add(toStep === 'form' ? 'step-leave-left' : 'step-leave-right');
-      setTimeout(() => {
-        fromEl.classList.remove('step-leave-left','step-leave-right');
-        paintStep();
-        toEl.classList.add(toStep === 'form' ? 'step-enter-right' : 'step-enter-left');
-        const endH = card.offsetHeight;
-        card.style.height = startH + 'px'; card.style.overflow = 'hidden';
-        requestAnimationFrame(() => { card.style.transition = 'height .22s ease'; card.style.height = endH + 'px'; });
-        setTimeout(() => {
-          card.style.height = ''; card.style.overflow = ''; card.style.transition = '';
-          toEl.classList.remove('step-enter-right','step-enter-left');
-          focusEl?.focus({preventScroll:true});
-        }, 230);
-      }, 140);
-    };
+    const animateStep = (toStep, focusEl) => { addStep = toStep; paintStep(); focusEl?.focus({preventScroll:true}); };
     const resetPayerSplit = () => {
       const payer = $('#expense-payer',root);
       if (payer) payer.textContent = window.DB.currentPersonName || 'You';

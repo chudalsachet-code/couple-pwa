@@ -420,9 +420,7 @@
     d.querySelector('[data-rd-contrast]').onchange = e => {
       const pp = prefs(); pp.contrast = e.target.checked; savePrefs(pp); applyPrefs(); };
     d.querySelector('[data-rd-sync]').onclick = async e => {
-      e.target.disabled = true; status.textContent = 'Syncing…';
-      await syncAll(true); status.textContent = 'Synced ' + new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-      e.target.disabled = false; };
+      e.target.disabled = true; status.textContent = 'Syncing…'; try { await Promise.race([syncAll(true), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Sync timed out')),10000))]); status.textContent = 'Synced ' + new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }); } catch(err){ status.textContent = err.message || 'Sync failed'; } finally { e.target.disabled = false; } };
     d.querySelector('[data-rd-backup]').onclick = async e => {
       e.target.disabled = true;
       try { await backup(); status.textContent = 'Backup saved.'; }

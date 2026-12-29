@@ -27,8 +27,8 @@ test('v228 observers scoped, tab freshness, instant tap feedback',()=>{
  assert.match(read('js/app.js'),/tabRenderedAt\[safeTab\] < 15000|Date\.now\(\) - tabRenderedAt\[safeTab\] < 15000/);
  assert.match(read('redesign.css'),/touch-action:manipulation/);
  assert.match(read('js/region.js'),/fmtCache/);
- assert.match(read('sw.js'),/couple-pwa-v228/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v228'/);
+ assert.match(read('sw.js'),/couple-pwa-v229/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v229'/);
 });
 test('v228 css/handler taxes removed',()=>{
  assert.doesNotMatch(read('themes.css'),/\.swipe-shell > \.swipe-row \{[^}]*will-change:/);

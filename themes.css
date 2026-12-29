@@ -509,7 +509,7 @@ a { color: var(--sun-terra-text); }
 html.theme-fading, html.theme-fading body, html.theme-fading body * {
   transition: background-color .32s ease, color .32s ease, border-color .32s ease !important;
 }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 
 /* ---------- Patro Crimson (default) — Hamro-Patro-inspired, original art ---------- */
 :root[data-palette="patro"] {
@@ -4019,3 +4019,4 @@ input, textarea, select { font-size: max(1rem, 16px); }
 .duel-banner span{flex:1}.duel-banner button{min-height:48px}
 @keyframes duel-banner-in{from{transform:translateY(-16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.duel-banner{animation:none}}
+
