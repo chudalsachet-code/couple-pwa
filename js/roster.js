@@ -53,6 +53,7 @@
     selectedDate: (() => { const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; })(),
     selectedShiftId: null,
     editingShiftId: null,
+    editingTravelId: null,
     selectedColor: '#2563eb',
     filterPerson: 'All', // 'All' or a member name
     view: 'month', // 'month' | 'week' | 'year'
@@ -123,6 +124,24 @@
     if (f.getMonth() !== t.getMonth()) return `${wd(f)} ${f.getDate()} ${mo(f)} – ${wd(t)} ${t.getDate()} ${mo(t)}`;
     return `${wd(f)} ${f.getDate()} – ${wd(t)} ${t.getDate()} ${mo(t)}`;
   }
+  // v254 travel ranges: household-shared, stored in the life blob
+  // (travels) so they sync via life_state with no migration.
+  function travelSegment(travel, dateStr) {
+    if (!travel || dateStr < travel.start || dateStr > travel.end) return '';
+    if (travel.start === travel.end) return 'single';
+    if (dateStr === travel.start) return 'start';
+    if (dateStr === travel.end) return 'end';
+    return 'mid';
+  }
+  function travelLanes(travels) {
+    const lanes = [];
+    return [...(travels || [])].sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : String(a.id).localeCompare(String(b.id)))
+      .map(t => { let lane = lanes.findIndex(end => end < t.start);
+        if (lane < 0) { lane = lanes.length; lanes.push(t.end); } else lanes[lane] = t.end;
+        return { ...t, lane: Math.min(lane, 2) }; });
+  }
+  const allTravels = () => { try { return (window.LifeView?.load?.().travels || []).filter(t => t && validDateStr(t.start) && validDateStr(t.end) && t.end >= t.start); } catch (_) { return []; } };
+  const travelCanEdit = (t, myName) => Boolean(t && myName && (t.createdBy === myName || t.person === myName));
   // Exact duplicate: same person, company, date and start/end times.
   function isExactShiftDuplicate(existing, candidate) {
     return (existing.entry_type || 'Shift') === 'Shift'
@@ -644,6 +663,7 @@
       }
     }
 
+    const travels = travelLanes(allTravels().filter(t => window.PayUtils.matchesPerson(t, state.filterPerson)));
     let bothOffDays = 0;
 
     // One AD day cell. The BS day is only a small muted shadow under the AD number,
@@ -655,11 +675,18 @@
       const allDayEntries = allByDate[dateStr] || [];
       const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
       const symbols = symbolsFor(dateStr, visibleEntries);
+      const dayTravels = travels.filter(t => travelSegment(t, dateStr));
+      // Thin dotted line overlay inside the existing cell (no height
+      // change): plane at start/end, line runs centre->edge, full width
+      // mid-range, edge->centre at return; wraps row to row.
+      const travelLines = dayTravels.map(t => { const seg = travelSegment(t, dateStr);
+        return `<span class="travel-line is-${seg}" data-travel-id="${escapeHtml(t.id)}" style="--travel-color:${escapeHtml(window.DB.memberColor(t.person))};--travel-lane:${t.lane}" aria-hidden="true">${seg === 'start' || seg === 'single' ? '<i class="travel-plane is-start">✈</i>' : ''}${seg === 'end' || seg === 'single' ? '<i class="travel-plane is-end">✈</i>' : ''}</span>`; }).join('');
       const dots = dotColors(visibleEntries).slice(0, 3)
         .map(c => `<span class="dot" style="background:${escapeHtml(c)}"></span>`).join('');
       const bs = state.showBs ? adToBs(dateStr) : null;
       const cls = [
         'cal-day',
+        dayTravels.length ? 'has-travel' : '',
         week ? 'p2-week-day' : '',
         other ? 'is-other' : '',
         dow === 6 ? 'is-sat is-weekend' : dow === 0 ? 'is-sun is-weekend' : '',
@@ -670,6 +697,7 @@
       const aria = date.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         + (holidayName ? `, public holiday ${holidayName}` : '')
         + (bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}, ${bs.year}` : '')
+        + dayTravels.map(t => `, ${t.person || 'Household'} travelling ${rangeDateLabel(t.start, t.end)}${t.destination ? ' to ' + t.destination : ''}`).join('')
         + (visibleEntries.length ? `, ${visibleEntries.length} ${visibleEntries.length === 1 ? 'entry' : 'entries'}` : '');
       // Clean iOS cell: number, optional BS shadow, exact-colour dots only.
       // No boxes, tints, diagonals or company text in the cell. The week
@@ -681,6 +709,7 @@
         return `<span class="p2-week-entry" data-p2="week-entry" style="--entry-color:${escapeHtml(colour)}"><i aria-hidden="true"></i><span class="p2-week-entry-main"><strong>${escapeHtml(e.company || e.entry_type || 'Entry')}</strong><small>${escapeHtml(meta)}</small></span></span>`;
       }).join('') + (visibleEntries.length > 4 ? `<span class="p2-week-more" data-p2="week-more">+${visibleEntries.length - 4} more</span>` : '') : '';
       return `<button type="button" class="${cls}" ${week ? 'data-p2="week-day" ' : ''}data-date="${dateStr}" aria-label="${escapeHtml(aria)}">
+          ${travelLines}
           ${week ? `<span class="p2-week-dow" aria-hidden="true">${date.toLocaleDateString('en-AU', { weekday: 'short' })}</span>` : ''}
           <span class="ad-num">${date.getDate()}${holidayName ? '<span class="hol-dot" aria-hidden="true"></span>' : ''}</span>
           ${bs ? `<span class="bs-shadow" aria-hidden="true">${bs.day}</span>` : ''}
@@ -707,7 +736,7 @@
       const next = new Date(state.year, state.month + 1, d);
       cells.push(cellHtml(fmtDate(next.getFullYear(), next.getMonth(), next.getDate()), true));
     }
-    return { myName, personNames, personDayCounts, filteredByDate, companyLegend, monthLegend, bothOffDays, cells, cellHtml, first, todayStr };
+    return { myName, personNames, personDayCounts, filteredByDate, travels, companyLegend, monthLegend, bothOffDays, cells, cellHtml, first, todayStr };
   }
 
   // Company names known from shifts and saved colours, de-duplicated case-insensitively.
@@ -844,7 +873,7 @@
       : model.personNames.map(name => ({ name, hex: window.DB.memberColor(name) }));
     const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span>'
       + (state.showHolidays ? '<span class="legend-item" data-p2="legend-holiday"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' : '')
-      + '<span class="legend-item">🎂 Birthday</span><span class="legend-item">🎉 Event</span>' + legendEntries.slice(0, 8)
+      + '<span class="legend-item">🎂 Birthday</span><span class="legend-item">🎉 Event</span><span class="legend-item">✈ Travel</span>' + legendEntries.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
       .join('') + (legendEntries.length > 8 ? `<span class="legend-item legend-more">+${legendEntries.length - 8} more</span>` : '');
     const slot = slotOf(container, 'calendar');
@@ -864,6 +893,15 @@
     const selectedHoliday = state.showHolidays ? window.Region.holidayName(state.selectedDate) : '';
 
     const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
+    const selectedTravels = (model.travels || []).filter(t => travelSegment(t, state.selectedDate));
+    const travelCards = selectedTravels.map(t => { const canEdit = travelCanEdit(t, myName);
+      const days = dayDiff(t.start, t.end) + 1;
+      return `<div class="shift-row travel-row" data-travel-row="${escapeHtml(t.id)}" style="--member:${window.DB.memberColor(t.person)};border-left:4px solid ${window.DB.memberColor(t.person)};">
+        <div class="shift-meta"><div class="shift-title-line"><strong>✈ ${escapeHtml(t.person || 'Household')}</strong>
+        <span class="tag-pill company-pill">${escapeHtml(t.title || 'Travel')}</span></div>
+        <span class="shift-label">${escapeHtml(rangeDateLabel(t.start, t.end))} · ${days} day${days === 1 ? '' : 's'}${t.destination ? ' · ' + escapeHtml(t.destination) : ''}${state.selectedDate === t.start ? ' · departs' : state.selectedDate === t.end && t.end !== t.start ? ' · returns' : ''}</span></div>
+        ${canEdit ? `<div class="shift-actions"><button type="button" class="btn-ghost" data-travel-edit="${escapeHtml(t.id)}">Edit</button><button type="button" class="btn-ghost" data-travel-del="${escapeHtml(t.id)}">Delete</button></div>` : '<span class="shift-viewonly">View only</span>'}
+      </div>`; }).join('');
 
     const activeShift = selectedShifts.find((s) => s.id === state.selectedShiftId) || null;
 
@@ -878,6 +916,7 @@
         ${selectedHoliday ? `<div class="holiday-banner" data-p2="holiday-banner"><span class="hol-dot" aria-hidden="true"></span>Public holiday · ${escapeHtml(selectedHoliday)}</div>` : ''}
         ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so every device can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
 
+        ${travelCards ? `<div class="travel-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">${travelCards}</div>` : ''}
         <div id="shift-list" style="display:flex;flex-direction:column;gap:8px;">
           ${
             selectedShifts.length
@@ -992,6 +1031,14 @@
             <input id="shift-company" list="company-suggestions" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Rose Lodge" required />
             <datalist id="company-suggestions"></datalist>
           </div>
+          <div class="field full travel-field hidden" id="travel-person-field">
+            <label for="travel-person">Who is travelling?</label>
+            <select id="travel-person"></select>
+          </div>
+          <div class="field full travel-field hidden" id="travel-destination-field">
+            <label for="travel-destination">Destination (optional)</label>
+            <input id="travel-destination" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="e.g. Nepal" />
+          </div>
           <label class="allday-toggle hidden" id="shift-allday-wrap"><input type="checkbox" role="switch" aria-label="All day" id="shift-allday" /><span>All day <small>(no start / end time)</small></span></label>
           <div class="field full shift-range-field" id="shift-range-field">
             <div class="shift-range-head">
@@ -1044,7 +1091,7 @@
   }
 
   // Forget what was typed. The next paint builds a clean form.
-  function resetAddForm() {
+  function resetAddForm() { state.editingTravelId = null;
     const slot = document.querySelector('#view-roster [data-slot="add"]');
     if (!slot) return;
     slot.__owner = null;
@@ -1072,6 +1119,10 @@
     }
     if (window.UI.isOpen('shift') !== card.classList.contains('is-open')) addSheet?.open();
 
+    const personSel = card.querySelector('#travel-person');
+    if (personSel) { const names = model.personNames?.length ? model.personNames : [myName];
+      const html = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (personSel.innerHTML !== html) { const cur = personSel.value; personSel.innerHTML = html; personSel.value = names.includes(cur) ? cur : myName; } }
     const badge = card.querySelector('.person-lock');
     badge.style.setProperty('--member', window.DB.memberColor(myName));
     badge.textContent = `as ${myName}`;
@@ -1267,7 +1318,24 @@
   function updateRangePreview() {
     const container = rootEl(); if (!container) return;
     const preview = container.querySelector('#shift-range-preview'); if (!preview) return;
-    const isShift = (container.querySelector('#shift-type')?.value || 'Shift') === 'Shift';
+    const typeVal = container.querySelector('#shift-type')?.value || 'Shift';
+    const isShift = typeVal === 'Shift';
+    if (typeVal === 'Travel') {
+      const from = container.querySelector('#shift-date-from')?.value || state.selectedDate;
+      const to = container.querySelector('#shift-date-to')?.value || from;
+      const save = container.querySelector('#shift-save-btn');
+      if (!validDateStr(from) || !validDateStr(to) || to < from) {
+        preview.textContent = 'Return date must be on or after the depart date.';
+        preview.classList.add('is-error');
+        if (save && !state.saving) save.textContent = 'Save travel';
+        return;
+      }
+      preview.classList.remove('is-error');
+      const days = dayDiff(from, to) + 1;
+      preview.textContent = `✈ ${rangeDateLabel(from, to)} · ${days} day${days === 1 ? '' : 's'}`;
+      if (save && !state.saving) save.textContent = state.editingTravelId ? 'Save travel' : 'Add travel';
+      return;
+    }
     const fromEl = container.querySelector('#shift-date-from');
     const toEl = container.querySelector('#shift-date-to');
     const toggle = container.querySelector('#shift-range-toggle');
@@ -1319,7 +1387,30 @@
       if (isShift && allDayBox) allDayBox.checked = false;
       const hideTimes = !isShift && Boolean(allDayBox?.checked);
       container.querySelectorAll('#shift-form [data-time-field]').forEach(el => el.classList.toggle('hidden', hideTimes));
-      container.querySelector('#shift-range-field')?.classList.toggle('hidden', !isShift);
+      const isTravel = meta.value === 'Travel';
+      container.querySelectorAll('.travel-field').forEach(el => el.classList.toggle('hidden', !isTravel));
+      if (input) input.required = !isTravel;
+      if (lbl && isTravel) lbl.textContent = 'Trip title (optional)';
+      const rangeField = container.querySelector('#shift-range-field');
+      rangeField?.classList.toggle('hidden', !(isShift || isTravel));
+      rangeField?.querySelector('.shift-range-toggle')?.classList.toggle('hidden', isTravel);
+      if (isTravel) {
+        const toggle = container.querySelector('#shift-range-toggle');
+        if (toggle) toggle.checked = true;
+        container.querySelector('#shift-date-to-wrap')?.removeAttribute('hidden');
+        const fromL = container.querySelector('label[for="shift-date-from"]');
+        const toL = container.querySelector('label[for="shift-date-to"]');
+        if (fromL) fromL.textContent = 'Depart';
+        if (toL) toL.textContent = 'Return';
+        const toEl = container.querySelector('#shift-date-to');
+        const fromEl = container.querySelector('#shift-date-from');
+        if (toEl && fromEl && (!toEl.value || toEl.value < fromEl.value)) toEl.value = fromEl.value;
+      } else {
+        const fromL = container.querySelector('label[for="shift-date-from"]');
+        const toL = container.querySelector('label[for="shift-date-to"]');
+        if (fromL) fromL.textContent = 'From';
+        if (toL) toL.textContent = 'To';
+      }
       updateRangePreview();
   }
 
@@ -1448,6 +1539,57 @@
     await render();
   }
 
+  function submitTravel(container, title, label) {
+    const person = container.querySelector('#travel-person')?.value || window.DB.currentPersonName;
+    const destination = container.querySelector('#travel-destination')?.value.trim() || '';
+    const start = container.querySelector('#shift-date-from')?.value || state.selectedDate;
+    const end = container.querySelector('#shift-date-to')?.value || start;
+    if (!validDateStr(start) || !validDateStr(end) || end < start) { showRosterError(new Error('Return date must be on or after the depart date.')); return; }
+    if (dayDiff(start, end) > 366) { showRosterError(new Error('Travel range is too long (max 1 year).')); return; }
+    const me = window.DB.currentPersonName;
+    const editingId = state.editingTravelId;
+    window.LifeView.mutate(d => {
+      d.travels = d.travels || [];
+      if (editingId) { const t = d.travels.find(x => x.id === editingId);
+        if (t && travelCanEdit(t, me)) Object.assign(t, { person, title: title || 'Travel', destination, start, end, label, at: Date.now() }); }
+      else d.travels.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        person, title: title || 'Travel', destination, start, end, label, createdBy: me, at: Date.now() });
+    });
+    state.editingTravelId = null;
+    state.selectedDate = start; syncFromSelected();
+    window.UI.setOpen('shift', false);
+    rootEl().querySelector('[data-slot="add"]').__owner = null;
+    paint();
+    window.UI.notify(editingId ? 'Travel updated.' : `✈ ${person} travelling ${rangeDateLabel(start, end)}.`);
+  }
+  function openTravelForm(travel) {
+    state.editingTravelId = travel?.id || null;
+    if (travel) { state.selectedDate = travel.start; syncFromSelected(); }
+    paint();
+    const container = rootEl();
+    const select = container.querySelector('#shift-type');
+    if (select) { select.value = 'Travel';
+      container.querySelectorAll('[data-type-chip]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.typeChip === 'Travel'))); }
+    const set = (sel, v) => { const el = container.querySelector(sel); if (el) el.value = v; };
+    set('#shift-company', travel?.title && travel.title !== 'Travel' ? travel.title : '');
+    set('#travel-destination', travel?.destination || '');
+    set('#travel-person', travel?.person || window.DB.currentPersonName);
+    set('#shift-date-from', travel?.start || state.selectedDate);
+    set('#shift-date-to', travel?.end || travel?.start || state.selectedDate);
+    set('#shift-label', travel?.label || '');
+    applyAddFormType(true);
+    window.UI.setOpen('shift');
+  }
+  async function deleteTravel(id) {
+    const t = allTravels().find(x => x.id === id);
+    if (!t || !travelCanEdit(t, window.DB.currentPersonName)) return;
+    if (!await window.UI.confirm(`Delete ${t.person}'s travel ${rangeDateLabel(t.start, t.end)}?`)) return;
+    window.LifeView.mutate(d => { window.LifeView.markGone?.(d, 'travels', id, true);
+      d.travels = (d.travels || []).filter(x => x.id !== id); });
+    paint();
+    window.UI.notify('Travel deleted.');
+  }
+
   async function submitNewShift(e) {
     const container = rootEl();
     e.preventDefault();
@@ -1458,6 +1600,7 @@
     const start_time = allDay ? '' : readTime12('start', container);
     const end_time = allDay ? '' : readTime12('end', container);
     const label = container.querySelector('#shift-label').value.trim();
+    if (entry_type === 'Travel') { submitTravel(container, company, label); return; }
     if (!company) return;
     // Shift: From date, plus every day to the To date when "Several days" is on
     // (weekly repeat applies only to a single-day shift). Events stay single-day.
@@ -1834,7 +1977,9 @@
     on('click', async e => {
       if (dragSwiped) { dragSwiped = false; e.preventDefault(); return; }
       let el;
-      if ((el = hit(e, '.cal-day'))) {
+      if ((el = hit(e, '[data-travel-edit]'))) { const t = allTravels().find(x => x.id === el.dataset.travelEdit); if (t) openTravelForm(t); }
+      else if ((el = hit(e, '[data-travel-del]'))) deleteTravel(el.dataset.travelDel);
+      else if ((el = hit(e, '.cal-day'))) {
         if (held) { e.preventDefault(); held = false; return; }
         tapDay(el, e);
       } else if ((el = hit(e, '[data-stat-filter]'))) {
@@ -2002,6 +2147,7 @@
     syncFromSelected();
   }
 
+  const openTravel = () => openTravelForm(null);
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
   const openEdit = (date, id) => { goTo(date); state.selectedShiftId = id; state.editingShiftId = id; if (document.querySelector('#view-roster [data-slot="calendar"]')) paint(); };
 
@@ -2031,5 +2177,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, setLayer, layers: () => ({ company: state.showCompany, bs: state.showBs, holidays: state.showHolidays }), weekStartFor, freeTogetherDays, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openTravel, openEdit, travelSegment, travelLanes, travelCanEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, setLayer, layers: () => ({ company: state.showCompany, bs: state.showBs, holidays: state.showHolidays }), weekStartFor, freeTogetherDays, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

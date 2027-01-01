@@ -58,8 +58,8 @@ test('range: form wiring — From/To, Several days toggle, preview, save flow', 
   assert.match(js, /id="shift-range-preview" aria-live="polite"/);
   assert.match(js, /shift\$\{dates\.length === 1 \? '' : 's'\} · \$\{rangeDateLabel\(from, to\)\}/);
   assert.match(js, /Save \$\{dates\.length\} shifts/);
-  // Events unchanged single-day; range field hidden for non-Shift types.
-  assert.match(js, /shift-range-field'\)\?\.classList\.toggle\('hidden', !isShift\)/);
+  // Events single-day; range field for Shift + Travel (v254) only.
+  assert.match(js, /rangeField\?\.classList\.toggle\('hidden', !\(isShift \|\| isTravel\)\)/);
   assert.match(js, /let dates = \[state\.selectedDate\]/);
   // Duplicates skipped + reported; conflicts pre-checked; rollback on partial failure.
   assert.match(js, /some\(existing => isExactShiftDuplicate\(existing, candidate\)\)\) \{ skipped \+= 1; continue; \}/);
@@ -74,7 +74,7 @@ test('range: form wiring — From/To, Several days toggle, preview, save flow', 
   // Theme-token styling for the range field.
   assert.match(css, /\.shift-range-toggle \{[^}]*border:1px solid var\(--sun-line\)/);
   assert.match(css, /\.shift-range-preview\.is-error \{ color:var\(--danger\)/);
-  assert.match(read('sw.js'), /couple-pwa-v253/);
+  assert.match(read('sw.js'), /couple-pwa-v254/);
 });
 
 test('calendar: no dash/bar line under any date, dots only', () => {

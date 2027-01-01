@@ -21,8 +21,8 @@ test('v247 due rows cannot collide or clip Mark paid',()=>{
  assert.match(css,/\.hm-dues-totals\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)\}/);
  assert.match(css,/\.hm-due-row\{grid-template-columns:40px minmax\(0,1fr\) minmax\(0,auto\)/);
  assert.match(css,/\.hm-due-paid\{justify-self:end;width:auto;max-width:100%;overflow:visible/);
- assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v253/);
- assert.match(fs.readFileSync('js/account.js','utf8'),/APP_VERSION = 'v253'/);
+ assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v254/);
+ assert.match(fs.readFileSync('js/account.js','utf8'),/APP_VERSION = 'v254'/);
 });
 
 test('v247 desktop-shell cascade cannot re-half Today at 900-1099',()=>{

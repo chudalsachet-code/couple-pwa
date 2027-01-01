@@ -100,6 +100,7 @@ function quickAdd(){
   ['🍽 Food',()=>window.FoodView?.open?.()],
   ['💛 Date spot',()=>{window.LifeView?.openDates?.();
     setTimeout(()=>document.querySelector('[data-spot-form]')?.scrollIntoView({block:'center'}),80)}],
+  ['✈ Travel',()=>openHostSheet('view-roster',()=>window.RosterView?.render?.(),()=>window.RosterView?.openTravel?.(),'shift')],
   ['＋ Pay received',()=>{const wrap=document.createElement('div');
     wrap.innerHTML=window.ActualPay?.formHtml?.()||'';
     const done=()=>{window.removeEventListener('actualpay:changed',done);close()};

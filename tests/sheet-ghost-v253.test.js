@@ -55,6 +55,6 @@ test('v253 drag-down dismiss form + rd sheets, snap back small pull',()=>{
   assert.match(ui,/bar\.addEventListener\('pointermove'/);
   assert.match(ui,/closest\('button,input,select,textarea,a'\)/); // bar buttons keep taps
   assert.match(rd,/head\.addEventListener\('pointermove'/);
-  assert.match(read('sw.js'),/couple-pwa-v253/);
-  assert.match(read('js/account.js'),/APP_VERSION = 'v253'/);
+  assert.match(read('sw.js'),/couple-pwa-v254/);
+  assert.match(read('js/account.js'),/APP_VERSION = 'v254'/);
 });

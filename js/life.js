@@ -12,7 +12,7 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, dateSpots: [], monitors: [], actualPay: [], todayFilters: { assignee: 'all', showCompletedToday: false }, removed: {}, pendingSync: false, syncAt: 0 });
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, dateSpots: [], monitors: [], actualPay: [], travels: [], todayFilters: { assignee: 'all', showCompletedToday: false }, removed: {}, pendingSync: false, syncAt: 0 });
   // v228 perf: parsed life blob cached in memory (was JSON.parse of the
   // whole blob per section per render, ~7x on Bills). Key-scoped so a
   // user/household switch never serves the previous scope.
@@ -22,7 +22,7 @@
     try { loadCache = { ...blank(), ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch (_) { loadCache = blank(); }
     loadCacheKey = k; return loadCache; }
   // Stamp edited items so the newer version wins when two phones are merged.
-  const EDITABLE = ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay'];
+  const EDITABLE = ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay','travels'];
   function stampEdits(d) {
     let prev; try { prev = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (_) { return; }
     const plain = x => JSON.stringify({ ...x, at: 0 });
@@ -62,13 +62,13 @@
   }
   function mergeLife(local, remote) {
     const out = { ...blank(), ...local };
-    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay']) {
+    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay','travels']) {
       const seen = new Map((out[k] || []).map(x => [x.id, x]));
       (remote?.[k] || []).forEach(x => { if (x?.id && (!seen.has(x.id) || (x.at || 0) > (seen.get(x.id).at || 0))) seen.set(x.id, x); });
       out[k] = [...seen.values()];
     }
     out.removed = mergeRemoved(local.removed, remote?.removed);
-    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
+    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay','travels']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
     out.budgets = { ...(remote?.budgets || {}), ...(local.budgets || {}) };
     Object.keys(out.budgets).forEach(c => { if (out.removed[goneKey('budgets', c)]?.gone) delete out.budgets[c]; });
     out.free = { ...(remote?.free || {}), ...(local.free || {}) };

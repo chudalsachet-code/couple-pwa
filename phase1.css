@@ -547,3 +547,17 @@ html body .rd-sheet>h2{touch-action:none;cursor:grab;padding-top:10px}
  body:has(.form-sheet.is-open,.edit-shift-form,.rd-sheet,.theme-sheet,.ui-sheet-backdrop,.time-modal,.ui-confirm) .app-header{
   z-index:30!important}
 }
+
+/* v254 travel range: thin dotted line + planes overlay INSIDE the
+   existing calendar cell — absolute, so box size never increases. */
+#view-roster .cal-day{position:relative}
+#view-roster .travel-line{position:absolute;left:0;right:0;top:calc(2px + var(--travel-lane,0)*5px);height:0;border-top:2px dotted var(--travel-color,var(--p1-accent));pointer-events:none;z-index:2}
+#view-roster .travel-line.is-start{left:50%}
+#view-roster .travel-line.is-end{right:50%}
+#view-roster .travel-line.is-single{left:22%;right:22%}
+#view-roster .travel-plane{position:absolute;top:-7px;font-style:normal;font-size:10px;line-height:1;color:var(--travel-color,var(--p1-accent))}
+#view-roster .travel-plane.is-start{left:-6px;transform:rotate(45deg)}
+#view-roster .travel-plane.is-end{right:-6px;transform:rotate(45deg)}
+#view-roster .travel-line.is-single .travel-plane.is-start{left:-8px}
+#view-roster .travel-line.is-single .travel-plane.is-end{right:-8px}
+#view-roster .p2-week-day .travel-line{top:calc(2px + var(--travel-lane,0)*5px)}
