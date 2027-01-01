@@ -53,6 +53,6 @@ test('all conflict paths use decision; listShifts syncs Shift colours only; v234
   assert.match(r, /if \(!decision\?\.block\) return null;/);
   assert.doesNotMatch(r, /companyColorConflict\?\.\(color\.hex, currentCompany/);
   assert.match(db, /if \(\(s\.entry_type \|\| 'Shift'\) !== 'Shift'\) return;\s+const k = \(s\.company/);
-  assert.match(read('sw.js'), /couple-pwa-v241/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v241'/);
+  assert.match(read('sw.js'), /couple-pwa-v242/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v242'/);
 });

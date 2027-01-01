@@ -159,3 +159,14 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
  .phase1-nav .nav-item{border-radius:20px;min-height:56px}
  .phase1-nav .nav-item.active{background:color-mix(in srgb,var(--p1-accent) 22%,transparent)}
 }
+
+/* v242: compact edit controls, Ask AI above nav capsule, toggle visible */
+#view-home .bento-edit .bento-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:100%;box-sizing:border-box;padding:2px}
+#view-home .bento-head h2{flex:1;min-width:0;margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-home .bento-move{display:flex;flex:0 0 auto;gap:6px;align-items:center}
+#view-home .bento-move button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:999px;font-size:15px;line-height:1;display:grid;place-items:center;box-sizing:border-box}
+#view-home .bento-move button[data-bento-hide]{width:auto;padding:0 14px;font-size:14px;font-weight:650}
+#view-home .bento-card{max-width:100%;box-sizing:border-box;overflow:hidden}
+.p1-today-toggle{display:flex;position:sticky;top:calc(var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) + 8px);z-index:20;margin:0 0 12px}
+@media(min-width:900px){.p1-today-toggle{top:72px}}
+@media(max-width:899px){.ai-widget-root{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;right:max(16px,env(safe-area-inset-right,0px))}}

@@ -261,7 +261,12 @@
   let bootedTab = false;
   async function switchTabInner(tab) {
     const safeTab = TABS.includes(tab) ? tab : 'roster';
-    if (bootedTab && safeTab === currentTab && !$('view-' + safeTab)?.classList.contains('hidden')) return;
+    // v242: tapping any tab (incl. re-tapping the active one) goes to top.
+    if (bootedTab && safeTab === currentTab && !$('view-' + safeTab)?.classList.contains('hidden')) {
+      window.UI?.closeAllSheets?.(); window.AIWidget?.close?.();
+      window.scrollTo({ top: 0, left: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      return;
+    }
     const seq = ++switchSeq;
     // Nothing floats across a tab switch: sheets, More menu, AI chat and
     // the keyboard all close first, so pages never overlap or ghost.
@@ -269,6 +274,7 @@
     window.AIWidget?.close?.();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     currentTab = safeTab;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); // v242 top, no ghost
     setHeaderDate();
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
 
@@ -300,6 +306,7 @@
       await renderTab(safeTab);
     }
     if(seq!==switchSeq) return; TABS.forEach(n=>$(`view-${n}`)?.classList.toggle('hidden',n!==safeTab)); bootedTab = true;
+    if (window.scrollY > 1) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     window.UI?.syncLock();
   }
 

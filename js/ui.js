@@ -73,7 +73,7 @@
     { id: 'claymorphism', name: 'Claymorphism', note: 'Material · puffy playful', sw: ['#FFF0E6', '#E85D3D', '#FFFFFF'], bg: ['#FFF0E6', '#261612'] },
     { id: 'ios', name: 'iOS Native Glass', sw: ['#F2F2F7', '#0066D6', '#30D158'], bg: ['#F2F2F7', '#000000'] }
   ];
-  /* v241 Phase 1: Colour x Design x Mode, independent.
+  /* v242 Phase 1: Colour x Design x Mode, independent.
      Colour = palette, Design = morphism depth, Mode = light/dark/system
      (data-theme stays the resolved light/dark every legacy sheet keys on;
      design rides data-design + data-palette for the material layer). */
@@ -1381,12 +1381,12 @@
     for(const nn of newKids){
       const k=nodeKey(nn);let match=k?keyed.get(k):null;if(match)keyed.delete(k);
       if(match&&match.parentNode!==oldParent)match=null;
-      while(cursor&&cursor.nodeType===1&&cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill'))cursor=cursor.nextSibling;
+      while(cursor&&cursor.nodeType===1&&cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.p1-today-toggle,.p1-dashboard'))cursor=cursor.nextSibling;
       if(!match&&cursor&&cursor.nodeType===nn.nodeType&&cursor.nodeName===nn.nodeName&&!nodeKey(cursor))match=cursor;
       if(match){if(match!==cursor)oldParent.insertBefore(match,cursor);cursor=morphNode(match,nn).nextSibling;}
       else{const fresh=nn.cloneNode(true);oldParent.insertBefore(fresh,cursor);}
     }
-    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
+    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.p1-today-toggle,.p1-dashboard')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
   }
   function setHTML(el, html) {
     if (!el||el.__html===html) return false;

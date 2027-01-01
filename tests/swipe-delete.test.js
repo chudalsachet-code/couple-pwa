@@ -97,8 +97,8 @@ test('one open, intent lock, scroll/tab close, keyboard, hover, reduced motion',
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v241/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v241'/);
+  assert.match(read('sw.js'), /couple-pwa-v242/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v242'/);
 });
 
 test('v209 right drag clamped, cancel resets, close resets any offset', () => {
@@ -107,7 +107,7 @@ test('v209 right drag clamped, cancel resets, close resets any offset', () => {
   assert.doesNotMatch(ui, /raw \* 0\.25/);
   assert.match(ui, /Only one shell can be open/);
   assert.match(ui, /addEventListener\('pointercancel', \(e\) => \{[\s\S]*?setSwipeOffset\(drag\.shell, 0\)/);
-  assert.match(read('sw.js'), /couple-pwa-v241/);
+  assert.match(read('sw.js'), /couple-pwa-v242/);
 });
 
 test('v209 no pinch zoom', () => {
