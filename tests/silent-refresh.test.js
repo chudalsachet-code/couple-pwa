@@ -49,6 +49,6 @@ test('tapping the current tab does nothing; realtime coalesces', () => {
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v240/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v240'/);
+  assert.match(read('sw.js'), /couple-pwa-v241/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v241'/);
 });

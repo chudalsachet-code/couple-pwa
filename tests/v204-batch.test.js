@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
-test('SW v240',()=>{assert.match(read('sw.js'),/couple-pwa-v240/);assert.match(read('js/account.js'),/APP_VERSION = 'v240'/);});
+test('SW v241',()=>{assert.match(read('sw.js'),/couple-pwa-v241/);assert.match(read('js/account.js'),/APP_VERSION = 'v241'/);});
 test('income survives logout, backfills to table, partner read-only RLS + grants',()=>{
   const db=read('js/db.js');assert.match(db,/!k\.endsWith\('_my_income'\)/);
   assert.match(db,/push my on-device income up once/);

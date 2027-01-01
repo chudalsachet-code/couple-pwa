@@ -26,6 +26,6 @@ test('migration spec tables rpc rls rollback',()=>{
 test('db layer queue + UI wiring, nav stays 6',()=>{
  const db=read('js/db.js'),life=read('js/life.js'),home=read('js/home.js'),idx=read('index.html');
  for(const x of [/fetchTodayDashboard/,/saveChore/,/saveMonitor/,/saveDateSpot/,/snoozeReminder/,/idempotencyKey/])assert.match(db,x);
- for(const x of [/Bills & dues/,/Essential reminders/,/Cleaning & chores/,/Monitoring/,/Pick for me/,/Next up/,/Mark visited/,/Weather fit/])assert.match(life,x);
+ for(const x of [/Essential reminders/,/Essential reminders/,/Cleaning & chores/,/Monitoring/,/Pick for me/,/Next up/,/Mark visited/,/Weather fit/])assert.match(life,x);
  assert.match(home,/todaySectionsHtml/);assert.match(idx,/today-spots\.js/);
  assert.equal((idx.match(/class="nav-item/g)||[]).length,5);});

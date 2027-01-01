@@ -73,7 +73,7 @@
     { id: 'claymorphism', name: 'Claymorphism', note: 'Material · puffy playful', sw: ['#FFF0E6', '#E85D3D', '#FFFFFF'], bg: ['#FFF0E6', '#261612'] },
     { id: 'ios', name: 'iOS Native Glass', sw: ['#F2F2F7', '#0066D6', '#30D158'], bg: ['#F2F2F7', '#000000'] }
   ];
-  /* v240 Phase 1: Colour x Design x Mode, independent.
+  /* v241 Phase 1: Colour x Design x Mode, independent.
      Colour = palette, Design = morphism depth, Mode = light/dark/system
      (data-theme stays the resolved light/dark every legacy sheet keys on;
      design rides data-design + data-palette for the material layer). */

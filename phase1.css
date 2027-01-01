@@ -120,3 +120,42 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
  #view-home .bento-card{grid-column:1/-1;width:100%}}
 .bento-card.p1-dragging{opacity:.85;transform:scale(1.015);z-index:5;position:relative}
 @media(prefers-reduced-motion:reduce){.nav-quick-plus,.bento-card{transition:none;animation:none}}
+
+/* v241 Glance tidy: separate calm cards, no mega-card/overlap */
+#view-home .bento-grid{display:grid;gap:12px}
+#view-home .bento-card{display:grid;gap:12px;align-content:start;min-width:0}
+#view-home .bento-head{display:none}
+#view-home .bento-edit .bento-head{display:flex;margin:0;padding:4px 2px}
+#view-home .hm-card,#view-home .hm-hero,#view-home .bento-pulse{margin:0;padding:16px;border-radius:18px;box-sizing:border-box;min-width:0}
+#view-home .hm-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+#view-home .hm-card-head h2{margin:0;font-size:17px;line-height:1.25}
+#view-home .hm-focus-grid{gap:10px;margin:0}
+#view-home .life-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:2px}
+#view-home .life-chip{min-height:44px;padding:0 16px;border-radius:999px}
+#view-home .hm-today-sec .life-row{padding:10px 0}
+#view-home .today-add{margin-top:10px}
+#view-home .today-add summary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--sun-line);background:var(--sun-recess);color:var(--sun-ink);font-weight:650;cursor:pointer;list-style:none}
+#view-home .today-add summary::-webkit-details-marker{display:none}
+#view-home .today-add .life-form{margin-top:10px;display:grid;gap:8px}
+:root[data-theme="dark"] #view-home .hm-card{background:linear-gradient(165deg,rgba(20,52,54,.92),rgba(13,34,40,.96));border:1px solid rgba(94,200,188,.22)}
+:root[data-color="teal"] .phase1-nav .nav-item.active .nav-ico,:root[data-color="teal"] .phase1-nav .nav-item[aria-current="page"] .nav-ico{background:var(--p1-accent);color:#06231f}
+.phase1-nav .nav-quick-plus{background:linear-gradient(160deg,var(--p1-accent),var(--p1-hero));color:#fff}
+#ai-widget-launcher{display:inline-flex;align-items:center;gap:6px;width:auto!important;height:48px!important;min-height:48px;padding:0 14px 0 8px;border-radius:999px;background:linear-gradient(160deg,var(--p1-accent),var(--p1-hero));color:#fff}
+#ai-widget-launcher .ai-widget-launcher-icon{width:34px;height:34px;display:grid;place-items:center;overflow:hidden}
+#ai-widget-launcher svg{width:34px;height:34px}
+.ai-widget-root{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+
+/* v241 prototype fidelity: Teal Liquid Glance */
+:root[data-color="teal"][data-design="liquid-glass"] body{background:radial-gradient(120% 60% at 85% -10%,rgba(45,212,191,.28),transparent 60%),radial-gradient(100% 50% at 0% 110%,rgba(13,148,136,.22),transparent 55%),var(--sun-bg)}
+#view-home .home-page{display:grid;gap:12px;padding:4px 2px 96px}
+.p1-today-toggle{border-radius:999px;padding:4px;background:color-mix(in srgb,var(--p1-accent) 14%,var(--sun-card));border:1px solid color-mix(in srgb,var(--p1-accent) 28%,transparent)}
+.p1-today-toggle button{min-height:44px;border-radius:999px}
+.p1-today-toggle button[aria-pressed="true"]{background:linear-gradient(160deg,var(--p1-accent),var(--p1-hero));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.22)}
+#view-home .hm-hero{border-radius:24px;padding:20px;background:linear-gradient(150deg,#14b8a6,#0f766e 55%,#134e4a);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18),0 16px 36px rgba(13,148,136,.30)}
+#view-home .hm-hero *{color:inherit}
+#view-home .hm-card{border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 28px rgba(0,0,0,.14)}
+@media(max-width:899px){
+ .app-shell nav.bottom-nav.phase1-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;border-radius:28px;padding:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 18px 40px rgba(0,0,0,.32)}
+ .phase1-nav .nav-item{border-radius:20px;min-height:56px}
+ .phase1-nav .nav-item.active{background:color-mix(in srgb,var(--p1-accent) 22%,transparent)}
+}

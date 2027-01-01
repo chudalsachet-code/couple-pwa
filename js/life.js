@@ -263,7 +263,7 @@
     const agg = window.TodaySpots ? window.TodaySpots.aggregateToday({ bills, reminders, chores: d.chores, monitors: d.monitors || [] }, t, f)
       : { bills: [], reminders: [], cleaning: [], monitors: [] };
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const sec = (title, rows, empty) => `<div class="hm-today-sec"><h3>${title}</h3>${rows || `<p class="mini-empty">${empty}</p>`}</div>`;
+    const sec = (title, rows, empty) => rows ? `<section class="hm-card hm-today-sec"><div class="hm-card-head"><h2>${title}</h2></div>${rows}</section>` : (empty ? '' : '');
     const billRows = agg.bills.slice(0,5).map(b => row(`${b.isOverdue ? '⚠ ' : ''}${esc(b.title)}`, `${label(b.dueDate)} · ${money(b.amount)}`,
       `<button type="button" class="btn-ghost" data-pay-due="${esc(b.id)}">Mark paid</button>`)).join('');
     const remRows = agg.reminders.slice(0,5).map(r => row(esc(r.title), esc(String(r.dueAt).slice(0,16).replace('T',' ')),
@@ -271,24 +271,24 @@
     const choreRows = agg.cleaning.slice(0,6).map(c => row(`${c.doneOn === t ? '✓ ' : ''}${esc(c.name || c.title)}`,
       `${esc(c.area || 'Home')} · ${esc(c.who || c.assignee || 'Either')}${c.nextDueDate ? ' · due ' + label(c.nextDueDate) : ''}`,
       `<button type="button" class="btn-ghost" data-life-chore="${c.id}">${c.doneOn === t ? 'Undo' : 'Done'}</button>`)).join('')
-      + `<form class="life-form" data-today-chore-form><input name="name" required maxlength="60" placeholder="New chore e.g. Bathroom" aria-label="Chore name">
+      + `<details class="today-add"><summary>+ Add chore</summary><form class="life-form" data-today-chore-form><input name="name" required maxlength="60" placeholder="New chore e.g. Bathroom" aria-label="Chore name">
          <select name="area" aria-label="Area">${['kitchen','bathroom','laundry','floors','outdoor','other'].map(a=>`<option>${a}</option>`).join('')}</select>
          <select name="cadence" aria-label="How often">${['daily','weekly','biweekly','monthly','once'].map(a=>`<option ${a==='weekly'?'selected':''}>${a}</option>`).join('')}</select>
-         <button class="btn-primary" type="submit">Add chore</button></form>`;
+         <button class="btn-primary" type="submit">Add chore</button></form></details>`;
     const monRows = agg.monitors.slice(0,6).map(m => row(esc(m.title),
       `${esc(m.category || 'home')} · ${esc(m.lastStatus || m.status || 'ok')}${m.nextCheckDate ? ' · check ' + label(m.nextCheckDate) : ''}`,
       `<button type="button" class="btn-ghost" data-today-monitor-ok="${m.id}">Checked OK</button>
        <button type="button" class="btn-ghost" data-today-monitor-action="${m.id}">Needs attention</button>
        <button type="button" class="btn-ghost life-del" data-today-monitor-del="${m.id}">Delete</button>`)).join('')
-      + `<form class="life-form" data-today-monitor-form><input name="title" required maxlength="60" placeholder="Watch e.g. Car rego" aria-label="Monitor name">
+      + `<details class="today-add"><summary>+ Add watch</summary><form class="life-form" data-today-monitor-form><input name="title" required maxlength="60" placeholder="Watch e.g. Car rego" aria-label="Monitor name">
          <select name="category" aria-label="Category">${['home','vehicle','comms','admin','subscription'].map(a=>`<option>${a}</option>`).join('')}</select>
          <input name="days" type="number" min="1" max="365" value="7" aria-label="Check every days">
-         <button class="btn-primary" type="submit">Add watch</button></form>`;
+         <button class="btn-primary" type="submit">Add watch</button></form></details>`;
     return `${offline ? '<p class="life-note">Offline — saved on this phone, syncs later.</p>' : ''}
       <div class="life-chips" role="group" aria-label="Today filters">
         ${['all','me'].map(a => `<button type="button" class="life-chip ${(f.assignee||'all')===a?'is-on':''}" data-today-filter="${a}">${a==='all'?'Everyone':'Mine'}</button>`).join('')}
         <button type="button" class="life-chip ${f.showCompletedToday?'is-on':''}" data-today-completed aria-pressed="${!!f.showCompletedToday}">Done today</button></div>
-      ${sec('Bills & dues', billRows, 'Nothing due in 7 days.')}${sec('Essential reminders', remRows, 'Nothing due today.')}
+      ${sec('Essential reminders', remRows, 'Nothing due today.')}
       ${sec('Cleaning & chores', choreRows, '')}${sec('Monitoring', monRows, '')}`;
   }
   // ---- Shop: chores + pantry ----

@@ -211,7 +211,7 @@
     const cell = (label, n, go) => `<button type="button" class="hm-focus-cell" data-go="${go}"><span>${label}</span><strong>${n}</strong></button>`;
     return `<section class="hm-card hm-focus-card"><div class="hm-card-head"><h2>Today's home focus</h2></div>
       <div class="hm-focus-grid">${cell('Cleaning', chores, 'shopping')}${cell('Monitoring', watch, 'shopping')}${cell('Bills due', bills, 'expenses')}${cell('Reminders', rems, 'reminders')}</div>
-      ${window.LifeView?.todaySectionsHtml?.({ bills: state.recurring || [], reminders: state.reminders || [] }) || ''}</section>`;
+      </section>${window.LifeView?.todaySectionsHtml?.({ bills: state.recurring || [], reminders: state.reminders || [] }) || ''}`;
   }
 
 
