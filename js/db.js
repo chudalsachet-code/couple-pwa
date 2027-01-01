@@ -89,6 +89,7 @@
   }
 
   // Dates follow the device's calendar day, not UTC (which is "yesterday" on Australian mornings).
+  const DUPLICATE_BILL = 'A bill with this name and date is already saved. Edit that one, or use a different name.';
   function uuid() { return globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); }); }
 
   function localToday() {
@@ -1425,6 +1426,7 @@
           }
           return result;
         });
+        if (error?.code === '23505') throw new Error(DUPLICATE_BILL);
         if (error) throw new Error(`Could not save the regular bill: ${error.message}`);
       });
       await this.rememberExpenseCategory(record.category);
@@ -1547,6 +1549,7 @@
       });
       if (error) {
         if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw new Error('Regular bills are not set up in the database yet.');
+        if (error.code === '23505') throw new Error(DUPLICATE_BILL);
         throw new Error(`Could not update the regular bill: ${error.message}`);
       }
       if (!data?.length) throw new Error('That regular bill was not updated. Refresh and try again.');
@@ -1733,6 +1736,9 @@
 
     async remindDue(item, date) {
       try {
+        const title = `${item.description} is due`, at = new Date(`${date}T09:00:00`).getTime();
+        const existing = await this.listReminders().catch(() => []);
+        if ((existing || []).some(r => r.title === title && new Date(r.remind_at).getTime() === at)) return;
         await this.saveReminder({ title: `${item.description} is due`, description: window.Region.money(item.amount), remind_at: `${date}T09:00:00`, person: 'both' });
       } catch (error) { console.warn('Could not create the due-date reminder:', error); }
     },
