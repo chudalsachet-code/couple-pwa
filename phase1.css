@@ -717,14 +717,14 @@ html{background:var(--sun-paper)}
 .rd-usual-actions .btn-primary:disabled{opacity:.45}
 
 /* v257 Roster screenshot fixes: subnav clear of header, weather Now
-   readable, compact layer switches clear of Ask AI, no stat underlines. */
+   readable, compact layer switches clear of Ask AI, stat accents inset inside cards. */
 @media(max-width:699px){
  #app-screen .tab-view:not(.hidden){padding-top:12px;scroll-padding-top:12px}
  .p1-subnav{padding:6px 2px 12px;margin-top:2px;overflow:visible}
  .p1-subnav button{min-height:46px;line-height:1.25}
 }
-#view-roster .summary-strip .stat-card::after{display:none!important;content:none!important}
-#view-roster .summary-strip .stat-card{border-bottom:0!important}
+#view-roster .summary-strip .stat-card{position:relative;overflow:hidden;padding-bottom:20px!important;border-bottom:1px solid var(--line)!important}
+#view-roster .summary-strip .stat-card::after{content:""!important;display:block!important;position:absolute;left:14px;right:14px;bottom:8px;height:3px;border-radius:999px;background:var(--member,var(--accent));pointer-events:none}
 #view-roster .wx-days button.is-on{background:var(--sun-card)!important;color:var(--sun-ink)!important;opacity:1!important}
 #view-roster .wx-days button.is-on small,#view-roster .wx-days button.is-on b,
 #view-roster .wx-days button.is-on em,#view-roster .wx-days button.is-on i{color:var(--sun-ink)!important;opacity:1!important}

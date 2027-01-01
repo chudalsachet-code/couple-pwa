@@ -1,3 +1,3 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const read=f=>fs.readFileSync(f,'utf8');
 test('v234 no view transition ghost',()=>{assert.doesNotMatch(read('js/expenses.js'),/startViewTransition/);assert.doesNotMatch(read('js/ui.js'),/startViewTransition/);assert.match(read('redesign.css'),/view-transition-old\(root\).*animation:none!important/);});
-test('SW v251',()=>{assert.match(read('sw.js'),/couple-pwa-v257/);assert.match(read('js/account.js'),/APP_VERSION = 'v257'/);});
+test('SW v251',()=>{assert.match(read('sw.js'),/couple-pwa-v258/);assert.match(read('js/account.js'),/APP_VERSION = 'v258'/);});

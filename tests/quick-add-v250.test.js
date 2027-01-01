@@ -17,5 +17,5 @@ test('v250 quick add opens forms in place, no navigation',()=>{
  assert.match(read('phase1.css'),/\.tab-view\.hidden\.qa-host\{display:block!important;visibility:hidden/);
  assert.match(read('phase1.css'),/qa-host \.form-sheet\.is-open/);
  assert.match(read('js/actual-pay.js'),/formHtml\(\)/);
- assert.match(read('sw.js'),/couple-pwa-v257/);
+ assert.match(read('sw.js'),/couple-pwa-v258/);
 });
