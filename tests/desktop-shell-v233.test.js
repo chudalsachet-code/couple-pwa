@@ -47,5 +47,5 @@ test('weekKey and streak logic',()=>{
  assert.match(src,/const weekKey=/);assert.match(src,/function yearStreak/);
  // Monday key: 2027-01-01 is Friday, week starts 2026-12-28
  const d=new Date('2027-01-01T00:00:00');const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);
- assert.equal(d.toISOString().slice(0,10),'2026-12-28');
+ assert.equal([d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),'2026-12-28');
 });
