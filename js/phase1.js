@@ -208,7 +208,7 @@ document.addEventListener('click',e=>{
   if(vz){const w=WIDGETS.find(x=>x.id===vz.dataset.p1Viz);if(w)vizPicker(w)}
 });
 
-/* v244 Glance exactly once: morph/cache/premium can preserve stale nodes
+/* v245 Glance exactly once, no empty height: morph/cache/premium can preserve stale nodes
    (slot above Arrange, second home-page/bento list). Keep first of each
    section id/class, hero first, premium slot directly below hero. */
 const GLANCE_SECTIONS=['.hm-hero','.hm-dues-card','.hm-focus-card','.hm-coming-card','.hm-next7-card','.hm-recent-expenses','.hm-overview-card','.rd-safe','.rd-usuals','.rd-activity','.bento-pulse'];
@@ -225,8 +225,17 @@ function dedupeGlance(view){
   if(hero&&grid.firstElementChild!==hero)grid.prepend(hero);
   const bills=grid.querySelector('[data-bento="bills"]');
   const slot=keepFirst('[data-rd-home]',view);
-  if(slot&&hero)grid.insertBefore(slot,hero.nextSibling);
-  if(bills&&slot)grid.insertBefore(bills,slot.nextSibling);
+  // v245: dedupe/morph left empty wrappers + stale hidden attrs that
+  // occupied a huge invisible gap. Empty = removed, Glance = visible.
+  [...grid.children].forEach(n=>{
+    const body=[...n.children].filter(c=>!c.classList?.contains('bento-head'));
+    if(n!==slot&&!body.some(c=>(c.textContent||'').trim()||c.querySelector?.('button,input,select,textarea,img,svg')))n.remove();
+    else if(n!==slot){n.hidden=false;n.removeAttribute('hidden')}
+  });
+  if(slot&&!(slot.textContent||'').trim()&&!slot.querySelector('button,input,select,textarea'))slot.remove();
+  const liveSlot=grid.querySelector('[data-rd-home]');
+  if(liveSlot&&hero)grid.insertBefore(liveSlot,hero.nextSibling);
+  if(bills&&liveSlot)grid.insertBefore(bills,liveSlot.nextSibling);
   else if(bills&&hero)grid.insertBefore(bills,hero.nextSibling);
 }
 function injectToday(force){

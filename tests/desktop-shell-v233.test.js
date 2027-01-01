@@ -5,8 +5,8 @@ test('v234 shell sheet loads after redesign, gated, precached',()=>{
  assert.ok(idx.indexOf('desktop-shell.css')>idx.indexOf('redesign.css'));
  assert.match(idx,/desktop-shell\.css" media="\(min-width: 700px\)"/);
  assert.match(read('sw.js'),/desktop-shell\.css/);
- assert.match(read('sw.js'),/couple-pwa-v244/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v244'/);
+ assert.match(read('sw.js'),/couple-pwa-v245/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v245'/);
  const css=read('desktop-shell.css');
  assert.doesNotMatch(css,/@media \(max-width/);
  assert.match(css,/@media \(min-width:900px\) and \(max-width:1100px\)/);

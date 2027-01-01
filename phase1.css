@@ -285,3 +285,43 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 .p1-today-toggle .bento-tools{margin:0;display:flex}
 .p1-today-toggle .bento-tools button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--sun-ink);font:inherit;font-weight:700}
 #view-home .bento-tools:empty{display:none}
+
+/* v245: no Glance gap, reference pill exactly, Ask AI clear.
+   Gap root: empty dedupe wrappers / stale hidden / bento entrance
+   opacity left invisible cards occupying height. */
+#view-home .home-page,#view-home .bento-grid{align-content:start;grid-auto-rows:min-content;min-height:0}
+#view-home .bento-grid{gap:12px}
+#view-home .bento-card{animation:none;min-height:0;height:auto}
+#view-home .bento-card:empty,#view-home [data-rd-home]:empty{display:none!important}
+#view-home [hidden]{display:none!important}
+#view-home .bento-grid>[data-rd-home]{gap:12px;min-height:0}
+#view-home .bento-grid>[data-rd-home]>section{margin:0}
+@media(max-width:899px){
+ :root{--p1-nav-h:calc(64px + env(safe-area-inset-bottom,0px));--p1-ai-h:40px}
+ .app-shell{padding-bottom:calc(var(--p1-nav-h) + var(--p1-ai-h) + 24px)}
+ .app-shell nav.bottom-nav.phase1-nav{
+  left:18px;right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  width:auto;max-width:none;height:54px;min-height:54px;padding:0 12px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px minmax(0,1fr) minmax(0,1fr);
+  align-items:center;overflow:visible;border-radius:999px;
+  border:1px solid rgba(15,118,110,.16);
+  background:linear-gradient(180deg,#ffffff,#f4fbf9);
+  box-shadow:0 8px 24px rgba(6,35,31,.14),inset 0 1px 0 #fff}
+ :root[data-theme="dark"] .app-shell nav.bottom-nav.phase1-nav{
+  background:linear-gradient(180deg,#214845,#173633);
+  border-color:rgba(94,200,188,.22);
+  box-shadow:0 8px 24px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16)}
+ /* Reference active = teal icon + dot only. Legacy slide-pill painted
+    the grey square behind Today; it must not render in this nav. */
+ .phase1-nav>.slide-pill{display:none!important}
+ .phase1-nav .nav-item{height:54px;min-height:54px;max-height:54px;background:transparent!important;box-shadow:none!important;border-radius:0;color:#7d8b88}
+ :root[data-theme="dark"] .phase1-nav .nav-item{color:#9db8b3}
+ .phase1-nav .nav-item .nav-ico{background:transparent!important;box-shadow:none!important}
+ .phase1-nav .nav-item.active,.phase1-nav .nav-item[aria-current="page"]{background:transparent!important;color:var(--p1-accent)}
+ :root[data-theme="dark"] .phase1-nav .nav-item.active,:root[data-theme="dark"] .phase1-nav .nav-item[aria-current="page"]{color:#5EC8BC}
+ .phase1-nav .nav-item.active::after,.phase1-nav .nav-item[aria-current="page"]::after{bottom:6px}
+ .phase1-nav .nav-quick{width:60px;height:54px;min-height:54px;overflow:visible}
+ .phase1-nav .nav-quick-plus{width:50px;height:50px;min-width:50px;min-height:50px;flex:0 0 50px;aspect-ratio:1;border-radius:50%;transform:translateY(-12px);position:relative;z-index:2}
+ .phase1-nav .nav-quick:active .nav-quick-plus{transform:translateY(-12px) scale(.94)}
+ #ai-widget-root .ai-widget-launcher{bottom:calc(var(--p1-nav-h) + 10px)!important;right:max(18px,env(safe-area-inset-right,0px))!important;z-index:61!important;box-shadow:0 8px 22px rgba(6,35,31,.28)}
+}
