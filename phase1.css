@@ -1070,3 +1070,53 @@ body:has(.header-more-menu[open]) #ai-widget-root .ai-widget-launcher{
   padding-bottom:calc(var(--p1-nav-h,64px) + var(--p1-ai-h,40px) + 48px)!important;
   scroll-padding-bottom:calc(var(--p1-nav-h,64px) + var(--p1-ai-h,40px) + 48px)}
 }
+
+/* v265 keyboard input visibility (final cascade): the sheet bottom sits
+   on top of the keyboard (--kb-inset from ui.js baseline geometry, not
+   the collapsed innerHeight maths) and its height is capped to the
+   visual viewport, so head, focused field and sticky Save all live in
+   the visible strip. phase1.css loads last; html body selectors outrank
+   the v261 rd-sheet/form-sheet rules above. */
+@media(max-width:899px){
+ html body .form-sheet.is-open,html body .edit-shift-form{
+  bottom:var(--kb-inset,0px)!important;
+  max-height:calc(var(--vv-height,100dvh) - 12px)!important}
+ html body .rd-sheet{
+  bottom:max(calc(12px + env(safe-area-inset-bottom,0px)),calc(var(--kb-inset,0px) + 12px))!important;
+  max-height:calc(var(--vv-height,100dvh) - 24px)!important}
+ html body .roster-date-popover{
+  bottom:var(--kb-inset,0px)!important;
+  max-height:calc(var(--vv-height,100dvh) - 12px)!important}
+ html body .ui-sheet-backdrop,html body .time-modal-backdrop,
+ html body .roster-toast-backdrop,html body .theme-sheet-backdrop,
+ html body .patro-picker-backdrop,html body .cal-picker-backdrop{
+  padding-bottom:calc(var(--kb-inset,0px) + 10px)!important}
+ html body .ui-confirm,html body .time-modal,html body .theme-sheet,
+ html body .patro-picker,html body .cal-picker,html body .label-sheet,
+ html body .appearance-sheet,html body .roster-toast{
+  max-height:calc(var(--vv-height,100dvh) - 20px)!important}
+ /* Native reveal (iOS accessory prev/next) also respects the footer. */
+ .form-sheet.is-open,.edit-shift-form,.rd-sheet,.ui-confirm,.time-modal,
+ .theme-sheet,.patro-picker,.cal-picker,.label-sheet,.appearance-sheet{
+  scroll-padding-top:72px;scroll-padding-bottom:96px}
+ /* Inline forms: reserve keyboard height at the end of the tab scroller
+    so the last field can always scroll clear of the keys. */
+ html.kb-open #app-screen .tab-view:not(.hidden){
+  padding-bottom:calc(var(--kb-inset,0px) + 32px)!important;
+  scroll-padding-bottom:calc(var(--kb-inset,0px) + 96px)}
+ html.kb-open .auth-wrapper{padding-bottom:calc(var(--kb-inset,0px) + 24px)}
+}
+/* Sticky Save footer on every sheet form (rd Quick Add + Actual Pay had
+   none: Save sat below Note, behind the keyboard). Opaque, full-bleed. */
+html body .rd-sheet .qa-form .qa-btns,html body .rd-sheet .ap-form .ap-btns,
+html body .form-sheet.is-open .qa-form .qa-btns,html body .form-sheet.is-open .ap-form .ap-btns,
+html body .ui-confirm .qa-form .qa-btns,html body .ui-confirm .ap-form .ap-btns{
+ position:sticky;bottom:-18px;z-index:4;align-self:start;
+ margin:12px -18px -18px;padding:12px 18px;
+ background:linear-gradient(var(--sun-card),var(--sun-card)),var(--sun-paper)!important;
+ opacity:1!important}
+html body .form-sheet.is-open .form-actions,
+html body .edit-shift-form .form-actions{
+ position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom,0px));z-index:4}
+
+html body .ap-card .ap-form .ap-btns{margin:12px -16px -16px;padding:12px 16px}

@@ -16,6 +16,6 @@ test('v262 toggle full height, stats centred, descenders safe',()=>{
  assert.match(layer,/\.home-stats>\.home-stat\{align-items:center!important;text-align:center!important/);
  assert.match(layer,/\.home-stats>\.home-stat>span,\.home-stats>\.home-stat>strong\{[^}]*text-align:center!important/);
  assert.match(layer,/\.tab-view h2,\.tab-view h3[^}]*line-height:1\.45!important;padding-bottom:\.14em;overflow:visible/);
- assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v264/);
- assert.match(fs.readFileSync('js/account.js','utf8'),/APP_VERSION = 'v264'/);
+ assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v265/);
+ assert.match(fs.readFileSync('js/account.js','utf8'),/APP_VERSION = 'v265'/);
 });

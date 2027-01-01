@@ -24,7 +24,7 @@
     }
   }
 
-  let aiVvFrame = 0, aiVvLast = '';
+  let aiVvFrame = 0, aiVvLast = '', aiVvBaseline = 0, aiVvWidth = 0;
   function syncAIVisualViewport() {
     if (aiVvFrame) return;
     aiVvFrame = requestAnimationFrame(() => {
@@ -33,7 +33,18 @@
       const height = viewport?.height || window.innerHeight || document.documentElement.clientHeight;
       const top = viewport?.offsetTop || 0;
       const zoomed = (viewport?.scale || 1) > 1.01;
-      const keyboard = viewport && !zoomed ? Math.max(0, window.innerHeight - height - top) : 0;
+      // v265: innerHeight shrinks with the keyboard (resizes-content),
+      // so measure the inset against a remembered no-keyboard baseline
+      // (same rule as ui.js) or the chat/sheets sink behind the keys.
+      const width = window.innerWidth || 0;
+      if (width && aiVvWidth && Math.abs(width - aiVvWidth) > 2) aiVvBaseline = 0;
+      if (width) aiVvWidth = width;
+      const visualBottom = top + height;
+      const focused = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
+      if (!zoomed && (!focused || visualBottom >= aiVvBaseline - 2)) {
+        aiVvBaseline = Math.max(aiVvBaseline, visualBottom, window.innerHeight || 0);
+      } else if (!aiVvBaseline) aiVvBaseline = Math.max(visualBottom, window.innerHeight || 0);
+      const keyboard = viewport && !zoomed ? Math.max(0, Math.round(aiVvBaseline - visualBottom)) : 0;
       const next = `${Math.round(height)}|${Math.round(zoomed ? 0 : top)}|${Math.round(keyboard)}`;
       if (next === aiVvLast) return;
       aiVvLast = next;
@@ -46,6 +57,7 @@
   }
   syncAIVisualViewport();
   window.visualViewport?.addEventListener('resize', syncAIVisualViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncAIVisualViewport, { passive: true });
   window.addEventListener('resize', syncAIVisualViewport, { passive: true });
 
   function syncAIWidget() {

@@ -213,32 +213,134 @@
     crossFade(applyTheme);
   });
 
-  // Publish the visual viewport so bottom sheets can ride above the iOS
-  // keyboard (fixed elements stay on the layout viewport there). Pinch-zoom
-  // also shrinks visualViewport.height, so ignore it for the keyboard inset.
-  // app.js publishes the same numbers as --ai-* for the chat panel; sheets
-  // use these generic names so they work even before app.js runs.
-  let vvFrame = 0, vvLast = '';
+  // v265 keyboard visibility, every form. Publish the visual viewport so
+  // bottom sheets ride above the iOS keyboard, and scroll the focused
+  // field (plus its sticky Save footer) into the visible area.
+  // Root cause of the old failure: the inset was
+  // innerHeight - visualViewport.height - offsetTop, but with
+  // interactive-widget=resizes-content (and in the installed PWA)
+  // innerHeight itself shrinks when the keyboard opens, so the inset
+  // collapsed towards 0 and the sheet stayed behind the keyboard; and
+  // nothing ever scrolled the sheet body to the focused field, so a
+  // last field (Note) sat under the keyboard accessory bar with Save
+  // below it. Fix: measure against a remembered no-keyboard layout
+  // baseline, listen to visualViewport scroll too (iOS shifts
+  // offsetTop when it tries to reveal a field), and reveal on focus.
+  const EDITABLE_SEL = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]), textarea, select, [contenteditable="true"]';
+  const isEditable = (el) => el instanceof Element && el.matches(EDITABLE_SEL);
+  let vvFrame = 0, vvLast = '', vvBaseline = 0, vvBaselineWidth = 0;
+  const vvGeometry = () => {
+    const viewport = window.visualViewport;
+    const height = viewport?.height || window.innerHeight || root.clientHeight || 0;
+    const top = viewport?.offsetTop || 0;
+    const zoomed = (viewport?.scale || 1) > 1.01;
+    const width = window.innerWidth || root.clientWidth || 0;
+    // A width change is a rotation / window resize: the old baseline is
+    // for a different layout, forget it before measuring the keyboard.
+    if (width && vvBaselineWidth && Math.abs(width - vvBaselineWidth) > 2) vvBaseline = 0;
+    if (width) vvBaselineWidth = width;
+    const visualBottom = top + height;
+    const focused = isEditable(document.activeElement);
+    if (!zoomed) {
+      // Baseline only grows while no field is focused (keyboard shut)
+      // or when the visual viewport reaches it again (keyboard closed);
+      // it never shrinks just because innerHeight shrank with the keys.
+      if (!focused || visualBottom >= vvBaseline - 2) {
+        vvBaseline = Math.max(vvBaseline, visualBottom, window.innerHeight || 0, root.clientHeight || 0);
+      } else if (!vvBaseline) {
+        vvBaseline = Math.max(visualBottom, window.innerHeight || 0);
+      }
+    }
+    const keyboard = viewport && !zoomed ? Math.max(0, Math.round(vvBaseline - visualBottom)) : 0;
+    return { height, top: zoomed ? 0 : top, keyboard, zoomed };
+  };
   function syncVisualViewport() {
     if (vvFrame) return; // coalesce resize/scroll bursts into one frame
     vvFrame = requestAnimationFrame(() => {
       vvFrame = 0;
-      const viewport = window.visualViewport;
-      const height = viewport?.height || window.innerHeight || root.clientHeight;
-      const top = viewport?.offsetTop || 0;
-      const zoomed = (viewport?.scale || 1) > 1.01;
-      const keyboard = viewport && !zoomed ? Math.max(0, window.innerHeight - height - top) : 0;
-      const next = `${Math.round(height)}|${Math.round(zoomed ? 0 : top)}|${Math.round(keyboard)}`;
-      if (next === vvLast) return; // no geometry change: no style write, no sheet jitter
+      const { height, top, keyboard } = vvGeometry();
+      const next = `${Math.round(height)}|${Math.round(top)}|${keyboard}`;
+      if (next === vvLast) return; // unchanged viewport writes nothing
       vvLast = next;
       const [h, t, k] = next.split('|');
       root.style.setProperty('--vv-height', `${h}px`);
       root.style.setProperty('--vv-top', `${t}px`);
       root.style.setProperty('--kb-inset', `${k}px`);
+      // Same numbers under the --ai-* names phase1.css/ai.css consume,
+      // so every sheet agrees even if app.js has not run yet.
+      root.style.setProperty('--ai-visual-height', `${h}px`);
+      root.style.setProperty('--ai-visual-top', `${t}px`);
+      root.style.setProperty('--ai-keyboard-inset', `${k}px`);
+      root.classList.toggle('kb-open', keyboard > 80);
+      scheduleRevealFocused();
     });
   }
+  // Scroll the focused field clear of the keyboard/accessory bar and
+  // clear of the sheet's sticky Save footer. Walks every scrollable
+  // ancestor innermost-first (sheet body, then tab scroller), so inline
+  // forms and sheet forms behave the same. Instant, never smooth: iOS
+  // is animating the keyboard at the same time.
+  const FOOTER_SEL = '.form-actions, .expense-form-actions, .qa-btns, .ap-btns, .patro-picker-foot, .time-modal-apply, .cal-picker-foot, .roster-date-popover-foot';
+  const HEAD_SEL = '.sheet-bar, .time-modal-head, .cal-picker-top, .roster-date-popover-head, .rd-sheet > h2';
+  function revealFocusedField() {
+    const field = document.activeElement;
+    if (!isEditable(field) || !field.isConnected) return;
+    const { height, top } = vvGeometry();
+    const viewTop = top, viewBottom = top + height;
+    const containers = [];
+    for (let el = field.parentElement; el && el !== document.body; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      if ((style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+          el.scrollHeight > el.clientHeight + 1) containers.push(el);
+    }
+    if (!containers.length && document.scrollingElement &&
+        document.scrollingElement.scrollHeight > document.scrollingElement.clientHeight + 1) {
+      containers.push(document.scrollingElement);
+    }
+    for (const box of containers) {
+      const rect = field.getBoundingClientRect();
+      const boxRect = box.getBoundingClientRect();
+      // Sticky Save footer inside this container owns the bottom strip;
+      // the field must end above it, not behind it.
+      let limit = Math.min(viewBottom, boxRect.bottom) - 16;
+      const form = field.closest('form') || box;
+      const footer = form.querySelector?.(FOOTER_SEL);
+      if (footer && box.contains(footer)) {
+        const fRect = footer.getBoundingClientRect();
+        const fStyle = getComputedStyle(footer);
+        if ((fStyle.position === 'sticky' || fStyle.position === 'fixed') &&
+            fRect.height > 0 && fRect.top < limit) limit = fRect.top - 12;
+      }
+      let headroom = Math.max(viewTop, boxRect.top) + 12;
+      const head = box.querySelector?.(HEAD_SEL);
+      if (head && box.contains(head)) {
+        const hRect = head.getBoundingClientRect();
+        if (getComputedStyle(head).position === 'sticky' && hRect.bottom > headroom) {
+          headroom = hRect.bottom + 8;
+        }
+      }
+      if (rect.bottom > limit) box.scrollTop += rect.bottom - limit;
+      else if (rect.top < headroom) box.scrollTop -= headroom - rect.top;
+    }
+  }
+  let revealTimer = 0;
+  function scheduleRevealFocused() {
+    if (!isEditable(document.activeElement)) return;
+    clearTimeout(revealTimer);
+    // Keyboard animation + sheet resize settle over ~300ms on iOS;
+    // reveal now and again once settled, both instant scrolls.
+    requestAnimationFrame(revealFocusedField);
+    revealTimer = setTimeout(revealFocusedField, 320);
+  }
+  document.addEventListener('focusin', (e) => {
+    if (!isEditable(e.target)) return;
+    syncVisualViewport();
+    scheduleRevealFocused();
+    setTimeout(revealFocusedField, 120);
+  }, true);
   syncVisualViewport();
   window.visualViewport?.addEventListener('resize', syncVisualViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncVisualViewport, { passive: true });
   window.addEventListener('resize', syncVisualViewport, { passive: true });
   window.addEventListener('orientationchange', syncVisualViewport, { passive: true });
 
@@ -634,6 +736,29 @@
     e.stopPropagation();
     form.querySelector('.cancel-edit-shift')?.click();
   }, true);
+  // Outside tap = Cancel: discard everything typed/chosen in the sheet
+  // so reopening is a blank/new form, never a resume. Generic for every
+  // form-sheet (reminder/life/holiday had no onClose reset and kept the
+  // typed values in the DOM); module onClose still runs after for its
+  // own state (expense editingId, roster travel, reminder re-render).
+  const discardSheetForms = (scope) => {
+    if (!scope) return;
+    scope.querySelectorAll('form').forEach(f => { try { f.reset(); } catch (_) {} delete f.dataset.saving; });
+    // Fields outside a <form> (search boxes, toggles, colour): back to
+    // their rendered defaults.
+    scope.querySelectorAll('input, textarea, select').forEach(el => {
+      if (el.closest('form')) return;
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = el.defaultChecked;
+      else if (el.type !== 'file') el.value = el.defaultValue ?? '';
+    });
+    scope.querySelectorAll('.field-error').forEach(el => el.remove());
+    scope.querySelectorAll('[aria-invalid="true"]').forEach(el => el.removeAttribute('aria-invalid'));
+    scope.querySelectorAll('form [role="status"]').forEach(el => { el.textContent = ''; });
+    scope.querySelectorAll('.is-selected').forEach(el => el.classList.remove('is-selected'));
+    scope.querySelectorAll('details[open]').forEach(d => { d.open = false; });
+    scope.querySelectorAll('form button[type="submit"]').forEach(b => { b.disabled = false; });
+    scope.scrollTop = 0;
+  };
   function sheet(card, { id, title, button, onClose }) {
     if (!card) return null;
     card.classList.add('form-sheet');
@@ -706,7 +831,9 @@
         returnFocusTo = null;
       }
     };
-    const close = () => show(false, { after: onClose });
+    // Every dismiss (outside tap, ×, swipe-down, Escape) is a Cancel:
+    // discard first, then the module's onClose resets its own state.
+    const close = () => { discardSheetForms(card); show(false, { after: onClose }); };
     trigger.addEventListener('click', () => show(true));
     scrim.addEventListener('click', close);
     bar.querySelector('.sheet-close').addEventListener('click', close);
@@ -724,7 +851,8 @@
   // never follows the person to another page or reopens by itself.
   const closeAllSheets = () => {
     openSheets.clear();
-    document.querySelectorAll('.form-sheet.is-open').forEach(c => c.classList.remove('is-open', 'spatial-pop', 'spatial-closing'));
+    document.querySelectorAll('.form-sheet.is-open').forEach(c => { discardSheetForms(c); c.classList.remove('is-open', 'spatial-pop', 'spatial-closing'); });
+    if (document.querySelector('.rd-sheet [data-ap-form]')) window.ActualPay?.discard?.();
     document.querySelectorAll('.sheet-scrim').forEach(sc => { sc.hidden = true; sc.classList.remove('spatial-closing'); });
     document.querySelectorAll('details[open]').forEach(d => { d.open = false; }); document.querySelectorAll('.ui-sheet-backdrop,.time-modal-backdrop,.theme-sheet-backdrop,.patro-picker-backdrop,.roster-toast-backdrop,.rd-sheet,.rd-scrim,.roster-date-popover,.roster-date-scrim,.cal-picker-backdrop').forEach(n=>n.remove()); document.querySelectorAll('.spatial-pop,.spatial-closing').forEach(n=>n.classList.remove('spatial-pop','spatial-closing'));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -735,6 +863,13 @@
   document.addEventListener('click', (e) => {
     if (e.target.closest('.rd-close')) document.querySelector('.rd-scrim')?.click();
   });
+  // Outside tap on any rd sheet = Cancel/discard (capture, before the
+  // module's scrim handler removes the sheet): Actual Pay state must
+  // not resume inline on Pay/Bills or on the next Quick Add open.
+  document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element) || !e.target.classList.contains('rd-scrim')) return;
+    if (document.querySelector('.rd-sheet [data-ap-form]')) window.ActualPay?.discard?.();
+  }, true);
   // v255 swipe-down dismiss, head AND body, every sheet. Body pull only
   // engages when every scrollable ancestor up to the sheet is at the top
   // (scrollTop 0): scrolled down, the finger just scrolls the content
@@ -1603,5 +1738,5 @@
     } catch {}
   }
   window.Appearance = { COLORS, DESIGNS, set: setAppearance, get: () => ({ color: colorChoice().id, design: designChoice().id, mode: modeChoice() }), open: openThemeSheet };
-  window.UI = { expenseSymbol, updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows }, sheetPull: { ...SHEET_PULL, canPull: sheetCanPull, release: sheetPullRelease } };
+  window.UI = { expenseSymbol, updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, discardSheetForms, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows }, sheetPull: { ...SHEET_PULL, canPull: sheetCanPull, release: sheetPullRelease } };
 })();

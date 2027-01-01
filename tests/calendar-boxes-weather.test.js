@@ -44,14 +44,14 @@ test('weather place: two lines right of temp, session-only labels', () => {
 test('form open/close: no page shake or refresh', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /if \(on && !wasOpen\) syncLock\(true\); \/\/ freeze the page before the sheet paints/);
-  assert.match(ui, /const close = \(\) => show\(false, \{ after: onClose \}\);/);
+  assert.match(ui, /const close = \(\) => \{ discardSheetForms\(card\); show\(false, \{ after: onClose \}\); \};/); // outside tap = cancel/discard
   assert.match(ui, /pendingClose = after;/);
   assert.match(ui, /if \(next === vvLast\) return;/);
-  assert.doesNotMatch(ui, /visualViewport\?\.addEventListener\('scroll', syncVisualViewport/);
+  assert.match(ui, /visualViewport\?\.addEventListener\('scroll', syncVisualViewport/); // v265 keyboard reveal
   const css = read('themes.css');
   assert.match(css, /html \{ scrollbar-gutter: stable; \}/);
   assert.match(css, /animation: sheet-calm-in \.32s/);
   assert.match(css, /@keyframes sheet-calm-in \{[\s\S]*?scale\(\.985\)/);
-  assert.match(read('sw.js'), /couple-pwa-v264/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v264'/);
+  assert.match(read('sw.js'), /couple-pwa-v265/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v265'/);
 });

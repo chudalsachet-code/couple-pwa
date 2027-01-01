@@ -8,5 +8,5 @@ test('v262 all 3-box text centre, supersedes v259',()=>{
  assert.match(layer,/text-align:center!important;justify-items:center!important;align-items:center!important/);
  assert.doesNotMatch(layer,/text-align:(left|right)/);
  assert.match(layer,/\.pay-person-strip>button \.label\{justify-content:center!important\}/);
- assert.match(read('sw.js'),/couple-pwa-v264/);assert.match(read('js/account.js'),/APP_VERSION = 'v264'/);
+ assert.match(read('sw.js'),/couple-pwa-v265/);assert.match(read('js/account.js'),/APP_VERSION = 'v265'/);
 });

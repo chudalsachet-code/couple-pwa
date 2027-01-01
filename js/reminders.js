@@ -44,7 +44,7 @@
       __html += window.LifeView?.alertsHtml?.() || '';
       if (!window.UI.setHTML(root, __html)) return;
       window.LifeView?.bind?.(root);
-      window.UI.sheet($('reminder-sheet'), { id: 'reminder', title: 'New reminder', button: '+ New reminder' });
+      window.UI.sheet($('reminder-sheet'), { id: 'reminder', title: 'New reminder', button: '+ New reminder', onClose: () => render() }); // outside tap = cancel: blank form, fresh date/time
       $('reminder-create-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const f=e.currentTarget; const b=f.querySelector('button[type=submit]'); const msg=$('reminder-form-message'); b.disabled=true; msg.textContent='Saving…';
         try { const fd=new FormData(f); const date=new Date(`${fd.get('remind_date')}T${fd.get('remind_time')}`); if (!Number.isFinite(date.getTime()) || date.getTime()<=Date.now()) throw new Error('Choose a future date and time.');

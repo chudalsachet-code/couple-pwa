@@ -18,12 +18,12 @@ test('v247 Ask AI above bar with reserved content space',()=>{
  assert.match(css,/bottom:calc\(var\(--p1-nav-h\) \+ 12px\)!important;z-index:61!important/);
  assert.match(css,/\.app-shell\{padding-bottom:calc\(var\(--p1-nav-h\) \+ var\(--p1-ai-h\) \+ 28px\)\}/);
  assert.match(css,/body\.has-sheet #ai-widget-root \.ai-widget-launcher/);
- assert.match(read('sw.js'),/couple-pwa-v264/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v264'/);
+ assert.match(read('sw.js'),/couple-pwa-v265/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v265'/);
 });
 test('v247 Glance each card exactly once, no legacy trailing render',()=>{
  const home=read('js/home.js');
- assert.equal((home.match(/homeCardHtml/g)||[]).length,1); // holiday only, food removed v264
+ assert.equal((home.match(/homeCardHtml/g)||[]).length,1); // holiday only, food removed v265
  assert.equal((home.match(/LifeView\?\.homeHtml/g)||[]).length,1);
  assert.equal((home.match(/overviewHtml\(\)/g)||[]).length,2); // definition + one render
  assert.doesNotMatch(home,/<\/div>\$\{window\.FoodView/);

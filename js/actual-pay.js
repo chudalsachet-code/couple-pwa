@@ -82,6 +82,6 @@ document.addEventListener('submit',e=>{
 let timer=0;const schedule=()=>{clearTimeout(timer);timer=setTimeout(inject,250)};
 document.addEventListener('click',e=>{if(e.target.closest('.nav-item,[data-p1-go]'))schedule()});
 window.addEventListener('household:changed',schedule);
-window.ActualPay={list,totals,variance,effectiveHourly,moneyIn,hoursFor,sectionHtml,inject,formHtml(){formOpen=true;editing=null;return sectionHtml([])},open(){formOpen=true;editing=null;inject();document.querySelector('[data-actual-pay]')?.scrollIntoView({behavior:'smooth'})}};
+window.ActualPay={list,totals,variance,effectiveHourly,moneyIn,hoursFor,sectionHtml,inject,discard(){formOpen=false;editing=null;inject()},formHtml(){formOpen=true;editing=null;return sectionHtml([])},open(){formOpen=true;editing=null;inject();document.querySelector('[data-actual-pay]')?.scrollIntoView({behavior:'smooth'})}};
 schedule();
 })();

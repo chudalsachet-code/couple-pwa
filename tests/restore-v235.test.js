@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
-test('v247 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v264/);assert.match(read('js/account.js'),/APP_VERSION = 'v264'/);});
+test('v247 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v265/);assert.match(read('js/account.js'),/APP_VERSION = 'v265'/);});
 test('PR107-109 fixes restored',()=>{
  assert.match(read('js/db.js'),/sessionStillAllowed/);
  assert.match(read('js/db.js'),/DUPLICATE_BILL/);
