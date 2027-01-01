@@ -16,5 +16,5 @@ test('pay hero stats rounded panels, visible chevrons, compact export',()=>{
 test('payday planner spans desktop, entries two-up; SW v142',()=>{
  assert.match(desktop,/#view-pay \.pd-card \{ grid-column: 1 \/ -1/);
  assert.match(desktop,/#view-pay \.pd-card \{ display: grid; grid-template-columns: repeat\(2,/);
- assert.match(read('sw.js'),/couple-pwa-v236/);
+ assert.match(read('sw.js'),/couple-pwa-v237/);
 });

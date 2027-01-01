@@ -26,6 +26,10 @@
   try { localStorage.removeItem('couple_pwa_gemini_key'); } catch (_) {}
 
   const QUICK_PROMPTS = [
+    "What's due today?",
+    'Add a chore',
+    'Pick a date spot',
+    "Who's working tomorrow?",
     'Give us our weekly household briefing',
     'Analyse our expenses this month and show the biggest categories',
     'What shifts do I have this week?',

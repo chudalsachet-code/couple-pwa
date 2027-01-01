@@ -53,5 +53,5 @@ test('elastic switches: converted checkboxes are real switches, SW v142', () => 
   assert.match(read('index.html'), /data-theme-toggle/);
   assert.match(read('index.html'), /data-bs-toggle/);
   assert.match(read('index.html'), /data-bot-toggle/);
-  assert.match(read('sw.js'), /couple-pwa-v236/);
+  assert.match(read('sw.js'), /couple-pwa-v237/);
 });

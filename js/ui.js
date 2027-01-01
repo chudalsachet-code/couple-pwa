@@ -65,6 +65,12 @@
     { id: 'scrapbook', name: 'Tactile Scrapbook', sw: ['#FBF3DC', '#EFC65E', '#C24E2E'], bg: ['#FBF3DC', '#2A2113'] },
     { id: 'alpine', name: 'Alpine Dusk', sw: ['#E9ECF4', '#3E4A7A', '#F0A97E'], bg: ['#E9ECF4', '#171D30'] },
     { id: 'kyoto', name: 'Kyoto Tea Room', sw: ['#F4F0E6', '#C73E2C', '#33302A'], bg: ['#F4F0E6', '#201E1A'] },
+    { id: 'neumorphism', name: 'Neumorphism', note: 'Material · soft extruded', sw: ['#E6E9F0', '#5B6ABF', '#FFFFFF'], bg: ['#E6E9F0', '#23262E'] },
+    { id: 'glassmorphism', name: 'Glassmorphism', note: 'Material · frosted, no blur', sw: ['#EAF2F8', '#2E6E8E', '#FFFFFF'], bg: ['#EAF2F8', '#101820'] },
+    { id: 'skeuomorphism', name: 'Skeuomorphism', note: 'Material · physical depth', sw: ['#E8DCC8', '#8A5A2B', '#FFF8EC'], bg: ['#E8DCC8', '#241A10'] },
+    { id: 'liquid-glass', name: 'Liquid Glass', note: 'Material · refractive gloss', sw: ['#EAF6FF', '#0A6CFF', '#FFFFFF'], bg: ['#EAF6FF', '#0A1420'] },
+    { id: 'spatial-ui', name: 'Spatial UI', note: 'Material · floating planes', sw: ['#EEF0F6', '#4A4AD8', '#FFFFFF'], bg: ['#EEF0F6', '#12121E'] },
+    { id: 'claymorphism', name: 'Claymorphism', note: 'Material · puffy playful', sw: ['#FFF0E6', '#E85D3D', '#FFFFFF'], bg: ['#FFF0E6', '#261612'] },
     { id: 'ios', name: 'iOS Native Glass', sw: ['#F2F2F7', '#0066D6', '#30D158'], bg: ['#F2F2F7', '#000000'] }
   ];
   // One-time: Patro Crimson becomes the default (user can switch back in the picker).
