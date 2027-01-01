@@ -6,7 +6,7 @@ test('v247 shell 4 tabs centre quick add',()=>{
  for(const label of ['Today','Roster','Money','Life'])assert.match(html,new RegExp('>'+label+'<'));
  assert.match(html,/data-quick-add/);assert.match(html,/more-avatar/);
  assert.doesNotMatch(html,/data-tab="pay"[^>]*>.*?<span>Pay<\/span>/s);
- assert.match(read('sw.js'),/couple-pwa-v265/);assert.match(read('sw.js'),/phase1\.js/);assert.match(read('sw.js'),/phase1\.css/);
+ assert.match(read('sw.js'),/couple-pwa-v266/);assert.match(read('sw.js'),/phase1\.js/);assert.match(read('sw.js'),/phase1\.css/);
 });
 test('colour x design x mode independent, teal liquid default',()=>{
  const ui=read('js/ui.js'),css=read('phase1.css');

@@ -14,8 +14,8 @@ const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('v265 version pins', () => {
-  assert.match(read('sw.js'), /couple-pwa-v265/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v265'/);
+  assert.match(read('sw.js'), /couple-pwa-v266/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v266'/);
 });
 
 test('keyboard inset uses a no-keyboard baseline, not shrinking innerHeight', () => {

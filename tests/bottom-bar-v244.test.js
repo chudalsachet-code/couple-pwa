@@ -18,6 +18,6 @@ test('v247 Glance hero first, premium below hero, Arrange in toggle',()=>{
  assert.match(read('js/home.js'),/user order wins/);
  assert.match(read('js/premium.js'),/hero\.after\(slot\)/);
  assert.match(read('js/phase1.js'),/Arrange lives in the toggle row/);
- assert.match(read('sw.js'),/couple-pwa-v265/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v265'/);
+ assert.match(read('sw.js'),/couple-pwa-v266/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v266'/);
 });

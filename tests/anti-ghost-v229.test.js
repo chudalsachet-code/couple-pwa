@@ -1,3 +1,3 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs');
 test('v234 anti ghost timeouts',()=>{const css=fs.readFileSync('redesign.css','utf8'),ui=fs.readFileSync('js/ui.js','utf8'),app=fs.readFileSync('js/app.js','utf8'),db=fs.readFileSync('js/db.js','utf8'),shop=fs.readFileSync('js/shopping.js','utf8');
-assert.match(css,/v230 anti-ghost/);assert.match(ui,/instant opaque/);assert.match(ui,/instant close/);assert.match(app,/Sync timed out/);assert.match(app,/tabRenderSeq/);assert.match(db,/Loading timed out/);assert.match(shop,/Update timed out/);assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v265/);});
+assert.match(css,/v230 anti-ghost/);assert.match(ui,/instant opaque/);assert.match(ui,/instant close/);assert.match(app,/Sync timed out/);assert.match(app,/tabRenderSeq/);assert.match(db,/Loading timed out/);assert.match(shop,/Update timed out/);assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v266/);});

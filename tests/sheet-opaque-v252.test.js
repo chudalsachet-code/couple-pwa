@@ -12,4 +12,4 @@ test('v253 scrim uniform above header nav AI internal scroll sticky opaque',()=>
  assert.match(b,/\.tab-view\.hidden\.qa-host\{z-index:119}/);
  assert.match(b,/overflow-y:auto!important/);assert.match(b,/overscroll-behavior:contain!important/);
  assert.match(b,/\.sheet-bar/);assert.match(b,/expense-form-actions/);
- assert.match(read('sw.js'),/couple-pwa-v265/);assert.match(read('js/account.js'),/APP_VERSION = 'v265'/);});
+ assert.match(read('sw.js'),/couple-pwa-v266/);assert.match(read('js/account.js'),/APP_VERSION = 'v266'/);});

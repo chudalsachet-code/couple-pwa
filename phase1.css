@@ -1120,3 +1120,16 @@ html body .edit-shift-form .form-actions{
  position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom,0px));z-index:4}
 
 html body .ap-card .ap-form .ap-btns{margin:12px -16px -16px;padding:12px 16px}
+
+/* v266 Shopping: one clean input + Add. The form wrapper was itself
+   styled as a filled bordered box (ui-refresh) while the input kept its
+   own global border/background, so two overlapping boxes showed. The
+   wrapper is now plain layout; only the input is a box. */
+#view-shopping .shopping-add-form{
+ display:flex;align-items:stretch;gap:8px;
+ margin:0 0 12px!important;padding:0!important;
+ border:0!important;background:transparent!important;box-shadow:none!important}
+#view-shopping .shopping-add-form #shop-input{
+ flex:1 1 auto;min-width:0;width:auto;box-sizing:border-box}
+#view-shopping .shopping-add-form #shop-add-btn{
+ flex:0 0 auto;width:auto!important}

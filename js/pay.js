@@ -214,7 +214,6 @@
         </div>
       </div>
 
-      <div class="pay-export-actions"><span>Export this month’s pay and roster details</span><div><button type="button" id="pay-export-csv">Export CSV</button><button type="button" id="pay-export-ics">Export ICS</button></div></div>
       ${overlapWarnings.length ? `<section class="pay-overlap-warning" role="status"><strong>${overlapWarnings.length} shift overlap${overlapWarnings.length===1?'':'s'} detected</strong><span>${overlapWarnings.slice(0,4).map(x=>escapeHtml(x.first.person)+': '+escapeHtml(x.first.company||'Shift')+' and '+escapeHtml(x.second.company||'Shift')+' on '+escapeHtml(formatDateAU(x.first.shift_date))).join(' · ')}${overlapWarnings.length>4?' · and more':''}</span></section>` : ''}
       <section class="card pd-card">
         <h3 class="pay-card-title">Payday planner</h3>
@@ -325,9 +324,6 @@
       try { await window.DB.deleteShift(target); await render(); window.HistoryView?.render?.(); }
       catch (error) { window.UI.notify(error?.message || 'Could not delete this shift.'); btn.disabled = false; }
     }));
-
-    container.querySelector('#pay-export-csv')?.addEventListener('click', () => PayUtils.exportCSV(monthShifts, 'our-pay-' + monthPrefix + '.csv'));
-    container.querySelector('#pay-export-ics')?.addEventListener('click', () => PayUtils.exportICS(monthShifts, 'our-roster-' + monthPrefix + '.ics'));
 
     container.querySelector('#pay-prev')?.addEventListener('click', () => {
       const prev = new Date(state.year, state.month - 1, 1);

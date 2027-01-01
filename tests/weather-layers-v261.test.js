@@ -17,7 +17,7 @@ test('v265 Company + BS toggles inside calendar menu, not weather card',()=>{
  assert.match(r,/menuList\.querySelector\('\[data-p2="layers"\]'\)[\s\S]*weatherBtn\.insertAdjacentHTML\('afterend', layersHtml\(\)\)/);
  assert.match(css,/v263 calendar layers inside the ⋯ menu/);
  assert.match(css,/#view-roster \.cal-menu-list \.p2-layers\.cal-menu-layers\{display:grid;grid-template-columns:1fr/);
- assert.match(read('sw.js'),/couple-pwa-v265/);assert.match(read('js/account.js'),/APP_VERSION = 'v265'/);});
+ assert.match(read('sw.js'),/couple-pwa-v266/);assert.match(read('js/account.js'),/APP_VERSION = 'v266'/);});
 test('v265 toggles still work and persist via existing layer handlers',()=>{
  const r=read('js/roster.js');
  assert.match(r,/matches\('\[data-p2-layer\]'\)\) setLayer\(e\.target\.dataset\.p2Layer, e\.target\.checked\)/);

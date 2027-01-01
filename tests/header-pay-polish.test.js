@@ -7,14 +7,14 @@ test('header date lowered, never clipped',()=>{
  assert.match(layer,/\.header-date\{[^}]*line-height:1\.45/);
  assert.match(desktop,/\.app-header \{\s*\n?\s*position: sticky;[^}]*height: auto; padding: 26px var\(--desk-pad\) 12px;/s);
 });
-test('pay hero stats rounded panels, visible chevrons, compact export',()=>{
+test('pay hero stats rounded panels, visible chevrons',()=>{
  assert.match(layer,/\.pay-hero-stats>div[^{]*\{[^}]*border-radius:16px;padding:12px 14px/);
  assert.match(layer,/\.pay-nav-btn\{[^}]*width:44px;height:44px/);
  assert.match(read('js/pay.js'),/&#8249;/);assert.match(read('js/pay.js'),/&#8250;/);
- assert.match(layer,/\.pay-export-actions button\{height:44px;min-height:44px/);
+ assert.doesNotMatch(read('js/pay.js'),/pay-export-actions/);
 });
 test('payday planner spans desktop, entries two-up; SW v142',()=>{
  assert.match(desktop,/#view-pay \.pd-card \{ grid-column: 1 \/ -1/);
  assert.match(desktop,/#view-pay \.pd-card \{ display: grid; grid-template-columns: repeat\(2,/);
- assert.match(read('sw.js'),/couple-pwa-v265/);
+ assert.match(read('sw.js'),/couple-pwa-v266/);
 });

@@ -18,4 +18,4 @@ test('v265 swipe dismiss: body claims gesture at top, head+edit sheet covered',(
  assert.match(ui,/pointercancel/);
  assert.match(css,/body\.has-sheet #app-screen \.tab-view:not\(\.hidden\)\{overflow:hidden!important\}/,'page scroller locked while sheet open');
  assert.match(css,/overscroll-behavior:contain/);
- assert.match(read('sw.js'),/couple-pwa-v265/);});
+ assert.match(read('sw.js'),/couple-pwa-v266/);});
