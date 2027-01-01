@@ -230,7 +230,11 @@
     const bentoCards={shift:['Next shift',heroHtml(mine,today,now),true],bills:['Bills & dues',duesHtml(today),false],focus:['Cleaning · Monitoring · Reminders',focusHtml(today),true],coming:['Coming up',upcomingHtml(today,now),false],week:['My next 7 days',weekHtml(mine,today),true],pulse:['Shared pulse',pulseHtml(),false],recent:['Recent spending',recentExpensesHtml(),false],food:['Food today',window.FoodView?.homeCardHtml?.() || '',false],holiday:['Holiday ideas',window.HolidayView?.homeCardHtml?.() || '',false],life:['Us today',window.LifeView?.homeHtml?.() || '',false],overview:['Roster overview',overviewHtml(),true]};
     const bentoOrder=['shift','bills',...new Set([...bentoPrefs().order,...BENTO_DEFAULT])].filter((id,i,a)=>a.indexOf(id)===i&&bentoCards[id]&&bentoCards[id][1]); // v244 hero first, Bills second
     if (!window.UI.setHTML(root, `<div class="home-page${bentoEdit?' bento-edit':''}"><div class="bento-tools"><button type="button" data-bento-edit aria-pressed="${bentoEdit}">${bentoEdit?'Done':'Arrange'}</button></div><div class="bento-grid">${bentoOrder.map(id=>bentoWrap(id,...bentoCards[id])).join('')}</div></div>`)) return;
-    root.querySelector('[data-bento-edit]')?.addEventListener('click',()=>{bentoEdit=!bentoEdit;render()});
+    // v247: delegate once on the persistent root. The Arrange/Done button
+    // is moved into the preserved toggle row and replaced by morph, so a
+    // per-render listener landed on a stale duplicate and Done was dead.
+    if(!root.dataset.bentoEditBound){root.dataset.bentoEditBound='1';
+      root.addEventListener('click',e=>{if(e.target.closest('[data-bento-edit]')){bentoEdit=!bentoEdit;render()}})}
     root.querySelectorAll('[data-bento-move]').forEach(b=>b.addEventListener('click',()=>{const[id,d]=b.dataset.bentoMove.split(':');const pr=bentoPrefs();const order=[...pr.order,...BENTO_DEFAULT.filter(x=>!pr.order.includes(x))];const i=order.indexOf(id),j=i+Number(d);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];try{localStorage.setItem(BENTO_KEY,JSON.stringify({...pr,order}))}catch(_){}render()}));
     root.querySelectorAll('[data-bento-hide]').forEach(b=>b.addEventListener('click',()=>{const pr=bentoPrefs(),id=b.dataset.bentoHide;pr.hidden[id]=!pr.hidden[id];try{localStorage.setItem(BENTO_KEY,JSON.stringify(pr))}catch(_){}
       // Collapse in place first so space goes now, even before morph/render.

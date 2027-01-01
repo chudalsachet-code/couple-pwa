@@ -218,6 +218,8 @@ function dedupeGlance(view){
   if(!view)return;
   const keepFirst=(sel,root=view)=>{const all=[...root.querySelectorAll(sel)];all.slice(1).forEach(n=>n.remove());return all[0]};
   keepFirst(':scope > .p1-today-toggle');keepFirst(':scope > .p1-dashboard');
+  // v247: cached/morphed toggle can carry duplicate mode buttons too.
+  ['glance','dashboard'].forEach(m=>keepFirst(`[data-p1-mode="${m}"]`));
   const page=keepFirst('.home-page');if(!page)return;
   const grid=keepFirst('.bento-grid',page);if(!grid)return;
   const seen=new Set();
@@ -250,10 +252,22 @@ function injectToday(force){
     view.prepend(toggle);
   }
   toggle.querySelectorAll('[data-p1-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p1Mode===mode)));
-  // v244: Arrange lives in the toggle row, never floating mid-page.
-  const tools=view.querySelector('.home-page .bento-tools');
+  // Arrange lives in the toggle row. v247: exactly one Arrange/Done.
+  // Morph preserves the toggle row while
+  // each home render mints a fresh .bento-tools in .home-page; moving it
+  // in without removing the old one stacked Done Done D… off-screen and
+  // left the newest button unbound. Keep the fresh tools, drop the rest,
+  // and sync its label from the page's edit class.
+  const allTools=[...view.querySelectorAll('.bento-tools')];
+  const tools=allTools.find(t=>t.closest('.home-page'))||allTools[0]||null;
+  allTools.forEach(t=>{if(t!==tools)t.remove()});
   if(tools&&tools.parentElement!==toggle)toggle.append(tools);
-  if(tools)tools.hidden=mode!=='glance';
+  if(tools){
+    tools.hidden=mode!=='glance';
+    const editing=!!view.querySelector('.home-page.bento-edit');
+    const btn=tools.querySelector('[data-bento-edit]');
+    if(btn){btn.textContent=editing?'Done':'Arrange';btn.setAttribute('aria-pressed',String(editing))}
+  }
   let dash=view.querySelector(':scope > .p1-dashboard');
   if(mode==='dashboard'){
     if(!dash){dash=document.createElement('div');dash.className='p1-dashboard';toggle.after(dash);renderDash()}

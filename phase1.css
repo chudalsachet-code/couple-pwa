@@ -335,3 +335,9 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 #view-home .bento-head h2{line-height:1.45;padding:2px 0 5px;overflow:hidden;text-overflow:ellipsis}
 #view-home .hm-card h2,#view-home .hm-hero h2,#view-home .hm-card-head h2,#view-home .bento-pulse strong,.p1-widget header h3{line-height:1.4;padding-bottom:.1em;overflow:visible}
 #view-home .bento-card{overflow:visible}
+
+/* v247: toggle row fits phone, exactly one Arrange/Done, no overflow. */
+.p1-today-toggle{max-width:100%;box-sizing:border-box;overflow:hidden;align-items:stretch}
+.p1-today-toggle>[data-p1-mode]{flex:1 1 0;min-width:0;padding:0 6px;white-space:nowrap}
+.p1-today-toggle .bento-tools{flex:0 0 auto;align-items:stretch}
+.p1-today-toggle .bento-tools button{flex:0 0 auto;min-width:84px;padding:0 14px;white-space:nowrap;cursor:pointer}
