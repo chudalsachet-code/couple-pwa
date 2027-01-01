@@ -193,3 +193,15 @@
  :root{--desk-side:256px}
  html:root #view-shopping .shopping-items{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* v239: desktop-shell loads last and its >=900 Today 2-col grid +
+   [data-rd-home]{display:contents} would re-half premium sections at
+   900-1099px. Pairing is >=1100px only; below that Today is one
+   full-width column, dues included. */
+@media (min-width:900px) and (max-width:1099px){
+ html:root #view-home .home-page{grid-template-columns:minmax(0,1fr)}
+ html:root #view-home .home-page>*{grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+ html:root #view-home .home-page>[data-rd-home]{display:grid;gap:12px}
+ html:root #view-home .home-page>[data-rd-home]>section{grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:0}
+ html:root #view-home .bento-grid{grid-template-columns:minmax(0,1fr)}
+ html:root #view-home .bento-card{grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+}

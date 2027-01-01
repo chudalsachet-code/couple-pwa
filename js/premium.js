@@ -278,9 +278,9 @@
     let slot = page.querySelector('[data-rd-home]');
     if (slot && homeSig === sig) return;
     homeSig = sig;
-    if (!slot) { slot = document.createElement('div'); slot.dataset.rdHome = '1';
-      const actions = page.querySelector('.hm-actions');
-      if (actions) actions.after(slot); else page.prepend(slot); }
+    if (!slot) { slot = document.createElement('div'); slot.dataset.rdHome = '1'; }
+    if (slot.parentElement !== page) { const grid = page.querySelector('.bento-grid');
+      if (grid) grid.after(slot); else page.prepend(slot); }
     slot.innerHTML = html;
     slot.querySelectorAll('[data-rd-go]').forEach(b => b.onclick = () =>
       document.querySelector(`.nav-item[data-tab="${b.dataset.rdGo}"]`)?.click());

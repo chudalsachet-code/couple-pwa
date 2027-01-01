@@ -65,3 +65,32 @@ body:has(.form-sheet.is-open,.rd-sheet,.time-modal,.ui-confirm,.theme-sheet) .ai
 .home-page .hm-due-paid{white-space:nowrap;flex:0 0 auto}
 @media(max-width:699px){.bento-grid{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:900px){.bento-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+
+/* v239: v238 spanned the Bento wrapper, but Bills & dues itself was
+   still a --half Bento card (and premium Safe/Usuals/Activity nested
+   inside the half-width Quick actions card), so scrolling down the
+   dues content collapsed into the left half with amounts colliding
+   and Mark paid clipped. Below desktop pairing width every Today
+   section is full width; pairing returns only at >=1100px. */
+#view-home .home-page>*{grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+#view-home .home-page>[data-rd-home]{display:grid;gap:12px}
+#view-home .home-page>[data-rd-home]>section{grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:0}
+#view-home .bento-card>.hm-dues-card{width:100%;max-width:100%;box-sizing:border-box}
+.home-page .hm-dues-totals{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.home-page .hm-dues-totals>div{min-width:0}
+.home-page .hm-dues-totals strong{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:clamp(18px,5vw,24px)}
+.home-page .hm-due-row{grid-template-columns:40px minmax(0,1fr) minmax(0,auto);column-gap:10px;width:100%;min-width:0}
+.home-page .hm-due-date,.home-page .hm-due-name{min-width:0;max-width:100%;overflow:hidden}
+.home-page .hm-due-date .due-badge{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.home-page .hm-due-amount{min-width:0;max-width:100%}
+.home-page .hm-due-paid{justify-self:end;width:auto;max-width:100%;overflow:visible;text-overflow:clip}
+@media(max-width:1099px){
+ #view-home .home-page{grid-template-columns:minmax(0,1fr)}
+ .bento-grid{grid-template-columns:minmax(0,1fr)}
+ .bento-card,.bento-card--half,.bento-card--wide{grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+}
+@media(min-width:1100px){
+ .bento-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ .bento-card--half{grid-column:auto}
+ .bento-card--wide{grid-column:1/-1}
+}
