@@ -48,3 +48,20 @@
 @media(min-width:900px){.bento-grid{grid-template-columns:1.5fr 1fr;gap:18px}}
 @media(prefers-reduced-motion:reduce){.bento-card,.sync-dot{animation:none}.bento-card button,.theme-card{transition:none}}
 body:has(.form-sheet.is-open,.rd-sheet,.time-modal,.ui-confirm,.theme-sheet) .ai-widget-root{visibility:hidden;pointer-events:none}
+/* v238: Today was half-width — .home-page is itself a 2-col grid on
+   desktop/tablet, and the Bento wrapper became one grid item in
+   column 1, so every card squeezed into half the screen and due
+   amounts/Mark paid clipped. Bento (and trailing Home sections)
+   span the full row; tracks can shrink; due row never overflows. */
+#view-home .home-page>.bento-tools,#view-home .home-page>.bento-grid,
+#view-home .home-page>.hm-card,#view-home .home-page>.life-home,
+#view-home .home-page>section{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
+.bento-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;box-sizing:border-box}
+.bento-card{min-width:0;max-width:100%}
+.bento-card>.hm-card{max-width:100%;box-sizing:border-box;overflow:hidden}
+.home-page .hm-due-row{grid-template-columns:40px minmax(0,1fr) minmax(0,auto);max-width:100%;box-sizing:border-box}
+.home-page .hm-due-date{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-page .hm-due-amount{white-space:nowrap;font-variant-numeric:tabular-nums}
+.home-page .hm-due-paid{white-space:nowrap;flex:0 0 auto}
+@media(max-width:699px){.bento-grid{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:900px){.bento-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
