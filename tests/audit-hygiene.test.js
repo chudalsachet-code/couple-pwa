@@ -95,7 +95,7 @@ test('export/import flows stay wired end to end', () => {
   assert.match(read('js/db.js'), /async exportHousehold\(\)/);
   assert.match(read('js/admin.js'), /exportAccounts\(\)/);
   assert.match(read('js/home.js'), /PayUtils\.exportICS\(rows\)/);
-  assert.doesNotMatch(read('js/pay.js'), /pay-export|Export this month/); // v266: Pay box removed, export stays elsewhere
+  assert.doesNotMatch(read('js/pay.js'), /pay-export|Export this month/); // v267: Pay box removed, export stays elsewhere
   assert.match(read('js/transfers.js'), /PayUtils\.exportCSV\(/);
   assert.match(read('js/pay-utils.js'), /window\.ICS\.build\(/);
   assert.match(read('js/roster.js'), /data-ics-export/);

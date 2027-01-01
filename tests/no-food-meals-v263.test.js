@@ -9,7 +9,7 @@ test('v265 Meal planner + Food & calories UI removed, data kept',()=>{
  assert.match(life,/return chores \+ pantry;/);
  assert.match(life,/meals: \[\]/,'saved meal data kept harmless, no migration');
  assert.doesNotMatch(read('js/home.js'),/FoodView\?\.homeCardHtml/);
- assert.match(read('sw.js'),/couple-pwa-v266/);});
+ assert.match(read('sw.js'),/couple-pwa-v267/);});
 test('v265 installment progress has no divider line above it',()=>{
  const css=read('phase1.css');
  assert.match(css,/\.inst-card \.mini-row\{border-bottom:0!important\}/);

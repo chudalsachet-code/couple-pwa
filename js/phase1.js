@@ -205,8 +205,16 @@ document.addEventListener('click',e=>{
     p.order=[...dom,...WIDGETS.map(w=>w.id).filter(x=>!dom.includes(x))];savePrefs(p);renderDash();return}
   const hd=e.target.closest('[data-p1-hide]');
   if(hd){const p=prefs(),id=hd.dataset.p1Hide;p.hidden[id]=!p.hidden[id];savePrefs(p);
-    const card=hd.closest('[data-p1-widget]');if(card&&p.hidden[id]){card.classList.add('p1-widget--hidden');card.dataset.p1Hidden='1';[...card.children].forEach(c=>{if(c.tagName!=='HEADER'&&!c.classList.contains('p1-edit-row'))c.remove()});hd.textContent='Show'}
-    renderDash();return}
+    const card=hd.closest('[data-p1-widget]');const cardTop=card?.getBoundingClientRect().top;
+    if(card&&p.hidden[id]){card.classList.add('p1-widget--hidden');card.dataset.p1Hidden='1';[...card.children].forEach(c=>{if(c.tagName!=='HEADER'&&!c.classList.contains('p1-edit-row'))c.remove()});hd.textContent='Show'}
+    renderDash();
+    // v267: keep the tapped widget at the same viewport offset.
+    const next=document.querySelector(`[data-p1-widget="${id}"]`);
+    if(next&&cardTop!==undefined){const delta=next.getBoundingClientRect().top-cardTop;
+      if(Math.abs(delta)>1){const sc=window.PageScroll?.scroller();
+        if(sc)sc.scrollTop=Math.max(0,sc.scrollTop+delta);
+        else window.PageScroll?.to(Math.max(0,window.PageScroll.y()+delta))}}
+    return}
   if(e.target.closest('[data-p1-dash-reset]')){savePrefs({order:WIDGETS.map(w=>w.id),hidden:{},viz:{}});renderDash();return}
   const vz=e.target.closest('[data-p1-viz]');
   if(vz){const w=WIDGETS.find(x=>x.id===vz.dataset.p1Viz);if(w)vizPicker(w)}

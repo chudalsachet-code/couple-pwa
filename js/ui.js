@@ -1706,6 +1706,18 @@
   function setHTML(el, html) {
     if (!el||el.__html===html) return false;
     const y=el.scrollTop||window.PageScroll.y();
+    // v267 scroll anchor: numeric scrollTop alone jumps when content above
+    // the fold changes height during the morph (expand/collapse, async
+    // fills). Remember the topmost visible section and its viewport offset;
+    // after the morph, put that same section back at the same offset.
+    let anchorKey=null, anchorTop=0;
+    if (y>0) { try {
+      const viewTop=(window.PageScroll.scroller()||el).getBoundingClientRect().top;
+      for (const n of el.querySelectorAll('[data-life-sec],section,article')) {
+        const r=n.getBoundingClientRect();
+        if (r.bottom>viewTop+1 && r.top<viewTop+innerHeight) { anchorKey=stateKey(n); anchorTop=r.top; if (anchorKey) break; }
+      }
+    } catch(_){} }
     const focused = el.contains(document.activeElement) ? document.activeElement : null;
     const focusKey = focused && stateKey(focused);
     const sel = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
@@ -1721,6 +1733,11 @@
     values.forEach((v, k) => { const n = find(k); if (n && document.activeElement !== n) n.value = v; });
     scrollers.forEach(([t, l], k) => { const n = find(k); if (n) { n.scrollTop = t; n.scrollLeft = l; } });
     if(Math.abs((el.scrollTop||window.PageScroll.y())-y)>1){ if(el.classList?.contains('tab-view'))el.scrollTop=y; else window.PageScroll.to(y); }
+    if (anchorKey) { try { const n=find(anchorKey);
+      if (n) { const delta=n.getBoundingClientRect().top-anchorTop;
+        if (Math.abs(delta)>1) { const sc=el.classList?.contains('tab-view')?el:window.PageScroll.scroller();
+          if (sc) sc.scrollTop=Math.max(0,sc.scrollTop+delta); else window.PageScroll.to(Math.max(0,window.PageScroll.y()+delta)); } }
+    } catch(_){} }
     if (focusKey) { const n = find(focusKey); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
     return true;
   }

@@ -147,7 +147,14 @@
     tpl.innerHTML = buildMoneyHtml().trim();
     const next = tpl.content.firstElementChild;
     if (!next) { render(); return; }
+    // v267: Show/Hide/period swaps keep the section head at the same
+    // viewport offset — replacing the node must not scroll the page.
+    const headTop = old.getBoundingClientRect().top;
     old.replaceWith(next);
+    const delta = next.getBoundingClientRect().top - headTop;
+    if (Math.abs(delta) > 1) { const sc = window.PageScroll.scroller();
+      if (sc) sc.scrollTop = Math.max(0, sc.scrollTop + delta);
+      else window.PageScroll.to(Math.max(0, window.PageScroll.y() + delta)); }
     bindMoneyControls(root);
   }
   function bindMoneyControls(root) {

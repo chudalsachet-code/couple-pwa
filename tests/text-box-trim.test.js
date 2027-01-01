@@ -51,6 +51,6 @@ test('compensation keeps the spacing scale', () => {
 });
 
 test('SW v251', () => {
-  assert.match(read('sw.js'), /couple-pwa-v266/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v266'/);
+  assert.match(read('sw.js'), /couple-pwa-v267/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v267'/);
 });

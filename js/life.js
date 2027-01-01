@@ -200,12 +200,16 @@
   ];
 
   // ---- shared section shell: collapsed until used ----
+  // v267: the body is ALWAYS in the DOM (hidden while closed) so Show/Hide
+  // flips it in place. It used to be omitted while closed, so every toggle
+  // re-rendered the whole page (async fetch + morph) and the page scrolled
+  // up away from the section being opened.
   function section(id, title, summary, body, group) {
     const open = !!load().open[id];
     return `<section class="card mini-section life-sec${group ? ` p2-sec p2-sec--${id}` : ''}" data-life-sec="${id}"${group ? ` id="p2-${id}" data-p2-group="${group}"` : ''}>
       <div class="mini-head life-head"><h3>${title}</h3><span class="life-summary">${esc(summary || '')}</span>
       <button type="button" class="btn-ghost life-toggle" data-life-toggle="${id}" aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button></div>
-      ${open ? `<div class="life-body">${typeof body === 'function' ? body() : body}</div>` : ''}</section>`;
+      <div class="life-body"${open ? '' : ' hidden'}>${typeof body === 'function' ? body() : body}</div></section>`;
   }
   const row = (main, sub, end) => `<div class="life-row"><span class="life-row-main"><strong>${main}</strong>${sub ? `<small>${sub}</small>` : ''}</span><span class="life-row-end">${end || ''}</span></div>`;
   const del = (kind, id, name) => `<button type="button" class="btn-ghost life-del" data-life-del="${kind}:${id}" aria-label="Delete ${esc(name)}">Delete</button>`;
@@ -894,9 +898,14 @@
     }
     const t = e.target.closest?.('[data-life-toggle]');
     if (t) { const nowOpen = !load().open[t.dataset.lifeToggle];
-      // Instant feedback first: flip the button now, render after.
       t.textContent = nowOpen ? 'Hide' : 'Show'; t.setAttribute('aria-expanded', String(nowOpen));
-      mutate(d => { d.open[t.dataset.lifeToggle] = nowOpen; }); refreshAll(); return; }
+      mutate(d => { d.open[t.dataset.lifeToggle] = nowOpen; });
+      // v267 expand/collapse IN PLACE: flip the body already in the DOM.
+      // No re-render, no fetch, no focus move — the section head stays
+      // exactly where the finger tapped it and scroll never jumps.
+      const body = t.closest('[data-life-sec]')?.querySelector(':scope > .life-body');
+      if (body) { body.hidden = !nowOpen; return; }
+      refreshAll(); return; }
     const delBtn = e.target.closest?.('[data-life-del]');
     if (delBtn) {
       const [kind, id] = delBtn.dataset.lifeDel.split(/:(.+)/);

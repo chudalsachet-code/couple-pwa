@@ -24,7 +24,7 @@ test('v262 tap opens dates, confirm only selected, cancel no save',()=>{const js
  assert.match(js,/Confirm \$\{selected\.length/);assert.match(js,/already added/);
  assert.match(css,/\.rd-usual-cal\{display:grid;grid-template-columns:repeat\(7/);
  assert.match(css,/\.rd-usual-day\.is-selected/);
- assert.match(read('sw.js'),/couple-pwa-v266/);assert.match(read('js/account.js'),/APP_VERSION = 'v266'/);});
+ assert.match(read('sw.js'),/couple-pwa-v267/);assert.match(read('js/account.js'),/APP_VERSION = 'v267'/);});
 
 test('v262 sequence: cancel saves nothing, confirm saves selected only', async () => {
   class El {

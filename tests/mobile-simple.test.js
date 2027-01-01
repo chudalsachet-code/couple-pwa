@@ -59,7 +59,7 @@ test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
 });
 
 test('mobile layer precached, cache bumped', () => {
-  assert.match(read('sw.js'), /couple-pwa-v266/);
+  assert.match(read('sw.js'), /couple-pwa-v267/);
   assert.match(read('sw.js'), /\.\/mobile\.css/);
   assert.ok(read('index.html').indexOf('mobile.css') > read('index.html').indexOf('ios.css'));
 });

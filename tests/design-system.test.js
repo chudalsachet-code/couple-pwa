@@ -58,6 +58,6 @@ test('ai.css uses same tokens, AI selectors only', () => {
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v266/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v266'/);
+  assert.match(read('sw.js'), /couple-pwa-v267/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v267'/);
 });

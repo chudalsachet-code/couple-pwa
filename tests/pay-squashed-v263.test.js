@@ -8,4 +8,4 @@ test('v265 Pay cards never squash or overlap',()=>{
   assert.ok(layer.includes('#view-pay '+sel),sel);
  assert.match(layer,/grid-auto-rows:min-content;align-content:start\}/);
  assert.match(layer,/@media\(max-width:899px\)\{\s*#app-screen #view-pay:not\(\.hidden\)\{display:flex;flex-direction:column\}/);
- assert.match(read('sw.js'),/couple-pwa-v266/);assert.match(read('js/account.js'),/APP_VERSION = 'v266'/);});
+ assert.match(read('sw.js'),/couple-pwa-v267/);assert.match(read('js/account.js'),/APP_VERSION = 'v267'/);});
