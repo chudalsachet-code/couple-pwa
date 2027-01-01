@@ -165,9 +165,9 @@ function renderDash(){
     <div class="p1-widgets">${order.map(id=>WIDGETS.find(w=>w.id===id)).filter(Boolean)
       .filter(w=>dashEdit||!p.hidden[w.id]).map(w=>{
         const viz=p.viz[filter+':'+w.id]&&w.viz.includes(p.viz[filter+':'+w.id])?p.viz[filter+':'+w.id]:w.viz[0];
-        return `<section class="p1-widget" data-p1-widget="${w.id}"><header><h3>${w.label}${p.hidden[w.id]?' (hidden)':''}</h3>
-        <button type="button" class="p1-viz-btn" data-p1-viz="${w.id}" aria-label="Show ${w.label} as">📊</button></header>
-        ${vizHtml(w,viz)}
+        return `<section class="p1-widget${p.hidden[w.id]?' p1-widget--hidden':''}" data-p1-widget="${w.id}"${p.hidden[w.id]?' data-p1-hidden="1"':''}><header><h3>${w.label}${p.hidden[w.id]?' (hidden)':''}</h3>
+        ${p.hidden[w.id]?'':`<button type="button" class="p1-viz-btn" data-p1-viz="${w.id}" aria-label="Show ${w.label} as">📊</button>`}</header>
+        ${p.hidden[w.id]?'':vizHtml(w,viz)}
         ${dashEdit?`<div class="p1-edit-row"><button type="button" data-p1-move="${w.id}:-1">↑</button><button type="button" data-p1-move="${w.id}:1">↓</button><button type="button" data-p1-hide="${w.id}">${p.hidden[w.id]?'Show':'Hide'}</button></div>`:''}
         </section>`}).join('')}</div>
     ${dashEdit?'<div class="p1-edit-row"><button type="button" data-p1-dash-reset>Reset visuals</button></div><p class="p1-sub">Saved for you on this device.</p>':''}`;
@@ -202,7 +202,9 @@ document.addEventListener('click',e=>{
     const i=order.indexOf(id),j=i+Number(d);if(j<0||j>=order.length)return;
     [order[i],order[j]]=[order[j],order[i]];p.order=order;savePrefs(p);renderDash();return}
   const hd=e.target.closest('[data-p1-hide]');
-  if(hd){const p=prefs();p.hidden[hd.dataset.p1Hide]=!p.hidden[hd.dataset.p1Hide];savePrefs(p);renderDash();return}
+  if(hd){const p=prefs(),id=hd.dataset.p1Hide;p.hidden[id]=!p.hidden[id];savePrefs(p);
+    const card=hd.closest('[data-p1-widget]');if(card&&p.hidden[id]){card.classList.add('p1-widget--hidden');card.dataset.p1Hidden='1';[...card.children].forEach(c=>{if(c.tagName!=='HEADER'&&!c.classList.contains('p1-edit-row'))c.remove()});hd.textContent='Show'}
+    renderDash();return}
   if(e.target.closest('[data-p1-dash-reset]')){savePrefs({order:WIDGETS.map(w=>w.id),hidden:{},viz:{}});renderDash();return}
   const vz=e.target.closest('[data-p1-viz]');
   if(vz){const w=WIDGETS.find(x=>x.id===vz.dataset.p1Viz);if(w)vizPicker(w)}
@@ -229,8 +231,8 @@ function dedupeGlance(view){
   // occupied a huge invisible gap. Empty = removed, Glance = visible.
   [...grid.children].forEach(n=>{
     const body=[...n.children].filter(c=>!c.classList?.contains('bento-head'));
-    if(n!==slot&&!body.some(c=>(c.textContent||'').trim()||c.querySelector?.('button,input,select,textarea,img,svg')))n.remove();
-    else if(n!==slot){n.hidden=false;n.removeAttribute('hidden')}
+    if(n!==slot&&!n.dataset.bentoHidden&&!body.some(c=>(c.textContent||'').trim()||c.querySelector?.('button,input,select,textarea,img,svg')))n.remove();
+    else if(n!==slot&&!n.dataset.bentoHidden){n.hidden=false;n.removeAttribute('hidden')}
   });
   if(slot&&!(slot.textContent||'').trim()&&!slot.querySelector('button,input,select,textarea'))slot.remove();
   const liveSlot=grid.querySelector('[data-rd-home]');

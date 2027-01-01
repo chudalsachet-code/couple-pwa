@@ -18,7 +18,7 @@ class N{constructor(cls='',data={}){this.cls=new Set(cls.split(' ').filter(Boole
    return this.cls.has(sel.slice(1))}
  querySelectorAll(sel){const out=[];const walk=n=>n.children.forEach(c=>{if(sel.startsWith(':scope > ')?(c.parent===this&&c.matches(sel)):c.matches(sel))out.push(c);walk(c)});walk(this);return out}
  querySelector(sel){return this.querySelectorAll(sel)[0]||null}}
-test('v245 rendered Glance section ids/classes unique, hero first',()=>{
+test('v246 rendered Glance section ids/classes unique, hero first',()=>{
  const src=read('js/phase1.js');
  const code=src.match(/const GLANCE_SECTIONS=[\s\S]*?\n}\n(?=function injectToday)/)[0];
  const dedupeGlance=new Function(code+';return dedupeGlance')();
@@ -37,7 +37,7 @@ test('v245 rendered Glance section ids/classes unique, hero first',()=>{
  assert.equal(grid.children[1].dataset.rdHome,'1','premium below hero');
  assert.equal(grid.children[2].dataset.bento,'bills','bills after premium');
 });
-test('v245 premium repositions before sig return, cache strips slot',()=>{
+test('v246 premium repositions before sig return, cache strips slot',()=>{
  assert.match(read('js/premium.js'),/BEFORE the sig early-return/);
  assert.match(read('js/home.js'),/querySelectorAll\('\[data-rd-home\],\.bento-tools'\)/);
 });

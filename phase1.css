@@ -325,3 +325,13 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
  .phase1-nav .nav-quick:active .nav-quick-plus{transform:translateY(-12px) scale(.94)}
  #ai-widget-root .ai-widget-launcher{bottom:calc(var(--p1-nav-h) + 10px)!important;right:max(18px,env(safe-area-inset-right,0px))!important;z-index:61!important;box-shadow:0 8px 22px rgba(6,35,31,.28)}
 }
+
+/* v246 Hide collapses now + heading descenders never clipped.
+   Serif g/p/y were half-cut: tight line-height + overflow:hidden. */
+#view-home .bento-card--hidden,#view-home .p1-widget--hidden{gap:0;min-height:0;height:auto;padding-top:2px;padding-bottom:2px;opacity:.72}
+#view-home .bento-card--hidden>*:not(.bento-head),.p1-widget--hidden>*:not(header):not(.p1-edit-row){display:none!important}
+.p1-widget--hidden .p1-edit-row{margin-top:6px}
+#view-home .bento-head{overflow:visible;padding:6px 2px 8px}
+#view-home .bento-head h2{line-height:1.45;padding:2px 0 5px;overflow:hidden;text-overflow:ellipsis}
+#view-home .hm-card h2,#view-home .hm-hero h2,#view-home .hm-card-head h2,#view-home .bento-pulse strong,.p1-widget header h3{line-height:1.4;padding-bottom:.1em;overflow:visible}
+#view-home .bento-card{overflow:visible}

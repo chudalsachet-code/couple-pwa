@@ -219,8 +219,9 @@
   const BENTO_DEFAULT=['shift','bills','focus','coming','week','pulse','recent','food','holiday','life','overview']; // v244 exactly once each; Quick actions = centre +
   function bentoPrefs(){try{const v=JSON.parse(localStorage.getItem(BENTO_KEY)||'{}');return{order:Array.isArray(v.order)?[...new Set(v.order.filter(id=>BENTO_DEFAULT.includes(id)))]:BENTO_DEFAULT,hidden:v.hidden||{},edit:false}}catch(_){return{order:BENTO_DEFAULT,hidden:{},edit:false}}}
   let bentoEdit=false;
-  function bentoWrap(id,label,html,wide){const pr=bentoPrefs();if(pr.hidden[id]&&!bentoEdit)return'';const i=pr.order.indexOf(id);
-    return `<div class="bento-card ${wide?'bento-card--wide':'bento-card--half'}" style="--bento-i:${i}" data-bento="${id}"><div class="bento-head"><h2>${label}</h2><span class="bento-move"><button type="button" data-bento-move="${id}:-1" aria-label="Move ${label} up">↑</button><button type="button" data-bento-move="${id}:1" aria-label="Move ${label} down">↓</button><button type="button" data-bento-hide="${id}" aria-label="${pr.hidden[id]?'Show':'Hide'} ${label}">${pr.hidden[id]?'Show':'Hide'}</button></span></div>${html}</div>`}
+  function bentoWrap(id,label,html,wide){const pr=bentoPrefs(),hid=!!pr.hidden[id];if(hid&&!bentoEdit)return'';const i=pr.order.indexOf(id);
+    // v246 Hide = body gone immediately, only compact Arrange head stays.
+    return `<div class="bento-card ${wide?'bento-card--wide':'bento-card--half'}${hid?' bento-card--hidden':''}" style="--bento-i:${i}" data-bento="${id}"${hid?' data-bento-hidden="1"':''}><div class="bento-head"><h2>${label}</h2><span class="bento-move"><button type="button" data-bento-move="${id}:-1" aria-label="Move ${label} up">↑</button><button type="button" data-bento-move="${id}:1" aria-label="Move ${label} down">↓</button><button type="button" data-bento-hide="${id}" aria-label="${hid?'Show':'Hide'} ${label}">${hid?'Show':'Hide'}</button></span></div>${hid?'':html}</div>`}
   function pulseHtml(){const on=navigator.onLine!==false;return `<section class="bento-pulse"><span class="sync-dot${on?'':' is-off'}" aria-hidden="true"></span><span><strong>${on?'Synced':'Offline'}</strong><br><small>${on?'Household up to date':'Saved here, syncs later'}</small></span></section>`}
   function render() {
     const root = $('view-home'); if (!root) return;
@@ -231,7 +232,10 @@
     if (!window.UI.setHTML(root, `<div class="home-page${bentoEdit?' bento-edit':''}"><div class="bento-tools"><button type="button" data-bento-edit aria-pressed="${bentoEdit}">${bentoEdit?'Done':'Arrange'}</button></div><div class="bento-grid">${bentoOrder.map(id=>bentoWrap(id,...bentoCards[id])).join('')}</div></div>`)) return;
     root.querySelector('[data-bento-edit]')?.addEventListener('click',()=>{bentoEdit=!bentoEdit;render()});
     root.querySelectorAll('[data-bento-move]').forEach(b=>b.addEventListener('click',()=>{const[id,d]=b.dataset.bentoMove.split(':');const pr=bentoPrefs();const order=[...pr.order,...BENTO_DEFAULT.filter(x=>!pr.order.includes(x))];const i=order.indexOf(id),j=i+Number(d);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];try{localStorage.setItem(BENTO_KEY,JSON.stringify({...pr,order}))}catch(_){}render()}));
-    root.querySelectorAll('[data-bento-hide]').forEach(b=>b.addEventListener('click',()=>{const pr=bentoPrefs();pr.hidden[b.dataset.bentoHide]=!pr.hidden[b.dataset.bentoHide];try{localStorage.setItem(BENTO_KEY,JSON.stringify(pr))}catch(_){}render()}));
+    root.querySelectorAll('[data-bento-hide]').forEach(b=>b.addEventListener('click',()=>{const pr=bentoPrefs(),id=b.dataset.bentoHide;pr.hidden[id]=!pr.hidden[id];try{localStorage.setItem(BENTO_KEY,JSON.stringify(pr))}catch(_){}
+      // Collapse in place first so space goes now, even before morph/render.
+      const card=b.closest('[data-bento]');if(card&&pr.hidden[id]){card.classList.add('bento-card--hidden');card.dataset.bentoHidden='1';[...card.children].forEach(c=>{if(!c.classList.contains('bento-head'))c.remove()});b.textContent='Show'}
+      render()}));
     window.Weather?.load?.().then(w=>{const chip=root.querySelector('[data-wx-chip]');const day=w?.days?.[today];if(!chip||!day)return;chip.hidden=false;chip.textContent=`${day.icon||''} ${Math.round(day.temp??0)}° · ${day.description||'Weather'}`;root.querySelector('.hm-hero')?.setAttribute('data-weather-mood',window.Weather.condition?.(day.code,day.temp)||'');}).catch(()=>{});
     // Cache Today (scoped, wiped on sign-out) so reopening paints instantly.
     try { localStorage.setItem(`couple_pwa_${window.DB.currentUser?.id || 'guest'}_${window.DB.currentHouseholdId || 'unassigned'}_today_cache`,
