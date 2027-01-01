@@ -172,7 +172,7 @@
           payments_made: item.payments_made || 0 });
         if (item.covered_amount) await DB.setRecurringCovered(item.id, item.covered_amount, item.amount);
         const rows = await DB.listExpenses().catch(() => []);
-        const made = rows.find(e => e.description === item.description && e.spent_on === item.next_due
+        const made = rows.find(e => e.recurring_id === item.id && e.description === item.description && e.spent_on === item.next_due
           && /marked paid|Installment/.test(e.notes || ''));
         if (made) await DB.deleteExpense(made.id);
       });

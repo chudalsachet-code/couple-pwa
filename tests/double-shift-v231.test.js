@@ -13,9 +13,9 @@ test('double shift same day non-overlap allowed, overlap warned',()=>{
  assert.equal(PayUtils.findOverlaps([a,{...a,start_time:'3:00 PM',end_time:'8:00 PM'}]).length,0);
  assert.equal(PayUtils.findOverlaps([a,{...a,start_time:'1:00 PM',end_time:'8:00 PM'}]).length,1);
 });
-test('clash only work shifts, tile visible, fab hidden, v233',()=>{
+test('clash only work shifts, tile visible, fab hidden, v234',()=>{
  const r=read('js/roster.js'),css=read('redesign.css');
  assert.match(r,/Existing company \(pill selected/);assert.match(read('js/db.js'),/work-shift companies only/);assert.match(r,/<span>\$\{t\.value\}<\/span>/);
  assert.match(css,/v231 double shift/);assert.match(css,/body:has\(\.form-sheet\.is-open[^)]*\) \.rd-fab\{visibility:hidden/);
- assert.match(read('sw.js'),/couple-pwa-v233/);assert.match(read('js/account.js'),/APP_VERSION = 'v233'/);
+ assert.match(read('sw.js'),/couple-pwa-v234/);assert.match(read('js/account.js'),/APP_VERSION = 'v234'/);
 });
