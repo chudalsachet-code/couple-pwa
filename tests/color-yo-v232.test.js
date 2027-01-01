@@ -41,7 +41,7 @@ test('Opal typed by hand is existing; no default pill/suggestion/placeholder', (
   assert.equal(DB.isExistingCompany('Opal', base), true);
   assert.equal(DB.companyColorDecision('Opal', '#ea580c', base).block, false);
   const r = read('js/roster.js');
-  assert.match(r, /pillCompanies = uniqueCompanies\.filter\(item => window\.DB\.normalizeCompanyName\(item\.name\) !== 'opal'\)/);
+  assert.match(r, /myCompanies\.has\(window\.DB\.normalizeCompanyName\(item\.name\)\)/);
   assert.match(r, /data-add="chips"\]'\), pillCompanies\.length/);
   assert.match(r, /#company-suggestions'\), pillCompanies\.map/);
   assert.doesNotMatch(r, /e\.g\. Rose Lodge, Opal/);
@@ -53,6 +53,6 @@ test('all conflict paths use decision; listShifts syncs Shift colours only; v234
   assert.match(r, /if \(!decision\?\.block\) return null;/);
   assert.doesNotMatch(r, /companyColorConflict\?\.\(color\.hex, currentCompany/);
   assert.match(db, /if \(\(s\.entry_type \|\| 'Shift'\) !== 'Shift'\) return;\s+const k = \(s\.company/);
-  assert.match(read('sw.js'), /couple-pwa-v250/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v250'/);
+  assert.match(read('sw.js'), /couple-pwa-v251/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v251'/);
 });

@@ -200,9 +200,9 @@
   ];
 
   // ---- shared section shell: collapsed until used ----
-  function section(id, title, summary, body) {
+  function section(id, title, summary, body, group) {
     const open = !!load().open[id];
-    return `<section class="card mini-section life-sec" data-life-sec="${id}">
+    return `<section class="card mini-section life-sec${group ? ` p2-sec p2-sec--${id}` : ''}" data-life-sec="${id}"${group ? ` id="p2-${id}" data-p2-group="${group}"` : ''}>
       <div class="mini-head life-head"><h3>${title}</h3><span class="life-summary">${esc(summary || '')}</span>
       <button type="button" class="btn-ghost life-toggle" data-life-toggle="${id}" aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button></div>
       ${open ? `<div class="life-body">${typeof body === 'function' ? body() : body}</div>` : ''}</section>`;
@@ -211,8 +211,10 @@
   const del = (kind, id, name) => `<button type="button" class="btn-ghost life-del" data-life-del="${kind}:${id}" aria-label="Delete ${esc(name)}">Delete</button>`;
   const bar = pct => `<span class="life-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`;
 
-  // ---- Bills: goals, budgets, borrowed, receipt ----
-  function billsHtml(expenses) {
+  // ---- Money (Phase 2): one canonical section each, grouped by part ----
+  // overview: budgets + weekly · bills: borrowed + price watch
+  // ledger: receipt + voice · goals: savings goals
+  function billsHtml(expenses, part) {
     const d = load(), month = today().slice(0, 7);
     const spentCat = {};
     (expenses || []).filter(e => String(e.spent_on || '').startsWith(month)).forEach(e => { const c = e.category || 'General'; spentCat[c.trim().toLowerCase()] = (spentCat[c.trim().toLowerCase()] || 0) + (Number(e.amount) || 0); });
@@ -222,7 +224,7 @@
        <form class="life-form" data-life-form="goal"><input name="name" required maxlength="40" placeholder="e.g. Holiday" aria-label="Goal name">
        <input name="target" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="Target $" aria-label="Target amount">
        <input name="saved" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Saved $" aria-label="Already saved">
-       <input name="date" type="date" aria-label="Target date"><button class="btn-primary" type="submit">Add goal</button></form>`);
+       <input name="date" type="date" aria-label="Target date"><button class="btn-primary" type="submit">Add goal</button></form>`, 'goals');
     const budgetRows = Object.entries(d.budgets).map(([cat, limit]) => {
       const spent = spentCat[cat.trim().toLowerCase()] || 0, st = budgetState(spent, limit);
       return row(`${esc(cat)}${st.over ? ' · over' : st.warn ? ' · 80%+' : ''}`, `${money(spent)} of ${money(limit)} · ${st.pct}%`,
@@ -232,29 +234,41 @@
       `${budgetRows || '<p class="mini-empty">No limits yet.</p>'}
        <form class="life-form" data-life-form="budget"><input name="cat" required maxlength="40" placeholder="Category e.g. Groceries" aria-label="Category">
        <input name="limit" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="Monthly $" aria-label="Monthly limit">
-       <button class="btn-primary" type="submit">Set limit</button></form>`);
+       <button class="btn-primary" type="submit">Set limit</button></form>`, 'overview');
     const owed = d.borrowed.reduce((a, b) => a + Math.max(0, b.amount - (b.repaid || 0)), 0);
     const borrowed = section('borrowed', 'Money borrowed', owed ? money(owed) + ' to repay' : 'All clear',
       `${d.borrowed.map(b => row(esc(b.who), `${money(Math.max(0, b.amount - (b.repaid || 0)))} left of ${money(b.amount)}`,
         `<button type="button" class="btn-ghost" data-life-repay="${b.id}">Repay</button>${del('borrowed', b.id, b.who)}`) + amountForm('borrowed', b.id, 'Repay')).join('') || '<p class="mini-empty">Nothing borrowed.</p>'}
        <form class="life-form" data-life-form="borrowed"><input name="who" required maxlength="40" placeholder="Borrowed from" aria-label="Borrowed from">
        <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="Amount $" aria-label="Amount">
-       <button class="btn-primary" type="submit">Add</button></form>`);
+       <button class="btn-primary" type="submit">Add</button></form>`, 'bills');
     const receipt = section('receipt', 'Receipt scan', 'Photo deleted after',
       `<p class="mini-empty">Snap a receipt — name, amount and date fill in. Photo is never saved.</p>
        <label class="btn-primary life-photo">📷 Scan receipt<input type="file" accept="image/*" capture="environment" data-life-receipt hidden></label>
        <label class="btn-ghost life-photo">🖼 Upload<input type="file" accept="image/*" data-life-receipt hidden></label>
-       <p class="life-status" data-life-status role="status"></p><div data-life-receipt-confirm></div>`);
+       <p class="life-status" data-life-status role="status"></p><div data-life-receipt-confirm></div>`, 'ledger');
     const watch = priceWatch(expenses);
     const prices = section('prices', 'Price watch', watch.length ? watch.length + ' up' : 'No rises',
-      watch.length ? watch.map(w => row(`${esc(w.name)} up ${w.pct}%`, `${money(w.prev)} → ${money(w.last)}`)).join('')
-        : '<p class="mini-empty">No bill has risen 5% or more.</p>');
+      watch.length ? watch.map(w => row(`${esc(w.name)} <span class="p2-price-badge">↑ ${w.pct}%</span>`, `${money(w.prev)} → ${money(w.last)}`)).join('')
+        : '<p class="mini-empty">No bill has risen 5% or more.</p>', 'bills');
     const voice = section('voice', 'Voice add', 'Say or type',
       `<p class="mini-empty">Try “Add groceries $40” or “Shift tomorrow 7 to 2”.</p>
        <form class="life-form" data-life-form="voice"><input name="text" required maxlength="120" placeholder="Add groceries $40" aria-label="Voice command">
        <button class="btn-ghost" type="button" data-life-voice-mic>🎙 Speak</button>
-       <button class="btn-primary" type="submit">Add</button></form><p class="life-status" data-life-voice-status role="status"></p>`);
-    return goals + budgets + borrowed + receipt + prices + voice;
+       <button class="btn-primary" type="submit">Add</button></form><p class="life-status" data-life-voice-status role="status"></p>`, 'ledger');
+    const weekly = weeklySection('overview');
+    const parts = { overview: budgets + weekly, bills: borrowed + prices,
+      ledger: receipt + voice, goals };
+    return part ? (parts[part] || '') : parts.overview + parts.bills + parts.ledger + parts.goals;
+  }
+  // Weekly summary lives in Money Overview (Phase 2) — its one canonical
+  // home; Alerts no longer repeats it.
+  function weeklySection(group) {
+    const d = load();
+    return section('weekly', 'Weekly summary', d.weekly.on ? 'Sundays on Home' : 'Off',
+      `<div class="life-row"><span class="life-row-main"><strong>Sunday summary</strong><small>Earned, spent, saved, next bill</small></span>
+       <button type="button" class="btn-ghost" data-life-weekly aria-pressed="${!!d.weekly.on}">${d.weekly.on ? 'On' : 'Off'}</button></div>
+       <div data-life-weekly-preview><p class="mini-empty">Loading…</p></div>`, group);
   }
 
 
@@ -319,7 +333,7 @@
     return chores + pantry + meals;
   }
 
-  // ---- Alerts: documents + weekly summary ----
+  // ---- Alerts: documents, gifts, car (weekly is in Money Overview) ----
   function alertsHtml() {
     const d = load();
     const docs = section('docs', 'Documents', d.docs.length ? 'Expiry dates only' : 'None yet',
@@ -328,10 +342,6 @@
         `<button type="button" class="btn-ghost" data-life-doc-remind="${x.id}">Remind me</button>${del('docs', x.id, x.name)}`); }).join('') || '<p class="mini-empty">No documents yet. Dates only — no files stored.</p>'}
        <form class="life-form" data-life-form="doc"><input name="name" required maxlength="40" placeholder="e.g. Car rego" aria-label="Document">
        <input name="expiry" type="date" required aria-label="Expiry date"><button class="btn-primary" type="submit">Add</button></form>`);
-    const weekly = section('weekly', 'Weekly summary', d.weekly.on ? 'Sundays on Home' : 'Off',
-      `<div class="life-row"><span class="life-row-main"><strong>Sunday summary</strong><small>Earned, spent, saved, next bill</small></span>
-       <button type="button" class="btn-ghost" data-life-weekly aria-pressed="${!!d.weekly.on}">${d.weekly.on ? 'On' : 'Off'}</button></div>
-       <div data-life-weekly-preview><p class="mini-empty">Loading…</p></div>`);
     const gifts = section('gifts', 'Anniversary & gifts', d.gifts.length ? 'Next: ' + label([...d.gifts].sort((a,b)=>a.date<b.date?-1:1)[0].date) : 'None yet',
       `${[...d.gifts].sort((a,b)=>a.date<b.date?-1:1).map(g => row(esc(g.name), `${label(g.date)} · ${daysTo(g.date)}d${g.budget ? ' · ' + money(g.budget) : ''}${g.idea ? ' · ' + esc(g.idea) : ''}`, del('gifts', g.id, g.name))).join('') || '<p class="mini-empty">No special dates yet.</p>'}
        <form class="life-form" data-life-form="gift"><input name="name" required maxlength="40" placeholder="e.g. Anniversary" aria-label="Occasion">
@@ -349,7 +359,7 @@
        <form class="life-form" data-life-form="fuel"><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="Fuel $" aria-label="Fuel amount">
        <input name="litres" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Litres" aria-label="Litres">
        <button class="btn-primary" type="submit">Add fuel</button></form>`);
-    return docs + weekly + gifts + car;
+    return docs + gifts + car;
   }
 
   // ---- Roster: availability ----
@@ -379,7 +389,7 @@
     if (doc) lines.push(['🪪', `${doc.name} expires ${label(doc.expiry)}`, 'reminders', 'docs']);
     const chore = d.chores.find(c => c.doneOn !== today());
     if (chore) lines.push(['🧹', `${chore.name} · ${chore.who}`, 'shopping', 'chores']);
-    if (d.weekly.on && new Date().getDay() === 0) lines.push(['🗓️', 'Weekly summary ready', 'reminders', 'weekly']);
+    if (d.weekly.on && new Date().getDay() === 0) lines.push(['🗓️', 'Weekly summary ready', 'expenses', 'weekly']);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) lines.unshift(['📴', 'Offline · will sync later', 'home', 'offline']);
     else if (d.pendingSync) lines.push(['↻', 'Sync pending', 'home', 'offline']);
     const gift = [...d.gifts].sort((a,b)=>a.date<b.date?-1:1).find(g => daysTo(g.date) >= 0 && daysTo(g.date) <= 14);
@@ -884,7 +894,7 @@
       const menu = openBtn.closest('.header-more-menu'); if (menu) menu.open = false;
       const map = { goals: ['expenses', 'goals'], budgets: ['expenses', 'budgets'], borrowed: ['expenses', 'borrowed'],
         receipt: ['expenses', 'receipt'], chores: ['shopping', 'chores'], pantry: ['shopping', 'pantry'],
-        docs: ['reminders', 'docs'], weekly: ['reminders', 'weekly'], free: ['roster', 'free'], voice: ['expenses', 'voice'], prices: ['expenses', 'prices'], meals: ['shopping', 'meals'], gifts: ['reminders', 'gifts'], car: ['reminders', 'car'], payslip: ['pay', 'payslip'], rosterphoto: ['roster', 'rosterphoto'] };
+        docs: ['reminders', 'docs'], weekly: ['expenses', 'weekly'], free: ['roster', 'free'], voice: ['expenses', 'voice'], prices: ['expenses', 'prices'], meals: ['shopping', 'meals'], gifts: ['reminders', 'gifts'], car: ['reminders', 'car'], payslip: ['pay', 'payslip'], rosterphoto: ['roster', 'rosterphoto'] };
       if (openBtn.dataset.lifeOpen === 'dates') return openDates();
       if (openBtn.dataset.lifeOpen === 'duel') return openDuel();
       if (openBtn.dataset.lifeOpen === 'year2027') return openYear();
@@ -1003,7 +1013,8 @@
       const s = weeklySummary(expenses, recurring, load().goals);
       el.innerHTML = `<div class="life-3box"><div><span>Spent · 7 days</span><strong>${money(s.spent)}</strong></div>
         <div><span>Saved in goals</span><strong>${money(s.saved)}</strong></div>
-        <div><span>Next bill</span><strong>${s.next ? esc(s.next.name) + ' ' + money(s.next.amount) : 'None'}</strong></div></div>`;
+        <div><span>Next bill</span><strong>${s.next ? esc(s.next.name) + ' ' + money(s.next.amount) : 'None'}</strong></div></div>
+        <p class="p2-weekly-actual" data-p2-actual-pay="${s.moneyInSource.toLowerCase()}">Money in · ${s.moneyInSource}${s.actualPay > 0 ? ' ' + money(s.actualPay) + ' · 7 days' : ' — add actual pay in Pay'}</p>`;
     } catch (_) { el.innerHTML = '<p class="mini-empty">Summary unavailable.</p>'; }
   }
   function restore(data) { if (!data || typeof data !== 'object') return;

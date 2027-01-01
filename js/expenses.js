@@ -74,6 +74,12 @@
       return moneyCache.get(period);
     };
     const moneyDash = summarizeCached(moneyPeriod);
+    // Phase 2 Overview "safe": saved this period minus bills still due
+    // before the period ends (overdue counts — it still has to be paid).
+    const dueRestCents = moneyDash ? bills.filter(b => b.is_active !== false && b.next_due && b.next_due <= moneyDash.end)
+      .reduce((n, b) => n + (window.Settle?.isInstallment?.(b)
+        ? (window.Settle.installmentInfo(b, today).nextAmountCents || 0) : cents(b.amount)), 0) : 0;
+    const safeCents = moneyDash ? moneyDash.savedCents - dueRestCents : 0;
     const periodLabel = { week: 'this week', fortnight: 'this fortnight', month: 'this month' }[moneyPeriod] || 'this fortnight';
     const moneyYear = summarizeCached('year');
     const moneyShown = moneyOpen !== null ? moneyOpen : moneyPref() === 'shown';
@@ -84,7 +90,7 @@
         <small>${inc && Number(inc.amount) > 0 ? `${money(inc.amount)} / fortnight${inc.anchor_date ? ` · pay day ${dateLabel(inc.anchor_date)}` : ''}` : 'Not added yet'}</small></span>
         ${mine ? `<button type="button" class="btn-ghost money-edit" id="income-edit" aria-expanded="${incomeFormOpen}">${inc && Number(inc.amount) > 0 ? 'Edit' : 'Add'}</button>` : ''}</div>`;
     };
-    const moneyHtml = moneyDash ? `<section class="card mini-section money-dash">
+    const moneyHtml = moneyDash ? `<section class="card mini-section money-dash p2-sec p2-sec--money" id="p2-money" data-p2-group="overview">
         <div class="mini-head money-head"><h3>Money in, money out</h3>${moneyShown ? `<span>${dateLabel(moneyDash.start)} – ${dateLabel(moneyDash.end)}</span><button type="button" class="btn-ghost money-toggle" id="money-hide" aria-expanded="true">Hide</button>` : `<button type="button" class="btn-ghost money-toggle" id="money-show" aria-expanded="false">Show</button>`}</div>
         ${moneyShown ? `
         <div class="cal-segmented money-period" data-slide-pill role="tablist" aria-label="Period">
@@ -109,8 +115,9 @@
             <strong class="${moneyDash.savedCents < 0 ? 'is-over' : ''}">${money(moneyDash.savedCents / 100)}</strong>
             <small>${moneyDash.spentDeltaCents === 0 ? 'Same spending as last period' : `${money(Math.abs(moneyDash.spentDeltaCents) / 100)} ${moneyDash.spentDeltaCents > 0 ? 'more' : 'less'} spent than last period`}</small></span>
         </div>
+        <div class="p2-safe ${safeCents < 0 ? 'is-over' : ''}" data-p2-safe><span>Safe to spend</span><strong>${money(safeCents / 100)}</strong><small>after ${money(dueRestCents / 100)} of bills due ${periodLabel}</small></div>
         <div class="mini-stats dash-stats money-stats">
-          <div class="dash-tile"><span>Income · ${esc(moneyDash.incomeSource||'Estimate')}</span><strong>${money(moneyDash.incomeCents / 100)}</strong><small>${periodLabel}</small></div>
+          <div class="dash-tile p2-actual-pay" data-p2-actual-pay="${esc((moneyDash.incomeSource||'Estimate').toLowerCase())}"><span>Income · ${moneyDash.incomeSource === 'Actual' ? 'Actual pay' : 'Estimate'}</span><strong>${money(moneyDash.incomeCents / 100)}</strong><small>${periodLabel}</small></div>
           <div class="dash-tile"><span>Spent</span><strong>${money(moneyDash.spentCents / 100)}</strong><small>${moneyDash.spentPct}% of income</small></div>
           <div class="dash-tile"><span>Regular bills</span><strong>${money(moneyDash.byKind.regular / 100)}</strong><small>paid ${periodLabel}</small></div>
           <div class="dash-tile"><span>Everyday</span><strong>${money(moneyDash.byKind.everyday / 100)}</strong><small>one-time ${periodLabel}</small></div>
@@ -251,6 +258,12 @@
     const categoryOptions = kind => [...new Set([...memorizedCategories.map(x=>x.category), ...(kind === 'regular' ? BILL_CATEGORIES : EVERYDAY_CATEGORIES)])].sort((a,b)=>a.localeCompare(b))
       .map(value=>`<option value="${esc(value)}"></option>`).join('');
 
+    const watchByName = new Map((window.LifeView?.priceWatch?.(spending) || [])
+      .map(w => [String(w.name).trim().toLowerCase(), w]));
+    const priceBadge = name => { const w = watchByName.get(String(name || '').trim().toLowerCase());
+      return w ? `<span class="p2-price-badge" title="Price watch: ${money(w.prev)} → ${money(w.last)}">↑ ${w.pct}%</span>` : ''; };
+    const splitBadge = r => Array.isArray(r.split_between) && r.split_between.length
+      ? ` <span class="p2-split-badge">Split ${r.split_between.length} ways</span>` : '';
     const billCard = bill => {
       const status = billStatus(bill, today);
       const variable = isVariable(bill);
@@ -261,11 +274,11 @@
         <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(bill.description)}, ${money(bill.amount)}">
           <span class="expense-row-icon" aria-hidden="true">${window.UI.expenseSymbol(bill.description, bill.category)}</span>
           <span class="mini-main"><strong>${esc(bill.description)}</strong><small>Due ${dateLabel(bill.next_due)} · ${variable ? 'Varies' : 'Fixed'}</small></span>
-          <span class="mini-end"><strong>${variable ? '~' : ''}${money(bill.amount)}</strong><span class="bill-badge ${status.badge === 'is-paid' ? '' : status.badge}">${pill}</span></span>
+          <span class="mini-end"><strong>${variable ? '~' : ''}${money(bill.amount)}</strong><span class="p2-badges">${priceBadge(bill.description)}<span class="bill-badge ${status.badge === 'is-paid' ? '' : status.badge}">${pill}</span></span></span>
           <span class="mini-chevron" aria-hidden="true">›</span>
         </button>
         <div class="mini-actions" hidden>
-          <small>${esc(howOftenLabel(bill.billing_cycle))} · ${esc(bill.paid_by || 'Household')}${bill.pending ? ' · Syncing' : ''}</small>
+          <small>${esc(howOftenLabel(bill.billing_cycle))} · ${esc(bill.paid_by || 'Household')}${bill.pending ? ' · Syncing' : ''}${splitBadge(bill)}</small>
           ${isMine(bill) ? `<label class="recurring-cover"><span>Saved for this bill</span><input type="number" min="0" max="${Number(bill.amount)}" step="0.01" inputmode="decimal" enterkeyhint="done" value="${Number(bill.covered_amount||0)}" data-covered="${esc(bill.id)}" aria-label="Saved for ${esc(bill.description)}" /><small>${progress}% of ${money(bill.amount)}</small></label>` : ''}
           ${variable && bill.is_active !== false ? `<label class="recurring-cover"><span>Paid</span><input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(bill.amount)}" data-actual-amount="${esc(bill.id)}" enterkeyhint="done" aria-label="Amount paid for ${esc(bill.description)}" /></label>` : ''}
           <div class="mini-btns">
@@ -351,7 +364,7 @@
       return `<div class="dash-tl-row ${p.urgency}">
         <span class="dash-tl-date" aria-hidden="true"><strong>${esc(day || '')}</strong><small>${esc(mon || '')}</small></span>
         <span class="dash-tl-main"><strong><span class="dash-tl-symbol" aria-hidden="true">${window.UI.expenseSymbol(p.bill.description, p.bill.category)}</span> ${esc(p.bill.description)}</strong><small>${dateLabel(p.date)} · ${esc(p.relative)}</small></span>
-        <span class="dash-chip ${p.type === 'installment' ? 'is-inst' : ''}">${p.type === 'installment' ? 'Installment' : 'Regular'}</span>
+        <span class="p2-badges">${priceBadge(p.bill.description)}<span class="dash-chip ${p.type === 'installment' ? 'is-inst' : ''}">${p.type === 'installment' ? 'Installment' : 'Regular'}</span></span>
         <strong class="dash-tl-amt">${money(p.cents / 100)}</strong>
       </div>`;
     };
@@ -361,8 +374,11 @@
     moneyCache.clear();
     const moneyHtml = buildMoneyHtml();
     if (seq !== renderSeq) return;
+    const p2Head = (id, title, note) => `<div class="p2-head" id="p2-group-${id}" data-p2-anchor="${id}"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</div>`;
+    const lifePart = part => window.LifeView?.billsHtml?.(spending, part) || '';
     const __html = `
-      <section class="expense-hero money-hero mini-hero bills-dash">
+      ${p2Head('overview', 'Overview', esc(monthName))}
+      <section class="expense-hero money-hero mini-hero bills-dash p2-sec p2-sec--hero" id="p2-hero" data-p2-group="overview">
         <div class="dash-top">
           <div><span class="mini-hero-label">This month · ${esc(monthName)}</span>
           <div class="expense-total">${money(sum(thisMonth))}</div></div>
@@ -385,12 +401,9 @@
             ? `<div class="bills-tile bills-tile--right"><span>Money lent</span><strong>${money(loansOutstanding)}</strong><small>left to come back</small></div>`
             : `<div class="bills-tile bills-tile--right"><span>Bills due</span><strong>${money(billsDueThisMonth)}</strong><small>this month</small></div>`}
         </div>
-        <div class="mini-owes dash-settle">${owed.length
-          ? owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')
-          : `<span>${shared ? 'Everyone is square' : 'Just you here'}</span>`}</div>
       </section>
-      ${moneyHtml}${window.LifeView?.billsHtml?.(spending) || ''}
-      <section class="card expense-form-card" id="expense-form-card">
+      ${moneyHtml}${lifePart('overview')}
+      <section class="card expense-form-card p2-sec p2-sec--add" id="expense-form-card" data-p2-group="add">
         <div class="expense-section-title"><div><h3 id="expense-form-title">${editing ? 'Edit' : 'Add transaction'}</h3></div></div>
         <div class="add-chooser" id="expense-chooser" role="group" aria-label="What are you adding?" ${editing || addStep !== 'chooser' ? 'hidden' : ''}>
           <button type="button" class="add-option" data-choose-kind="installment" ${regularAvailable ? '' : 'disabled'}>
@@ -444,34 +457,22 @@
           <div class="expense-form-actions"><button type="button" id="expense-cancel" class="btn-ghost" ${editing?'':'hidden'}>Cancel</button><button type="submit" class="btn-primary" id="expense-save">${editing ? 'Update' : 'Save'}</button></div>
         </form>
       </section>
-      ${dash.upcoming.length ? `<section class="card mini-section dash-upcoming">
+      ${p2Head('bills', 'Bills & Loans', dash.due30.count ? `${dash.due30.count} due in 30 days` : '')}
+      ${dash.upcoming.length ? `<section class="card mini-section dash-upcoming p2-sec p2-sec--upcoming" id="p2-upcoming" data-p2-group="bills">
         <div class="mini-head"><h3>Upcoming</h3><span>Next ${dash.upcoming.length} payment${dash.upcoming.length === 1 ? '' : 's'}</span></div>
         <div class="dash-timeline">${dash.upcoming.map(timelineRow).join('')}</div>
       </section>` : ''}
-      ${regularAvailable ? `<section class="card recurring-card mini-section inst-section">
+      ${regularAvailable ? `<section class="card recurring-card mini-section inst-section p2-sec p2-sec--installments" id="p2-installments" data-p2-group="bills">
         <div class="mini-head"><h3>Installments</h3><span>${nextPlan ? `Next ${money(nextPlanInfo.nextAmountCents/100)} · ${dateLabel(nextPlan.next_due)}` : ''}</span></div>
         ${plans.length ? activePlans.map(planCard).join('') + donePlans.map(planCard).join('') : '<p class="mini-empty">No installments yet.</p>'}
       </section>
-      <section class="card recurring-card mini-section">
+      <section class="card recurring-card mini-section p2-sec p2-sec--regular" id="p2-regular" data-p2-group="bills">
         <div class="mini-head"><h3>Regular bills</h3><span>${money(sum(plainBills.filter(b=>b.is_active!==false && b.next_due <= new Date(new Date(today+'T00:00:00Z').getTime()+30*86400000).toISOString().slice(0,10))))} due in 30 days</span></div>
         ${plainBills.length ? billGroup('Due now', dueNow) + billGroup('Coming up', comingUp) + billGroup('Paused', paused)
           : '<p class="mini-empty">No bills yet.</p>'}
         ${billPayments.length ? `<div class="bill-group"><h4>Paid</h4>${billPayments.slice(0,5).map(r=>{const nm=r.description || bills.find(b=>b.id===r.recurring_id)?.description || r.category || 'Bill payment';return `<div class="mini-paid-row"><span>${esc(nm)} · ${dateLabel(r.spent_on)}</span><strong>${money(r.amount)}</strong>${isMine(r) ? `<button type="button" class="expense-edit" data-edit="${esc(r.id)}">Edit</button><button type="button" class="expense-delete swipe-source" tabindex="-1" aria-hidden="true" data-delete="${esc(r.id)}" aria-label="Delete ${esc(nm)}">Delete</button>` : ''}</div>`;}).join('')}</div>` : ''}
       </section>` : ''}
-      <section class="card expense-history-card mini-section">
-        <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span></div>
-        <div class="expense-list">${everydayRows.length ? everydayRows.map(r=>`<article class="expense-row mini-card" ${r.settled_at ? 'data-swipe-locked="1"' : ''}>
-          <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(r.description)}, ${money(r.amount)}">
-            <span class="expense-row-icon" aria-hidden="true">${window.UI.expenseSymbol(r.description, r.category)}</span>
-            <span class="mini-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${dateLabel(r.spent_on)}</small></span>
-            <span class="mini-end"><strong>${money(r.amount)}</strong></span>
-            <span class="mini-chevron" aria-hidden="true">›</span>
-          </button>
-          <div class="mini-actions" hidden><small>${esc(r.paid_by)}${r.settled_at?' · Squared':''}${r.notes?` · ${esc(r.notes)}`:''}</small>
-            ${isMine(r) ? `<div class="mini-btns"><button type="button" class="btn-ghost" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn-ghost danger" data-delete="${esc(r.id)}">Delete</button></div>` : '<small>View only</small>'}
-          </div></article>`).join(''):'<p class="mini-empty">Nothing yet.</p>'}</div>
-      </section>
-      ${Array.isArray(loans) ? `<section class="card loan-section mini-section">
+      ${Array.isArray(loans) ? `<section class="card loan-section mini-section p2-sec p2-sec--lent" id="p2-lent" data-p2-group="bills">
         <div class="mini-head"><h3>Money lent</h3><span>${loans.length ? `${money(loansOutstanding)} left` : ''}</span>
         <button type="button" class="btn-ghost loan-toggle" id="loan-toggle" aria-expanded="${loansOpen}" aria-controls="loan-body">${loansOpen ? 'Hide' : 'Show'}</button></div>
         <div id="loan-body" ${loansOpen ? '' : 'hidden'}>
@@ -492,7 +493,33 @@
             <p class="expense-feedback" id="loan-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
-      </section>` : ''}`;
+      </section>` : ''}
+      ${lifePart('bills')}
+      ${p2Head('ledger', 'Ledger', esc(monthName))}
+      ${lifePart('ledger')}
+      <section class="card expense-history-card mini-section p2-sec p2-sec--everyday" id="p2-everyday" data-p2-group="ledger">
+        <div class="mini-head"><h3>Everyday</h3><span>${money(sum(everydayRows.filter(r=>String(r.spent_on).startsWith(monthKey))))}</span></div>
+        <div class="expense-list">${everydayRows.length ? everydayRows.map(r=>`<article class="expense-row mini-card" ${r.settled_at ? 'data-swipe-locked="1"' : ''}>
+          <button type="button" class="mini-row" data-expand aria-expanded="false" aria-label="${esc(r.description)}, ${money(r.amount)}">
+            <span class="expense-row-icon" aria-hidden="true">${window.UI.expenseSymbol(r.description, r.category)}</span>
+            <span class="mini-main"><strong>${esc(r.description)}</strong><small>${esc(r.category)} · ${dateLabel(r.spent_on)}</small></span>
+            <span class="mini-end"><strong>${money(r.amount)}</strong></span>
+            <span class="mini-chevron" aria-hidden="true">›</span>
+          </button>
+          <div class="mini-actions" hidden><small>${esc(r.paid_by)}${r.settled_at?' · Squared':''}${splitBadge(r)}${r.notes?` · ${esc(r.notes)}`:''}</small>
+            ${isMine(r) ? `<div class="mini-btns"><button type="button" class="btn-ghost" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn-ghost danger" data-delete="${esc(r.id)}">Delete</button></div>` : '<small>View only</small>'}
+          </div></article>`).join(''):'<p class="mini-empty">Nothing yet.</p>'}</div>
+      </section>
+      ${p2Head('settle', 'Split & settle', owed.length ? `${owed.length} to settle` : 'All square')}
+      <section class="card mini-section p2-sec p2-sec--settle" id="p2-settle" data-p2-group="settle">
+        <div class="mini-head"><h3>Who owes who</h3><span>${shared ? 'Household only' : ''}</span></div>
+        <div class="mini-owes dash-settle p2-settle-rows">${owed.length
+          ? owed.map((t,i)=>`<span>${esc(memberName(t.from))} → ${esc(memberName(t.to))} <strong>${money(t.cents/100)}</strong></span>${String(t.from) === String(window.DB.currentUser?.id) ? `<button type="button" class="mini-owes-btn" data-settle="${i}">Pay</button>` : ''}`).join('')
+          : `<span>${shared ? 'Everyone is square' : 'Just you here'}</span>`}</div>
+        <p class="mini-empty p2-settle-note">Split is optional when you add a bill or one-time — household members only.</p>
+      </section>
+      ${p2Head('goals', 'Goals', '')}
+      ${lifePart('goals')}`;
     if (!window.UI.setHTML(root, __html)) return;
     window.LifeView?.bind?.(root);
 

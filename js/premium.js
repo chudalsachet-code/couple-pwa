@@ -16,15 +16,17 @@
     return { safe, perDay: Math.round(safe / daysLeft * 100) / 100, daysLeft, ok: safe >= 0 };
   }
   function median(nums) { const a = [...nums].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; }
+  const isMine = r => { const me=window.DB?.currentPersonName||'', uid=window.DB?.currentUser?.id;
+    const who=String(r?.person||r?.paid_by||'').trim();return (!me&&!uid)||(uid&&r?.owner_id===uid)||(!who&&!r?.owner_id)||(me&&who.toLowerCase()===me.trim().toLowerCase()); };
   function usuals(expenses = [], shifts = [], shopCounts = {}) {
     const byName = {};
-    (expenses || []).forEach(e => { const k = String(e.description || '').trim(); if (!k || e.is_settlement) return;
+    (expenses || []).filter(isMine).forEach(e => { const k = String(e.description || '').trim(); if (!k || e.is_settlement) return;
       (byName[k.toLowerCase()] ||= { name: k, category: e.category || 'General', amounts: [], count: 0 });
       byName[k.toLowerCase()].amounts.push(Number(e.amount) || 0); byName[k.toLowerCase()].count++; });
     const ex = Object.values(byName).filter(x => x.count >= 2).sort((a, b) => b.count - a.count).slice(0, 3)
       .map(x => ({ kind: 'expense', label: x.name, sub: money(median(x.amounts)), name: x.name, category: x.category, amount: median(x.amounts), count: x.count }));
     const byShift = {};
-    (shifts || []).filter(s => (s.entry_type || 'Shift') === 'Shift' && s.company).forEach(s => {
+    (shifts || []).filter(s => isMine(s) && (s.entry_type || 'Shift') === 'Shift' && s.company).forEach(s => {
       const k = [s.company, s.start_time, s.end_time].join('|');
       (byShift[k] ||= { company: s.company, start: s.start_time, end: s.end_time, count: 0 }); byShift[k].count++; });
     const sh = Object.values(byShift).sort((a, b) => b.count - a.count).slice(0, 2)
@@ -34,14 +36,14 @@
     return [...ex, ...shop, ...sh].slice(0, 6);
   }
   function defaultsFrom(expenses = [], shifts = []) {
-    const last = (expenses || [])[0] || {};
+    const last = (expenses || []).filter(isMine)[0] || {};
     const byDesc = {};
-    (expenses || []).forEach(e => { const k = String(e.description || '').trim().toLowerCase();
+    (expenses || []).filter(isMine).forEach(e => { const k = String(e.description || '').trim().toLowerCase();
       if (k) (byDesc[k] ||= []).push(Number(e.amount) || 0); });
     const amounts = {}; Object.entries(byDesc).forEach(([k, v]) => { amounts[k] = median(v); });
-    const mine = (shifts || []).filter(s => (s.entry_type || 'Shift') === 'Shift' && s.company);
-    const freq = {}; mine.forEach(s => { freq[s.company] = (freq[s.company] || 0) + 1; });
-    const company = Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    const mine = (shifts || []).filter(s => isMine(s) && (s.entry_type || 'Shift') === 'Shift' && s.company);
+    const byDate=[...mine].sort((a,b)=>String(a.shift_date||'').localeCompare(String(b.shift_date||'')));
+    const company = byDate.slice(-1)[0]?.company || '';
     const usualShift = mine.filter(s => s.company === company).slice(-1)[0] || {};
     return { category: last.category || '', amounts, company, start: usualShift.start_time || '', end: usualShift.end_time || '' };
   }

@@ -373,3 +373,78 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 .tab-view.hidden.qa-host .form-sheet.is-open,.tab-view.hidden.qa-host .sheet-scrim{visibility:visible;pointer-events:auto}
 .qa-form{display:grid;gap:12px}.qa-form label{display:grid;gap:5px}.qa-form input,.qa-form select{min-height:48px;font-size:16px}
 .qa-btns{display:flex;gap:8px;justify-content:flex-end}.qa-feedback{min-height:1em}
+
+/* v251 Phase2 Roster+Money prototype fidelity, teal liquid calm */
+#view-roster,#view-expenses{padding-bottom:calc(var(--p1-nav-h,76px) + var(--p1-ai-h,40px) + 32px);scroll-padding-bottom:calc(var(--p1-nav-h,76px) + var(--p1-ai-h,40px) + 32px)}
+#view-roster .card,#view-expenses .card,#view-expenses .mini-card{border-radius:22px;min-width:0;box-sizing:border-box}
+#view-roster h2,#view-roster h3,#view-expenses h2,#view-expenses h3{line-height:1.4;padding-bottom:.1em;overflow:visible}
+.p2-layers{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.p2-layer{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--sun-line);border-radius:999px;background:var(--sun-card);color:var(--sun-ink);font-weight:650}
+.p2-layer input{width:44px;height:28px;flex:0 0 auto}
+#view-roster .p2-week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(112px,auto);gap:6px;height:auto}
+#view-roster .p2-week-day{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:8px 5px;border-radius:14px;text-align:left}
+.p2-week-dow{font-size:11px;font-weight:750;text-transform:uppercase;color:var(--sun-ink-2)}
+.p2-week-entries{display:grid;gap:4px;min-width:0}
+.p2-week-entry{display:grid;gap:1px;min-width:0;padding:5px 6px;border-radius:9px;background:var(--p1-accent-soft);color:var(--sun-ink);font-size:11px;line-height:1.3}
+.p2-week-entry-main,.p2-week-entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2-week-free,.p2-week-more{font-size:11px;color:var(--sun-ink-2)}
+.p2-panel{display:grid;gap:12px;margin:12px 0}
+.p2-free,.p2-pay{padding:16px;border:1px solid var(--sun-line);border-radius:22px;background:var(--sun-card);box-shadow:var(--shadow-1)}
+.p2-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.p2-head h3,.p2-head h2{margin:0}
+.p2-free-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.p2-free-date{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--sun-line);background:var(--sun-recess);color:var(--sun-ink);font:inherit;font-weight:650}
+.p2-entries{display:flex;flex-wrap:wrap;gap:8px}
+.p2-entry{min-height:48px;padding:0 16px;border-radius:999px;border:0;background:linear-gradient(160deg,var(--p1-accent),var(--p1-hero));color:#fff;font:inherit;font-weight:700}
+.p2-pay summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;cursor:pointer;font-weight:750;list-style:none}
+.p2-pay summary::-webkit-details-marker{display:none}
+.p2-pay-body{display:grid;gap:10px;margin-top:10px}
+.p2-pay-summary-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.p2-pay-box{display:grid;gap:4px;padding:12px;border-radius:16px;background:var(--sun-recess);min-width:0}
+.p2-pay-box strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.p2-go-pay{min-height:48px;border-radius:999px;border:0;background:var(--p1-accent);color:#fff;font:inherit;font-weight:700}
+:root[data-theme="dark"] .p2-go-pay,:root[data-theme="dark"] .p2-entry{color:#06231f}
+/* Money groups */
+#view-expenses{display:grid;gap:12px;align-content:start}
+#view-expenses>.p2-head{grid-column:1/-1;margin:14px 2px 0}
+#view-expenses>.p2-head h2{margin:0;font-size:20px}
+#view-expenses>.p2-head span{color:var(--sun-ink-2);font-size:13px;text-align:right}
+#view-expenses .p2-sec{margin:0;min-width:0;box-sizing:border-box}
+.p2-safe{display:grid;gap:3px;margin:12px 0;padding:14px;border-radius:18px;background:linear-gradient(150deg,var(--p1-hero),var(--p1-accent-deep));color:#fff}
+.p2-safe strong{font-size:28px;font-variant-numeric:tabular-nums}.p2-safe small{opacity:.88}.p2-safe.is-over{background:linear-gradient(150deg,#7f1d1d,#b91c1c)}
+.p2-badges{display:inline-flex;flex-wrap:wrap;gap:6px}
+.p2-price-badge,.p2-split-badge{display:inline-flex;align-items:center;min-height:28px;padding:2px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:750}
+.p2-split-badge{background:var(--p1-accent-soft);color:var(--sun-ink)}
+:root[data-theme="dark"] .p2-price-badge{background:rgba(251,191,36,.18);color:#fcd34d}
+.p2-settle-rows{display:grid;gap:8px}.p2-settle-note{color:var(--sun-ink-2);font-size:13px}
+@media(min-width:900px){#view-expenses{grid-template-columns:repeat(2,minmax(0,1fr))}#view-expenses>.p2-sec--hero,#view-expenses>.p2-sec--money,#view-expenses>.p2-sec--add{grid-column:1/-1}}
+@media(max-width:560px){#view-roster .p2-week-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}#view-roster .p2-week-day{padding:6px 3px}.p2-week-entry{padding:4px;font-size:10px}}
+/* v251 active bottom icon visible every colour/design/mode:
+   legacy layers set icon bg to accent with dark glyph / transparent.
+   Active = filled accent-soft disc + deep accent glyph + dot; dark =
+   bright accent glyph on deep disc. Inactive stays muted. */
+@media(max-width:899px){
+ .phase1-nav .nav-item{color:#64748b}
+ :root[data-theme="dark"] .phase1-nav .nav-item{color:#a8c0ba}
+ .phase1-nav .nav-item .nav-ico{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;color:inherit;background:transparent!important;box-shadow:none!important}
+ .phase1-nav .nav-item .nav-ico svg{width:22px;height:22px;color:inherit;stroke:currentColor}
+ .phase1-nav .nav-item.active,.phase1-nav .nav-item[aria-current="page"]{color:var(--p1-accent-deep)!important;background:transparent!important}
+ .phase1-nav .nav-item.active .nav-ico,.phase1-nav .nav-item[aria-current="page"] .nav-ico{background:var(--p1-accent-soft)!important;color:var(--p1-accent-deep)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p1-accent) 45%,transparent)!important}
+ .phase1-nav .nav-item.active::after,.phase1-nav .nav-item[aria-current="page"]::after{background:var(--p1-accent-deep);width:6px;height:6px;bottom:4px}
+ :root[data-theme="dark"] .phase1-nav .nav-item.active,:root[data-theme="dark"] .phase1-nav .nav-item[aria-current="page"]{color:var(--p1-accent)!important}
+ :root[data-theme="dark"] .phase1-nav .nav-item.active .nav-ico,:root[data-theme="dark"] .phase1-nav .nav-item[aria-current="page"] .nav-ico{background:rgba(255,255,255,.16)!important;color:var(--p1-accent)!important;box-shadow:inset 0 0 0 1px var(--p1-accent)!important}
+ :root[data-theme="dark"] .phase1-nav .nav-item.active::after,:root[data-theme="dark"] .phase1-nav .nav-item[aria-current="page"]::after{background:var(--p1-accent)}
+}
+
+/* v251 elastic switches consistent: Several days / All day / layers */
+.shift-range-toggle,.allday-toggle{display:flex!important;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;box-sizing:border-box;border:1px solid var(--sun-line);border-radius:16px;background:var(--sun-card);color:var(--sun-ink);font-size:15px;font-weight:700;line-height:1.35;cursor:pointer}
+.shift-range-toggle>span,.allday-toggle>span{flex:1;min-width:0}
+.shift-range-toggle input[type="checkbox"][role="switch"],.allday-toggle input[type="checkbox"][role="switch"],.p2-layer input[type="checkbox"][role="switch"]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 51px;width:51px;height:31px;min-height:31px;margin:0;padding:0;border:0;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:background .18s ease,transform .18s var(--spring)}
+.shift-range-toggle input[type="checkbox"][role="switch"]::after,.allday-toggle input[type="checkbox"][role="switch"]::after,.p2-layer input[type="checkbox"][role="switch"]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.28);transition:transform .22s var(--spring),width .18s ease}
+.shift-range-toggle input[type="checkbox"][role="switch"]:checked,.allday-toggle input[type="checkbox"][role="switch"]:checked,.p2-layer input[type="checkbox"][role="switch"]:checked{background:var(--p1-accent)}
+.shift-range-toggle input[type="checkbox"][role="switch"]:checked::after,.allday-toggle input[type="checkbox"][role="switch"]:checked::after,.p2-layer input[type="checkbox"][role="switch"]:checked::after{transform:translateX(20px)}
+.shift-range-toggle:active input[type="checkbox"][role="switch"]::after,.allday-toggle:active input[type="checkbox"][role="switch"]::after,.p2-layer:active input[type="checkbox"][role="switch"]::after{width:33px}
+.shift-range-toggle:active input[type="checkbox"][role="switch"]:checked::after,.allday-toggle:active input[type="checkbox"][role="switch"]:checked::after,.p2-layer:active input[type="checkbox"][role="switch"]:checked::after{transform:translateX(14px)}
+.shift-range-toggle input:focus-visible,.allday-toggle input:focus-visible,.p2-layer input:focus-visible{outline:3px solid var(--p1-accent-soft);outline-offset:2px}
+:root[data-theme="dark"] .shift-range-toggle input[type="checkbox"][role="switch"],:root[data-theme="dark"] .allday-toggle input[type="checkbox"][role="switch"],:root[data-theme="dark"] .p2-layer input[type="checkbox"][role="switch"]{background:#475569}
+@media(prefers-reduced-motion:reduce){.shift-range-toggle input,.allday-toggle input,.p2-layer input,.shift-range-toggle input::after,.allday-toggle input::after,.p2-layer input::after{transition:none}}

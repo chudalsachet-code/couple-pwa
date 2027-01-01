@@ -40,6 +40,13 @@
     } catch (_) { return false; }
   }
 
+  // Phase 2 calendar layers (persisted per device). BS reuses the existing
+  // roster_show_bs key so the Roster layer and the More-menu toggle stay in
+  // sync; company colours and holidays default on.
+  function initialLayer(key) {
+    try { return localStorage.getItem(key) !== '0'; } catch (_) { return true; }
+  }
+
   const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
@@ -48,8 +55,11 @@
     editingShiftId: null,
     selectedColor: '#2563eb',
     filterPerson: 'All', // 'All' or a member name
-    view: 'month', // 'month' | 'year'
+    view: 'month', // 'month' | 'week' | 'year'
     showBs: initialShowBs(),
+    showCompany: initialLayer('roster_layer_company'),
+    showHolidays: initialLayer('roster_layer_holidays'),
+    payOpen: false,
     shifts: [],
     colorInitialized: false,
     weather: {},
@@ -133,19 +143,22 @@
     return n < 0 ? `${-n} days ago` : `Coming up in ${n} days`;
   }
 
-  // Calendar dots: everyone view = one dot per person in their member
-  // colour; filtered to one person = shift/company exact colours.
-  function dotColorsFor(entries, filterPerson, memberColorFn, entryColorFn) {
+  // Calendar dots follow the Company colours layer: on = one dot per
+  // company/entry in its exact colour; off = one dot per person in their
+  // member colour (and no company legend). The 4-arg form keeps the old
+  // everyone=member / filtered=company behaviour for existing callers.
+  function dotColorsFor(entries, filterPerson, memberColorFn, entryColorFn, showCompany) {
+    const byCompany = showCompany === undefined ? filterPerson !== 'All' : Boolean(showCompany);
     const seen = new Set(); const colors = [];
     for (const e of entries || []) {
-      const key = filterPerson === 'All' ? String(e.person || '').trim() : String(e.company || e.id || '').trim().toLowerCase();
+      const key = byCompany ? String(e.company || e.id || '').trim().toLowerCase() : String(e.person || '').trim();
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      colors.push(filterPerson === 'All' ? memberColorFn(e.person) : entryColorFn(e));
+      colors.push(byCompany ? entryColorFn(e) : memberColorFn(e.person));
     }
     return colors;
   }
-  const dotColors = entries => dotColorsFor(entries, state.filterPerson, n => window.DB.memberColor(n), e => window.DB.entryColor(e));
+  const dotColors = entries => dotColorsFor(entries, state.filterPerson, n => window.DB.memberColor(n), e => window.DB.entryColor(e), state.showCompany);
   // Event/birthday symbols for a date; birthdays recur every year (month/day).
   let birthdayCache = { shifts: null, filter: null, set: new Set() };
   function symbolsFor(dateStr, entries) {
@@ -212,6 +225,26 @@
     return n < 0 ? `${-n} days ago` : `In ${n} days`;
   }
 
+
+  // Monday of the week containing a YYYY-MM-DD date.
+  function weekStartFor(dateStr) {
+    const d = new Date(String(dateStr) + 'T12:00:00');
+    if (Number.isNaN(d.getTime())) return dateStr;
+    return addDaysStr(dateStr, -((d.getDay() + 6) % 7));
+  }
+  // Upcoming days with no work shift for anyone named (free together).
+  function freeTogetherDays(shifts, names, fromStr, count = 6, horizon = 60) {
+    const wanted = (names || []).map(n => String(n || '').trim()).filter(Boolean);
+    const busy = new Set((shifts || [])
+      .filter(x => isWorkShift(x) && (!wanted.length || wanted.includes(String(x.person || '').trim())))
+      .map(x => String(x.shift_date)));
+    const out = [];
+    for (let i = 0; i < horizon && out.length < count; i++) {
+      const d = addDaysStr(fromStr, i);
+      if (!busy.has(d)) out.push(d);
+    }
+    return out;
+  }
 
   function formatDateAU(value) { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(value||''); }
 
@@ -480,7 +513,7 @@
   }
 
   function renderCalendarMonth(cells, legendItems) {
-    return '<div class="cal-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd wknd-sat">Sat</span><span class="wknd wknd-sun">Sun</span></div><div class="cal-grid">' + cells.join("") + '</div>' + (legendItems ? '<div class="legend-row">' + legendItems + '</div>' : '');
+    return '<div class="cal-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd wknd-sat">Sat</span><span class="wknd wknd-sun">Sun</span></div><div class="cal-grid" data-p2="month-grid">' + cells.join("") + '</div>' + (legendItems ? '<div class="legend-row" data-p2="legend">' + legendItems + '</div>' : '');
   }
 
   // ---------- Rendering ----------
@@ -503,8 +536,34 @@
 
   const slotOf = (container, name) => container.querySelector(`[data-slot="${name}"]`);
 
+  const layersHtml = () => `
+        <div class="p2-layers" data-p2="layers" role="group" aria-label="Calendar layers">
+          <label class="p2-layer" data-p2="layer-company"><span>Company colours</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"></label>
+          <label class="p2-layer" data-p2="layer-bs"><span>BS dates</span><input type="checkbox" role="switch" data-p2-layer="bs" aria-label="BS dates"></label>
+          <label class="p2-layer" data-p2="layer-holidays"><span>Holidays</span><input type="checkbox" role="switch" data-p2-layer="holidays" aria-label="Holidays"></label>
+        </div>`;
+
   function ensureShell(container) {
-    if (slotOf(container, 'calendar')) return;
+    if (slotOf(container, 'calendar')) {
+      // Upgrade a pre-Phase-2 shell in place (no duplication): week tab,
+      // layer toggles and the Phase 2 / life slots are added only if absent.
+      const seg = container.querySelector('.cal-segmented');
+      if (seg && !seg.querySelector('[data-cal-view="week"]')) {
+        seg.querySelector('[data-cal-view="month"]')?.insertAdjacentHTML('afterend', '<button type="button" role="tab" data-cal-view="week">Week</button>');
+        seg.dataset.p2 = 'view-toggle';
+      }
+      if (!container.querySelector('[data-p2="layers"]')) {
+        container.querySelector('.cal-view-bar')?.insertAdjacentHTML('afterend', layersHtml());
+      }
+      if (!slotOf(container, 'p2')) {
+        slotOf(container, 'insights')?.insertAdjacentHTML('beforebegin', '<div class="r-slot" data-slot="p2"></div>');
+      }
+      if (!slotOf(container, 'life')) {
+        container.querySelector('[data-life-roster]')?.remove(); // pre-slot append, replaced below
+        slotOf(container, 'insights')?.insertAdjacentHTML('afterend', '<div class="r-slot" data-slot="life"></div>');
+      }
+      return;
+    }
     container.innerHTML = `
       <p class="offline-banner" data-offline role="status" hidden>You are offline. The roster can be read, but changes need a connection.</p>
       <div class="summary-strip" data-slot="summary"></div>
@@ -526,12 +585,14 @@
           </div>
         </div>
         <div class="cal-view-bar">
-          <div class="cal-segmented" role="tablist" aria-label="Calendar view">
+          <div class="cal-segmented" data-p2="view-toggle" role="tablist" aria-label="Calendar view">
             <button type="button" role="tab" data-cal-view="month">Month</button>
+            <button type="button" role="tab" data-cal-view="week">Week</button>
             <button type="button" role="tab" data-cal-view="year">Year</button>
           </div>
           <label class="cal-jump"><span class="sr-only">Jump to date</span><input type="date" id="cal-jump-date" aria-label="Jump to date"></label>
         </div>
+        ${layersHtml()}
         <div class="r-slot" data-slot="calendar"></div>
       </div>
       <div class="card roster-day-panel">
@@ -539,7 +600,9 @@
         <div class="r-slot" data-slot="add"></div>
       </div>
       </div>
-      <div class="r-slot" data-slot="insights"></div>`;
+      <div class="r-slot" data-slot="p2"></div>
+      <div class="r-slot" data-slot="insights"></div>
+      <div class="r-slot" data-slot="life"></div>`;
   }
 
   // Load the shared data. Painting afterwards never needs the network.
@@ -585,10 +648,10 @@
 
     // One AD day cell. The BS day is only a small muted shadow under the AD number,
     // and only when "Show BS dates" is on; otherwise no BS appears anywhere here.
-    const cellHtml = (dateStr, other) => {
+    const cellHtml = (dateStr, other, week = false) => {
       const date = new Date(dateStr + 'T12:00:00');
       const dow = date.getDay();
-      const holidayName = window.Region.holidayName(dateStr);
+      const holidayName = state.showHolidays ? window.Region.holidayName(dateStr) : '';
       const allDayEntries = allByDate[dateStr] || [];
       const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
       const symbols = symbolsFor(dateStr, visibleEntries);
@@ -597,6 +660,7 @@
       const bs = state.showBs ? adToBs(dateStr) : null;
       const cls = [
         'cal-day',
+        week ? 'p2-week-day' : '',
         other ? 'is-other' : '',
         dow === 6 ? 'is-sat is-weekend' : dow === 0 ? 'is-sun is-weekend' : '',
         holidayName ? 'is-holiday' : '',
@@ -608,12 +672,21 @@
         + (bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}, ${bs.year}` : '')
         + (visibleEntries.length ? `, ${visibleEntries.length} ${visibleEntries.length === 1 ? 'entry' : 'entries'}` : '');
       // Clean iOS cell: number, optional BS shadow, exact-colour dots only.
-      // No boxes, tints, diagonals or company text in the cell.
-      return `<button type="button" class="${cls}" data-date="${dateStr}" aria-label="${escapeHtml(aria)}">
+      // No boxes, tints, diagonals or company text in the cell. The week
+      // cell adds the weekday and that day's entries (all of them up to a
+      // "+n more" line, so nothing is clipped away).
+      const weekEntries = week ? visibleEntries.slice(0, 4).map(e => {
+        const colour = state.showCompany ? window.DB.entryColor(e) : window.DB.memberColor(e.person);
+        const meta = [formatTimeRange(e) || 'All day', state.filterPerson === 'All' ? (e.person || '') : ''].filter(Boolean).join(' · ');
+        return `<span class="p2-week-entry" data-p2="week-entry" style="--entry-color:${escapeHtml(colour)}"><i aria-hidden="true"></i><span class="p2-week-entry-main"><strong>${escapeHtml(e.company || e.entry_type || 'Entry')}</strong><small>${escapeHtml(meta)}</small></span></span>`;
+      }).join('') + (visibleEntries.length > 4 ? `<span class="p2-week-more" data-p2="week-more">+${visibleEntries.length - 4} more</span>` : '') : '';
+      return `<button type="button" class="${cls}" ${week ? 'data-p2="week-day" ' : ''}data-date="${dateStr}" aria-label="${escapeHtml(aria)}">
+          ${week ? `<span class="p2-week-dow" aria-hidden="true">${date.toLocaleDateString('en-AU', { weekday: 'short' })}</span>` : ''}
           <span class="ad-num">${date.getDate()}${holidayName ? '<span class="hol-dot" aria-hidden="true"></span>' : ''}</span>
           ${bs ? `<span class="bs-shadow" aria-hidden="true">${bs.day}</span>` : ''}
           ${symbols.length ? `<span class="cal-symbols" aria-hidden="true">${symbols.join('')}</span>` : ''}
           <span class="cal-dots" aria-hidden="true">${dots}</span>
+          ${week ? `<span class="p2-week-entries">${weekEntries || '<span class="p2-week-free">Free</span>'}</span>` : ''}
         </button>`;
     };
 
@@ -634,7 +707,7 @@
       const next = new Date(state.year, state.month + 1, d);
       cells.push(cellHtml(fmtDate(next.getFullYear(), next.getMonth(), next.getDate()), true));
     }
-    return { myName, personNames, personDayCounts, filteredByDate, companyLegend, monthLegend, bothOffDays, cells, first, todayStr };
+    return { myName, personNames, personDayCounts, filteredByDate, companyLegend, monthLegend, bothOffDays, cells, cellHtml, first, todayStr };
   }
 
   // Company names known from shifts and saved colours, de-duplicated case-insensitively.
@@ -713,7 +786,7 @@
         const yrSymbols = symbolsFor(ds, dayEntries);
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
-        const holidayName = window.Region.holidayName(ds);
+        const holidayName = state.showHolidays ? window.Region.holidayName(ds) : '';
         const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun is-weekend' : dow === 6 ? 'is-sat is-weekend' : '', holidayName ? 'is-holiday' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
         cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}${yrSymbols.length ? `<span class="yr-symbols" aria-hidden="true">${yrSymbols[0]}</span>` : ''}${yrDots ? `<span class="yr-dots" aria-hidden="true">${yrDots}</span>` : ''}</button>`;
       }
@@ -722,10 +795,32 @@
     return `<div class="yr-year">${months}</div>`;
   }
 
+  function renderWeekGrid(model) {
+    const start = weekStartFor(state.selectedDate);
+    const days = Array.from({ length: 7 }, (_, i) => addDaysStr(start, i));
+    return '<div class="cal-weekdays p2-weekdays" data-p2="weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wknd wknd-sat">Sat</span><span class="wknd wknd-sun">Sun</span></div>'
+      + '<div class="cal-grid p2-week-grid" data-p2="week-grid">' + days.map(d => model.cellHtml(d, false, true)).join('') + '</div>';
+  }
+
   function renderCalendar(container, model) {
     const title = container.querySelector('.cal-month-title');
     const yearly = state.view === 'year';
-    title.querySelector('.cal-title-main').textContent = yearly ? String(state.year) : model.first.toLocaleString('en-AU', { month: 'long' }) + ' ' + state.year;
+    const weekly = state.view === 'week';
+    const weekStart = weekStartFor(state.selectedDate);
+    title.querySelector('.cal-title-main').textContent = yearly ? String(state.year)
+      : weekly ? rangeDateLabel(weekStart, addDaysStr(weekStart, 6)) + (weekStart.slice(0, 4) === addDaysStr(weekStart, 6).slice(0, 4) ? ' ' + weekStart.slice(0, 4) : '')
+      : model.first.toLocaleString('en-AU', { month: 'long' }) + ' ' + state.year;
+    const card = container.querySelector('.roster-calendar-main');
+    if (card) {
+      card.dataset.p2View = state.view;
+      card.dataset.p2Company = state.showCompany ? 'on' : 'off';
+      card.dataset.p2Bs = state.showBs ? 'on' : 'off';
+      card.dataset.p2Holidays = state.showHolidays ? 'on' : 'off';
+    }
+    container.querySelectorAll('[data-p2-layer]').forEach(input => {
+      input.checked = input.dataset.p2Layer === 'company' ? state.showCompany
+        : input.dataset.p2Layer === 'bs' ? state.showBs : state.showHolidays;
+    });
     const tag = title.querySelector('.cal-title-tag');
     if (tag) { tag.textContent = relativeDayLabel(state.selectedDate, model.todayStr); tag.className = 'cal-title-tag ' + (state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'); }
     container.querySelectorAll('[data-cal-view]').forEach(b => {
@@ -742,15 +837,20 @@
     toggle.title = state.weatherEnabled ? 'Calendar weather on' : 'Calendar weather off';
     toggle.textContent = state.weatherStatus === 'loading' && state.weatherEnabled ? 'Weather…' : state.weatherEnabled ? 'Weather on' : 'Weather off';
 
-    const filtered = state.filterPerson !== 'All';
-    const legendEntries = filtered
+    // Company layer on: company legend (for the people shown). Off: member
+    // legend only, matching the member dots. Holiday legend follows its layer.
+    const legendEntries = state.showCompany
       ? companyList(new Map(state.shifts.filter(x => isWorkShift(x) && window.PayUtils.matchesPerson(x, state.filterPerson) && x.company).map(x => [x.company.trim(), window.DB.entryColor(x)])))
       : model.personNames.map(name => ({ name, hex: window.DB.memberColor(name) }));
-    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span><span class="legend-item"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span><span class="legend-item">🎂 Birthday</span><span class="legend-item">🎉 Event</span>' + legendEntries.slice(0, 8)
+    const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span>'
+      + (state.showHolidays ? '<span class="legend-item" data-p2="legend-holiday"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' : '')
+      + '<span class="legend-item">🎂 Birthday</span><span class="legend-item">🎉 Event</span>' + legendEntries.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
       .join('') + (legendEntries.length > 8 ? `<span class="legend-item legend-more">+${legendEntries.length - 8} more</span>` : '');
     const slot = slotOf(container, 'calendar');
-    setSlot(slot, yearly ? renderYearGrid(model) + '<div class="legend-row">' + legendItems + '</div>' : renderCalendarMonth(model.cells, legendItems));
+    setSlot(slot, yearly ? renderYearGrid(model) + '<div class="legend-row" data-p2="legend">' + legendItems + '</div>'
+      : weekly ? renderWeekGrid(model) + '<div class="legend-row" data-p2="legend">' + legendItems + '</div>'
+      : renderCalendarMonth(model.cells, legendItems));
     slot.querySelectorAll('.cal-day').forEach(day => day.classList.toggle('is-selected', day.dataset.date === state.selectedDate));
     if (calSlideDir) {
       const grid = slot.querySelector('.cal-grid, .yr-year');
@@ -761,7 +861,7 @@
 
   function renderDayPanel(container, model) {
     const { myName, filteredByDate } = model;
-    const selectedHoliday = window.Region.holidayName(state.selectedDate);
+    const selectedHoliday = state.showHolidays ? window.Region.holidayName(state.selectedDate) : '';
 
     const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
 
@@ -775,7 +875,7 @@
           </div>
           <button type="button" id="selected-day-today" class="today-jump">Today</button>
         </div>
-        ${selectedHoliday ? `<div class="holiday-banner"><span class="hol-dot" aria-hidden="true"></span>Public holiday · ${escapeHtml(selectedHoliday)}</div>` : ''}
+        ${selectedHoliday ? `<div class="holiday-banner" data-p2="holiday-banner"><span class="hol-dot" aria-hidden="true"></span>Public holiday · ${escapeHtml(selectedHoliday)}</div>` : ''}
         ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so every device can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
 
         <div id="shift-list" style="display:flex;flex-direction:column;gap:8px;">
@@ -983,7 +1083,8 @@
     const uniqueCompanies = companyList(companyLegend);
     // Opal is not a default suggestion (Sachet): no pill, no datalist entry.
     // Existing Opal shifts/data stay, and typing Opal by hand still works.
-    const pillCompanies = uniqueCompanies.filter(item => window.DB.normalizeCompanyName(item.name) !== 'opal');
+    const myCompanies = new Set(myWorkShifts(myName).map(x=>window.DB.normalizeCompanyName(x.company)));
+    const pillCompanies = uniqueCompanies.filter(item => myCompanies.has(window.DB.normalizeCompanyName(item.name)));
     const chips = setSlot(card.querySelector('[data-add="chips"]'), pillCompanies.length
       ? `<div class="company-chips">${pillCompanies.map(item => `<button type="button" class="company-chip company-pill" data-company="${escapeHtml(item.name)}" data-color="${escapeHtml(item.hex)}" style="${window.UI.companyVars(item.hex)}">${escapeHtml(item.name)}</button>`).join('')}</div>`
       : '');
@@ -1062,6 +1163,52 @@
     setSlot(slotOf(container, 'insights'), monthlyHoursHtml);
   }
 
+  const moneyLabel = n => window.Region?.money ? window.Region.money(n) : '$' + Number(n || 0).toFixed(2);
+  const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  function renderP2Panel(container, model) {
+    const slot = slotOf(container, 'p2');
+    if (!slot) return;
+    const freeDays = freeTogetherDays(state.shifts, model.personNames, model.todayStr, 6, 60);
+    const nextFree = freeDays[0] || '';
+    const hasLife = Boolean(window.LifeView?.rosterHtml);
+    // Actual first (ActualPay totals), estimate from the figure Pay last
+    // calculated — the same sources the Pay page itself uses.
+    let actual = 0;
+    try {
+      const pays = window.LifeView?.load?.().actualPay || [];
+      actual = window.ActualPay?.totals ? Number(window.ActualPay.totals(pays).month) || 0
+        : pays.filter(x => String(x.date || '').startsWith(model.todayStr.slice(0, 7))).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+    } catch (_) {}
+    let estimate = 0;
+    try { estimate = Number(localStorage.getItem('couple_pwa_est_pay_month')) || 0; } catch (_) {}
+    const variance = actual > 0 && estimate > 0 ? Math.round((actual - estimate) * 100) / 100 : null;
+    setSlot(slot, `
+      <section class="card p2-panel" data-p2="panel" aria-label="Free days and pay">
+        <div class="p2-free" data-p2="free-together">
+          <div class="p2-head">
+            <h3>Free together</h3>
+            <span class="p2-next" data-p2="free-next">${nextFree ? `Next · ${escapeHtml(dayLabel(nextFree))} · ${escapeHtml(relativeShort(nextFree, model.todayStr))}` : 'No day together in the next 60 days'}</span>
+          </div>
+          ${freeDays.length ? `<div class="p2-free-list" data-p2="free-list">${freeDays.map((d, i) => `<button type="button" class="p2-free-date${i === 0 ? ' is-next' : ''}${d === state.selectedDate ? ' is-selected' : ''}" data-p2="free-date" data-p2-free-date="${d}" aria-label="Free together ${escapeHtml(dayLabel(d))}"><strong>${escapeHtml(dayLabel(d))}</strong><small>${escapeHtml(relativeShort(d, model.todayStr))}</small></button>`).join('')}</div>
+          <p class="p2-note">No shifts rostered for anyone.</p>` : ''}
+          ${hasLife ? `<div class="p2-entries" data-p2="entries">
+            <button type="button" class="btn-ghost p2-entry" data-p2="free-entry" data-life-open="free">Mark free days</button>
+            <button type="button" class="btn-ghost p2-entry" data-p2="photo-entry" data-life-open="rosterphoto">📷 Roster photo</button>
+          </div>` : ''}
+        </div>
+        <details class="p2-pay" data-p2="pay" ${state.payOpen ? 'open' : ''}>
+          <summary class="p2-pay-summary" data-p2="pay-summary"><span>Pay</span><span class="p2-pay-summary-amounts">Actual ${escapeHtml(moneyLabel(actual))}${estimate > 0 ? ` · Estimate ${escapeHtml(moneyLabel(estimate))}` : ''}</span></summary>
+          <div class="p2-pay-body" data-p2="pay-body">
+            <div class="p2-pay-box" data-p2="pay-actual"><span>Actual received · this month</span><strong>${escapeHtml(moneyLabel(actual))}</strong></div>
+            <div class="p2-pay-box" data-p2="pay-estimate"><span>Estimated · this month</span><strong>${estimate > 0 ? escapeHtml(moneyLabel(estimate)) : 'Not calculated yet'}</strong></div>
+            ${variance !== null ? `<p class="p2-note" data-p2="pay-variance">${variance >= 0 ? '+' : '−'}${escapeHtml(moneyLabel(Math.abs(variance)))} vs estimate</p>` : estimate > 0 ? '' : '<p class="p2-note">Open Pay once to calculate the estimate.</p>'}
+            <button type="button" class="btn-ghost p2-entry" data-p2="go-pay" data-p2-go="pay">Open Pay ›</button>
+          </div>
+        </details>
+      </section>`);
+  }
+
   // Redraw from already-loaded data. v228: parts lets a date tap repaint
   // only calendar+day+add instead of summary/weather/insights/life too.
   function paint(parts) {
@@ -1084,11 +1231,14 @@
     if (want('calendar')) renderCalendar(container, model);
     if (want('day')) renderDayPanel(container, model);
     if (want('add')) renderAddSheet(container, model);
+    if (want('p2')) renderP2Panel(container, model);
     if (want('insights')) renderInsights(container, model);
     if (want('life')) { const html = window.LifeView?.rosterHtml?.(state.shifts || []) || '';
-      let old = container.querySelector('[data-life-roster]');
-      if (!old) { old = document.createElement('div'); old.dataset.lifeRoster = '1'; container.appendChild(old); }
-      if (old.__html !== html) { old.innerHTML = html; old.__html = html; window.LifeView?.bind?.(container); } }
+      const lifeSlot = slotOf(container, 'life');
+      if (lifeSlot) { if (setSlot(lifeSlot, html)) window.LifeView?.bind?.(container); }
+      else { let old = container.querySelector('[data-life-roster]');
+        if (!old) { old = document.createElement('div'); old.dataset.lifeRoster = '1'; container.appendChild(old); }
+        if (old.__html !== html) { old.innerHTML = html; old.__html = html; window.LifeView?.bind?.(container); } } }
     window.UI.syncLock();
   }
 
@@ -1202,6 +1352,7 @@
     calSlideDir = dir;
     state.selectedShiftId = null; state.editingShiftId = null;
     if (state.view === 'year') state.year += dir;
+    else if (state.view === 'week') { state.selectedDate = addDaysStr(state.selectedDate, dir * 7); syncFromSelected(); }
     else {
       const d = new Date(state.year, state.month + dir, 1);
       state.year = d.getFullYear(); state.month = d.getMonth();
@@ -1211,7 +1362,7 @@
   function selectToday() {
     const n = new Date();
     state.selectedDate = fmtDate(n.getFullYear(), n.getMonth(), n.getDate());
-    state.view = 'month';
+    if (state.view === 'year') state.view = 'month'; // week/month keep their view
     syncFromSelected();
     paint();
   }
@@ -1225,6 +1376,8 @@
       openDatePopover(button, date); return;
     }
     lastCalendarTap = { date, at: now };
+    document.querySelectorAll('#view-roster [data-p2-free-date]')
+      .forEach(el => el.classList.toggle('is-selected', el.dataset.p2FreeDate === date));
     const sameMonth = state.year === Number(date.slice(0, 4)) && state.month === Number(date.slice(5, 7)) - 1;
     syncFromSelected(); // tapping a faded other-month day moves to that month
     if (sameMonth) { // instant selection, then only the changed panels
@@ -1581,11 +1734,11 @@
       else if (e.target.closest('.cal-picker-select')) {
         const adStr = fmtDate(cur.y, cur.m, cur.d);
         close();
-        goTo(adStr); state.view = 'month'; paint();
+        goTo(adStr); if (state.view === 'year') state.view = 'month'; paint();
       }
     });
     back.querySelector('.cal-native-date').addEventListener('change', e => {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { close(); goTo(e.target.value); state.view = 'month'; paint(); }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { close(); goTo(e.target.value); if (state.view === 'year') state.view = 'month'; paint(); }
     });
     fillAll();
   }
@@ -1606,7 +1759,7 @@
     on('change', e => {
       if (e.target.matches('[data-ics-file]')) importCalendar(e.target);
       else if (e.target.matches('#cal-jump-date') && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
-        goTo(e.target.value); state.view = 'month'; paint();
+        goTo(e.target.value); if (state.view === 'year') state.view = 'month'; paint();
       }
     });
 
@@ -1721,8 +1874,24 @@
         markSwatch(state.selectedColor);
         const custom = container.querySelector('#shift-color-custom');
         if (custom) custom.value = state.selectedColor;
-      } else if (hit(e, '#close-shift-detail')) { state.selectedShiftId = null; paint(); }
+      } else if ((el = hit(e, '[data-p2-free-date]'))) {
+        goTo(el.dataset.p2FreeDate);
+        if (state.view === 'year') state.view = 'month';
+        paint();
+      }
+      else if (hit(e, '[data-p2-go="pay"]')) {
+        if (window.AppNav?.go) window.AppNav.go('pay');
+        else document.querySelector('.nav-item[data-tab="pay"]')?.click();
+      }
+      else if ((el = hit(e, '[data-p2="pay-summary"]'))) {
+        state.payOpen = !el.closest('[data-p2="pay"]')?.open;
+      }
+      else if (hit(e, '#close-shift-detail')) { state.selectedShiftId = null; paint(); }
       else if (hit(e, '#shift-list')) await shiftListClick(e);
+    });
+
+    on('change', e => {
+      if (e.target.matches('[data-p2-layer]')) setLayer(e.target.dataset.p2Layer, e.target.checked);
     });
 
     on('change', e => {
@@ -1836,13 +2005,23 @@
   const openAdd = date => { const n = new Date(); goTo(date || fmtDate(n.getFullYear(), n.getMonth(), n.getDate())); window.UI.setOpen('shift'); };
   const openEdit = (date, id) => { goTo(date); state.selectedShiftId = id; state.editingShiftId = id; if (document.querySelector('#view-roster [data-slot="calendar"]')) paint(); };
 
-  // "Show BS dates" lives only in the header More menu (index.html), never in Roster.
+  // BS dates: the Roster layer toggle and the header More-menu toggle are
+  // the same switch — either one updates the other and the shared key.
   function setShowBs(on) {
     state.showBs = Boolean(on);
     try { localStorage.setItem('roster_show_bs', state.showBs ? '1' : '0'); } catch (_) {}
-    const toggle = typeof document !== 'undefined' ? document.querySelector('[data-bs-toggle]') : null;
-    if (toggle) toggle.checked = state.showBs;
-    if (typeof document !== 'undefined' && document.querySelector('#view-roster [data-slot="calendar"]')) paint();
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('[data-bs-toggle], [data-p2-layer="bs"]').forEach(t => { t.checked = state.showBs; });
+      if (document.querySelector('#view-roster [data-slot="calendar"]')) paint();
+    }
+  }
+  function setLayer(name, on) {
+    if (name === 'bs') { setShowBs(on); return; }
+    if (name === 'company') state.showCompany = Boolean(on);
+    else if (name === 'holidays') state.showHolidays = Boolean(on);
+    else return;
+    try { localStorage.setItem(name === 'company' ? 'roster_layer_company' : 'roster_layer_holidays', on ? '1' : '0'); } catch (_) {}
+    if (typeof document !== 'undefined' && document.querySelector('#view-roster [data-slot="calendar"]')) paint(['calendar', 'day']);
   }
   if (typeof document !== 'undefined') {
     const bsToggle = document.querySelector('[data-bs-toggle]');
@@ -1852,5 +2031,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, setLayer, layers: () => ({ company: state.showCompany, bs: state.showBs, holidays: state.showHolidays }), weekStartFor, freeTogetherDays, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();
