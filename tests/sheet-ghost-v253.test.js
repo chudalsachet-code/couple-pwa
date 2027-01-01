@@ -52,6 +52,6 @@ test('v255 drag-down dismiss delegated head+body, snap back small pull',()=>{
   assert.match(ui,/translateY\(\$\{pull\.dyPull\}px\)/);
   assert.match(rd,/v255 swipe-down dismiss \(head \+ body\): delegated handler in ui\.js/);
   assert.doesNotMatch(rd,/head\.addEventListener\('pointermove'/);
-  assert.match(read('sw.js'),/couple-pwa-v263/);
-  assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);
+  assert.match(read('sw.js'),/couple-pwa-v264/);
+  assert.match(read('js/account.js'),/APP_VERSION = 'v264'/);
 });

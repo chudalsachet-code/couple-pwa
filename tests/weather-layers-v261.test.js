@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const read=f=>fs.readFileSync(f,'utf8');
-test('v263 Company + BS toggles inside calendar menu, not weather card',()=>{
+test('v264 Company + BS toggles inside calendar menu, not weather card',()=>{
  const r=read('js/roster.js'),css=read('phase1.css');
  const wx=r.slice(r.indexOf('function renderWeatherCard'),r.indexOf('function closeDatePopover'));
  assert.doesNotMatch(wx,/layersHtml\(\)/,'weather card hosts no toggles in any state');
@@ -17,8 +17,8 @@ test('v263 Company + BS toggles inside calendar menu, not weather card',()=>{
  assert.match(r,/menuList\.querySelector\('\[data-p2="layers"\]'\)[\s\S]*weatherBtn\.insertAdjacentHTML\('afterend', layersHtml\(\)\)/);
  assert.match(css,/v263 calendar layers inside the ⋯ menu/);
  assert.match(css,/#view-roster \.cal-menu-list \.p2-layers\.cal-menu-layers\{display:grid;grid-template-columns:1fr/);
- assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);});
-test('v263 toggles still work and persist via existing layer handlers',()=>{
+ assert.match(read('sw.js'),/couple-pwa-v264/);assert.match(read('js/account.js'),/APP_VERSION = 'v264'/);});
+test('v264 toggles still work and persist via existing layer handlers',()=>{
  const r=read('js/roster.js');
  assert.match(r,/matches\('\[data-p2-layer\]'\)\) setLayer\(e\.target\.dataset\.p2Layer, e\.target\.checked\)/);
  assert.match(r,/localStorage\.setItem\('roster_layer_company'/);

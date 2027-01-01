@@ -36,4 +36,4 @@ test('v262 PageScroll reads/writes inner scroller on phone, document on desktop'
  assert.match(read('js/app.js'),/PageScroll\.to\(0/);
  assert.match(read('js/redesign.js'),/document\.addEventListener\('scroll',onScroll,\{passive:true,capture:true\}\)/);
 });
-test('v262 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);});
+test('v262 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v264/);assert.match(read('js/account.js'),/APP_VERSION = 'v264'/);});

@@ -1053,3 +1053,20 @@ body:has(.header-more-menu[open]) #ai-widget-root .ai-widget-launcher{
 
 /* v263 installment: no thin divider line above the progress bar. */
 .inst-card .mini-row{border-bottom:0!important}
+
+/* v264 Alerts: reminder rows are swipe-shells with rounded borders but
+   had no gap in #view-reminders (only expenses/home had margin), so
+   borders touched/overlapped. Grid gap + inner padding; bottom reserve
+   clears nav + Ask AI so last Show button scrolls fully clear. */
+#view-reminders .reminder-upcoming{display:grid;gap:10px;align-content:start}
+#view-reminders .reminder-upcoming>h3{margin:0}
+#view-reminders .reminder-upcoming .swipe-shell{margin:0!important;border-radius:16px}
+#view-reminders .reminder-upcoming .reminder-row{
+ padding:14px 16px!important;border:1px solid var(--sun-line);
+ border-radius:16px;box-sizing:border-box;min-height:min-content}
+#view-reminders .reminder-upcoming>.reminder-row{margin:0}
+@media(max-width:899px){
+ #app-screen #view-reminders:not(.hidden){
+  padding-bottom:calc(var(--p1-nav-h,64px) + var(--p1-ai-h,40px) + 48px)!important;
+  scroll-padding-bottom:calc(var(--p1-nav-h,64px) + var(--p1-ai-h,40px) + 48px)}
+}

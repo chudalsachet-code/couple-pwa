@@ -57,8 +57,8 @@ test('v214 wiring: sync, undo 10s, cached Today, settings, hide, backup', () => 
   assert.match(css, /data-text-size="large"/); assert.match(css, /rd-contrast/);
   assert.match(read('index.html'), /js\/premium\.js/);
   assert.match(read('sw.js'), /premium\.js/);
-  assert.match(read('sw.js'), /couple-pwa-v263/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v263'/);
+  assert.match(read('sw.js'), /couple-pwa-v264/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v264'/);
   assert.equal((read('index.html').match(/class="nav-item/g) || []).length, 5);
 });
 
@@ -73,7 +73,7 @@ test('v214 screenshot fixes: readable usuals, small partner, income fallback, ic
   assert.doesNotMatch(home, /data-open-food/);
   assert.match(home, /item\('ai', 'chat', 'Ask AI'\)/);
   assert.match(icons, /utensils:/);
-  assert.match(read('sw.js'), /couple-pwa-v263/);
+  assert.match(read('sw.js'), /couple-pwa-v264/);
 });
 
 test('v214 alerts: compact deduped reminders, friendly date, bottom clearance', () => {
