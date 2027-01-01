@@ -16,15 +16,15 @@ function loadLife() {
 test('v209 organised: grouped More, bottom 6, life in own pages', () => {
   const html = read('index.html');
   for (const g of ['Money', 'Home', 'Fun', 'Settings']) assert.match(html, new RegExp('more-group">' + g));
-  assert.equal((html.match(/class="nav-item/g) || []).length, 5); // v242 4 tabs + centre +
+  assert.equal((html.match(/class="nav-item/g) || []).length, 5); // v243 4 tabs + centre +
   assert.match(html, /js\/life\.js/);
   assert.match(read('js/expenses.js'), /LifeView\?\.billsHtml/);
   assert.match(read('js/shopping.js'), /LifeView\?\.shopHtml/);
   assert.match(read('js/reminders.js'), /LifeView\?\.alertsHtml/);
   assert.match(read('js/roster.js'), /LifeView\?\.rosterHtml/);
   assert.match(read('js/home.js'), /LifeView\?\.homeHtml/);
-  assert.match(read('sw.js'), /couple-pwa-v242/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v242'/);
+  assert.match(read('sw.js'), /couple-pwa-v243/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v243'/);
 });
 
 test('life maths: goals, budgets 80%, expiry, free overlap, weekly', () => {
@@ -79,7 +79,7 @@ test('v209 fixes: Free filter, tapped both-free, in-app amount, budget case, cho
   assert.doesNotMatch(src, /prompt\(/);
   assert.match(src, /data-life-amount-cancel/);
   assert.match(src, /bothFreeDays\(shifts, d\.free, t\)/);
-  assert.match(read('sw.js'), /couple-pwa-v242/);
+  assert.match(read('sw.js'), /couple-pwa-v243/);
 });
 
 test('v212 systematic everything: sync, smart, voice, roster photo, payslip, prices, meals, gifts, car, offline', () => {
@@ -98,7 +98,7 @@ test('v212 systematic everything: sync, smart, voice, roster photo, payslip, pri
   for (const x of ['life_state','pendingSync','Offline · will sync later','data-life-roster-photo','Payslip check','Price watch','Meal planner','Anniversary & gifts','Voice add','Car'])
     assert.ok(src.includes(x) || html.includes(x), x);
   assert.match(src, /Photo not saved anywhere/);
-  assert.equal((html.match(/class="nav-item/g) || []).length, 5); // v242 4 tabs + centre +
+  assert.equal((html.match(/class="nav-item/g) || []).length, 5); // v243 4 tabs + centre +
   assert.match(read('js/pay.js'), /LifeView\?\.payHtml/);
-  assert.match(read('sw.js'), /couple-pwa-v242/);
+  assert.match(read('sw.js'), /couple-pwa-v243/);
 });

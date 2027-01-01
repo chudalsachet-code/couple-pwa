@@ -15,8 +15,8 @@ test('v209 version visible in More menu',()=>{
  assert.match(read('index.html'),/data-app-version/);
  assert.match(read('js/account.js'),/window\.APP_VERSION = APP_VERSION/);
  assert.match(read('js/app.js'),/\[data-app-version\]/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v242'/);
- assert.match(read('sw.js'),/couple-pwa-v242/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v243'/);
+ assert.match(read('sw.js'),/couple-pwa-v243/);
 });
 test('v209 alignment remade clean',()=>{
  const css=read('themes.css');

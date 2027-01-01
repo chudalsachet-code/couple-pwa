@@ -37,7 +37,7 @@ test('picker and options use theme tokens, 44px rows', () => {
   assert.match(layer, /prefers-reduced-motion/);
 });
 
-test('SW v242', () => {
-  assert.match(read('sw.js'), /couple-pwa-v242/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v242'/);
+test('SW v243', () => {
+  assert.match(read('sw.js'), /couple-pwa-v243/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v243'/);
 });

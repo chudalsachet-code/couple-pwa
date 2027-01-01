@@ -170,3 +170,75 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 .p1-today-toggle{display:flex;position:sticky;top:calc(var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) + 8px);z-index:20;margin:0 0 12px}
 @media(min-width:900px){.p1-today-toggle{top:72px}}
 @media(max-width:899px){.ai-widget-root{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important;right:max(16px,env(safe-area-inset-right,0px))}}
+
+/* v243: flush phone bottom bar (no floating capsule) + Ask AI clear above it.
+   This final phone layer intentionally overrides the v241 capsule. Desktop
+   (>=900px sidebar) is untouched. */
+@media(max-width:899px){
+ :root{--p1-nav-h:calc(73px + env(safe-area-inset-bottom,0px));--p1-ai-h:48px}
+ .app-shell{padding-bottom:calc(var(--p1-nav-h) + var(--p1-ai-h) + 28px)}
+ #view-home .home-page{padding-bottom:24px}
+ .app-shell nav.bottom-nav.phase1-nav{
+  position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;max-width:none;margin:0;
+  box-sizing:border-box;z-index:60;transform:none;visibility:visible;pointer-events:auto;transition:none;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:0;
+  padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+  border:0;border-top:1px solid color-mix(in srgb,var(--p1-accent) 34%,transparent);border-radius:0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--p1-accent) 16%,#ffffff),color-mix(in srgb,var(--p1-accent) 24%,#eefaf7));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 -8px 24px rgba(6,35,31,.14);
+  opacity:1}
+ :root[data-theme="dark"] .app-shell nav.bottom-nav.phase1-nav{
+  background:linear-gradient(180deg,#123c3a,#0a2729);
+  border-top-color:rgba(94,200,188,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 -8px 24px rgba(0,0,0,.38)}
+ .phase1-nav .nav-item{min-height:60px;border-radius:14px}
+ .phase1-nav .nav-item.active,.phase1-nav .nav-item[aria-current="page"]{
+  background:color-mix(in srgb,var(--p1-accent) 22%,transparent)}
+ /* The launcher itself is fixed (its root is display:contents), so position
+    it directly above the flush bar. !important also defeats any saved robot
+    drag inline position that could park it behind the bar on phone. */
+ #ai-widget-root .ai-widget-launcher,
+ #ai-widget-root.is-robot1-pearl .ai-widget-launcher,
+ #ai-widget-root.is-robot3-nova .ai-widget-launcher,
+ #ai-widget-root.is-robot4-onyx .ai-widget-launcher{
+  position:fixed!important;left:auto!important;top:auto!important;
+  right:max(16px,env(safe-area-inset-right,0px))!important;
+  bottom:calc(var(--p1-nav-h) + 12px)!important;z-index:61!important;
+  width:auto!important;min-width:0!important;height:var(--p1-ai-h)!important;min-height:var(--p1-ai-h)!important;
+  margin:0!important;transform:none!important;visibility:visible;pointer-events:auto}
+ #ai-widget-root .bot-hands,#ai-widget-root .robot-peek-2{display:none!important}
+ body.has-sheet #ai-widget-root .ai-widget-launcher,
+ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop,.time-modal,.ui-confirm) #ai-widget-root .ai-widget-launcher,
+ body:has(.tab-view input:focus,.tab-view textarea:focus,.tab-view select:focus) #ai-widget-root .ai-widget-launcher{
+  visibility:hidden!important;pointer-events:none!important}
+}
+
+/* v243 reference design (design only, app colour): slim floating icon pill,
+   raised centre +, active teal icon + dot. Overrides flush layer above. */
+@media(max-width:899px){
+ :root{--p1-nav-h:calc(84px + env(safe-area-inset-bottom,0px))}
+ .app-shell nav.bottom-nav.phase1-nav{
+  left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;
+  border:1px solid color-mix(in srgb,var(--p1-accent) 22%,transparent);border-radius:999px;
+  padding:6px 10px;align-items:center;
+  background:linear-gradient(180deg,#ffffff,#eefaf7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 16px 38px rgba(6,35,31,.20)}
+ :root[data-theme="dark"] .app-shell nav.bottom-nav.phase1-nav{
+  background:linear-gradient(180deg,#143f3d,#0a2729);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 38px rgba(0,0,0,.45)}
+ .phase1-nav .nav-item{position:relative;min-height:52px;border-radius:999px;color:var(--sun-ink-2);gap:0;padding:0}
+ .phase1-nav .nav-item>span:last-child{display:none}
+ .phase1-nav .nav-item .nav-ico{width:30px;height:30px;background:transparent!important;color:inherit}
+ .phase1-nav .nav-item.active,.phase1-nav .nav-item[aria-current="page"]{background:transparent;color:var(--p1-accent)}
+ :root[data-theme="dark"] .phase1-nav .nav-item.active,:root[data-theme="dark"] .phase1-nav .nav-item[aria-current="page"]{color:#5EC8BC}
+ .phase1-nav .nav-item.active::after,.phase1-nav .nav-item[aria-current="page"]::after{
+  content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;border-radius:50%;
+  transform:translateX(-50%);background:currentColor}
+ .phase1-nav .nav-quick{width:auto}
+ .phase1-nav .nav-quick-plus{width:56px;height:56px;transform:translateY(-16px);
+  border:4px solid var(--sun-bg,#eefaf7);box-sizing:border-box;font-size:30px;
+  background:linear-gradient(160deg,var(--p1-accent),var(--p1-hero));color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 26px rgba(6,35,31,.32)}
+ :root[data-theme="dark"] .phase1-nav .nav-quick-plus{border-color:#071816}
+ .phase1-nav .nav-quick:active .nav-quick-plus{transform:translateY(-16px) scale(.94)}
+}
