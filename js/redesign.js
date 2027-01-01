@@ -20,9 +20,9 @@ function close(){const d=document.querySelector('.rd-sheet'),s=document.querySel
 function sheet(title,sub,body){
  close();const s=document.createElement('div');s.className='rd-scrim';s.onclick=close;
  const d=document.createElement('section');d.className='rd-sheet';d.setAttribute('role','dialog');d.setAttribute('aria-label',title);
- d.innerHTML=`<h2>${title}</h2><p>${sub}</p>`;d.append(body);document.body.append(s,d);
+ d.innerHTML=`<button type="button" class="rd-close" aria-label="Close">×</button><h2>${title}</h2><p>${sub}</p>`;d.append(body);document.body.append(s,d);
  /* v255 swipe-down dismiss (head + body): delegated handler in ui.js. */
- d.querySelector('input,button')?.focus({preventScroll:true});return d;
+ d.querySelector('button')?.focus({preventScroll:true});return d; // never auto-open keyboard
 }
 function openFeature(f){
  go(f[1]);close();
@@ -47,7 +47,7 @@ async function openHostSheet(viewId,render,openFlag,sheetId){
    clearInterval(watch);view.classList.remove('qa-host');
   }
  },250);
- setTimeout(()=>{clearInterval(watch);view.classList.remove('qa-host')},600000);
+ // No expiry timer: an open form must never vanish mid-edit; watch ends on close.
 }
 function qaForm(title,sub,fields,onSave){
  const f=document.createElement('form');f.className='qa-form';f.innerHTML=fields+
@@ -179,7 +179,7 @@ function chromeNearBottom(y,maxY){return maxY<=CHROME_TOP_PX||y>=maxY-CHROME_BOT
 function chromeBlocked(){
  const a=document.activeElement;
  if(a&&a.matches&&a.matches('input,textarea,select,[contenteditable]'))return true;
- return !!document.querySelector('.sheet-scrim,.ui-sheet-backdrop,.rd-sheet,.rd-scrim,.header-more-menu[open],#ai-widget-panel:not([hidden]),.ui-confirm,.time-modal-backdrop,.cal-picker-backdrop,.theme-sheet,.roster-date-popover');
+ return !!document.querySelector('.sheet-scrim:not([hidden]),.ui-sheet-backdrop,.rd-sheet,.rd-scrim,.header-more-menu[open],#ai-widget-panel:not([hidden]),.ui-confirm,.time-modal-backdrop,.cal-picker-backdrop,.theme-sheet,.roster-date-popover');
 }
 function scrollChrome(){
  const mq=matchMedia('(max-width:699px)'),header=document.querySelector('.app-header');
@@ -308,8 +308,8 @@ function init(){
  const moreMenu=document.querySelector('.header-more-menu');
  if(more&&moreMenu)moreMenu.addEventListener('toggle',()=>{if(moreMenu.open)more.scrollTop=0});
  if(more&&!more.querySelector('[data-rd-search]')){
-  const mk=(label,fn,attr)=>{const b=document.createElement('button');b.type='button';b.className='header-menu-item';b.dataset[attr]='1';b.innerHTML=`<span>${label}</span>`;b.onclick=fn;more.prepend(b)};
-  mk('Help / tour',help,'rdHelp');mk('Search',search,'rdSearch');
+  const mk=(label,fn,attr,icon)=>{const b=document.createElement('button');b.type='button';b.className='header-menu-item';b.dataset[attr]='1';b.innerHTML=`<span data-icon="${icon}"></span><span>${label}</span>`;b.onclick=()=>{moreMenu.open=false;fn()};more.prepend(b)};
+  mk('Help / tour',help,'rdHelp','sparkle');mk('Search',search,'rdSearch','history');
  }
  // Clearer first-use labels, ids/data-tab untouched.
  const labels={home:'Today',expenses:'Money',shopping:'Life'};

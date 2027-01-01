@@ -800,3 +800,164 @@ html{background:var(--sun-paper)}
 .pay-person-strip>button .label{justify-content:center!important}
 .summary-strip .stat-label,.summary-strip .stat-value,
 .pay-person-strip .label,.pay-person-strip .val{text-align:center!important}
+
+/* v261 calendar layers inside weather card: compact bottom row, full
+   width (Ask AI floats above nav at page bottom, never over this row),
+   calendar card no longer carries the toggles. */
+#view-roster .wx .p2-layers.wx-layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ width:auto;max-width:none;margin:2px 0 0;padding-top:10px;
+ border-top:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+#view-roster .wx .p2-layer{min-width:0;background:var(--sun-card);color:var(--sun-ink)}
+#view-roster .wx-empty{display:grid;gap:12px}
+#view-roster .wx-empty-main{display:flex;align-items:center;gap:13px;min-width:0}
+#view-roster .wx-empty-main>span{font-size:32px;flex:0 0 auto}
+#view-roster .wx-empty-main>div{display:grid;gap:2px;flex:1;min-width:0}
+#view-roster .wx-empty-main button{flex:0 0 auto}
+@media(max-width:380px){#view-roster .wx .p2-layers.wx-layers{width:auto}}
+
+/* v261 every-page audit fixes (More/Profile/AI/QuickAdd/sheets/chrome).
+   Nested overlays opened FROM a sheet must paint above it: scrims stay
+   120, sheets 121, nested backdrops (confirm/time/cal/theme/patro/
+   toast/notify) 130 — before this, confirm/time-picker buttons were
+   unreachable behind the sheet that opened them. */
+html body .ui-sheet-backdrop,html body .time-modal-backdrop,
+html body .cal-picker-backdrop,html body .theme-sheet-backdrop,
+html body .patro-picker-backdrop,html body .roster-toast-backdrop,
+html body .bot-scrim{z-index:130!important}
+/* Ask AI never covers the open More menu; robot-off keeps text pill. */
+body:has(.header-more-menu[open]) #ai-widget-root .ai-widget-launcher{
+ visibility:hidden!important;pointer-events:none!important}
+#ai-widget-launcher.is-robot-off .ai-widget-launcher-icon{display:none!important}
+#ai-widget-launcher.is-robot-off{padding-left:14px!important}
+/* More popover clears nav + Ask AI, aligns with avatar edge. */
+@media(max-width:699px){
+ .app-shell>header.app-header .header-more-popover{
+  right:max(var(--rd-pad,16px),env(safe-area-inset-right,0px));
+  max-height:calc(100dvh - var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px)) - var(--p1-nav-h,64px) - var(--p1-ai-h,40px) - 28px)}
+}
+/* More rows: icon column reserved even where icon span was missing. */
+.header-more-popover .header-menu-item>span[data-icon],
+.header-more-popover .theme-switch>span[data-icon]{flex:0 0 22px;width:22px;text-align:center}
+.header-more-popover .theme-switch{display:flex;align-items:center;gap:var(--space-2,8px)}
+.header-more-popover .theme-switch>span:not([data-icon]):first-of-type{flex:1;min-width:0}
+.appearance-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.appearance-head h3{margin:0;line-height:1.4;padding-bottom:.1em}
+.design-tile{margin-bottom:8px}
+/* Bot picker art never clipped top/bottom. */
+.header-more-popover .bot-picker .bot-card{height:auto;min-height:64px;max-height:none;overflow:visible}
+.header-more-popover .bot-card-art{height:auto;min-height:40px;overflow:visible}
+/* AI sheet follows visual viewport: composer above keyboard, no
+   header strip above the sheet. Chips one scrolling row. */
+@media(max-width:899px){
+ #ai-widget-panel{top:var(--ai-visual-top,0px)!important;bottom:auto!important;
+  height:var(--ai-visual-height,100dvh)!important;max-height:var(--ai-visual-height,100dvh)!important}
+}
+.ai-widget-body .ai-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+ scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.ai-widget-body .ai-chips::-webkit-scrollbar{display:none}
+.ai-widget-body .ai-chip{flex:0 0 auto;white-space:nowrap}
+@media(max-width:380px){
+ .ai-widget-body .ai-photo-btn,.ai-widget-body .ai-mic-btn{flex:0 0 auto;padding-left:8px;padding-right:8px}
+ .ai-widget-body .ai-input-bar .btn-primary{flex:0 0 auto;padding-left:12px;padding-right:12px}
+ .ai-widget-body .ai-input-bar{gap:6px}
+}
+/* rd sheets ride above keyboard (phone + tablet), close button. */
+.rd-sheet{max-height:min(82dvh,calc(var(--ai-visual-height,100dvh) - env(safe-area-inset-top,0px) - 24px))}
+@media(max-width:899px){
+ .rd-sheet{bottom:calc(var(--ai-keyboard-inset,0px) + 12px + env(safe-area-inset-bottom,0px))}
+ .form-sheet.is-open,.edit-shift-form{
+  bottom:var(--ai-keyboard-inset,0px);
+  max-height:min(92dvh,780px,calc(var(--ai-visual-height,100dvh) - env(safe-area-inset-top,0px) - 12px))}
+}
+.rd-close{position:absolute;top:10px;right:10px;width:44px;height:44px;min-height:44px;
+ border:0;border-radius:50%;background:var(--sun-recess);color:var(--sun-ink);
+ font:inherit;font-size:22px;line-height:1;cursor:pointer;z-index:2}
+.rd-sheet{position:fixed}
+.rd-sheet>h2{padding-right:52px;line-height:1.35;padding-bottom:.08em}
+/* Cal picker scrolls instead of clipping in landscape/keyboard. */
+.cal-picker{max-height:min(88dvh,calc(var(--ai-visual-height,100dvh) - env(safe-area-inset-top,0px) - 12px));
+ overflow-y:auto;overscroll-behavior:contain}
+/* QuickAdd: odd last item spans full row, no half-width orphan. */
+.rd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rd-grid>button:last-child:nth-child(odd){grid-column:1/-1}
+.rd-grid>button{min-width:0;overflow-wrap:anywhere}
+/* Header hide: shell padding follows, no blank band. */
+@media(max-width:699px){
+ #app-screen.app-shell{transition:padding-top .28s ease}
+ html.rd-header-hidden #app-screen.app-shell{padding-top:env(safe-area-inset-top,0px)}
+}
+@media(prefers-reduced-motion:reduce){#app-screen.app-shell{transition:none}}
+/* Own-audit: Pay summary text was squeezed into half a 2-col grid;
+   shrinkable columns everywhere amounts/heat cells live. */
+.p2-pay-summary-amounts{display:block;text-align:right;min-width:0;overflow-wrap:anywhere}
+.ap-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ap-totals span{min-width:0;overflow-wrap:anywhere}
+.p1-heat{grid-template-columns:repeat(7,minmax(0,1fr))}
+#view-home .home-page{padding-bottom:8px}
+
+/* ===== v261 every-page audit fixes (final cascade) ===== */
+/* Roster week/year/calendar bar */
+#view-roster .p2-week-day{height:auto!important;min-height:112px;overflow:visible}
+#view-roster .p2-week-entry-main{display:grid;min-width:0}
+#view-roster .p2-week-entry-main>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-roster .wx[data-weather] .p2-layer,#view-roster .wx[data-weather] .p2-layer span{color:var(--sun-ink)!important}
+#view-roster .roster-calendar-main .yr-day.has-entries::after{content:none!important}
+.cal-view-bar{gap:8px;flex-wrap:wrap}
+.cal-segmented{flex:1 1 190px;min-width:0}
+.cal-segmented button{flex:1;padding:0 8px}
+.cal-jump{flex:0 1 auto;min-width:0}
+.cal-jump input{width:126px!important;max-width:38vw}
+.cal-month-title{min-width:0}.cal-title-main{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Stat/person strips: no empty column, centred (v260) */
+.p2-summary-strip,.pay-person-strip{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
+.stat-label,.pay-person-card strong,.pay-person-card span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ap-head{flex-wrap:wrap}.ap-head h3{flex:1 1 140px;min-width:0}.ap-head .btn-primary{flex:1 1 auto;white-space:nowrap}
+/* Roster panel de-nest + free pills + empty day */
+.p2-panel{padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:grid;gap:12px}
+.p2-free-date{display:grid;justify-items:center;text-align:center;gap:2px}
+#shift-list:empty::after{content:"Nothing scheduled this day.";color:var(--sun-ink-2);font-size:14px;padding:4px 2px}
+/* Today hero chip + arrange dedupe + undo + drag */
+#view-home .hm-hero{display:grid;gap:12px;justify-items:start}
+#view-home .hm-hero h1{margin:0}
+#view-home .hm-hero .wx-chip{color:var(--sun-ink)!important;background:var(--sun-recess);min-height:28px;display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px}
+#view-home .hm-hero .hm-next{width:100%}
+.bento-edit .hm-card>.hm-card-head{display:none}
+.rd-undo{bottom:calc(var(--p1-nav-h,64px) + var(--p1-ai-h,40px) + 20px)!important;z-index:95}
+.p1-dragging{touch-action:none}
+.hm-day i{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.p1-col small{display:block;font-size:11px;color:var(--sun-ink-2)}
+/* Life hub below shopping list */
+.p1-life-hub{display:block;margin:18px 0 0}
+.p1-life-hub h2{margin:0 0 10px;font-size:18px}
+.p1-life-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+/* Rows: wrap actions, no clipping */
+.life-row{flex-wrap:wrap}
+.life-row-end{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0}
+#view-shopping .shop-row{height:auto!important;min-height:56px;overflow:visible}
+.p2-settle-rows{display:grid;gap:8px}
+.p2-settle-rows .mini-owes{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.swipe-shell .reminder-delete{position:absolute!important;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.food-row{flex-wrap:wrap}.food-row .life-row-end{flex-wrap:wrap}
+.mini-head{min-width:0}.mini-head h3,.mini-head span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mini-head h3{white-space:nowrap}
+.life-3box>*{overflow-wrap:anywhere;min-width:0}
+.p2-badges{flex-wrap:wrap;justify-content:flex-end}
+.sheet-bar h2,.sheet-bar h3,.rd-sheet h2{line-height:1.35;padding-bottom:.12em}
+/* Gaps / empty reserves */
+#view-expenses>*{margin-bottom:0!important}
+.mini-head:last-child{margin-bottom:0!important}
+.life-body{margin-top:0!important}
+.expense-split-preview:empty,.life-status:empty{display:none!important}
+.duel-banner{top:calc(env(safe-area-inset-top,0px) + 92px)!important;z-index:110!important}
+@media(max-width:699px){#view-home .home-page{padding-bottom:0!important}}
+@media(min-width:700px){
+ .tab-view{padding-bottom:24px!important}
+ #view-reminders{padding-bottom:24px!important}
+ #view-expenses{padding-bottom:24px!important}
+}
+@media(min-width:900px){
+ .p1-subnav,[data-actual-pay],#view-reminders>.sheet-open{grid-column:1/-1!important}
+ #view-pay,#view-shopping{padding-bottom:140px!important}
+ .p1-today-toggle{top:8px}
+}
+@media(min-width:700px) and (max-width:899px){.p1-today-toggle{top:8px}}

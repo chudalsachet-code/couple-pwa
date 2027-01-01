@@ -561,7 +561,7 @@
     const turn = duelTurn(g, me);
     const snoozed = g && Number(localStorage.getItem(duelSnoozeKey(g)) || 0) > Date.now();
     const show = turn && (turn.kind === 'your-turn' || turn.kind === 'reveal') && !snoozed
-      && !(duelEl && duelEl.isConnected && document.querySelector('.ui-sheet-backdrop'));
+      && !document.querySelector('.ui-sheet-backdrop,.form-sheet.is-open,.rd-sheet,.sheet-scrim:not([hidden])');
     if (!show) { duelBannerEl?.remove(); duelBannerEl = null; return; }
     if (duelBannerEl?.dataset.game === g.id + turn.kind) return;
     duelBannerEl?.remove();
@@ -586,7 +586,7 @@
       duelEl = document.createElement('section'); duelEl.className = 'card life-sheet duel-sheet';
       duelEl.innerHTML = '<div data-duel-body></div>'; document.body.appendChild(duelEl);
       duelCtl = window.UI.sheet(duelEl, { id: 'duel', title: 'Daily Duel', button: 'Daily Duel' });
-      duelEl.previousElementSibling?.classList?.add('life-sheet-trigger');
+      duelCtl.trigger?.classList.add('life-sheet-trigger');
       duelEl.addEventListener('submit', e => { const f = e.target.closest('[data-duel-family-form]'); if (!f) return;
         e.preventDefault(); const name = new FormData(f).get('name')?.toString().trim(); if (!name) return;
         mutate(d => { const st = duelState(d); if (!st.family.includes(name)) st.family.push(name); d.duel = st; }); renderDuel(); });
@@ -651,7 +651,7 @@
       <button type="button" class="life-chip" data-spot-pick>🎲 Pick for me</button></div>
       <form class="life-form" data-spot-search><input name="search" value="${esc(spotFilters.search)}" placeholder="Search spots or suburb" aria-label="Search spots"><button class="btn-ghost" type="submit">Search</button></form>
       ${spotPick ? `<p class="life-note">🎲 Pick: <strong>${esc(spotPick.title)}</strong>${spotPick.area ? ' · ' + esc(spotPick.area) : ''}</p>` : ''}
-      ${spots.map(spotRow).join('') || '<p class="mini-empty">No spots match. Add a place you both want to try.</p>'}
+      ${spots.filter(x=>!nextUp||x.id!==nextUp.id).map(spotRow).join('') || '<p class="mini-empty">No spots match. Add a place you both want to try.</p>'}
       <form class="life-form" data-spot-form>
         <input name="title" required maxlength="80" placeholder="Place name" aria-label="Place name">
         <input name="area" maxlength="60" placeholder="Suburb / area" aria-label="Area">
@@ -678,7 +678,7 @@
       sheetEl.innerHTML = '<div data-life-date-body></div>';
       document.body.appendChild(sheetEl);
       sheetCtl = window.UI.sheet(sheetEl, { id: 'dates', title: 'Date ideas', button: 'Date ideas' });
-      sheetEl.previousElementSibling?.classList?.add('life-sheet-trigger');
+      sheetCtl.trigger?.classList.add('life-sheet-trigger');
       sheetEl.addEventListener('submit', e => { const sf = e.target.closest('[data-spot-search]');
         if (sf) { e.preventDefault(); spotFilters.search = new FormData(sf).get('search')?.toString().trim() || ''; spotFilters.area = spotFilters.search; renderDates(); return; }
         const f = e.target.closest('[data-spot-form]'); if (!f) return; e.preventDefault();
@@ -748,7 +748,7 @@
     if(!yearEl){
       yearEl=document.createElement('section');yearEl.className='card life-sheet';
       yearEl.innerHTML='<div data-year-body></div>';document.body.appendChild(yearEl);
-      yearCtl=window.UI.sheet(yearEl,{id:'year2027',title:'Our 2027 💛',button:'Our 2027'});
+      yearCtl=window.UI.sheet(yearEl,{id:'year2027',title:'Our 2027 💛',button:'Our 2027'});yearCtl.trigger?.classList.add('life-sheet-trigger');
       yearEl.addEventListener('submit',e=>{const f=e.target.closest('[data-year-form]');if(!f)return;e.preventDefault();
         const name=new FormData(f).get('name')?.toString().trim();if(!name)return;
         mutate(d=>{d.year2027=d.year2027||{goals:[],checkins:{}};d.year2027.goals.push({id:uid(),name,done:false})});renderYear();refreshAll();});

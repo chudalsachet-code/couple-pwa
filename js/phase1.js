@@ -31,21 +31,20 @@ const SUBNAVS={
   pay:[['Bills','expenses'],['Pay','pay'],['Alerts','reminders']],
   expenses:[['Bills','expenses'],['Pay','pay'],['Alerts','reminders']],
   reminders:[['Bills','expenses'],['Pay','pay'],['Alerts','reminders']],
-  shopping:[['Shop','shopping'],['Alerts','reminders']]
 };
 function injectSubnav(view){
   const tab=view.id.replace('view-','');
+  if(tab==='shopping'&&!view.querySelector(':scope > .p1-life-hub')){
+    const hub=document.createElement('section');hub.className='p1-life-hub';hub.setAttribute('aria-label','Life and fun');
+    hub.innerHTML='<h2>Life &amp; fun</h2><div class="p1-life-hub-grid">'+[['Date ideas','dates'],['Our 2027 💛','year2027'],['Daily Duel ⚔️','duel'],['Documents','docs'],['Car','car'],['Anniversary & gifts','gifts']]
+      .map(([l,k])=>`<button type="button" data-life-open="${k}">${l}</button>`).join('')+
+      '<button type="button" data-open-food>Food & calories</button><button type="button" data-open-holiday>Holiday ideas</button></div>';
+    const card=view.querySelector(':scope > .shopping-card');if(card)card.after(hub);else view.append(hub);
+  }
   if(!SUBNAVS[tab]||view.querySelector(':scope > .p1-subnav'))return;
   const nav=document.createElement('div');nav.className='p1-subnav';nav.setAttribute('aria-label','Section');
   nav.innerHTML=SUBNAVS[tab].map(([label,t])=>`<button type="button" data-p1-go="${t}" aria-pressed="${t===tab}">${label}</button>`).join('');
   view.prepend(nav);
-  if(tab==='shopping'&&!view.querySelector('.p1-life-hub')){
-    const hub=document.createElement('section');hub.className='p1-life-hub';hub.setAttribute('aria-label','Life and fun');
-    hub.innerHTML=[['Date ideas','dates'],['Our 2027 💛','year2027'],['Daily Duel ⚔️','duel'],['Chores','chores'],['Pantry','pantry'],['Meal planner','meals'],['Documents','docs'],['Car','car'],['Anniversary & gifts','gifts']]
-      .map(([l,k])=>`<button type="button" data-life-open="${k}">${l}</button>`).join('')+
-      '<button type="button" data-open-food>Food & calories</button><button type="button" data-open-holiday>Holiday ideas</button>';
-    nav.after(hub);
-  }
 }
 
 /* ---------- Today Dashboard ---------- */
@@ -131,7 +130,7 @@ function vizHtml(widget,viz){
   if(viz==='pills')return `<div class="p1-pills">${rows.map(r=>`<span class="p1-pill">${esc(r.label)} · ${fmt(r)}</span>`).join('')}</div>`;
   if(viz==='table')return `<table class="p1-table"><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${fmt(r)}</td></tr>`).join('')}</tbody></table>`;
   if(viz==='horizontal')return `<div class="p1-bars">${rows.map(r=>`<div class="p1-bar-row"><span>${esc(r.label)}</span><strong>${fmt(r)}</strong><span class="p1-bar-track"><span class="p1-bar-fill" style="display:block;width:${Math.round(r.value/max*100)}%"></span></span></div>`).join('')}</div>`;
-  if(viz==='column')return `<div class="p1-cols">${rows.map(r=>`<span class="p1-col"><i style="height:${Math.max(4,Math.round(r.value/max*78))}px"></i>${esc(r.label)}</span>`).join('')}</div>`;
+  if(viz==='column')return `<div class="p1-cols">${rows.map(r=>`<span class="p1-col"><i style="height:${Math.max(4,Math.round(r.value/max*78))}px"></i>${esc(r.label)}<small>${fmt(r)}</small></span>`).join('')}</div>`;
   if(viz==='stacked'){const cols=['var(--p1-accent)','#94A3B8','#F59E0B','#EC4899','#22C55E','#6366F1'];
     return `<div class="p1-stacked">${rows.map((r,i)=>`<i style="width:${total?r.value/total*100:0}%;background:${cols[i%cols.length]}"></i>`).join('')}</div><div class="p1-pills">${rows.map(r=>`<span class="p1-pill">${esc(r.label)} · ${fmt(r)}</span>`).join('')}</div>`}
   if(viz==='donut'||viz==='ring'){
@@ -163,15 +162,14 @@ function renderDash(){
   host.innerHTML=`<div class="p1-dash-tools"><div class="p1-filter" role="group" aria-label="Filter by person">
     ${filters.map(f=>`<button type="button" data-p1-filter="${esc(f)}" aria-pressed="${filter===f}">${f==='everyone'?'Everyone':(f===mineName()?'Me · '+esc(f):esc(f))}</button>`).join('')}
     </div><button type="button" data-p1-dash-edit aria-pressed="${dashEdit}">${dashEdit?'Done':'Edit'}</button></div>
-    ${data?'':'<p class="p1-sub">Loading your visuals…</p>'}
-    <div class="p1-widgets">${order.map(id=>WIDGETS.find(w=>w.id===id)).filter(Boolean)
+    ${data?`<div class="p1-widgets">${order.map(id=>WIDGETS.find(w=>w.id===id)).filter(Boolean)
       .filter(w=>dashEdit||!p.hidden[w.id]).map(w=>{
         const viz=p.viz[filter+':'+w.id]&&w.viz.includes(p.viz[filter+':'+w.id])?p.viz[filter+':'+w.id]:w.viz[0];
         return `<section class="p1-widget${p.hidden[w.id]?' p1-widget--hidden':''}" data-p1-widget="${w.id}"${p.hidden[w.id]?' data-p1-hidden="1"':''}><header><h3>${w.label}${p.hidden[w.id]?' (hidden)':''}</h3>
         ${p.hidden[w.id]?'':`<button type="button" class="p1-viz-btn" data-p1-viz="${w.id}" aria-label="Show ${w.label} as">📊</button>`}</header>
         ${p.hidden[w.id]?'':vizHtml(w,viz)}
         ${dashEdit?`<div class="p1-edit-row"><button type="button" data-p1-move="${w.id}:-1">↑</button><button type="button" data-p1-move="${w.id}:1">↓</button><button type="button" data-p1-hide="${w.id}">${p.hidden[w.id]?'Show':'Hide'}</button></div>`:''}
-        </section>`}).join('')}</div>
+        </section>`}).join('')}</div>`:'<p class="p1-sub">Loading your visuals…</p>'}
     ${dashEdit?'<div class="p1-edit-row"><button type="button" data-p1-dash-reset>Reset visuals</button></div><p class="p1-sub">Saved for you on this device.</p>':''}`;
 }
 function vizPicker(widget){
@@ -188,7 +186,7 @@ function vizPicker(widget){
   const g=document.createElement('div');g.append(body);
   const scrim=document.createElement('div');scrim.className='rd-scrim';
   const sheet=document.createElement('section');sheet.className='rd-sheet';sheet.setAttribute('role','dialog');
-  sheet.setAttribute('aria-label','Show as');sheet.innerHTML=`<h2>Show as</h2><p>${esc(widget.label)}</p>`;sheet.append(g);
+  sheet.setAttribute('aria-label','Show as');sheet.innerHTML=`<button type="button" class="rd-close" aria-label="Close">×</button><h2>Show as</h2><p>${esc(widget.label)}</p>`;sheet.append(g);
   scrim.onclick=()=>{sheet.remove();scrim.remove()};
   document.body.append(scrim,sheet);
 }

@@ -57,7 +57,7 @@
       window.UI.spatialClose(panel, () => { if (!aiWidgetState.open) { panel.hidden = true; panel.classList.remove('spatial-closing'); } });
     } else if (panel) panel.hidden = !aiWidgetState.open;
     if (launcher) {
-      launcher.hidden = aiWidgetState.open || off;
+      launcher.hidden = aiWidgetState.open; launcher.classList.toggle('is-robot-off', off);
       launcher.setAttribute('aria-expanded', String(aiWidgetState.open));
       window.AIBot?.place?.();
     }
@@ -660,8 +660,7 @@
       return;
     }
     if (e.target.closest('#ai-widget-launcher') || e.target.closest('#robot-peek-2')) {
-      e.preventDefault(); window.AIWidget?.open?.();
-      setTimeout(()=>document.querySelector('#ai-widget-panel:not([hidden]) #ai-prompt-input,#ai-widget-panel:not([hidden]) input')?.focus({preventScroll:true}),80);
+      e.preventDefault(); window.AIWidget?.open?.(); // no auto-focus: keyboard only when the person taps the composer
       return;
     }
     if (e.target.closest('#ai-widget-minimize')) {

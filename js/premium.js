@@ -318,7 +318,7 @@
       const cells = usualDateCells(month + '-01', selected, today(), [...exact]);
       const title = new Date(month + '-01T12:00:00')
         .toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
-      d.innerHTML = `<h2>Pick dates</h2>
+      d.innerHTML = `<button type="button" class="rd-close" aria-label="Close">×</button><h2>Pick dates</h2>
         <p class="rd-usual-summary" aria-live="polite">${esc(usualSummary(u, selected))}</p>
         <div class="rd-usual-month"><button type="button" data-usual-month="-1" aria-label="Previous month">‹</button>
           <strong>${esc(title)}</strong>
@@ -384,6 +384,7 @@
     [...document.querySelectorAll('#view-home [data-rd-home]')].slice(1).forEach(n=>n.remove());
     if (slot) { const hero=page.querySelector('[data-bento="shift"]');
       if (hero && slot.previousElementSibling!==hero) hero.after(slot); }
+    if (!html.trim()) { slot?.remove(); homeSig = sig; return; }
     if (slot && homeSig === sig) return;
     homeSig = sig;
     if (!slot) { slot = document.createElement('div'); slot.dataset.rdHome = '1'; }
@@ -457,6 +458,10 @@
       el.style.display = hidden[el.dataset.lifeSec] ? 'none' : ''; });
     document.querySelectorAll('[data-life-open]').forEach(el => {
       el.style.display = hidden[el.dataset.lifeOpen] ? 'none' : ''; });
+    document.querySelectorAll('[data-p2-anchor]').forEach(head => {
+      let n = head.nextElementSibling, any = false;
+      while (n && !n.hasAttribute('data-p2-anchor')) { if (n.style.display !== 'none' && n.offsetParent !== null || (n.hasAttribute('data-life-sec') && n.style.display !== 'none')) any = true; n = n.nextElementSibling; }
+      head.style.display = any ? '' : 'none'; });
   }
 
   // ---------- 9. Backup / restore ----------
@@ -511,7 +516,7 @@
     const d = document.createElement('section'); d.className = 'rd-sheet rd-settings';
     d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'App settings');
     const ratio = contrastRatio('#191423', '#ffffff');
-    d.innerHTML = `<h2>App settings</h2><p>Simple. Everything in one place.</p>
+    d.innerHTML = `<button type="button" class="rd-close" aria-label="Close">×</button><h2>App settings</h2><p>Simple. Everything in one place.</p>
       <div class="rd-set-row"><span>Text size</span><div class="rd-seg" role="group" aria-label="Text size">
         ${[['normal', 'Normal'], ['large', 'Large'], ['xlarge', 'Extra']].map(([v, l]) =>
           `<button type="button" data-rd-text="${v}" aria-pressed="${p.text === v}">${l}</button>`).join('')}</div></div>
@@ -527,7 +532,10 @@
     document.body.append(scrim, d);
     const status = d.querySelector('.rd-set-status');
     d.querySelectorAll('[data-rd-text]').forEach(b => b.onclick = () => {
-      const pp = prefs(); pp.text = b.dataset.rdText; savePrefs(pp); applyPrefs(); settings(); });
+      const pp = prefs(), top = d.scrollTop, val = b.dataset.rdText;
+      pp.text = val; savePrefs(pp); applyPrefs(); settings();
+      const next = document.querySelector('.rd-settings');
+      if (next) { next.scrollTop = top; next.querySelector('[data-rd-text="' + val + '"]')?.focus({ preventScroll: true }); } });
     d.querySelector('[data-rd-contrast]').onchange = e => {
       const pp = prefs(); pp.contrast = e.target.checked; savePrefs(pp); applyPrefs(); };
     d.querySelector('[data-rd-sync]').onclick = async e => {
@@ -571,7 +579,7 @@
     if (more && !more.querySelector('[data-rd-settings]')) {
       const b = document.createElement('button'); b.type = 'button';
       b.className = 'header-menu-item'; b.dataset.rdSettings = '1';
-      b.innerHTML = '<span>App settings</span>';
+      b.innerHTML = '<span data-icon="sparkle"></span><span>App settings</span>';
       b.onclick = () => { const menu = b.closest('.header-more-menu'); if (menu) menu.open = false; settings(); };
       const settingsGroup = [...more.querySelectorAll('.more-group')].find(g => g.textContent.trim() === 'Settings');
       if (settingsGroup) settingsGroup.after(b); else more.prepend(b);

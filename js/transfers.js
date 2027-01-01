@@ -174,11 +174,11 @@
     const scrim = document.createElement('div'); scrim.className = 'rd-scrim'; scrim.onclick = closeExport;
     const d = document.createElement('section'); d.className = 'rd-sheet rd-export';
     d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Export');
-    d.innerHTML = `<h2>Export</h2><p>Pick what. One file.</p><p class="rd-set-status" role="status">Loading…</p>`;
+    d.innerHTML = `<button type="button" class="rd-close" aria-label="Close">×</button><h2>Export</h2><p>Pick what. One file.</p><p class="rd-set-status" role="status">Loading…</p>`;
     document.body.append(scrim, d); // .rd-sheet grows from the tapped Export row (object-expand)
     const data = await gather(); if (!d.isConnected) return;
     const c = counts(data);
-    d.innerHTML = `<h2>Export</h2><p>Pick what. One file.</p>
+    d.innerHTML = `<button type="button" class="rd-close" aria-label="Close">×</button><h2>Export</h2><p>Pick what. One file.</p>
       <label class="rd-set-row"><span><strong>All</strong></span>
         <input type="checkbox" data-ex-all checked></label>
       <div class="rd-set-list">${SECTIONS.map(([id, label]) =>
@@ -221,6 +221,6 @@
       else { download(f.name, f.type, f.body); status.textContent = 'Saved one file ✓'; } };
   }
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-open-export]')) openExport(); });
+    if (e.target.closest?.('[data-open-export]')) { const menu=e.target.closest('.header-more-menu'); if(menu)menu.open=false; openExport(); } });
   window.ExportView = { open: openExport, buildCSV, buildJSON, counts, SECTIONS };
 })();

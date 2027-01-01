@@ -71,7 +71,7 @@ test('ui.js publishes visualViewport vars for sheets', () => {
 
 test('body scroll locks for every overlay, incl. theme + date-picker sheets', () => {
   const ui = read('js/ui.js');
-  assert.match(ui, /const OVERLAYS = '[^']*\.theme-sheet-backdrop[^']*\.patro-picker-backdrop'/);
+  assert.match(ui, /const OVERLAYS = '[^']*\.theme-sheet-backdrop[^']*\.patro-picker-backdrop[^']*\.rd-sheet[^']*\.cal-picker-backdrop'/);
   assert.match(ui, /document\.body\.classList\.toggle\('has-sheet', shouldLock\)/);
   assert.match(guard(), /body\.has-sheet \{[^}]*position: fixed;[^}]*overflow: hidden;[^}]*overscroll-behavior: none;/s);
 });

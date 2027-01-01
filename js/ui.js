@@ -151,7 +151,7 @@
     const section=(title,items,attr,current,render)=>`<h4 class="appearance-h">${title}</h4><div class="theme-grid appearance-grid" role="radiogroup" aria-label="${title}">`+
       items.map(t=>`<button type="button" class="theme-card" role="radio" aria-checked="${t.id===current}" ${attr}="${t.id}">${render(t)}<strong>${t.name}</strong>${t.note?`<small>${t.note}</small>`:''}<span class="theme-check" aria-hidden="true">✓</span></button>`).join('')+'</div>';
     const render=()=>{
-      back.innerHTML='<div class="theme-sheet appearance-sheet" role="dialog" aria-modal="true" aria-label="Appearance"><h3>Appearance</h3>'+
+      back.innerHTML='<div class="theme-sheet appearance-sheet" role="dialog" aria-modal="true" aria-label="Appearance"><div class="appearance-head"><h3>Appearance</h3><button type="button" class="sheet-close" data-appearance-close aria-label="Close">×</button></div>'+
       '<p class="theme-sub">Colour, design and mode mix freely.</p>'+
       `<p class="appearance-preview">${colorChoice().name} · ${designChoice().name} · ${modeChoice()[0].toUpperCase()+modeChoice().slice(1)}</p>`+
       section('Colour',COLORS,'data-color-pick',colorChoice().id,t=>`<span class="theme-swatches"><i style="background:${t.sw}"></i></span>`)+
@@ -164,15 +164,19 @@
     const key=e=>{if(e.key==='Escape'){e.stopPropagation();done()}};
     back.addEventListener('click',e=>{
       const c=e.target.closest('[data-color-pick]'),d=e.target.closest('[data-design-pick]'),m=e.target.closest('[data-mode-pick]');
-      if(c||d||m){setAppearance({color:c?.dataset.colorPick,design:d?.dataset.designPick,mode:m?.dataset.modePick});render()}
-      else if(e.target===back)done();
+      if(c||d||m){const sel=c?'[data-color-pick="'+c.dataset.colorPick+'"]':d?'[data-design-pick="'+d.dataset.designPick+'"]':'[data-mode-pick="'+m.dataset.modePick+'"]';
+        const sheet=back.querySelector('.appearance-sheet'),top=sheet?sheet.scrollTop:0;
+        setAppearance({color:c?.dataset.colorPick,design:d?.dataset.designPick,mode:m?.dataset.modePick});render();
+        const next=back.querySelector('.appearance-sheet');if(next)next.scrollTop=top;
+        back.querySelector(sel)?.focus({preventScroll:true})}
+      else if(e.target===back||e.target.closest('[data-appearance-close]'))done();
     });
     document.addEventListener('keydown',key,true);
     document.body.appendChild(back);
     back.querySelector('[aria-checked="true"]')?.focus({preventScroll:true});
   }
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-open-themes]')) openThemeSheet();
+    if (e.target.closest('[data-open-themes]')) { const menu=e.target.closest('.header-more-menu'); if(menu)menu.open=false; openThemeSheet(); }
   });
   const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
@@ -551,7 +555,7 @@
   // Turns an add/edit card into a bottom sheet. `ids` remembers which sheets are open across redraws.
   const openSheets = new Set();
   const sheetStack = []; // open sheet closers, topmost last, for Escape
-  const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet, .theme-sheet-backdrop, .patro-picker-backdrop';
+  const OVERLAYS = '.ui-sheet-backdrop, .time-modal-backdrop, .roster-toast-backdrop, .roster-date-popover, .label-sheet, .theme-sheet-backdrop, .patro-picker-backdrop, .rd-sheet, .cal-picker-backdrop';
   let lockedScrollY = 0;
   let scrollIsLocked = false;
 
@@ -581,7 +585,7 @@
     setTimeout(cleanup, 750);
   };
   const syncLock = (force) => {
-    const shouldLock = force === true || Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form, ' + OVERLAYS));
+    const shouldLock = force === true || Boolean(document.querySelector('.form-sheet.is-open, .edit-shift-form, ' + OVERLAYS));
     if (shouldLock && !scrollIsLocked) {
       lockedScrollY = window.PageScroll.y();
       scrollIsLocked = true;
@@ -608,6 +612,8 @@
     // Account/label sheets and the date popover close themselves; don't also
     // close the form sheet underneath them on the same Escape.
     if (document.querySelector('.time-modal-backdrop, .roster-date-popover')) return;
+    const rdScrim = document.querySelector('.rd-scrim');
+    if (rdScrim && document.querySelector('.rd-sheet')) { e.preventDefault(); rdScrim.click(); return; }
     if (!sheetStack.length) {
       const cancelEdit = document.querySelector('.tab-view:not(.hidden) .edit-shift-form .cancel-edit-shift');
       if (cancelEdit) { e.preventDefault(); cancelEdit.click(); }
@@ -706,7 +712,7 @@
     bar.querySelector('.sheet-close').addEventListener('click', close);
     // v255 swipe-down dismiss (head + body) is the delegated handler below.
     show(openSheets.has(id), { focus: false }); // restored across a redraw: don't steal focus
-    return { open: () => show(true), close };
+    return { open: () => show(true), close, trigger, scrim };
   }
   const setOpen = (id, on = true) => { if (on) openSheets.add(id); else openSheets.delete(id); };
 
@@ -726,6 +732,9 @@
   };
 
 
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.rd-close')) document.querySelector('.rd-scrim')?.click();
+  });
   // v255 swipe-down dismiss, head AND body, every sheet. Body pull only
   // engages when every scrollable ancestor up to the sheet is at the top
   // (scrollTop 0): scrolled down, the finger just scrolls the content
@@ -1542,12 +1551,12 @@
     for(const nn of newKids){
       const k=nodeKey(nn);let match=k?keyed.get(k):null;if(match)keyed.delete(k);
       if(match&&match.parentNode!==oldParent)match=null;
-      while(cursor&&cursor.nodeType===1&&cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.p1-today-toggle,.p1-dashboard'))cursor=cursor.nextSibling;
+      while(cursor&&cursor.nodeType===1&&cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.p1-today-toggle,.p1-dashboard,.p1-subnav,.p1-life-hub,[data-actual-pay]'))cursor=cursor.nextSibling;
       if(!match&&cursor&&cursor.nodeType===nn.nodeType&&cursor.nodeName===nn.nodeName&&!nodeKey(cursor))match=cursor;
       if(match){if(match!==cursor)oldParent.insertBefore(match,cursor);cursor=morphNode(match,nn).nextSibling;}
       else{const fresh=nn.cloneNode(true);oldParent.insertBefore(fresh,cursor);}
     }
-    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.p1-today-toggle,.p1-dashboard')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
+    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.p1-today-toggle,.p1-dashboard,.p1-subnav,.p1-life-hub,[data-actual-pay]')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
   }
   function setHTML(el, html) {
     if (!el||el.__html===html) return false;

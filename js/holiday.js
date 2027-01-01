@@ -197,7 +197,7 @@
       sheetEl.innerHTML = '<div data-hol-body></div>';
       document.body.appendChild(sheetEl);
       sheetCtl = window.UI.sheet(sheetEl, { id: 'holiday', title: 'Holiday ideas', button: 'Holiday' });
-      sheetEl.previousElementSibling?.classList?.add('food-sheet-trigger');
+      sheetCtl.trigger?.classList.add('food-sheet-trigger');
     }
     renderBody();
     sheetCtl.open();

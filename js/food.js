@@ -236,7 +236,7 @@
       sheetEl.innerHTML = '<div data-food-body></div>';
       document.body.appendChild(sheetEl);
       sheetCtl = window.UI.sheet(sheetEl, { id: 'food', title: 'Food & calories', button: 'Food', onClose: refreshHome });
-      sheetEl.previousElementSibling?.classList?.add('food-sheet-trigger');
+      sheetCtl.trigger?.classList.add('food-sheet-trigger');
     }
     renderBody();
     sheetCtl.open();

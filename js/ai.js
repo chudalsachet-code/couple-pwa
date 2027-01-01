@@ -1400,10 +1400,15 @@ Rules:
   }
 
   function updateModeSwitcher() {
+    const solo = Number(window.DB?.currentHouseholdMemberCount || 1) <= 1;
     document.querySelectorAll('#ai-mode-switch [data-ai-mode]').forEach(button => {
       const selected = button.dataset.aiMode === activeMode;
       button.setAttribute('aria-pressed', String(selected));
       button.classList.toggle('is-active', selected);
+      if (button.dataset.aiMode === 'household') {
+        button.disabled = solo;
+        button.title = solo ? 'Invite someone to use household chat' : 'Household chat';
+      }
     });
   }
 
@@ -1603,6 +1608,9 @@ Rules:
     }
     state.messages = recentOnly(state.messages);
     if (!state.messages.length) state.messages = [freshMessage()];
+    const oldInput = container.querySelector('#ai-prompt-input');
+    const draft = oldInput?.value || '';
+    if (oldInput && document.activeElement === oldInput) container.dataset.aiComposerFocus = '1';
 
     container.innerHTML = `
       <div class="ai-toolbar">
@@ -1637,6 +1645,14 @@ Rules:
 
     const chatBox = container.querySelector('#ai-chat-box');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+    const nextInput = container.querySelector('#ai-prompt-input');
+    if (nextInput && draft) nextInput.value = draft;
+    if (nextInput && container.dataset.aiComposerFocus && !nextInput.disabled) {
+      delete container.dataset.aiComposerFocus;
+      nextInput.focus({ preventScroll: true });
+      const end = nextInput.value.length;
+      try { nextInput.setSelectionRange(end, end); } catch (_) {}
+    }
 
     container.querySelector('#ai-clear-chat')?.addEventListener('click', clearChat);
     container.querySelectorAll('[data-suggestion]').forEach(button => {

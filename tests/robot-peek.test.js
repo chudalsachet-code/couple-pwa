@@ -74,7 +74,7 @@ test('tap opens chat, show-hide works; all four robots draggable', () => {
 test('no 3D overhead in widget; cache bumped', () => {
   const js = read('js/widget.js');
   assert.doesNotMatch(js, /three|GLTF|\.glb/i);
-  assert.match(read('sw.js'), /couple-pwa-v260/);
+  assert.match(read('sw.js'), /couple-pwa-v261/);
 });
 
 test('robot 2 Bubbles: chibi pink/white SVG facing user, Nova size/spot, any-edge drag', () => {
@@ -233,7 +233,7 @@ test('AI robot picker: end of More menu, one systematic row, selected ring, hint
   const css = read('sunlit.css');
   const html = read('index.html');
   assert.match(html, /class="bot-settings-title">AI robot</);
-  assert.match(html, /class="bot-hint">Hold robot 2s to move</);
+  assert.match(html, /class="bot-hint">Ask AI stays above the menu</);
   assert.match(html, /data-bot-toggle[^>]*aria-label="Show AI robot"/);
   // Picker is the last block in the More menu popover (after Log out)
   assert.ok(html.indexOf('bot-settings') > html.indexOf('logout-btn'), 'picker at end of More menu');

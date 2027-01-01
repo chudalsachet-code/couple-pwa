@@ -416,11 +416,11 @@
 
   // One weather card above the calendar: the selected day in detail plus the days ahead.
   function renderWeatherCard(dateStr, todayStr) {
-    if (!state.weatherEnabled) return '';
+    if (!state.weatherEnabled) return `<section class="wx wx-empty wx-off" aria-label="Calendar layers"><div class="wx-empty-main"><span>🌤️</span><div><strong>Weather off</strong><small>Calendar layers</small></div></div>${layersHtml()}</section>`;
     const days = Object.keys(state.weather).filter(d => d >= todayStr).sort();
     if (state.weatherStatus !== 'ready' || !days.length) {
       const loading = state.weatherStatus === 'loading';
-      return `<section class="wx wx-empty"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</section>`;
+      return `<section class="wx wx-empty"><div class="wx-empty-main"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</div>${layersHtml()}</section>`;
     }
     const shown = state.weather[dateStr] ? dateStr : days[0];
     const wx = state.weather[shown];
@@ -439,6 +439,7 @@
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
       <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
+      ${layersHtml()}
     </section>`;
   }
 
@@ -542,7 +543,7 @@
   function setSlot(slot, html) {
     if (!slot || slot.__html === html) return false;
     const focused = slot.contains(document.activeElement) ? document.activeElement : null;
-    const key = focused && ['id', 'data-date', 'data-stat-filter', 'data-wx-date'].find(name => focused.hasAttribute(name));
+    const key = focused && ['id', 'data-date', 'data-stat-filter', 'data-wx-date', 'data-p2-layer'].find(name => focused.hasAttribute(name));
     const selector = key && `[${key}="${CSS.escape(focused.getAttribute(key))}"]`;
     const strip = () => slot.querySelector('.wx-days') || slot;
     const scroll = strip().scrollLeft;
@@ -555,11 +556,17 @@
 
   const slotOf = (container, name) => container.querySelector(`[data-slot="${name}"]`);
 
-  const layersHtml = () => `
-        <div class="p2-layers" data-p2="layers" role="group" aria-label="Calendar layers">
-          <label class="p2-layer" data-p2="layer-company"><span>Company</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"></label>
-          <label class="p2-layer" data-p2="layer-bs"><span>BS dates</span><input type="checkbox" role="switch" data-p2-layer="bs" aria-label="BS dates"></label>
+  // Calendar layer toggles live at the bottom of the weather card area
+  // (v261), keeping the calendar card itself clean. Function declaration
+  // so renderWeatherCard above can use it; checked state is rendered from
+  // state so a weather repaint never loses the persisted choices.
+  function layersHtml() {
+    return `
+        <div class="p2-layers wx-layers" data-p2="layers" role="group" aria-label="Calendar layers">
+          <label class="p2-layer" data-p2="layer-company"><span>Company</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"${state.showCompany ? ' checked' : ''}></label>
+          <label class="p2-layer" data-p2="layer-bs"><span>BS dates</span><input type="checkbox" role="switch" data-p2-layer="bs" aria-label="BS dates"${state.showBs ? ' checked' : ''}></label>
         </div>`;
+  }
 
   function ensureShell(container) {
     if (slotOf(container, 'calendar')) {
@@ -571,9 +578,11 @@
         seg.dataset.p2 = 'view-toggle';
       }
       container.querySelector('[data-p2="layer-holidays"]')?.remove();
-      if (!container.querySelector('[data-p2="layers"]')) {
-        container.querySelector('.cal-view-bar')?.insertAdjacentHTML('afterend', layersHtml());
-      }
+      // v261 migration: drop any pre-v261 layer row left in the calendar
+      // card; renderWeather re-renders it inside the weather card area.
+      container.querySelectorAll('[data-p2="layers"]').forEach(el => {
+        if (!el.closest('[data-slot="weather"]')) el.remove();
+      });
       if (!slotOf(container, 'p2')) {
         slotOf(container, 'insights')?.insertAdjacentHTML('beforebegin', '<div class="r-slot" data-slot="p2"></div>');
       }
@@ -611,7 +620,6 @@
           </div>
           <label class="cal-jump"><span class="sr-only">Jump to date</span><input type="date" id="cal-jump-date" aria-label="Jump to date"></label>
         </div>
-        ${layersHtml()}
         <div class="r-slot" data-slot="calendar"></div>
       </div>
       <div class="card roster-day-panel">
@@ -799,6 +807,9 @@
 
   function renderWeather(container, model) {
     setSlot(slotOf(container, 'weather'), renderWeatherCard(state.selectedDate, model.todayStr));
+    container.querySelectorAll('[data-slot="weather"] [data-p2-layer]').forEach(input => {
+      input.checked = input.dataset.p2Layer === 'company' ? state.showCompany : state.showBs;
+    });
   }
 
   function renderYearGrid(model) {
@@ -910,7 +921,7 @@
             <h3><span class="cal-day-title">${escapeHtml(new Date(state.selectedDate + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><span class="rel-day-pill ${state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'}">${escapeHtml(relativeDayLabel(state.selectedDate, model.todayStr))}</span></h3>
             <p class="cal-day-sub">${state.filterPerson === 'All' ? 'All shifts &amp; events' : `${escapeHtml(state.filterPerson)}'s shifts`}${state.showBs && bsFullLabel(state.selectedDate) ? ` · BS ${escapeHtml(bsFullLabel(state.selectedDate))}` : ''}</p>
           </div>
-          <button type="button" id="selected-day-today" class="today-jump">Today</button>
+          ${state.selectedDate===model.todayStr?'':'<button type="button" id="selected-day-today" class="today-jump">Today</button>'}
         </div>
         ${selectedHoliday ? `<div class="holiday-banner" data-p2="holiday-banner"><span class="hol-dot" aria-hidden="true"></span>Public holiday · ${escapeHtml(selectedHoliday)}</div>` : ''}
         ${Object.keys(state.legacyMarks).length ? `<div class="legacy-marks-note"><div><strong>${Object.keys(state.legacyMarks).length} date mark${Object.keys(state.legacyMarks).length===1?'':'s'} saved on this device only</strong><span>Move ${Object.keys(state.legacyMarks).length===1?'it':'them'} to your shared calendar so every device can see ${Object.keys(state.legacyMarks).length===1?'it':'them'}.</span></div><button type="button" id="legacy-marks-import" class="btn-ghost">Move to shared</button></div>` : ''}
