@@ -38,3 +38,10 @@ create policy member_income_own_write on public.member_income
 -- Table privileges (RLS above still restricts which rows each person sees).
 revoke all on public.member_income from anon;
 grant select, insert, update, delete on public.member_income to authenticated;
+-- Same protections as the other household tables: no anonymous or TRUNCATE
+-- access, and suspended accounts are blocked.
+revoke all on public.member_income from public, anon;
+revoke truncate, references, trigger on public.member_income from authenticated;
+drop policy if exists account_active_guard on public.member_income;
+create policy account_active_guard on public.member_income as restrictive for all to authenticated
+  using (private.account_is_active()) with check (private.account_is_active());

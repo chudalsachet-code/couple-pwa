@@ -12,7 +12,7 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, pendingSync: false, syncAt: 0 });
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, removed: {}, pendingSync: false, syncAt: 0 });
   // v228 perf: parsed life blob cached in memory (was JSON.parse of the
   // whole blob per section per render, ~7x on Bills). Key-scoped so a
   // user/household switch never serves the previous scope.
@@ -21,7 +21,17 @@
     if (loadCache && loadCacheKey === k) return loadCache;
     try { loadCache = { ...blank(), ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch (_) { loadCache = blank(); }
     loadCacheKey = k; return loadCache; }
-  function save(d) { d.syncAt = Date.now(); loadCache = d; loadCacheKey = key();
+  // Stamp edited items so the newer version wins when two phones are merged.
+  const EDITABLE = ['goals','borrowed','chores','pantry','docs','meals','gifts'];
+  function stampEdits(d) {
+    let prev; try { prev = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (_) { return; }
+    const plain = x => JSON.stringify({ ...x, at: 0 });
+    EDITABLE.forEach(k => (d[k] || []).forEach(x => {
+      const old = (prev[k] || []).find(o => o.id === x.id);
+      if (old && plain(old) !== plain(x)) x.at = Date.now();
+    }));
+  }
+  function save(d) { stampEdits(d); d.syncAt = Date.now(); loadCache = d; loadCacheKey = key();
     try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {} queueSync(); }
   // ---- sync: optional life_state table, silent local fallback ----
   let syncTimer = null, pulled = false;
@@ -33,16 +43,34 @@
     try { const d = load(); const { error } = await c.from('life_state').upsert({ household_id: hid, user_id: uid2, data: d, updated_at: new Date().toISOString() }, { onConflict: 'household_id,user_id' });
       if (error) throw error;
       const d2 = load(); d2.pendingSync = false; loadCache = d2; localStorage.setItem(key(), JSON.stringify(d2)); return true;
-    } catch (_) { return false; } // table not created yet: stay local
+    } catch (err) {
+      // No table yet means nothing is waiting to upload: don't show "Sync pending".
+      if (/PGRST205|42P01/.test(err?.code || '') || /life_state.*(does not exist|schema cache)/i.test(err?.message || '')) {
+        const d3 = load(); if (d3.pendingSync) { d3.pendingSync = false; try { localStorage.setItem(key(), JSON.stringify(d3)); } catch (_) {} refreshAll(); }
+      }
+      return false;
+    }
+  }
+  // Deletions are remembered as { "kind:id": { at, gone } } so a stale copy
+  // (yours or your partner's) cannot bring an item back. Newest entry wins.
+  const goneKey = (kind, id) => `${kind}:${kind === 'budgets' ? String(id).trim().toLowerCase() : id}`;
+  const markGone = (d, kind, id, gone) => { d.removed = { ...(d.removed || {}), [goneKey(kind, id)]: { at: Date.now(), gone } }; };
+  function mergeRemoved(a, b) {
+    const out = { ...(a || {}) };
+    Object.entries(b || {}).forEach(([k, v]) => { if (!out[k] || v.at > out[k].at) out[k] = v; });
+    return out;
   }
   function mergeLife(local, remote) {
     const out = { ...blank(), ...local };
     for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) {
       const seen = new Map((out[k] || []).map(x => [x.id, x]));
-      (remote?.[k] || []).forEach(x => { if (x?.id && !seen.has(x.id)) seen.set(x.id, x); });
+      (remote?.[k] || []).forEach(x => { if (x?.id && (!seen.has(x.id) || (x.at || 0) > (seen.get(x.id).at || 0))) seen.set(x.id, x); });
       out[k] = [...seen.values()];
     }
+    out.removed = mergeRemoved(local.removed, remote?.removed);
+    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
     out.budgets = { ...(remote?.budgets || {}), ...(local.budgets || {}) };
+    Object.keys(out.budgets).forEach(c => { if (out.removed[goneKey('budgets', c)]?.gone) delete out.budgets[c]; });
     out.free = { ...(remote?.free || {}), ...(local.free || {}) };
     out.dates = [...new Set([...(local.dates || []), ...(remote?.dates || [])])];
     out.duel = mergeDuel(local.duel, remote?.duel);
@@ -61,13 +89,14 @@
     return pullInFlight;
   }
   async function pullSyncInner() {
+    if (load().pendingSync) await syncNow();
     const c = window.supabaseClient, hid = window.DB?.currentHouseholdId, uid2 = window.DB?.currentUser?.id;
     if (!c || !hid || !uid2) return;
     try { const { data, error } = await c.from('life_state').select('user_id,data,updated_at').eq('household_id', hid);
       if (error || !data?.length) return;
       let d = load();
       data.forEach(r => { if (r.user_id === uid2 && new Date(r.updated_at).getTime() > (d.syncAt || 0)) d = mergeLife({ ...blank(), ...r.data }, d);
-        else if (r.user_id !== uid2) d = mergeLife(d, r.data); }); // partner rows visible, merged
+        else d = mergeLife(d, r.data); }); // older own row and partner rows fill the gaps
       loadCache = d; loadCacheKey = key(); localStorage.setItem(key(), JSON.stringify(d)); refreshAll(); duelBanner(); if (duelEl && duelUi.stage === 'reveal') renderDuel();
     } catch (_) {}
   }
@@ -711,7 +740,7 @@
             if (kind === 'payslip') { const expected = Number(v('expected')) || (Number(v('hours')) * Number(v('rate')));
               d.payslip = { expected, paid: Number(v('paid')), ...payslipCheck(expected, Number(v('paid'))) }; }
             if (kind === 'goal') d.goals.push({ id: uid(), name: v('name'), target: Number(v('target')), saved: Number(v('saved')) || 0, date: v('date') });
-            if (kind === 'budget') { Object.keys(d.budgets).forEach(k => { if (k.trim().toLowerCase() === v('cat').toLowerCase()) delete d.budgets[k]; }); d.budgets[v('cat')] = Number(v('limit')); }
+            if (kind === 'budget') { Object.keys(d.budgets).forEach(k => { if (k.trim().toLowerCase() === v('cat').toLowerCase()) delete d.budgets[k]; }); d.budgets[v('cat')] = Number(v('limit')); markGone(d, 'budgets', v('cat'), false); }
             if (kind === 'borrowed') d.borrowed.push({ id: uid(), who: v('who'), amount: Number(v('amount')), repaid: 0 });
             if (kind === 'chore') d.chores.push({ id: uid(), name: v('name'), who: v('who') || memberNames()[0] || 'Me', turn: !v('who'), streak: 0, doneOn: '' });
             if (kind === 'pantry') d.pantry.push({ id: uid(), name: v('name'), expiry: v('expiry') });
@@ -745,8 +774,9 @@
     if (delBtn) {
       const [kind, id] = delBtn.dataset.lifeDel.split(/:(.+)/);
       if (!await window.UI.confirm('Delete this?')) return;
-      const before = load();
-      mutate(d => { if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
+      const before = JSON.parse(JSON.stringify(load())); // a copy: the cached object is edited in place
+      mutate(d => { markGone(d, kind, kind === 'budgets' ? decodeURIComponent(id) : id, true);
+        if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
       refreshAll();
       window.Premium?.undo?.('Deleted', () => restore(before));
       return;
@@ -825,7 +855,14 @@
     } catch (_) { el.innerHTML = '<p class="mini-empty">Summary unavailable.</p>'; }
   }
   function restore(data) { if (!data || typeof data !== 'object') return;
-    const d = { ...blank(), ...data }; save(d); refreshAll(); }
+    const d = { ...blank(), ...data };
+    // Undo: anything brought back is marked as kept, newer than its deletion.
+    Object.entries(load().removed || {}).forEach(([k, v]) => {
+      if (!v.gone) return; const [kind, id] = k.split(/:(.+)/);
+      const back = kind === 'budgets' ? Object.keys(d.budgets).some(c => c.trim().toLowerCase() === id) : (d[kind] || []).some(x => x.id === id);
+      if (back) markGone(d, kind, id, false);
+    });
+    save(d); refreshAll(); }
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(true); duelBanner(); } }
 
   window.LifeView = { openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
