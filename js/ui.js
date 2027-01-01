@@ -686,38 +686,7 @@
     trigger.addEventListener('click', () => show(true));
     scrim.addEventListener('click', close);
     bar.querySelector('.sheet-close').addEventListener('click', close);
-    // v253 drag-down dismiss: pull the sheet head/handle down past the
-    // threshold (or flick) to close; a small pull snaps back. Phone only
-    // (desktop sheets are centred with translateY(-50%)). Buttons in the
-    // bar (close, person lock) keep their taps.
-    let dragY = null, dragT = 0, dragId = null;
-    const dragReset = (snap) => {
-      if (snap) card.style.setProperty('transition', 'transform .22s ease', 'important');
-      card.style.removeProperty('transform');
-      if (snap) setTimeout(() => card.style.removeProperty('transition'), 240);
-      dragY = null; dragId = null;
-    };
-    bar.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button,input,select,textarea,a')) return;
-      if (window.matchMedia('(min-width: 760px)').matches) return;
-      dragY = e.clientY; dragT = Date.now(); dragId = e.pointerId;
-      card.style.setProperty('transition', 'none', 'important');
-      try { bar.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    bar.addEventListener('pointermove', (e) => {
-      if (dragY === null || e.pointerId !== dragId) return;
-      const dy = Math.max(0, e.clientY - dragY);
-      card.style.setProperty('transform', `translateY(${dy}px)`, 'important');
-    });
-    const dragEnd = (e) => {
-      if (dragY === null || e.pointerId !== dragId) return;
-      const dy = e.clientY - dragY;
-      const flick = dy > 32 && Date.now() - dragT < 220;
-      if (dy > 90 || flick) { dragReset(false); close(); }
-      else dragReset(true);
-    };
-    bar.addEventListener('pointerup', dragEnd);
-    bar.addEventListener('pointercancel', () => dragReset(true));
+    // v255 swipe-down dismiss (head + body) is the delegated handler below.
     show(openSheets.has(id), { focus: false }); // restored across a redraw: don't steal focus
     return { open: () => show(true), close };
   }
@@ -738,6 +707,148 @@
     syncLock();
   };
 
+
+  // v255 swipe-down dismiss, head AND body, every sheet. Body pull only
+  // engages when every scrollable ancestor up to the sheet is at the top
+  // (scrollTop 0): scrolled down, the finger just scrolls the content
+  // up/down normally, and only a pull that starts/continues past the top
+  // drags the sheet. Head pull first scrolls content back to the top,
+  // then drags. Complete pull (>90px) or flick closes; small pull snaps
+  // back. Phone only (desktop sheets are centred). One delegated handler
+  // covers form/rd/theme/time/date/confirm/popover sheets; close goes
+  // through each sheet's own close/cancel/scrim so state stays consistent.
+  const SHEET_PULL = { engage: 8, close: 90, flick: 32, flickMs: 220 };
+  const sheetCanPull = (tops) => tops.every(t => t <= 0);
+  const sheetPullRelease = (dy, ms) => dy > SHEET_PULL.close || (dy > SHEET_PULL.flick && ms < SHEET_PULL.flickMs);
+  const SHEET_SEL = '.form-sheet.is-open,.rd-sheet,.theme-sheet,.time-modal,.cal-picker,.ui-confirm,.roster-date-popover';
+  const SHEET_HEAD_SEL = '.sheet-bar,.time-modal-head,.cal-picker-top,.roster-date-popover-head';
+  function closeSheetEl(el) {
+    const btn = el.querySelector('.sheet-close,.time-modal-close,.cal-picker-cancel,.roster-date-popover-close,[data-cancel],[data-close]');
+    if (btn) { btn.click(); return; }
+    if (el.classList.contains('rd-sheet')) {
+      const s = document.querySelector('.rd-scrim');
+      if (s) { s.click(); return; }
+      el.remove(); return;
+    }
+    const back = el.closest('.theme-sheet-backdrop,.cal-picker-backdrop,.patro-picker-backdrop,.time-modal-backdrop,.ui-sheet-backdrop');
+    if (back) back.click(); else el.remove();
+  }
+  const isScroller = (n) => {
+    if (!n || n.scrollHeight <= n.clientHeight + 1) return false;
+    const o = getComputedStyle(n).overflowY;
+    return o === 'auto' || o === 'scroll';
+  };
+  let pull = null;
+  const pullReset = (snap) => {
+    if (!pull) return;
+    const el = pull.sheet;
+    if (snap) el.style.setProperty('transition', 'transform .22s ease', 'important');
+    el.style.removeProperty('transform');
+    if (snap) setTimeout(() => el.style.removeProperty('transition'), 240);
+    pull = null;
+  };
+  const pullStart = (target, x, y, id) => {
+    if (window.matchMedia('(min-width: 760px)').matches) return false;
+    if (!target.closest || target.closest('input,textarea,select,[contenteditable="true"],.cal-wheel')) return false;
+    const sheet = target.closest(SHEET_SEL);
+    if (!sheet) return false;
+    const headEl = target.closest(SHEET_HEAD_SEL) ||
+      (sheet.classList.contains('rd-sheet') && target.closest('h2') === sheet.querySelector(':scope > h2') ? target.closest('h2') : null) ||
+      (sheet.classList.contains('theme-sheet') && target.closest('h3') === sheet.querySelector(':scope > h3') ? target.closest('h3') : null);
+    if (headEl && target.closest('button,a')) return false; // head buttons keep taps
+    const scrollers = [];
+    let n = target;
+    while (n) {
+      if (isScroller(n)) scrollers.push(n);
+      if (n === sheet) break;
+      n = n.parentElement;
+    }
+    // Head sits outside the scrolling body in some sheets: find its scroller.
+    let headScroller = scrollers[0] || null;
+    if (headEl && !headScroller) {
+      headScroller = isScroller(sheet) ? sheet
+        : [...sheet.querySelectorAll('*')].find(isScroller) || null;
+    }
+    pull = { sheet, id, head: !!headEl, scrollers, headScroller,
+      startX: x, startY: y, topY: y, engageY: null, engageT: 0,
+      startScroll: headScroller ? headScroller.scrollTop : 0,
+      dyPull: 0, maxPull: 0, dead: false };
+    return true;
+  };
+  const pullMove = (x, y) => {
+    if (!pull || pull.dead) return false;
+    const dy = y - pull.startY, dx = x - pull.startX;
+    if (pull.head) {
+      // Scroll content to the top first; only the travel past the top
+      // drags the sheet. Reversing re-scrolls, never sticks.
+      const past = dy - pull.startScroll;
+      if (pull.headScroller) pull.headScroller.scrollTop = Math.max(0, pull.startScroll - dy);
+      pull.dyPull = Math.max(0, past);
+      if (pull.dyPull > 0 && !pull.engageT) pull.engageT = Date.now();
+      if (pull.dyPull === 0) pull.engageT = 0;
+      pull.maxPull = Math.max(pull.maxPull, pull.dyPull);
+      pull.sheet.style.setProperty('transition', 'none', 'important');
+      pull.sheet.style.setProperty('transform', `translateY(${pull.dyPull}px)`, 'important');
+      return true; // head owns the gesture (touch-action:none)
+    }
+    if (pull.engageY === null) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SHEET_PULL.engage) { pull.dead = true; return false; }
+      if (!sheetCanPull(pull.scrollers.map(s => s.scrollTop))) { pull.topY = y; return false; }
+      if (y - pull.topY <= SHEET_PULL.engage) return false;
+      pull.engageY = pull.topY; pull.engageT = Date.now();
+      pull.sheet.style.setProperty('transition', 'none', 'important');
+    }
+    pull.dyPull = Math.max(0, y - pull.engageY);
+    pull.maxPull = Math.max(pull.maxPull, pull.dyPull);
+    pull.sheet.style.setProperty('transform', `translateY(${pull.dyPull}px)`, 'important');
+    return true; // engaged: caller preventDefaults so content stops scrolling
+  };
+  const pullEnd = () => {
+    if (!pull) return;
+    const { sheet, dyPull, maxPull, engageT } = pull;
+    const closeIt = sheetPullRelease(dyPull, engageT ? Date.now() - engageT : Infinity);
+    pullReset(!closeIt);
+    if (maxPull > 10) { // a real pull must not also tap what was under the finger
+      const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
+      document.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', swallow, true), 400);
+    }
+    if (closeIt) closeSheetEl(sheet);
+  };
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { if (pull) pullReset(true); return; }
+    const t = e.touches[0];
+    pullStart(e.target, t.clientX, t.clientY, t.identifier);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!pull) return;
+    const t = [...e.touches].find(t => t.identifier === pull.id);
+    if (!t) return;
+    if (pullMove(t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  const pullTouchEnd = (e) => {
+    if (!pull) return;
+    if ([...e.changedTouches].some(t => t.identifier === pull.id)) pullEnd();
+  };
+  document.addEventListener('touchend', pullTouchEnd);
+  document.addEventListener('touchcancel', () => pullReset(true));
+  // Mouse (narrow window): head drag only; body keeps native scroll/selection.
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (!e.target.closest?.(SHEET_HEAD_SEL) &&
+        !(e.target.closest?.('.rd-sheet') && e.target.closest('h2'))) return;
+    if (pullStart(e.target, e.clientX, e.clientY, e.pointerId) && pull && !pull.head) { pull = null; return; }
+    if (!pull) return;
+    const move = (ev) => { if (ev.pointerId === pull?.id) pullMove(ev.clientX, ev.clientY); };
+    const up = (ev) => {
+      if (ev.pointerId !== pull?.id) return;
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      pullEnd();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
 
   // ---------- Sliding pill: the highlight travels, eyes follow ----------
   // One absolute pill per control group FLIP-animates (transform/width/
@@ -1455,5 +1566,5 @@
     } catch {}
   }
   window.Appearance = { COLORS, DESIGNS, set: setAppearance, get: () => ({ color: colorChoice().id, design: designChoice().id, mode: modeChoice() }), open: openThemeSheet };
-  window.UI = { expenseSymbol, updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
+  window.UI = { expenseSymbol, updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows }, sheetPull: { ...SHEET_PULL, canPull: sheetCanPull, release: sheetPullRelease } };
 })();

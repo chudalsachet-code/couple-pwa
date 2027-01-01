@@ -45,16 +45,13 @@ test('v253 qa-host cannot trap/fade sheet, scrim dark uniform, nav aside',()=>{
   assert.match(layer,/body:has\(\.form-sheet\.is-open[^)]*\) nav\.bottom-nav\.phase1-nav\{\s*visibility:hidden!important;pointer-events:none!important\}/);
   assert.match(layer,/\.sheet-bar\{touch-action:none;cursor:grab\}/);
 });
-test('v253 drag-down dismiss form + rd sheets, snap back small pull',()=>{
+test('v255 drag-down dismiss delegated head+body, snap back small pull',()=>{
   const ui=read('js/ui.js'),rd=read('js/redesign.js');
-  for(const src of [ui,rd]){
-    assert.match(src,/pointerdown/);assert.match(src,/setPointerCapture/);
-    assert.match(src,/dy > 90|dy>90/);assert.match(src,/220/); // flick window
-    assert.match(src,/translateY\(/);assert.match(src,/snap|reset\(true\)|dragReset\(true\)/);
-  }
-  assert.match(ui,/bar\.addEventListener\('pointermove'/);
-  assert.match(ui,/closest\('button,input,select,textarea,a'\)/); // bar buttons keep taps
-  assert.match(rd,/head\.addEventListener\('pointermove'/);
-  assert.match(read('sw.js'),/couple-pwa-v254/);
-  assert.match(read('js/account.js'),/APP_VERSION = 'v254'/);
+  assert.match(ui,/SHEET_PULL = \{ engage: 8, close: 90, flick: 32, flickMs: 220 \}/);
+  assert.match(ui,/sheetCanPull\(pull\.scrollers\.map\(s => s\.scrollTop\)\)/);
+  assert.match(ui,/translateY\(\$\{pull\.dyPull\}px\)/);
+  assert.match(rd,/v255 swipe-down dismiss \(head \+ body\): delegated handler in ui\.js/);
+  assert.doesNotMatch(rd,/head\.addEventListener\('pointermove'/);
+  assert.match(read('sw.js'),/couple-pwa-v255/);
+  assert.match(read('js/account.js'),/APP_VERSION = 'v255'/);
 });

@@ -18,8 +18,8 @@ test('v247 Ask AI above bar with reserved content space',()=>{
  assert.match(css,/bottom:calc\(var\(--p1-nav-h\) \+ 12px\)!important;z-index:61!important/);
  assert.match(css,/\.app-shell\{padding-bottom:calc\(var\(--p1-nav-h\) \+ var\(--p1-ai-h\) \+ 28px\)\}/);
  assert.match(css,/body\.has-sheet #ai-widget-root \.ai-widget-launcher/);
- assert.match(read('sw.js'),/couple-pwa-v254/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v254'/);
+ assert.match(read('sw.js'),/couple-pwa-v255/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v255'/);
 });
 test('v247 Glance each card exactly once, no legacy trailing render',()=>{
  const home=read('js/home.js');

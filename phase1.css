@@ -561,3 +561,90 @@ html body .rd-sheet>h2{touch-action:none;cursor:grab;padding-top:10px}
 #view-roster .travel-line.is-single .travel-plane.is-start{left:-8px}
 #view-roster .travel-line.is-single .travel-plane.is-end{right:-8px}
 #view-roster .p2-week-day .travel-line{top:calc(2px + var(--travel-lane,0)*5px)}
+
+/* v255 swipe-down dismiss: every sheet head owns its gesture (body
+   scrolls natively until it reaches the top, then the pull drags). */
+html body .sheet-bar,html body .rd-sheet>h2,html body .theme-sheet>h3,
+html body .time-modal-head,html body .cal-picker-top,
+html body .roster-date-popover-head{touch-action:none;cursor:grab}
+html body .sheet-bar:active,html body .rd-sheet>h2:active{cursor:grabbing}
+
+/* v255 colour coherence: Colour owns the whole surface family
+   (background/paper, cards, recess, lines, ink, accent) in light and
+   dark; Design (morphism) owns only depth/radius/shadow shape. Before
+   this, Liquid Glass surfaces were blue (navy cards, blue paper/line)
+   while Teal tinted only accent/nav/hero — green background with blue
+   cards. Every colour now reads as one family on every design. */
+:root[data-color="crimson"]{--sun-paper:#FBEFF2;--sun-card:#FFF9FB;--sun-recess:#F6DEE5;--sun-recess-2:#EFC7D2;--sun-ink:#33121C;--sun-ink-2:#6B3A47;--sun-line:rgba(179,18,63,.16);--sun-line-2:rgba(179,18,63,.32)}
+:root[data-color="teal"]{--sun-paper:#E6F4F1;--sun-card:#F7FCFA;--sun-recess:#D9ECE7;--sun-recess-2:#C4DFD8;--sun-ink:#0C2B28;--sun-ink-2:#3D5F5A;--sun-line:rgba(15,118,110,.18);--sun-line-2:rgba(15,118,110,.34)}
+:root[data-color="indigo"]{--sun-paper:#EEF0FF;--sun-card:#F8F9FE;--sun-recess:#DEE2F8;--sun-recess-2:#C9CFF2;--sun-ink:#1B1B3A;--sun-ink-2:#47476B;--sun-line:rgba(67,56,202,.16);--sun-line-2:rgba(67,56,202,.32)}
+:root[data-color="amber"]{--sun-paper:#FFF6E5;--sun-card:#FFFDF6;--sun-recess:#F5E7C8;--sun-recess-2:#EDD9AC;--sun-ink:#33240C;--sun-ink-2:#6B5636;--sun-line:rgba(180,83,9,.18);--sun-line-2:rgba(180,83,9,.34)}
+:root[data-color="rose"]{--sun-paper:#FFF0F5;--sun-card:#FFFAFC;--sun-recess:#F9DEE9;--sun-recess-2:#F2C6D8;--sun-ink:#351222;--sun-ink-2:#6E3A50;--sun-line:rgba(190,24,93,.16);--sun-line-2:rgba(190,24,93,.32)}
+:root[data-theme="dark"][data-color="crimson"]{--sun-paper:#170A10;--sun-card:#2B1219;--sun-recess:#381A23;--sun-recess-2:#47242F;--sun-ink:#FBE9EE;--sun-ink-2:#D8A9B6;--sun-line:rgba(240,138,171,.22);--sun-line-2:rgba(240,138,171,.4)}
+:root[data-theme="dark"][data-color="teal"]{--sun-paper:#071816;--sun-card:#102E2A;--sun-recess:#163832;--sun-recess-2:#1D453E;--sun-ink:#E6F4F1;--sun-ink-2:#A9CCC5;--sun-line:rgba(94,200,188,.22);--sun-line-2:rgba(94,200,188,.4)}
+:root[data-theme="dark"][data-color="indigo"]{--sun-paper:#0D0D24;--sun-card:#1A1A33;--sun-recess:#232344;--sun-recess-2:#2E2E55;--sun-ink:#ECECFC;--sun-ink-2:#B4B4DC;--sun-line:rgba(165,180,252,.22);--sun-line-2:rgba(165,180,252,.4)}
+:root[data-theme="dark"][data-color="amber"]{--sun-paper:#1E1305;--sun-card:#2C2010;--sun-recess:#3A2B16;--sun-recess-2:#4A3820;--sun-ink:#FBF0DA;--sun-ink-2:#DCC49A;--sun-line:rgba(251,191,36,.22);--sun-line-2:rgba(251,191,36,.4)}
+:root[data-theme="dark"][data-color="rose"]{--sun-paper:#1E0A14;--sun-card:#30121F;--sun-recess:#3E1A2A;--sun-recess-2:#4E2436;--sun-ink:#FCE9F1;--sun-ink-2:#DCA9C0;--sun-line:rgba(249,168,201,.22);--sun-line-2:rgba(249,168,201,.4)}
+/* Accent/aliases follow the colour too (design sheets set blue accents
+   with higher specificity than the old :root accent rule). */
+:root[data-color]{--sun-bg:var(--sun-paper);--bg:var(--sun-paper);
+ --surface:var(--sun-card);--elev:var(--sun-card);--fill:var(--sun-recess);--fill-2:var(--sun-recess-2);
+ --border:var(--sun-line);--text:var(--sun-ink);--text-2:var(--sun-ink-2);
+ --accent:var(--p1-accent);--sun-accent:var(--p1-accent);
+ --sun-terra:var(--p1-accent);--sun-terra-deep:var(--p1-accent-deep);--sun-terra-text:var(--p1-accent-deep)}
+/* Chrome/cards/hero from the same tokens, every colour: no hardcoded
+   teal nav, blue-grey liquid chrome or blue-teal dark cards. */
+:root[data-design="liquid-glass"] body{
+ background:radial-gradient(120% 60% at 85% -10%,color-mix(in srgb,var(--p1-accent) 26%,transparent),transparent 60%),
+ radial-gradient(100% 50% at 0% 110%,color-mix(in srgb,var(--p1-accent) 20%,transparent),transparent 55%),var(--sun-paper)}
+:root[data-design="liquid-glass"] .bottom-nav,:root[data-design="liquid-glass"] .app-header,
+:root[data-design="liquid-glass"] .rd-sheet,:root[data-design="liquid-glass"] .theme-sheet{
+ background:linear-gradient(160deg,var(--sun-card),color-mix(in srgb,var(--p1-accent) 14%,var(--sun-card)))}
+:root[data-design="liquid-glass"][data-theme="dark"] .bottom-nav,
+:root[data-design="liquid-glass"][data-theme="dark"] .app-header,
+:root[data-design="liquid-glass"][data-theme="dark"] .rd-sheet,
+:root[data-design="liquid-glass"][data-theme="dark"] .theme-sheet{
+ background:linear-gradient(160deg,color-mix(in srgb,var(--p1-accent) 16%,var(--sun-card)),var(--sun-paper))}
+:root[data-theme="dark"] #view-home .hm-card{background:var(--sun-card);border:1px solid var(--sun-line)}
+#view-home .hm-hero{background:linear-gradient(150deg,color-mix(in srgb,var(--p1-accent) 72%,#fff),var(--p1-accent) 55%,var(--p1-hero))}
+@media(max-width:899px){
+ .app-shell nav.bottom-nav.phase1-nav{
+  border-color:var(--sun-line);
+  background:linear-gradient(180deg,var(--sun-card),color-mix(in srgb,var(--p1-accent) 10%,var(--sun-card)));
+  box-shadow:0 8px 24px color-mix(in srgb,var(--p1-hero) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.85)}
+ :root[data-theme="dark"] .app-shell nav.bottom-nav.phase1-nav{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--p1-accent) 20%,var(--sun-card)),var(--sun-card));
+  border-color:var(--sun-line);
+  box-shadow:0 8px 24px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16)}
+ .phase1-nav .nav-item{color:var(--sun-ink-2)}
+ :root[data-theme="dark"] .phase1-nav .nav-item{color:var(--sun-ink-2)}
+ :root[data-theme="dark"] .phase1-nav .nav-item.active,
+ :root[data-theme="dark"] .phase1-nav .nav-item[aria-current="page"]{color:var(--p1-accent)}
+ .phase1-nav .nav-quick-plus{border-color:var(--sun-paper)}
+}
+/* Legacy sage/mustard/night + design shadow tints follow the colour:
+   depth geometry stays per-design, hue never strays. */
+:root[data-color]{--sun-sage:var(--p1-accent);--sun-sage-deep:var(--p1-accent-deep);
+ --sun-sage-text:var(--p1-accent-deep);--sun-mustard:var(--p1-accent);
+ --sun-mustard-text:var(--p1-accent-deep);--sun-night:var(--p1-hero)}
+:root[data-design="liquid-glass"],:root[data-design="glassmorphism"]{
+ --sun-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.45),0 10px 30px color-mix(in srgb,var(--p1-accent) 20%,transparent);
+ --sun-shadow-lift:inset 0 1px 0 #fff,0 18px 44px color-mix(in srgb,var(--p1-accent) 26%,transparent)}
+:root[data-design="neumorphism"]{
+ --sun-shadow:6px 6px 14px color-mix(in srgb,var(--p1-accent) 24%,transparent),-6px -6px 14px rgba(255,255,255,.9);
+ --sun-shadow-lift:10px 10px 22px color-mix(in srgb,var(--p1-accent) 28%,transparent),-10px -10px 22px rgba(255,255,255,.95)}
+:root[data-design="claymorphism"]{
+ --sun-shadow:inset 4px 4px 10px rgba(255,255,255,.9),inset -6px -6px 14px color-mix(in srgb,var(--p1-accent) 20%,transparent),0 10px 24px color-mix(in srgb,var(--p1-accent) 24%,transparent);
+ --sun-shadow-lift:inset 4px 4px 10px #fff,0 16px 36px color-mix(in srgb,var(--p1-accent) 30%,transparent)}
+:root[data-design="skeuomorphism"]{
+ --sun-shadow:inset 0 1px 0 #fff,0 3px 8px color-mix(in srgb,var(--p1-hero) 38%,transparent);
+ --sun-shadow-lift:inset 0 1px 0 #fff,0 8px 20px color-mix(in srgb,var(--p1-hero) 42%,transparent)}
+:root[data-design="spatial-ui"]{
+ --sun-shadow:0 12px 32px color-mix(in srgb,var(--p1-accent) 18%,transparent);
+ --sun-shadow-lift:0 24px 56px color-mix(in srgb,var(--p1-accent) 24%,transparent)}
+:root[data-theme="dark"][data-design]{--sun-shadow:0 10px 30px rgba(0,0,0,.45);--sun-shadow-lift:0 18px 44px rgba(0,0,0,.55)}
+/* v255 active bottom icon: disc + glyph only, no dot under it. */
+@media(max-width:899px){
+ .phase1-nav .nav-item.active::after,
+ .phase1-nav .nav-item[aria-current="page"]::after{display:none!important;content:none!important}
+}

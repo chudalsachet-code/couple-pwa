@@ -21,21 +21,7 @@ function sheet(title,sub,body){
  close();const s=document.createElement('div');s.className='rd-scrim';s.onclick=close;
  const d=document.createElement('section');d.className='rd-sheet';d.setAttribute('role','dialog');d.setAttribute('aria-label',title);
  d.innerHTML=`<h2>${title}</h2><p>${sub}</p>`;d.append(body);document.body.append(s,d);
- /* v253 drag-down dismiss from the head: past 90px or a flick closes,
-    a small pull snaps back. */
- const head=d.querySelector('h2');let dragY=null,dragT=0,dragId=null;
- const reset=snap=>{if(snap)d.style.setProperty('transition','transform .22s ease','important');
-  d.style.removeProperty('transform');if(snap)setTimeout(()=>d.style.removeProperty('transition'),240);
-  dragY=null;dragId=null};
- head.addEventListener('pointerdown',e=>{dragY=e.clientY;dragT=Date.now();dragId=e.pointerId;
-  d.style.setProperty('transition','none','important');
-  try{head.setPointerCapture(e.pointerId)}catch(_){}});
- head.addEventListener('pointermove',e=>{if(dragY===null||e.pointerId!==dragId)return;
-  d.style.setProperty('transform',`translateY(${Math.max(0,e.clientY-dragY)}px)`,'important')});
- const end=e=>{if(dragY===null||e.pointerId!==dragId)return;const dy=e.clientY-dragY;
-  if(dy>90||(dy>32&&Date.now()-dragT<220)){reset(false);close()}else reset(true)};
- head.addEventListener('pointerup',end);
- head.addEventListener('pointercancel',()=>reset(true));
+ /* v255 swipe-down dismiss (head + body): delegated handler in ui.js. */
  d.querySelector('input,button')?.focus({preventScroll:true});return d;
 }
 function openFeature(f){
