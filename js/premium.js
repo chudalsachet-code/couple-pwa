@@ -449,7 +449,7 @@
   const SECTIONS = [['safe', 'Safe to spend'], ['usuals', 'Usuals'], ['activity', 'Partner activity'],
     ['goals', 'Savings goals'], ['budgets', 'Budget limits'], ['borrowed', 'Money borrowed'],
     ['receipt', 'Receipt scan'], ['prices', 'Price watch'], ['voice', 'Voice add'],
-    ['chores', 'Chores'], ['pantry', 'Pantry'], ['meals', 'Meal planner'],
+    ['chores', 'Chores'], ['pantry', 'Pantry'],
     ['docs', 'Documents'], ['weekly', 'Weekly summary'], ['gifts', 'Anniversary & gifts'],
     ['car', 'Car'], ['duel', 'Daily Duel'], ['free', 'Free days'], ['payslip', 'Payslip check'], ['rosterphoto', 'Roster photo']];
   function applyHidden() {

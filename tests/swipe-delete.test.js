@@ -85,7 +85,7 @@ test('permission guards: view-only and settled rows never swipe', () => {
 test('one open, intent lock, scroll/tab close, keyboard, hover, reduced motion', () => {
   assert.match(ui, /Horizontal intent lock: vertical movement keeps scrolling/);
   assert.match(ui, /closeSwipe\(shell\)/);
-  assert.match(ui, /addEventListener\('scroll'.*closeSwipe/);
+  assert.match(ui, /addEventListener\('scroll'[\s\S]*closeSwipe\(\); \}\);/);
   assert.match(ui, /e\.key !== 'Delete'/);
   assert.match(ui, /requestSwipeDelete\(shell\)/);
   assert.match(desk, /@media \(hover: hover\) and \(pointer: fine\) \{\n    \.swipe-shell:hover > \.swipe-row/);
@@ -97,8 +97,8 @@ test('one open, intent lock, scroll/tab close, keyboard, hover, reduced motion',
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v262/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v262'/);
+  assert.match(read('sw.js'), /couple-pwa-v263/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v263'/);
 });
 
 test('v209 right drag clamped, cancel resets, close resets any offset', () => {
@@ -107,7 +107,7 @@ test('v209 right drag clamped, cancel resets, close resets any offset', () => {
   assert.doesNotMatch(ui, /raw \* 0\.25/);
   assert.match(ui, /Only one shell can be open/);
   assert.match(ui, /addEventListener\('pointercancel', \(e\) => \{[\s\S]*?setSwipeOffset\(drag\.shell, 0\)/);
-  assert.match(read('sw.js'), /couple-pwa-v262/);
+  assert.match(read('sw.js'), /couple-pwa-v263/);
 });
 
 test('v209 no pinch zoom', () => {

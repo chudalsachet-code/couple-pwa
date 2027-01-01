@@ -321,16 +321,7 @@
         `<button type="button" class="btn-ghost" data-life-pantry-shop="${p.id}">To Shop</button>${del('pantry', p.id, p.name)}`); }).join('') || '<p class="mini-empty">Pantry is empty.</p>'}
        <form class="life-form" data-life-form="pantry"><input name="name" required maxlength="40" placeholder="e.g. Milk" aria-label="Item">
        <input name="expiry" type="date" required aria-label="Expiry date"><button class="btn-primary" type="submit">Add</button></form>`);
-    const missing = missingIngredients(d.meals, d.pantry);
-    const meals = section('meals', 'Meal planner', d.meals.length ? d.meals.length + ' meals' : 'None yet',
-      `${d.meals.map(m => row(`${esc(m.day)} · ${esc(m.name)}`, esc((m.ingredients || []).join(', ')), del('meals', m.id, m.name))).join('') || '<p class="mini-empty">No meals planned.</p>'}
-       ${missing.length ? `<div class="life-row"><span class="life-row-main"><strong>Need: ${esc(missing.join(', '))}</strong></span>
-       <button type="button" class="btn-primary" data-life-meals-shop>Add to Shop</button></div>` : ''}
-       <form class="life-form" data-life-form="meal"><input name="day" required maxlength="20" placeholder="Day e.g. Monday" aria-label="Day">
-       <input name="name" required maxlength="40" placeholder="Meal e.g. Dal bhat" aria-label="Meal">
-       <input name="ingredients" maxlength="160" placeholder="Ingredients, comma separated" aria-label="Ingredients">
-       <button class="btn-primary" type="submit">Add meal</button></form>`);
-    return chores + pantry + meals;
+    return chores + pantry;
   }
 
   // ---- Alerts: documents, gifts, car (weekly is in Money Overview) ----
@@ -894,7 +885,7 @@
       const menu = openBtn.closest('.header-more-menu'); if (menu) menu.open = false;
       const map = { goals: ['expenses', 'goals'], budgets: ['expenses', 'budgets'], borrowed: ['expenses', 'borrowed'],
         receipt: ['expenses', 'receipt'], chores: ['shopping', 'chores'], pantry: ['shopping', 'pantry'],
-        docs: ['reminders', 'docs'], weekly: ['expenses', 'weekly'], free: ['roster', 'free'], voice: ['expenses', 'voice'], prices: ['expenses', 'prices'], meals: ['shopping', 'meals'], gifts: ['reminders', 'gifts'], car: ['reminders', 'car'], payslip: ['pay', 'payslip'], rosterphoto: ['roster', 'rosterphoto'] };
+        docs: ['reminders', 'docs'], weekly: ['expenses', 'weekly'], free: ['roster', 'free'], voice: ['expenses', 'voice'], prices: ['expenses', 'prices'], gifts: ['reminders', 'gifts'], car: ['reminders', 'car'], payslip: ['pay', 'payslip'], rosterphoto: ['roster', 'rosterphoto'] };
       if (openBtn.dataset.lifeOpen === 'dates') return openDates();
       if (openBtn.dataset.lifeOpen === 'duel') return openDuel();
       if (openBtn.dataset.lifeOpen === 'year2027') return openYear();

@@ -416,11 +416,11 @@
 
   // One weather card above the calendar: the selected day in detail plus the days ahead.
   function renderWeatherCard(dateStr, todayStr) {
-    if (!state.weatherEnabled) return `<section class="wx wx-empty wx-off" aria-label="Calendar layers"><div class="wx-empty-main"><span>🌤️</span><div><strong>Weather off</strong><small>Calendar layers</small></div></div>${layersHtml()}</section>`;
+    if (!state.weatherEnabled) return '';
     const days = Object.keys(state.weather).filter(d => d >= todayStr).sort();
     if (state.weatherStatus !== 'ready' || !days.length) {
       const loading = state.weatherStatus === 'loading';
-      return `<section class="wx wx-empty"><div class="wx-empty-main"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</div>${layersHtml()}</section>`;
+      return `<section class="wx wx-empty"><div class="wx-empty-main"><span>${loading ? '◌' : '🌤️'}</span><div><strong>${loading ? 'Getting your local forecast…' : state.weatherStatus === 'denied' ? 'Location is blocked' : 'Weather is not available'}</strong><small>${loading ? 'One moment' : 'Allow location access to see it.'}</small></div>${loading ? '' : '<button type="button" data-wx-retry>Try again</button>'}</div></section>`;
     }
     const shown = state.weather[dateStr] ? dateStr : days[0];
     const wx = state.weather[shown];
@@ -439,7 +439,6 @@
       ${shown !== dateStr ? '<p class="wx-note">No forecast for the selected date yet, so this shows today.</p>' : ''}
       <dl><div><dt>Rain</dt><dd>${n(wx.rain, '%')}</dd></div><div><dt>Wind</dt><dd>${n(wx.wind, ' km/h')}</dd></div><div><dt>UV</dt><dd>${n(wx.uv)}</dd></div><div><dt>Sunset</dt><dd>${clock(wx.sunset)}</dd></div></dl>
       <div class="wx-days">${days.map(d => { const w = state.weather[d]; return `<button type="button" data-wx-date="${d}" class="${d === shown ? 'is-on' : ''}"><small>${d === todayStr ? 'Now' : at(d).toLocaleDateString('en-AU', { weekday: 'short' })}</small><i>${w.icon}</i><b>${n(w.temp, '°')}</b><em>${n(w.min, '°')}</em></button>`; }).join('')}</div>
-      ${layersHtml()}
     </section>`;
   }
 
@@ -556,16 +555,16 @@
 
   const slotOf = (container, name) => container.querySelector(`[data-slot="${name}"]`);
 
-  // Calendar layer toggles live at the bottom of the weather card area
-  // (v261), keeping the calendar card itself clean. Function declaration
-  // so renderWeatherCard above can use it; checked state is rendered from
-  // state so a weather repaint never loses the persisted choices.
+  // Calendar layer toggles live inside the calendar ⋯ menu (v263),
+  // alongside the Weather toggle and Export/Import — not in the weather
+  // card. Checked state renders from state; renderCalendar re-syncs it,
+  // and the change handler persists via the existing localStorage keys.
   function layersHtml() {
     return `
-        <div class="p2-layers wx-layers" data-p2="layers" role="group" aria-label="Calendar layers">
-          <label class="p2-layer" data-p2="layer-company"><span>Company</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"${state.showCompany ? ' checked' : ''}></label>
-          <label class="p2-layer" data-p2="layer-bs"><span>BS dates</span><input type="checkbox" role="switch" data-p2-layer="bs" aria-label="BS dates"${state.showBs ? ' checked' : ''}></label>
-        </div>`;
+                <div class="p2-layers cal-menu-layers" data-p2="layers" role="group" aria-label="Calendar layers">
+                  <label class="p2-layer" data-p2="layer-company"><span>Company colours</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"${state.showCompany ? ' checked' : ''}></label>
+                  <label class="p2-layer" data-p2="layer-bs"><span>BS dates</span><input type="checkbox" role="switch" data-p2-layer="bs" aria-label="BS dates"${state.showBs ? ' checked' : ''}></label>
+                </div>`;
   }
 
   function ensureShell(container) {
@@ -578,11 +577,18 @@
         seg.dataset.p2 = 'view-toggle';
       }
       container.querySelector('[data-p2="layer-holidays"]')?.remove();
-      // v261 migration: drop any pre-v261 layer row left in the calendar
-      // card; renderWeather re-renders it inside the weather card area.
+      // v263 migration: layer toggles belong in the calendar ⋯ menu.
+      // Drop any row left in the weather card / calendar card by an older
+      // shell, then add the menu row once if it is absent.
       container.querySelectorAll('[data-p2="layers"]').forEach(el => {
-        if (!el.closest('[data-slot="weather"]')) el.remove();
+        if (!el.closest('.cal-menu-list')) el.remove();
       });
+      const menuList = container.querySelector('.cal-menu-list');
+      if (menuList && !menuList.querySelector('[data-p2="layers"]')) {
+        const weatherBtn = menuList.querySelector('#weather-toggle');
+        if (weatherBtn) weatherBtn.insertAdjacentHTML('afterend', layersHtml());
+        else menuList.insertAdjacentHTML('afterbegin', layersHtml());
+      }
       if (!slotOf(container, 'p2')) {
         slotOf(container, 'insights')?.insertAdjacentHTML('beforebegin', '<div class="r-slot" data-slot="p2"></div>');
       }
@@ -604,7 +610,7 @@
             <button type="button" id="cal-today" class="cal-today-btn">Today</button>
             <details class="cal-menu"><summary class="cal-nav-btn cal-menu-btn" aria-label="Calendar options">⋯</summary>
               <div class="cal-menu-list">
-                <button type="button" id="weather-toggle" class="weather-enable" aria-pressed="false" aria-label="Calendar weather"></button>
+                <button type="button" id="weather-toggle" class="weather-enable" aria-pressed="false" aria-label="Calendar weather"></button>${layersHtml()}
                 <button type="button" data-ics-export>Export calendar (.ics)</button>
                 <button type="button" data-ics-import>Import calendar (.ics)</button>
                 <input type="file" data-ics-file accept=".ics,text/calendar" hidden>
@@ -807,9 +813,6 @@
 
   function renderWeather(container, model) {
     setSlot(slotOf(container, 'weather'), renderWeatherCard(state.selectedDate, model.todayStr));
-    container.querySelectorAll('[data-slot="weather"] [data-p2-layer]').forEach(input => {
-      input.checked = input.dataset.p2Layer === 'company' ? state.showCompany : state.showBs;
-    });
   }
 
   function renderYearGrid(model) {

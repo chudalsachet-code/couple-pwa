@@ -99,7 +99,7 @@
     const item = (action, name, label, add) => `<button type="button" data-go="${action}"${add ? ` data-add="${add}"` : ''}><span>${icon(name, 22)}</span>${label}</button>`;
     return `<section class="hm-actions" aria-label="Quick actions">
       ${item('roster', 'calendar', 'Add shift', 'shift')}${item('shopping', 'cart', 'Shopping', 'shopping')}${item('expenses', 'wallet', 'Expense', 'expense')}
-      ${item('reminders', 'bell', 'Reminder', 'reminder')}<button type="button" data-open-food><span>${icon('utensils', 22)}</span>Food</button>${item('ai', 'chat', 'Ask AI')}
+      ${item('reminders', 'bell', 'Reminder', 'reminder')}${item('ai', 'chat', 'Ask AI')}
     </section>`;
   }
 
@@ -216,7 +216,7 @@
 
 
   const BENTO_KEY='couple_pwa_bento_v1';
-  const BENTO_DEFAULT=['shift','bills','focus','coming','week','pulse','recent','food','holiday','life','overview']; // v244 exactly once each; Quick actions = centre +
+  const BENTO_DEFAULT=['shift','bills','focus','coming','week','pulse','recent','holiday','life','overview']; // v244 exactly once each; Quick actions = centre +
   function bentoPrefs(){try{const v=JSON.parse(localStorage.getItem(BENTO_KEY)||'{}');return{order:Array.isArray(v.order)?[...new Set(v.order.filter(id=>BENTO_DEFAULT.includes(id)))]:BENTO_DEFAULT,hidden:v.hidden||{},edit:false}}catch(_){return{order:BENTO_DEFAULT,hidden:{},edit:false}}}
   let bentoEdit=false;
   function bentoWrap(id,label,html,wide){const pr=bentoPrefs(),hid=!!pr.hidden[id];if(hid&&!bentoEdit)return'';const i=pr.order.indexOf(id);
@@ -227,7 +227,7 @@
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    const bentoCards={shift:['Next shift',heroHtml(mine,today,now),true],bills:['Bills & dues',duesHtml(today),false],focus:['Cleaning · Monitoring · Reminders',focusHtml(today),true],coming:['Coming up',upcomingHtml(today,now),false],week:['My next 7 days',weekHtml(mine,today),true],pulse:['Shared pulse',pulseHtml(),false],recent:['Recent spending',recentExpensesHtml(),false],food:['Food today',window.FoodView?.homeCardHtml?.() || '',false],holiday:['Holiday ideas',window.HolidayView?.homeCardHtml?.() || '',false],life:['Us today',window.LifeView?.homeHtml?.() || '',false],overview:['Roster overview',overviewHtml(),true]};
+    const bentoCards={shift:['Next shift',heroHtml(mine,today,now),true],bills:['Bills & dues',duesHtml(today),false],focus:['Cleaning · Monitoring · Reminders',focusHtml(today),true],coming:['Coming up',upcomingHtml(today,now),false],week:['My next 7 days',weekHtml(mine,today),true],pulse:['Shared pulse',pulseHtml(),false],recent:['Recent spending',recentExpensesHtml(),false],holiday:['Holiday ideas',window.HolidayView?.homeCardHtml?.() || '',false],life:['Us today',window.LifeView?.homeHtml?.() || '',false],overview:['Roster overview',overviewHtml(),true]};
     const bentoOrder=[...new Set([...bentoPrefs().order,...BENTO_DEFAULT])].filter((id,i,a)=>a.indexOf(id)===i&&bentoCards[id]&&bentoCards[id][1]); // v248 user order wins (default hero first)
     if (!window.UI.setHTML(root, `<div class="home-page${bentoEdit?' bento-edit':''}"><div class="bento-tools"><button type="button" data-bento-edit aria-pressed="${bentoEdit}">${bentoEdit?'Done':'Arrange'}</button></div><div class="bento-grid">${bentoOrder.map(id=>bentoWrap(id,...bentoCards[id])).join('')}</div></div>`)) return;
     // v247: delegate once on the persistent root. The Arrange/Done button

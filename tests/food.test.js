@@ -9,13 +9,13 @@ test('food estimate local',()=>{
   assert.deepEqual(window.FoodView.totals([{kcal:100,protein:5,carbs:10,fat:2},{kcal:50,protein:1,carbs:2,fat:3}]),{kcal:150,protein:6,carbs:12,fat:5});
 });
 test('food wiring v209',()=>{
-  assert.match(read('index.html'),/data-open-food[\s\S]*Food &amp; calories/);
+  assert.doesNotMatch(read('index.html'),/data-open-food|Food &amp; calories/);
   assert.match(read('index.html'),/js\/food\.js/);
-  assert.match(read('js/home.js'),/data-open-food/);assert.match(read('js/home.js'),/homeCardHtml/);
+  assert.doesNotMatch(read('js/home.js'),/data-open-food|FoodView/);
   assert.doesNotMatch(read('js/home.js'),/item\('chat'/);
   assert.match(read('js/food.js'),/capture="environment"/);
   assert.match(read('js/food.js'),/AIClient\.callJson/);
   assert.match(read('js/food.js'),/Log it/);
-  assert.match(read('sw.js'),/food\.js/);assert.match(read('sw.js'),/couple-pwa-v262/);
+  assert.match(read('sw.js'),/food\.js/);assert.match(read('sw.js'),/couple-pwa-v263/);
   assert.match(read('supabase/migrations/20261227190000_food_log.sql'),/food_log_own/);
 });

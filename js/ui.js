@@ -747,10 +747,10 @@
   const SHEET_PULL = { engage: 8, close: 90, flick: 32, flickMs: 220 };
   const sheetCanPull = (tops) => tops.every(t => t <= 0);
   const sheetPullRelease = (dy, ms) => dy > SHEET_PULL.close || (dy > SHEET_PULL.flick && ms < SHEET_PULL.flickMs);
-  const SHEET_SEL = '.form-sheet.is-open,.rd-sheet,.theme-sheet,.time-modal,.cal-picker,.ui-confirm,.roster-date-popover';
+  const SHEET_SEL = '.form-sheet.is-open,.edit-shift-form,.rd-sheet,.theme-sheet,.time-modal,.cal-picker,.ui-confirm,.roster-date-popover';
   const SHEET_HEAD_SEL = '.sheet-bar,.time-modal-head,.cal-picker-top,.roster-date-popover-head';
   function closeSheetEl(el) {
-    const btn = el.querySelector('.sheet-close,.time-modal-close,.cal-picker-cancel,.roster-date-popover-close,[data-cancel],[data-close]');
+    const btn = el.querySelector('.sheet-close,.cancel-edit-shift,.time-modal-close,.cal-picker-cancel,.roster-date-popover-close,[data-cancel],[data-close]');
     if (btn) { btn.click(); return; }
     if (el.classList.contains('rd-sheet')) {
       const s = document.querySelector('.rd-scrim');
@@ -821,7 +821,10 @@
     if (pull.engageY === null) {
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SHEET_PULL.engage) { pull.dead = true; return false; }
       if (!sheetCanPull(pull.scrollers.map(s => s.scrollTop))) { pull.topY = y; return false; }
-      if (y - pull.topY <= SHEET_PULL.engage) return false;
+      // Claim the gesture on the first downward move at the top:
+      // waiting for the engage threshold lets iOS take the scroll
+      // gesture and fire touchcancel, killing the pull (v263).
+      if (y - pull.topY <= SHEET_PULL.engage) return y > pull.topY;
       pull.engageY = pull.topY; pull.engageT = Date.now();
       pull.sheet.style.setProperty('transition', 'none', 'important');
     }
@@ -859,6 +862,7 @@
   };
   document.addEventListener('touchend', pullTouchEnd);
   document.addEventListener('touchcancel', () => pullReset(true));
+  document.addEventListener('pointercancel', () => pullReset(true));
   // Mouse (narrow window): head drag only; body keeps native scroll/selection.
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
@@ -1395,7 +1399,13 @@
     e.preventDefault();
     requestSwipeDelete(shell);
   });
-  let scrollIdle; window.addEventListener('scroll', () => { document.documentElement.classList.add('is-scrolling'); clearTimeout(scrollIdle); scrollIdle=setTimeout(()=>document.documentElement.classList.remove('is-scrolling'),120); if (!swipeDrag && openSwipeShell && !document.querySelector('.ui-confirm')) closeSwipe(); }, { passive: true, capture: true });
+  let scrollIdle, scrollTick=false; window.addEventListener('scroll', () => {
+    if (!document.documentElement.classList.contains('is-scrolling')) document.documentElement.classList.add('is-scrolling');
+    clearTimeout(scrollIdle); scrollIdle=setTimeout(()=>document.documentElement.classList.remove('is-scrolling'),120);
+    if (scrollTick) return; scrollTick=true;
+    requestAnimationFrame(()=>{ scrollTick=false;
+      if (!swipeDrag && openSwipeShell && !document.querySelector('.ui-confirm')) closeSwipe(); });
+  }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeSwipe());
 
   // Amount privacy: shown by default; tap any amount to hide/show all.

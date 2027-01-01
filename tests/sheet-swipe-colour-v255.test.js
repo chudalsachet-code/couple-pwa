@@ -4,12 +4,12 @@ const read=f=>fs.readFileSync(f,'utf8');
 test('v255 body swipe dismisses only at scroll top, head scrolls first',()=>{
   const ui=read('js/ui.js');
   // Every sheet type covered by one delegated handler.
-  assert.match(ui,/SHEET_SEL = '\.form-sheet\.is-open,\.rd-sheet,\.theme-sheet,\.time-modal,\.cal-picker,\.ui-confirm,\.roster-date-popover'/);
+  assert.match(ui,/SHEET_SEL = '\.form-sheet\.is-open,\.edit-shift-form,\.rd-sheet,\.theme-sheet,\.time-modal,\.cal-picker,\.ui-confirm,\.roster-date-popover'/);
   // Body: engage only when all scrollable ancestors are at scrollTop 0;
   // while scrolled, topY tracks the finger so only travel past the top counts.
   assert.match(ui,/sheetCanPull = \(tops\) => tops\.every\(t => t <= 0\)/);
   assert.match(ui,/if \(!sheetCanPull\(pull\.scrollers\.map\(s => s\.scrollTop\)\)\) \{ pull\.topY = y; return false; \}/);
-  assert.match(ui,/if \(y - pull\.topY <= SHEET_PULL\.engage\) return false;/);
+  assert.match(ui,/if \(y - pull\.topY <= SHEET_PULL\.engage\) return y > pull\.topY;/);
   // Native scroll is not preventDefaulted until the pull engages.
   assert.match(ui,/if \(pullMove\(t\.clientX, t\.clientY\) && e\.cancelable\) e\.preventDefault\(\);/);
   // Head: scroll content to top first, only travel past the top drags.
@@ -21,7 +21,7 @@ test('v255 body swipe dismisses only at scroll top, head scrolls first',()=>{
   assert.match(ui,/transition', 'transform \.22s ease'/);
   assert.match(ui,/maxPull > 10/);
   // Close through each sheet's own close/cancel/scrim.
-  assert.match(ui,/\.sheet-close,\.time-modal-close,\.cal-picker-cancel,\.roster-date-popover-close,\[data-cancel\],\[data-close\]/);
+  assert.match(ui,/\.sheet-close,\.cancel-edit-shift,\.time-modal-close,\.cal-picker-cancel,\.roster-date-popover-close,\[data-cancel\],\[data-close\]/);
   // Inputs/wheels/horizontal gestures never start a pull.
   assert.match(ui,/closest\('input,textarea,select,\[contenteditable="true"\],\.cal-wheel'\)/);
   assert.match(ui,/Math\.abs\(dx\) > Math\.abs\(dy\)/);
@@ -68,6 +68,6 @@ test('v255 every colour surface family coherent light+dark, no stray blue/green'
 test('v255 active bottom icon disc/glyph only, no dot; version pins',()=>{
   const css=read('phase1.css');
   assert.match(css,/\.phase1-nav \.nav-item\.active::after,\s*\.phase1-nav \.nav-item\[aria-current="page"\]::after\{display:none!important;content:none!important\}/);
-  assert.match(read('sw.js'),/couple-pwa-v262/);
-  assert.match(read('js/account.js'),/APP_VERSION = 'v262'/);
+  assert.match(read('sw.js'),/couple-pwa-v263/);
+  assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);
 });

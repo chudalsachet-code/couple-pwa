@@ -5,8 +5,8 @@ const FEATURES=[
  ['Today','home','See today at a glance'],['Roster','roster','Shifts and calendar'],['Pay','pay','Hours and estimated pay'],
  ['Bills','expenses','Bills, goals and budgets'],['Shop','shopping','List, chores and pantry'],['Alerts','reminders','Reminders and documents'],
  ['Savings goals','expenses','goals'],['Budget limits','expenses','budgets'],['Receipt scan','expenses','receipt'],['Voice add','expenses','voice'],
- ['Our 2027','home','year2027'],['Food & calories','home','food'],['Holiday ideas','home','holiday'],['Date ideas','home','dates'],['Chores','shopping','chores'],
- ['Pantry','shopping','pantry'],['Meal planner','shopping','meals'],['Documents','reminders','docs'],['Car','reminders','car'],
+ ['Our 2027','home','year2027'],['Holiday ideas','home','holiday'],['Date ideas','home','dates'],['Chores','shopping','chores'],
+ ['Pantry','shopping','pantry'],['Documents','reminders','docs'],['Car','reminders','car'],
  ['Payslip check','pay','payslip'],['Free days','roster','free'],['Roster photo','roster','rosterphoto']];
 const HINTS={
  home:['Your day in one place. Tap + to add anything.','Got it'],
@@ -28,7 +28,6 @@ function openFeature(f){
  go(f[1]);close();
  setTimeout(()=>{
   if(f[2]==='actualpay')setTimeout(()=>window.ActualPay?.open?.(),50);
-  else if(f[2]==='food')document.querySelector('[data-open-food]')?.click();
   else if(f[2]==='holiday')document.querySelector('[data-open-holiday]')?.click();
   else if(f[2])document.querySelector(`[data-life-open="${f[2]}"]`)?.click();
  },350);
@@ -83,7 +82,6 @@ function quickAdd(){
       name:v('name'),title:v('name'),area:v('area'),cadence:v('cadence'),
       who:v('who')||names[0]||'Me',turn:!v('who'),streak:0,doneOn:''}));
      window.UI?.notify?.('Chore added.')})}],
-  ['🍽 Food',()=>window.FoodView?.open?.()],
   ['💛 Date spot',()=>{window.LifeView?.openDates?.();
     setTimeout(()=>document.querySelector('[data-spot-form]')?.scrollIntoView({block:'center'}),80)}],
   ['✈ Travel',()=>openHostSheet('view-roster',()=>window.RosterView?.render?.(),()=>window.RosterView?.openTravel?.(),'shift')],
@@ -203,8 +201,7 @@ function scrollChrome(){
  const armStop=()=>{clearTimeout(headerTimer);
   headerTimer=setTimeout(()=>{acc=0;show()},HEADER_IDLE_MS)};
  const onScroll=()=>{
-  armStop(); // v228: atBottom() scrollHeight read moved into rAF below
-  if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;
+  if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;armStop();
    const raw=window.PageScroll?window.PageScroll.y():0,y=Math.max(0,raw),d=raw-lastY;lastY=raw;
    if(!mq.matches||y<=CHROME_TOP_PX||chromeNearBottom(y,chromeMaxY())||chromeBlocked()){acc=0;show();return}
    if(!d)return;
@@ -257,7 +254,7 @@ function deskShell(){
   }catch(e){}})();
   const clickMore=sel=>()=>document.querySelector('.header-more-popover '+sel)?.click();
   const groups=[['Money',[['Savings goals','[data-life-open="goals"]'],['Budget limits','[data-life-open="budgets"]'],['Receipt scan','[data-life-open="receipt"]'],['Voice add','[data-life-open="voice"]'],['Payslip check','[data-life-open="payslip"]'],['Price watch','[data-life-open="prices"]'],['Money borrowed','[data-life-open="borrowed"]']]],
-   ['Life',[['Food & calories','[data-open-food]'],['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Documents','[data-life-open="docs"]'],['Meal planner','[data-life-open="meals"]'],['Car','[data-life-open="car"]'],['Roster photo','[data-life-open="rosterphoto"]'],['Free days','[data-life-open="free"]']]],
+   ['Life',[['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Documents','[data-life-open="docs"]'],['Car','[data-life-open="car"]'],['Roster photo','[data-life-open="rosterphoto"]'],['Free days','[data-life-open="free"]']]],
    ['Fun',[['Our 2027 💛','[data-life-open="year2027"]'],['Daily Duel ⚔️','[data-life-open="duel"]'],['Date ideas','[data-life-open="dates"]'],['Holiday ideas','[data-open-holiday]'],['Anniversary & gifts','[data-life-open="gifts"]']]],
    ['Settings',[['AI assistant','[data-open-ai]'],['History','[data-open-history]'],['Edit labels','[data-open-labels]'],['Invite','[data-create-household-invite]'],['Theme','[data-open-themes]'],['Profile','[data-open-profile]'],['Admin','[data-open-owner]'],['Export','[data-open-export]'],['Log out','#logout-btn']]]];
   const wrap=el('div','desk-groups','');

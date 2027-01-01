@@ -4,7 +4,7 @@ test('v212 redesign plan, quick add, search, help, hints',()=>{
  assert.match(read('docs/REDESIGN.md'),/Today/);assert.match(read('docs/REDESIGN.md'),/Quick add/);
  const js=read('js/redesign.js');assert.match(js,/quickAdd/);assert.match(js,/Search/);assert.match(js,/Help/);assert.match(js,/rd_hint_/);
  assert.match(read('index.html'),/redesign\.css/);assert.match(read('index.html'),/js\/redesign\.js/);
- assert.match(read('sw.js'),/couple-pwa-v262/);assert.match(read('sw.js'),/redesign/);
+ assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('sw.js'),/redesign/);
  assert.doesNotMatch(read('redesign.css'),/backdrop-filter:(?!none)|blur\(/);
 });
 test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
@@ -16,7 +16,7 @@ test('v212 no selection, fab higher, hold-drag edge snap persist',()=>{
  assert.match(js,/FAB_HOLD_MS=1000/);assert.match(js,/rd_fab_pos_v1/);
  assert.match(js,/snapFab/);assert.match(js,/setPointerCapture/);
  assert.match(js,/suppress/);assert.match(js,/localStorage\.setItem\(FAB_KEY/);
- assert.match(read('sw.js'),/couple-pwa-v262/);
+ assert.match(read('sw.js'),/couple-pwa-v263/);
 });
 test('v227 fixed header overlay idle 2s, down hides header only, up shows anywhere, phone only, no top gap, nav never hides',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js');
@@ -49,21 +49,21 @@ test('v227 fixed header overlay idle 2s, down hides header only, up shows anywhe
  assert.match(js,/chromeBlocked/);assert.match(js,/header-more-menu\[open\]/);
  assert.match(js,/matchMedia\('\(max-width:699px\)'\)/);
  assert.doesNotMatch(css,/rd-header-hidden[^{]*\{[^}]*rd-fab|rd-header-hidden[^{]*\{[^}]*ai-widget/);
- assert.match(read('sw.js'),/couple-pwa-v262/);assert.match(read('js/account.js'),/APP_VERSION = 'v262'/);
+ assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);
 });
 test('v227 header always shows at page bottom, rubber-band cannot re-hide it; nav untouched',()=>{
  const js=read('js/redesign.js');
  assert.match(js,/CHROME_BOTTOM_PX=96/);
  assert.match(js,/function chromeNearBottom\(y,maxY\)\{return maxY<=CHROME_TOP_PX\|\|y>=maxY-CHROME_BOTTOM_PX\}/);
  /* Overscroll past the end (y > maxY) is near-bottom, so it shows. */
- assert.match(js,/chromeNearBottom\(y,chromeMaxY\(\)\)/); assert.match(js,/atBottom\(\) scrollHeight read moved into rAF/);
+ assert.match(js,/chromeNearBottom\(y,chromeMaxY\(\)\)/); assert.match(js,/ticking=true;requestAnimationFrame\(\(\)=>\{ticking=false;armStop\(\);/);
  assert.match(js,/chromeNearBottom\(y,chromeMaxY\(\)\)/);
  /* hide() (header only) refuses at the bottom, whatever path calls it. */
  assert.match(js,/const hide=\(\)=>\{if\(mq\.matches&&!chromeBlocked\(\)&&!atBottom\(\)\)/);
  /* Idle timer armed synchronously per scroll event + re-armed on scrollend. */
  assert.match(js,/const armStop=\(\)=>\{clearTimeout\(headerTimer\);/);
  assert.match(js,/addEventListener\('scrollend',armStop/);
- assert.match(read('sw.js'),/couple-pwa-v262/);assert.match(read('js/account.js'),/APP_VERSION = 'v262'/);
+ assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);
 });
 test('v227 bottom menu never hides, flush bottom edge safe-area opaque',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js');
@@ -79,7 +79,7 @@ test('v227 bottom menu never hides, flush bottom edge safe-area opaque',()=>{
  assert.match(css,/\.app-shell \.bottom-nav\.bottom-nav-6\{[^}]*transform:none;visibility:visible;pointer-events:auto;transition:none/s);
  /* No floating-pill offset left in the phone chrome block. */
  assert.doesNotMatch(css,/bottom:calc\(10px \+ env\(safe-area-inset-bottom\)\);z-index:60/);
- assert.match(read('sw.js'),/couple-pwa-v262/);assert.match(read('js/account.js'),/APP_VERSION = 'v262'/);
+ assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);
 });
 
 test('v224 no giant placeholder cards or red half background',()=>{const css=read('redesign.css'),th=read('themes.css');
@@ -87,7 +87,7 @@ assert.doesNotMatch(th,/content-visibility:\s*auto/);assert.doesNotMatch(th,/con
 assert.match(css,/body::before,body::after\{display:none!important\}/);
 assert.match(css,/body\{background:linear-gradient\(180deg,color-mix\(in srgb,var\(--sun-terra/);
 assert.match(css,/\.home-page\{align-content:start/);
-assert.match(read('sw.js'),/couple-pwa-v262/);});
+assert.match(read('sw.js'),/couple-pwa-v263/);});
 
 test('v226 chrome cascade: no double-count gap, More between header and nav',()=>{
  const css=read('redesign.css'),js=read('js/redesign.js'),ios=read('ios.css');
@@ -106,5 +106,5 @@ test('v226 chrome cascade: no double-count gap, More between header and nav',()=
  assert.match(css,/\.header-more-popover \.app-version\{padding:12px 0 4px/);
  /* Opens at top, first rows never half-cut. */
  assert.match(js,/moreMenu\.addEventListener\('toggle',\(\)=>\{if\(moreMenu\.open\)more\.scrollTop=0\}\)/);
- assert.match(read('sw.js'),/couple-pwa-v262/);assert.match(read('js/account.js'),/APP_VERSION = 'v262'/);
+ assert.match(read('sw.js'),/couple-pwa-v263/);assert.match(read('js/account.js'),/APP_VERSION = 'v263'/);
 });

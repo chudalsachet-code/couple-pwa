@@ -38,7 +38,7 @@ function injectSubnav(view){
     const hub=document.createElement('section');hub.className='p1-life-hub';hub.setAttribute('aria-label','Life and fun');
     hub.innerHTML='<h2>Life &amp; fun</h2><div class="p1-life-hub-grid">'+[['Date ideas','dates'],['Our 2027 💛','year2027'],['Daily Duel ⚔️','duel'],['Documents','docs'],['Car','car'],['Anniversary & gifts','gifts']]
       .map(([l,k])=>`<button type="button" data-life-open="${k}">${l}</button>`).join('')+
-      '<button type="button" data-open-food>Food & calories</button><button type="button" data-open-holiday>Holiday ideas</button></div>';
+      '<button type="button" data-open-holiday>Holiday ideas</button></div>';
     const card=view.querySelector(':scope > .shopping-card');if(card)card.after(hub);else view.append(hub);
   }
   if(!SUBNAVS[tab]||view.querySelector(':scope > .p1-subnav'))return;

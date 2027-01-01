@@ -10,8 +10,8 @@ test('v251 Money overview bills ledger settle goals actual safe price',()=>{cons
  assert.match(l,/receipt/);assert.match(l,/goals/)});
 test('v251 active nav icon contrast light dark dot',()=>{const c=read('phase1.css');
  assert.match(c,/nav-item\.active \.nav-ico/);assert.match(c,/data-theme="dark"\] \.phase1-nav \.nav-item\.active/);
- assert.match(c,/p2-week-grid/);assert.match(read('sw.js'),/couple-pwa-v262/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v262'/)});
+ assert.match(c,/p2-week-grid/);assert.match(read('sw.js'),/couple-pwa-v263/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v263'/)});
 test('v251 Add shift default own last company never partner Opal',()=>{const p=read('js/premium.js'),r=read('js/roster.js');
  assert.match(p,/isMine\(s\)/);assert.match(p,/byDate\.slice\(-1\)/);assert.doesNotMatch(p,/freq\[s\.company\]/);
  assert.match(r,/myCompanies\.has/);assert.doesNotMatch(r,/normalizeCompanyName\(item\.name\) !== 'opal'/)});

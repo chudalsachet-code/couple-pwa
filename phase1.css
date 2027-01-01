@@ -997,3 +997,59 @@ body:has(.header-more-menu[open]) #ai-widget-root .ai-widget-launcher{
   display:block;line-height:1.4;padding-bottom:.1em;overflow:visible}
  .shopping-heading,.page-heading{align-items:center;min-height:min-content}
 }
+
+/* v263 calendar layers inside the ⋯ menu (with Weather/Export/Import),
+   removed from the weather card. Full-width menu rows, switch right. */
+#view-roster .cal-menu-list{min-width:248px}
+#view-roster .cal-menu-list .p2-layers.cal-menu-layers{display:grid;grid-template-columns:1fr;gap:2px;
+ width:auto;max-width:none;margin:4px 0;padding:6px 0;
+ border-top:1px solid var(--sun-line);border-bottom:1px solid var(--sun-line)}
+#view-roster .cal-menu-list .p2-layer{display:flex;align-items:center;justify-content:space-between;
+ min-height:44px;padding:4px 12px;border:0;border-radius:var(--r-s,10px);
+ background:none;color:var(--sun-ink);font-weight:600;cursor:pointer}
+#view-roster .cal-menu-list .p2-layer:hover{background:var(--sun-recess)}
+#view-roster .cal-menu-list .p2-layer span{overflow:visible;text-overflow:clip}
+
+/* v263 Pay squashed cards root fix: Pay is a definite-height scroller;
+   flex children and grid rows (desktop) must never shrink below content.
+   Actual/Payday/Weekly/Company/Rates/Payslip keep full height. */
+#view-pay{grid-auto-rows:min-content;align-content:start}
+#view-pay>*{flex:0 0 auto!important;min-height:min-content}
+#view-pay .card,#view-pay section,#view-pay details,#view-pay .mini-section,
+#view-pay .ap-card,#view-pay .pd-card,#view-pay .pay-hero-card,
+#view-pay .pay-person-strip,#view-pay .pay-export-actions,
+#view-pay .pd-item,#view-pay .pay-comp-row,#view-pay .pay-rate-row,
+#view-pay .company-pay-schedule,#view-pay .pay-shift-item,#view-pay .ap-row{
+ min-height:min-content}
+#view-pay .pd-card,#view-pay .pay-rates-list,#view-pay .company-pay-schedules,
+#view-pay .pay-shift-list,#view-pay .ap-totals,#view-pay .pay-hero-stats,
+#view-pay .pay-person-strip,#view-pay .life-3box{
+ grid-auto-rows:min-content;align-content:start}
+@media(max-width:899px){
+ #app-screen #view-pay:not(.hidden){display:flex;flex-direction:column}
+ #app-screen #view-pay:not(.hidden)>*{flex:0 0 auto!important;width:100%;box-sizing:border-box}
+}
+
+/* v263 scroll smoothness + swipe-dismiss: fixed chrome over the internal
+   scroller must not backdrop-blur (repaints every frame on iOS); light
+   shadows only; chrome promoted to its own layer. Sheet open locks the
+   page scroller so a body pull cannot chain-scroll the page behind. */
+@media(max-width:699px){
+ #app-screen.app-shell:not(.hidden){background:var(--sun-paper)}
+ #app-screen>header.app-header,nav.bottom-nav.phase1-nav,
+ #ai-widget-root .ai-widget-launcher,.p1-today-toggle,.p1-subnav{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ nav.bottom-nav.phase1-nav,#ai-widget-root .ai-widget-launcher{
+  will-change:transform;transform:translateZ(0)}
+ #app-screen .tab-view .card,#app-screen .tab-view .hm-card,
+ #app-screen .tab-view .mini-section,#app-screen .tab-view section.card{
+  box-shadow:0 2px 10px rgba(0,0,0,.10)}
+ html.is-scrolling .tab-view *,html.is-scrolling .tab-view *::before,
+ html.is-scrolling .tab-view *::after{animation-play-state:paused!important}
+ body.has-sheet #app-screen .tab-view:not(.hidden){overflow:hidden!important}
+ .form-sheet.is-open,.edit-shift-form,.rd-sheet{
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+}
+
+/* v263 installment: no thin divider line above the progress bar. */
+.inst-card .mini-row{border-bottom:0!important}
