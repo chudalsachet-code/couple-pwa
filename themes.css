@@ -4034,3 +4034,4 @@ input, textarea, select { font-size: max(1rem, 16px); }
   .home-stat span { letter-spacing: 0; white-space: normal; text-wrap: balance; }
   .home-stat--left { padding-right: var(--space-2); }
 }
+

@@ -448,3 +448,40 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 .shift-range-toggle input:focus-visible,.allday-toggle input:focus-visible,.p2-layer input:focus-visible{outline:3px solid var(--p1-accent-soft);outline-offset:2px}
 :root[data-theme="dark"] .shift-range-toggle input[type="checkbox"][role="switch"],:root[data-theme="dark"] .allday-toggle input[type="checkbox"][role="switch"],:root[data-theme="dark"] .p2-layer input[type="checkbox"][role="switch"]{background:#475569}
 @media(prefers-reduced-motion:reduce){.shift-range-toggle input,.allday-toggle input,.p2-layer input,.shift-range-toggle input::after,.allday-toggle input::after,.p2-layer input::after{transition:none}}
+
+
+/* v252 opaque sheets: glass/liquid designs make --sun-card translucent
+   (rgba .88-.92), so form sheets showed the page ghosting through and the
+   light blur scrim let header/footer text overlap. Layer the card tint
+   over opaque --sun-paper (always a solid hex) = solid surface in every
+   colour/design/mode. Uniform dark scrim (.78, no readable ghost), sheets above
+   header (45/80), nav (60) and Ask AI (61/90), internal scroll only. */
+.sheet-scrim,.ui-sheet-backdrop,.time-modal-backdrop,.roster-toast-backdrop,
+.theme-sheet-backdrop,.patro-picker-backdrop,.cal-picker-backdrop,.rd-scrim,.bot-scrim{
+ background:rgba(8,12,16,.78)!important;
+ z-index:120!important;animation:none!important;transition:none!important;
+ overscroll-behavior:contain}
+.form-sheet.is-open,.edit-shift-form,.ui-confirm,.time-modal,.theme-sheet,
+.patro-picker,.roster-date-popover,.roster-toast,.rd-sheet,.label-sheet,
+.cal-picker,.header-more-popover,.appearance-sheet,.ai-widget-panel,.bot-picker,.food-confirm{
+ background-color:var(--sun-paper)!important;
+ background-image:linear-gradient(var(--sun-card),var(--sun-card))!important;
+ opacity:1!important;
+ isolation:isolate;animation:none!important;transition:none!important}
+.form-sheet.is-open,.edit-shift-form,.roster-date-popover,.rd-sheet{z-index:121!important}
+.edit-shift-form,.roster-date-popover{box-shadow:0 0 0 100vmax rgba(8,12,16,.78),0 -12px 40px rgba(0,0,0,.35)!important}
+.form-sheet.is-open,.edit-shift-form,.ui-confirm,.time-modal,.theme-sheet,
+.patro-picker,.roster-date-popover,.rd-sheet,.appearance-sheet{
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* Sticky sheet head/foot opaque too: scrolled content never shows through */
+.sheet-bar,.time-sheet .time-modal-head,
+.form-sheet.is-open .expense-form-actions,.form-sheet.is-open .form-actions,
+.edit-shift-form .form-actions,.form-sheet.is-open #shift-form>.full:last-child,
+.edit-shift-form>div:has(>.edit-save-btn),.patro-picker-foot,.ai-widget-body .ai-input-bar,.cal-picker-top,.cal-picker-foot,.roster-date-popover-head,.roster-date-popover-foot{
+ background-color:var(--sun-paper)!important;
+ background-image:linear-gradient(var(--sun-card),var(--sun-card))!important;
+ opacity:1!important;}
+/* Quick Add host stacking context must sit above header/nav/AI as well */
+.tab-view.hidden.qa-host{z-index:119}
+html:has(.form-sheet.is-open,.edit-shift-form,.ui-sheet-backdrop,.time-modal-backdrop,.theme-sheet-backdrop){overflow:hidden}

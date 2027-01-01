@@ -1,0 +1,15 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const read=f=>fs.readFileSync(f,'utf8');
+test('v252 sheets opaque solid no ghost',()=>{const c=read('phase1.css');const b=c.slice(c.indexOf('v252 opaque sheets'));
+ for(const sel of ['.form-sheet.is-open','.edit-shift-form','.ui-confirm','.time-modal','.theme-sheet','.patro-picker','.roster-date-popover','.rd-sheet','.bot-picker'])assert.ok(b.includes(sel),sel);
+ assert.match(b,/background-color:var\(--sun-paper\)!important/);
+ assert.match(b,/background-image:linear-gradient\(var\(--sun-card\),var\(--sun-card\)\)!important/);
+ assert.match(b,/opacity:1!important/);
+ assert.doesNotMatch(b,/backdrop-filter:blur/);});
+test('v252 scrim uniform above header nav AI internal scroll sticky opaque',()=>{const c=read('phase1.css');const b=c.slice(c.indexOf('v252 opaque sheets'));
+ assert.match(b,/background:rgba\(8,12,16,\.78\)!important/);
+ assert.match(b,/z-index:120!important/);assert.match(b,/z-index:121!important/);
+ assert.match(b,/\.tab-view\.hidden\.qa-host\{z-index:119}/);
+ assert.match(b,/overflow-y:auto!important/);assert.match(b,/overscroll-behavior:contain!important/);
+ assert.match(b,/\.sheet-bar/);assert.match(b,/expense-form-actions/);
+ assert.match(read('sw.js'),/couple-pwa-v252/);assert.match(read('js/account.js'),/APP_VERSION = 'v252'/);});

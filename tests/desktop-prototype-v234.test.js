@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert'),fs=require('node:f
 const read=f=>fs.readFileSync(f,'utf8');
 const css=read('desktop-shell.css'),js=read('js/redesign.js');
 test('v234 prototype tokens, Patro-light only hexes',()=>{
- assert.match(read('sw.js'),/couple-pwa-v251/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v251'/);
+ assert.match(read('sw.js'),/couple-pwa-v252/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v252'/);
  for(const hex of ['#f7f1e7','#fffdf8','#efe5d5','#e6d9c8','#b3123f'])assert.ok(css.includes(hex),hex);
  assert.match(css,/data-palette="patro"\]:not\(\[data-theme="dark"\]\)/);
  assert.match(css,/--desk-radius:18px/);assert.match(css,/--desk-card-pad:20px/);
