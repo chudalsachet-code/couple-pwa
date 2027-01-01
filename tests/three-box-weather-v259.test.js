@@ -27,5 +27,5 @@ test('v259 weather Now inverse ink/paper visible all colours modes, pill hidden'
  const defs=[...css.matchAll(/--sun-paper:(#[0-9A-Fa-f]{6});--sun-card:#[0-9A-Fa-f]{6};--sun-recess:#[0-9A-Fa-f]{6};--sun-recess-2:#[0-9A-Fa-f]{6};--sun-ink:(#[0-9A-Fa-f]{6})/g)];
  assert.equal(defs.length,10);
  for(const[,paper,ink]of defs){const[a,b]=[lum(paper),lum(ink)].sort((x,y)=>y-x);assert.ok((a+.05)/(b+.05)>=7,`${paper} vs ${ink}`)}
- assert.match(read('sw.js'),/couple-pwa-v261/);assert.match(read('js/account.js'),/APP_VERSION = 'v261'/);
+ assert.match(read('sw.js'),/couple-pwa-v262/);assert.match(read('js/account.js'),/APP_VERSION = 'v262'/);
 });

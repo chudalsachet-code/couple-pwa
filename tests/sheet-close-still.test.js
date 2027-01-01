@@ -17,6 +17,6 @@ test('unlock blurs keyboard first and pins exact pre-open scroll', () => {
   assert.match(ui, /addEventListener\('touchstart', cancel/);
 });
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v261/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v261'/);
+  assert.match(read('sw.js'), /couple-pwa-v262/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v262'/);
 });

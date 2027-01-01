@@ -961,3 +961,39 @@ body:has(.header-more-menu[open]) #ai-widget-root .ai-widget-launcher{
  .p1-today-toggle{top:8px}
 }
 @media(min-width:700px) and (max-width:899px){.p1-today-toggle{top:8px}}
+
+/* v262 screenshot faults: squashed/clipped cards on every page.
+   Root: v256 made each tab view a definite-height internal scroller,
+   but .tab-view is flex-column (styles.css) and only direct
+   section/article children had flex:0 0 auto (redesign.css v224).
+   Div children (Glance toggle, shopping card, slots) shrink below
+   content; grid views (#view-expenses) shrink auto rows whose items
+   have overflow:hidden (automatic minimum size 0) — Bills hero and
+   Month-at-a-glance collapsed over the next card. Nothing in a
+   scrolling page may shrink below its content, on any page. */
+@media(max-width:899px){
+ #app-screen .tab-view:not(.hidden)>*{flex:0 0 auto!important}
+ #app-screen .tab-view .home-page>*,
+ #app-screen .tab-view .bento-grid>*,
+ #app-screen .tab-view .p2-panel>*,
+ #app-screen .tab-view [data-slot]>*{min-height:min-content}
+ #view-expenses{grid-auto-rows:min-content}
+ #view-expenses>*{min-height:min-content}
+ .tab-view section,.tab-view article,.tab-view .card,
+ .tab-view .mini-section,.tab-view .hm-card{min-height:min-content}
+ /* Glance|Dashboard toggle: full height, sticks clear under header */
+ .p1-today-toggle{flex:0 0 auto!important;min-height:52px;align-items:stretch;z-index:30}
+ .p1-today-toggle button{line-height:1.3;min-height:44px}
+ /* Hours / Est. pay / To buy: ALL centre (v260), symmetric padding */
+ .home-stats>.home-stat{align-items:center!important;text-align:center!important;
+  padding-left:8px!important;padding-right:8px!important}
+ .home-stats>.home-stat>span,.home-stats>.home-stat>strong{
+  display:block;width:100%;text-align:center!important}
+ /* Headings: descenders (Pantry, Meal planner, Shopping list) never clipped */
+ .tab-view h2,.tab-view h3,.mini-head h3,.life-row h3,
+ .shopping-heading h3,.page-heading h3{
+  line-height:1.45!important;padding-bottom:.14em;overflow:visible}
+ .roster-insights-head strong,.roster-insights-eyebrow{
+  display:block;line-height:1.4;padding-bottom:.1em;overflow:visible}
+ .shopping-heading,.page-heading{align-items:center;min-height:min-content}
+}

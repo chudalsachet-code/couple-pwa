@@ -59,6 +59,6 @@ test('due-soon colour wired in Bills rows/dashboard and Home dues, theme tokens'
 });
 
 test('SW v251', () => {
-  assert.match(read('sw.js'), /couple-pwa-v261/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v261'/);
+  assert.match(read('sw.js'), /couple-pwa-v262/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v262'/);
 });
