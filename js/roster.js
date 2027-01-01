@@ -59,7 +59,7 @@
     view: 'month', // 'month' | 'week' | 'year'
     showBs: initialShowBs(),
     showCompany: initialLayer('roster_layer_company'),
-    showHolidays: initialLayer('roster_layer_holidays'),
+    showHolidays: true, // v257: holidays always show, no toggle
     payOpen: false,
     shifts: [],
     colorInitialized: false,
@@ -557,9 +557,8 @@
 
   const layersHtml = () => `
         <div class="p2-layers" data-p2="layers" role="group" aria-label="Calendar layers">
-          <label class="p2-layer" data-p2="layer-company"><span>Company colours</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"></label>
+          <label class="p2-layer" data-p2="layer-company"><span>Company</span><input type="checkbox" role="switch" data-p2-layer="company" aria-label="Company colours"></label>
           <label class="p2-layer" data-p2="layer-bs"><span>BS dates</span><input type="checkbox" role="switch" data-p2-layer="bs" aria-label="BS dates"></label>
-          <label class="p2-layer" data-p2="layer-holidays"><span>Holidays</span><input type="checkbox" role="switch" data-p2-layer="holidays" aria-label="Holidays"></label>
         </div>`;
 
   function ensureShell(container) {
@@ -571,6 +570,7 @@
         seg.querySelector('[data-cal-view="month"]')?.insertAdjacentHTML('afterend', '<button type="button" role="tab" data-cal-view="week">Week</button>');
         seg.dataset.p2 = 'view-toggle';
       }
+      container.querySelector('[data-p2="layer-holidays"]')?.remove();
       if (!container.querySelector('[data-p2="layers"]')) {
         container.querySelector('.cal-view-bar')?.insertAdjacentHTML('afterend', layersHtml());
       }
@@ -671,7 +671,7 @@
     const cellHtml = (dateStr, other, week = false) => {
       const date = new Date(dateStr + 'T12:00:00');
       const dow = date.getDay();
-      const holidayName = state.showHolidays ? window.Region.holidayName(dateStr) : '';
+      const holidayName = window.Region.holidayName(dateStr);
       const allDayEntries = allByDate[dateStr] || [];
       const visibleEntries = [...(filteredByDate[dateStr] || [])].sort(bySortTime);
       const symbols = symbolsFor(dateStr, visibleEntries);
@@ -815,7 +815,7 @@
         const yrSymbols = symbolsFor(ds, dayEntries);
         const dow = new Date(state.year, m, d).getDay();
         const bs = state.showBs ? adToBs(ds) : null;
-        const holidayName = state.showHolidays ? window.Region.holidayName(ds) : '';
+        const holidayName = window.Region.holidayName(ds);
         const cls = ['yr-day', bs ? 'has-bs' : '', dow === 0 ? 'is-sun is-weekend' : dow === 6 ? 'is-sat is-weekend' : '', holidayName ? 'is-holiday' : '', count ? 'has-entries' : '', ds === model.todayStr ? 'is-today' : '', ds === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
         cells += `<button type="button" class="${cls}" data-year-date="${ds}" aria-label="${ds}${holidayName ? `, public holiday ${escapeHtml(holidayName)}` : ''}${bs ? `, BS ${BS_MONTHS[bs.month]} ${bs.day}` : ''}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}"><span class="yr-num">${d}</span>${bs ? `<span class="yr-bs" aria-hidden="true">${bs.day}</span>` : ''}${yrSymbols.length ? `<span class="yr-symbols" aria-hidden="true">${yrSymbols[0]}</span>` : ''}${yrDots ? `<span class="yr-dots" aria-hidden="true">${yrDots}</span>` : ''}</button>`;
       }
@@ -844,11 +844,10 @@
       card.dataset.p2View = state.view;
       card.dataset.p2Company = state.showCompany ? 'on' : 'off';
       card.dataset.p2Bs = state.showBs ? 'on' : 'off';
-      card.dataset.p2Holidays = state.showHolidays ? 'on' : 'off';
+      card.dataset.p2Holidays = 'on';
     }
     container.querySelectorAll('[data-p2-layer]').forEach(input => {
-      input.checked = input.dataset.p2Layer === 'company' ? state.showCompany
-        : input.dataset.p2Layer === 'bs' ? state.showBs : state.showHolidays;
+      input.checked = input.dataset.p2Layer === 'company' ? state.showCompany : state.showBs;
     });
     const tag = title.querySelector('.cal-title-tag');
     if (tag) { tag.textContent = relativeDayLabel(state.selectedDate, model.todayStr); tag.className = 'cal-title-tag ' + (state.selectedDate === model.todayStr ? 'is-today' : state.selectedDate < model.todayStr ? 'is-past' : 'is-future'); }
@@ -872,7 +871,7 @@
       ? companyList(new Map(state.shifts.filter(x => isWorkShift(x) && window.PayUtils.matchesPerson(x, state.filterPerson) && x.company).map(x => [x.company.trim(), window.DB.entryColor(x)])))
       : model.personNames.map(name => ({ name, hex: window.DB.memberColor(name) }));
     const legendItems = '<span class="legend-item"><i class="legend-swatch legend-weekend" aria-hidden="true"></i>Weekend</span>'
-      + (state.showHolidays ? '<span class="legend-item" data-p2="legend-holiday"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>' : '')
+      + '<span class="legend-item" data-p2="legend-holiday"><i class="legend-swatch legend-holiday" aria-hidden="true"></i>Public holiday</span>'
       + '<span class="legend-item">🎂 Birthday</span><span class="legend-item">🎉 Event</span><span class="legend-item">✈ Travel</span>' + legendEntries.slice(0, 8)
       .map(item => `<span class="legend-item"><i class="legend-dot" style="background:${escapeHtml(item.hex)}" aria-hidden="true"></i>${escapeHtml(item.name.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim())}</span>`)
       .join('') + (legendEntries.length > 8 ? `<span class="legend-item legend-more">+${legendEntries.length - 8} more</span>` : '');
@@ -890,7 +889,7 @@
 
   function renderDayPanel(container, model) {
     const { myName, filteredByDate } = model;
-    const selectedHoliday = state.showHolidays ? window.Region.holidayName(state.selectedDate) : '';
+    const selectedHoliday = window.Region.holidayName(state.selectedDate);
 
     const selectedShifts = (filteredByDate[state.selectedDate] || []).sort(bySortTime);
     const selectedTravels = (model.travels || []).filter(t => travelSegment(t, state.selectedDate));
@@ -2163,10 +2162,10 @@
   }
   function setLayer(name, on) {
     if (name === 'bs') { setShowBs(on); return; }
-    if (name === 'company') state.showCompany = Boolean(on);
-    else if (name === 'holidays') state.showHolidays = Boolean(on);
-    else return;
-    try { localStorage.setItem(name === 'company' ? 'roster_layer_company' : 'roster_layer_holidays', on ? '1' : '0'); } catch (_) {}
+    if (name === 'holidays') { state.showHolidays = true; return; }
+    if (name !== 'company') return;
+    state.showCompany = Boolean(on);
+    try { localStorage.setItem('roster_layer_company', on ? '1' : '0'); } catch (_) {}
     if (typeof document !== 'undefined' && document.querySelector('#view-roster [data-slot="calendar"]')) paint(['calendar', 'day']);
   }
   if (typeof document !== 'undefined') {
@@ -2177,5 +2176,5 @@
     }
   }
 
-  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openTravel, openEdit, travelSegment, travelLanes, travelCanEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, setLayer, layers: () => ({ company: state.showCompany, bs: state.showBs, holidays: state.showHolidays }), weekStartFor, freeTogetherDays, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
+  window.RosterView = { render, refresh, importCalendar, showConnection, openLabelEditor, goTo, openAdd, openTravel, openEdit, travelSegment, travelLanes, travelCanEdit, relativeDayLabel, dotColorsFor, shiftRangeDates, rangeDateLabel, isExactShiftDuplicate, MAX_SHIFT_RANGE_DAYS, relativeShort, dayDiff, bsToAdStr, adToBs, bsDaysInMonth, BS_MONTHS, resolveShowBs, setShowBs, showBs: () => state.showBs, setLayer, layers: () => ({ company: state.showCompany, bs: state.showBs, holidays: true }), weekStartFor, freeTogetherDays, resetToToday: () => { const n=new Date(); state.selectedDate=fmtDate(n.getFullYear(),n.getMonth(),n.getDate()); state.year=n.getFullYear(); state.month=n.getMonth(); state.selectedShiftId=null; state.editingShiftId=null; } };
 })();

@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(f,'utf8');
-test('v256 phone shell fixed, tab view is rubber scroller below header above nav',()=>{
+test('v257 phone shell fixed, tab view is rubber scroller below header above nav',()=>{
  const css=read('phase1.css'),layer=css.slice(css.indexOf('v256 rubber overscroll'));
  assert.match(layer,/@media\(max-width:699px\)/);
  assert.match(layer,/body:has\(>#app-screen:not\(\.hidden\)\)\{[^}]*overflow:hidden;overscroll-behavior:none/);
@@ -16,7 +16,7 @@ test('v256 phone shell fixed, tab view is rubber scroller below header above nav
  // phase1.css loads last so layer wins cascade
  const idx=read('index.html');assert.ok(idx.indexOf('phase1.css')>idx.indexOf('redesign.css'));
 });
-test('v256 PageScroll reads/writes inner scroller on phone, document on desktop',()=>{
+test('v257 PageScroll reads/writes inner scroller on phone, document on desktop',()=>{
  const ui=read('js/ui.js'),src=ui.slice(ui.indexOf('window.PageScroll'),ui.indexOf('// No pinch zoom'));
  const view={scrollTop:321,scrollHeight:2000,clientHeight:700,scrollTo(o){this.scrollTop=o.top}};
  const run=(phone,hidden=false)=>{
@@ -36,4 +36,4 @@ test('v256 PageScroll reads/writes inner scroller on phone, document on desktop'
  assert.match(read('js/app.js'),/PageScroll\.to\(0/);
  assert.match(read('js/redesign.js'),/document\.addEventListener\('scroll',onScroll,\{passive:true,capture:true\}\)/);
 });
-test('v256 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v256/);assert.match(read('js/account.js'),/APP_VERSION = 'v256'/);});
+test('v257 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v257/);assert.match(read('js/account.js'),/APP_VERSION = 'v257'/);});

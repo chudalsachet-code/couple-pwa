@@ -690,3 +690,51 @@ html{background:var(--sun-paper)}
  /* Sticky toggle now sticks inside the scroller, under the header. */
  .p1-today-toggle{top:8px}
 }
+
+/* v257 Usuals: shift template opens multi-date calendar before saving. */
+.rd-usual-dates{max-height:min(88dvh,760px)}
+.rd-usual-summary{font-weight:700;line-height:1.4;opacity:1!important}
+.rd-usual-month{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
+.rd-usual-month strong{font-size:17px;line-height:1.3}
+.rd-usual-month button{width:44px;height:44px;border:1px solid var(--sun-line);border-radius:50%;
+ background:var(--sun-card);color:var(--sun-ink);font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.rd-usual-week,.rd-usual-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.rd-usual-week{margin-bottom:6px;color:var(--sun-ink-2);font-size:12px;font-weight:700;text-align:center}
+.rd-usual-day{position:relative;min-height:46px;border:1px solid var(--sun-line);border-radius:14px;
+ background:color-mix(in srgb,var(--p1-accent) 6%,var(--sun-card));color:var(--sun-ink);
+ font:inherit;font-weight:700;cursor:pointer}
+.rd-usual-day.is-out{opacity:.42}
+.rd-usual-day.is-today{box-shadow:inset 0 0 0 2px var(--p1-accent)}
+.rd-usual-day.is-selected{background:var(--p1-accent);border-color:var(--p1-accent);color:var(--p1-on-accent,#fff)}
+.rd-usual-day:disabled{opacity:.38;cursor:default;text-decoration:line-through}
+.rd-usual-day i{position:absolute;left:50%;bottom:6px;width:5px;height:5px;border-radius:50%;
+ background:currentColor;transform:translateX(-50%)}
+.rd-usual-note{margin:12px 0 0!important;font-size:13px;line-height:1.4}
+.rd-usual-status{min-height:20px;margin:6px 0 0!important;color:var(--sun-danger,#c0392b);font-weight:700}
+.rd-usual-actions{display:flex;gap:10px;margin-top:8px}
+.rd-usual-actions .btn-ghost{min-height:52px;padding:0 22px;border-radius:16px;font-weight:700}
+.rd-usual-actions .btn-primary{flex:1}
+.rd-usual-actions .btn-primary:disabled{opacity:.45}
+
+/* v257 Roster screenshot fixes: subnav clear of header, weather Now
+   readable, compact layer switches clear of Ask AI, no stat underlines. */
+@media(max-width:699px){
+ #app-screen .tab-view:not(.hidden){padding-top:12px;scroll-padding-top:12px}
+ .p1-subnav{padding:6px 2px 12px;margin-top:2px;overflow:visible}
+ .p1-subnav button{min-height:46px;line-height:1.25}
+}
+#view-roster .summary-strip .stat-card::after{display:none!important;content:none!important}
+#view-roster .summary-strip .stat-card{border-bottom:0!important}
+#view-roster .wx-days button.is-on{background:var(--sun-card)!important;color:var(--sun-ink)!important;opacity:1!important}
+#view-roster .wx-days button.is-on small,#view-roster .wx-days button.is-on b,
+#view-roster .wx-days button.is-on em,#view-roster .wx-days button.is-on i{color:var(--sun-ink)!important;opacity:1!important}
+#view-roster .p2-layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ width:calc(100% - 128px);max-width:430px;margin:10px 0}
+#view-roster .p2-layer{min-height:40px;padding:4px 8px 4px 12px;gap:6px;font-size:13px;white-space:nowrap}
+#view-roster .p2-layer span{overflow:hidden;text-overflow:ellipsis}
+#view-roster .p2-layer input[type="checkbox"][role="switch"]{flex:0 0 40px;width:40px;height:24px;min-height:24px}
+#view-roster .p2-layer input[type="checkbox"][role="switch"]::after{width:20px;height:20px}
+#view-roster .p2-layer input[type="checkbox"][role="switch"]:checked::after{transform:translateX(16px)}
+#view-roster .p2-layer:active input[type="checkbox"][role="switch"]::after{width:24px}
+#view-roster .p2-layer:active input[type="checkbox"][role="switch"]:checked::after{transform:translateX(12px)}
+@media(max-width:380px){#view-roster .p2-layers{width:calc(100% - 112px)}}

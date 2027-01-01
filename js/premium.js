@@ -1,4 +1,4 @@
-/* v213 premium: sync, undo, usuals, safe-to-spend, activity, text size,
+/* v257 Usuals date selection; v213 premium: sync, undo, usuals, safe-to-spend, activity, text size,
    backup/restore, hide sections. Systematic, few words, one place: More. */
 (function () {
   'use strict';
@@ -34,6 +34,35 @@
     const shop = Object.entries(shopCounts || {}).sort((a, b) => b[1] - a[1]).slice(0, 2)
       .map(([name, count]) => ({ kind: 'shop', label: name, sub: 'Shop', name, count }));
     return [...ex, ...shop, ...sh].slice(0, 6);
+  }
+
+  // v257: a shift Usual is a template, not an instant save. Tapping it
+  // opens a multi-date calendar prefilled with company/time; only the
+  // dates the user confirms are saved, Cancel saves nothing.
+  function usualDateCells(monthIso, selected = [], todayIso = today(), existing = []) {
+    const base = new Date(String(monthIso || todayIso).slice(0, 7) + '-01T12:00:00');
+    const first = new Date(base.getFullYear(), base.getMonth(), 1, 12);
+    const lead = (first.getDay() + 6) % 7; // Monday-first
+    const start = new Date(first); start.setDate(first.getDate() - lead);
+    const picked = new Set(selected || []), taken = new Set(existing || []);
+    return Array.from({ length: 42 }, (_, i) => {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const date = iso(d);
+      return { date, day: d.getDate(), inMonth: d.getMonth() === base.getMonth(),
+        selected: picked.has(date), today: date === todayIso, existing: taken.has(date) };
+    });
+  }
+  function toggleUsualDate(selected, date) {
+    const out = new Set(selected || []);
+    if (out.has(date)) out.delete(date); else if (date) out.add(date);
+    return [...out].sort();
+  }
+  const fmtDay = d => new Date(d + 'T12:00:00')
+    .toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  function usualSummary(u, selected = []) {
+    const dates = [...(selected || [])].sort();
+    const when = dates.length ? dates.map(fmtDay).join(', ') : 'No dates selected';
+    return `${u?.company || ''} · ${u?.start || ''}–${u?.end || ''} · ${when}`;
   }
   function defaultsFrom(expenses = [], shifts = []) {
     const last = (expenses || []).filter(isMine)[0] || {};
@@ -255,7 +284,7 @@
   function usualsCard(data) {
     const list = usuals(data.expenses, data.shifts, prefs().shopCounts);
     if (!list.length) return '';
-    return `<section class="card rd-usuals"><div class="mini-head"><h3>Usuals</h3><span>One tap</span></div>
+    return `<section class="card rd-usuals"><div class="mini-head"><h3>Usuals</h3><span>Pick dates</span></div>
       <div class="rd-usual-row">${list.map((u, i) =>
         `<button type="button" class="rd-usual" data-rd-usual="${i}"><strong>${esc(u.label)}</strong><small>${esc(u.sub)}</small></button>`).join('')}</div></section>`;
   }
@@ -268,6 +297,76 @@
     return `<section class="card rd-activity"><div class="rd-safe-main"><span>Partner</span>
       <strong class="rd-activity-msg">${esc(friendlyMsg(latest.message))}</strong>${items.length > 1 ? `<small>+${items.length - 1} more in History</small>` : ''}</div>
       <button type="button" class="btn-ghost" data-rd-activity-ok>OK</button></section>`;
+  }
+
+  function openUsualDates(u, shifts = []) {
+    closeSheet();
+    const mine = (shifts || []).filter(isMine);
+    const exact = new Set(mine.filter(s => (s.entry_type || 'Shift') === 'Shift'
+      && String(s.company || '').trim().toLowerCase() === String(u.company || '').trim().toLowerCase()
+      && s.start_time === u.start && s.end_time === u.end).map(s => s.shift_date));
+    const busy = new Set(mine.map(s => s.shift_date));
+    let selected = exact.has(addDays(today(), 1)) ? [] : [addDays(today(), 1)];
+    let month = (selected[0] || today()).slice(0, 7);
+    let saving = false;
+    const scrim = document.createElement('div'); scrim.className = 'rd-scrim';
+    const d = document.createElement('section');
+    d.className = 'rd-sheet rd-usual-dates';
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.setAttribute('aria-label', `Pick dates for ${u.company}`);
+    const render = () => {
+      const cells = usualDateCells(month + '-01', selected, today(), [...exact]);
+      const title = new Date(month + '-01T12:00:00')
+        .toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+      d.innerHTML = `<h2>Pick dates</h2>
+        <p class="rd-usual-summary" aria-live="polite">${esc(usualSummary(u, selected))}</p>
+        <div class="rd-usual-month"><button type="button" data-usual-month="-1" aria-label="Previous month">‹</button>
+          <strong>${esc(title)}</strong>
+          <button type="button" data-usual-month="1" aria-label="Next month">›</button></div>
+        <div class="rd-usual-week" aria-hidden="true">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="rd-usual-cal" role="group" aria-label="Shift dates">${cells.map(c =>
+          `<button type="button" class="rd-usual-day${c.inMonth ? '' : ' is-out'}${c.selected ? ' is-selected' : ''}${c.today ? ' is-today' : ''}${busy.has(c.date) ? ' has-shift' : ''}"
+            data-usual-date="${c.date}" aria-pressed="${c.selected}" ${c.existing ? 'disabled' : ''}
+            aria-label="${esc(fmtDay(c.date))}${c.existing ? ', already added' : busy.has(c.date) ? ', has a shift' : ''}">${c.day}${busy.has(c.date) ? '<i aria-hidden="true"></i>' : ''}</button>`).join('')}</div>
+        <p class="rd-usual-note">Tap dates to add or remove. Dot = you already have a shift that day.</p>
+        <p class="rd-usual-status" role="status"></p>
+        <div class="rd-usual-actions"><button type="button" class="btn-ghost" data-cancel>Cancel</button>
+          <button type="button" class="btn-primary" data-usual-confirm ${selected.length && !saving ? '' : 'disabled'}>
+            ${saving ? 'Saving…' : `Confirm ${selected.length || ''} shift${selected.length === 1 ? '' : 's'}`}</button></div>`;
+      d.querySelector('[data-cancel]').onclick = () => { if (!saving) closeSheet(); };
+      d.querySelectorAll('[data-usual-month]').forEach(b => b.onclick = () => {
+        const m = new Date(month + '-01T12:00:00');
+        m.setMonth(m.getMonth() + Number(b.dataset.usualMonth));
+        month = iso(m).slice(0, 7); render();
+      });
+      d.querySelectorAll('[data-usual-date]').forEach(b => b.onclick = () => {
+        selected = toggleUsualDate(selected, b.dataset.usualDate); render();
+      });
+      d.querySelector('[data-usual-confirm]').onclick = async () => {
+        if (!selected.length || saving) return;
+        saving = true; render();
+        const saved = [], failed = [];
+        for (const date of selected) {
+          try { saved.push(await window.DB.addShift({ shift_date: date, company: u.company,
+            start_time: u.start, end_time: u.end, entry_type: 'Shift' })); }
+          catch (_) { failed.push(date); }
+        }
+        if (saved.length) undo(`Added ${saved.length} shift${saved.length === 1 ? '' : 's'} · ${u.company}`,
+          async () => { for (const row of saved) await window.DB.deleteShift(row); });
+        dataCache = null;
+        if (!failed.length) {
+          closeSheet(); window.UI?.notify?.(`Added ${saved.length} shift${saved.length === 1 ? '' : 's'}.`);
+          refreshAll(); return;
+        }
+        selected = failed; saving = false; render();
+        d.querySelector('.rd-usual-status').textContent =
+          `Could not save ${failed.map(fmtDay).join(', ')}. Try again.`;
+        refreshAll();
+      };
+    };
+    scrim.onclick = () => { if (!saving) closeSheet(); };
+    document.body.append(scrim, d);
+    render();
   }
   let homeSig = '';
   async function injectHome() {
@@ -304,15 +403,14 @@
       savePrefs(pp); homeSig = ''; injectHome(); };
     const list = usuals(data.expenses, data.shifts, prefs().shopCounts);
     slot.querySelectorAll('[data-rd-usual]').forEach(b => b.onclick = async () => {
-      const u = list[Number(b.dataset.rdUsual)]; if (!u || b.disabled) return; b.disabled = true;
+      const u = list[Number(b.dataset.rdUsual)]; if (!u || b.disabled) return;
+      if (u.kind === 'shift') { openUsualDates(u, data.shifts); return; }
+      b.disabled = true;
       try {
         if (u.kind === 'expense') { const saved = await window.DB.saveExpense({ description: u.name, amount: u.amount, spent_on: today(), category: u.category });
           undo(`Added ${u.name} ${money(u.amount)}`, () => window.DB.deleteExpense(saved.id)); }
         else if (u.kind === 'shop') { const saved = await window.DB.addShopping(u.name);
           undo(`Added ${u.name} to Shop`, () => window.DB.deleteShopping(saved?.id)); }
-        else { const saved = await window.DB.addShift({ shift_date: addDays(today(), 1), company: u.company,
-            start_time: u.start, end_time: u.end, entry_type: 'Shift' });
-          undo(`Shift tomorrow · ${u.company}`, () => window.DB.deleteShift(saved)); }
         window.UI?.notify?.('Added.'); dataCache = null; refreshAll();
       } catch (err) { window.UI?.notify?.(err.message || 'Could not add.'); }
       b.disabled = false;
@@ -494,7 +592,7 @@
     if (syncTick && typeof syncTick === 'object' && syncTick.unref) syncTick.unref();
     apply();
   }
-  window.Premium = { undo, syncAll, settings, backup, restore, safeToSpend, usuals, defaultsFrom,
+  window.Premium = { undo, syncAll, settings, backup, restore, safeToSpend, usuals, usualDateCells, toggleUsualDate, usualSummary, openUsualDates, defaultsFrom,
     contrastRatio, validateBackup, partnerActivity, friendlyMsg, prefs, SECTIONS };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
