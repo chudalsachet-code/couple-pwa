@@ -341,3 +341,21 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 .p1-today-toggle>[data-p1-mode]{flex:1 1 0;min-width:0;padding:0 6px;white-space:nowrap}
 .p1-today-toggle .bento-tools{flex:0 0 auto;align-items:stretch}
 .p1-today-toggle .bento-tools button{flex:0 0 auto;min-width:84px;padding:0 14px;white-space:nowrap;cursor:pointer}
+
+/* v248 Roster prototype fidelity */
+#view-roster .summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:visible}
+#view-roster .summary-strip .stat-card{min-width:0;padding:12px 14px}
+#view-roster .summary-strip .stat-card:nth-child(1){text-align:left}
+#view-roster .summary-strip .stat-card:nth-child(2){text-align:center}
+#view-roster .summary-strip .stat-card:nth-child(3){text-align:right}
+#view-roster .summary-strip .stat-label,#view-roster .summary-strip .stat-value{width:100%}
+#view-roster .wx{padding:14px 16px;margin:10px 0}
+#view-roster .wx-temp{font-size:34px;line-height:1.05}
+#view-roster .wx dl{margin:8px 0;gap:8px}
+#view-roster .wx-days{gap:6px}
+#view-roster .wx-days button{padding:6px 2px;min-height:52px}
+#view-roster .cal-title-tag.is-today{display:none}
+#view-roster .cal-topbar{overflow:visible;padding-top:4px}
+#view-roster .calendar-filter-tools{flex:0 0 auto;overflow:visible}
+#view-roster .cal-menu-btn{flex:0 0 44px;width:44px;height:44px;overflow:visible;line-height:1.4;padding-bottom:.1em}
+#view-roster{padding-bottom:calc(var(--p1-nav-h,76px) + var(--p1-ai-h,40px) + 32px);scroll-padding-bottom:calc(var(--p1-nav-h,76px) + var(--p1-ai-h,40px) + 32px)}

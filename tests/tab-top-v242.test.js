@@ -13,6 +13,6 @@ test('v247 compact edit, Ask AI above nav, toggle preserved',()=>{
  assert.match(css,/bottom:calc\(var\(--p1-nav-h\) \+ 12px\)!important/);
  assert.match(css,/\.p1-today-toggle\{display:flex;position:sticky/);
  assert.match(ui,/\.p1-today-toggle,\.p1-dashboard/);
- assert.match(read('sw.js'),/couple-pwa-v247/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v247'/);
+ assert.match(read('sw.js'),/couple-pwa-v248/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v248'/);
 });

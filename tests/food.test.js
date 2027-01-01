@@ -16,6 +16,6 @@ test('food wiring v209',()=>{
   assert.match(read('js/food.js'),/capture="environment"/);
   assert.match(read('js/food.js'),/AIClient\.callJson/);
   assert.match(read('js/food.js'),/Log it/);
-  assert.match(read('sw.js'),/food\.js/);assert.match(read('sw.js'),/couple-pwa-v247/);
+  assert.match(read('sw.js'),/food\.js/);assert.match(read('sw.js'),/couple-pwa-v248/);
   assert.match(read('supabase/migrations/20261227190000_food_log.sql'),/food_log_own/);
 });

@@ -197,10 +197,12 @@ document.addEventListener('click',e=>{
   if(f){filter=f.dataset.p1Filter;renderDash();return}
   if(e.target.closest('[data-p1-dash-edit]')){dashEdit=!dashEdit;renderDash();return}
   const mv=e.target.closest('[data-p1-move]');
-  if(mv){const[id,d]=mv.dataset.p1Move.split(':');const p=prefs();
-    const order=[...p.order,...WIDGETS.map(w=>w.id).filter(x=>!p.order.includes(x))];
-    const i=order.indexOf(id),j=i+Number(d);if(j<0||j>=order.length)return;
-    [order[i],order[j]]=[order[j],order[i]];p.order=order;savePrefs(p);renderDash();return}
+  if(mv){const[id,d]=mv.dataset.p1Move.split(':');const p=prefs();const card=mv.closest('[data-p1-widget]');
+    const sib=Number(d)<0?card?.previousElementSibling:card?.nextElementSibling;
+    if(!card||!sib?.dataset?.p1Widget)return;
+    if(Number(d)<0)card.parentElement.insertBefore(card,sib);else card.parentElement.insertBefore(sib,card);
+    const dom=[...card.parentElement.querySelectorAll(':scope > [data-p1-widget]')].map(c=>c.dataset.p1Widget);
+    p.order=[...dom,...WIDGETS.map(w=>w.id).filter(x=>!dom.includes(x))];savePrefs(p);renderDash();return}
   const hd=e.target.closest('[data-p1-hide]');
   if(hd){const p=prefs(),id=hd.dataset.p1Hide;p.hidden[id]=!p.hidden[id];savePrefs(p);
     const card=hd.closest('[data-p1-widget]');if(card&&p.hidden[id]){card.classList.add('p1-widget--hidden');card.dataset.p1Hidden='1';[...card.children].forEach(c=>{if(c.tagName!=='HEADER'&&!c.classList.contains('p1-edit-row'))c.remove()});hd.textContent='Show'}
@@ -225,8 +227,7 @@ function dedupeGlance(view){
   const seen=new Set();
   [...grid.querySelectorAll('[data-bento]')].forEach(n=>{const id=n.dataset.bento;if(seen.has(id))n.remove();else seen.add(id)});
   GLANCE_SECTIONS.forEach(sel=>keepFirst(sel,view));
-  const hero=grid.querySelector('[data-bento="shift"]');
-  if(hero&&grid.firstElementChild!==hero)grid.prepend(hero);
+  const hero=grid.querySelector('[data-bento="shift"]'); // v248 user order wins, no re-pinning
   const bills=grid.querySelector('[data-bento="bills"]');
   const slot=keepFirst('[data-rd-home]',view);
   // v245: dedupe/morph left empty wrappers + stale hidden attrs that
@@ -238,9 +239,7 @@ function dedupeGlance(view){
   });
   if(slot&&!(slot.textContent||'').trim()&&!slot.querySelector('button,input,select,textarea'))slot.remove();
   const liveSlot=grid.querySelector('[data-rd-home]');
-  if(liveSlot&&hero)grid.insertBefore(liveSlot,hero.nextSibling);
-  if(bills&&liveSlot)grid.insertBefore(bills,liveSlot.nextSibling);
-  else if(bills&&hero)grid.insertBefore(bills,hero.nextSibling);
+  if(liveSlot&&hero&&!liveSlot.dataset.p1Placed){liveSlot.dataset.p1Placed='1';grid.insertBefore(liveSlot,hero.nextSibling)}
 }
 function injectToday(force){
   const view=document.getElementById('view-home');if(!view)return;

@@ -33,9 +33,7 @@ test('v247 rendered Glance section ids/classes unique, hero first',()=>{
  assert.equal(new Set(ids).size,ids.length,'bento ids unique: '+ids);
  for(const sel of ['.home-page','.bento-grid','.hm-hero','.hm-dues-card','.rd-usuals','.rd-activity','[data-rd-home]'])
    assert.equal(view.querySelectorAll(sel).length,1,sel+' exactly once');
- assert.equal(grid.children[0].dataset.bento,'shift','hero first');
- assert.equal(grid.children[1].dataset.rdHome,'1','premium below hero');
- assert.equal(grid.children[2].dataset.bento,'bills','bills after premium');
+ assert.deepEqual(ids,['bills','shift'],'user order preserved, not re-pinned');
 });
 test('v247 premium repositions before sig return, cache strips slot',()=>{
  assert.match(read('js/premium.js'),/BEFORE the sig early-return/);

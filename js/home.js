@@ -228,18 +228,33 @@
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
     const bentoCards={shift:['Next shift',heroHtml(mine,today,now),true],bills:['Bills & dues',duesHtml(today),false],focus:['Cleaning · Monitoring · Reminders',focusHtml(today),true],coming:['Coming up',upcomingHtml(today,now),false],week:['My next 7 days',weekHtml(mine,today),true],pulse:['Shared pulse',pulseHtml(),false],recent:['Recent spending',recentExpensesHtml(),false],food:['Food today',window.FoodView?.homeCardHtml?.() || '',false],holiday:['Holiday ideas',window.HolidayView?.homeCardHtml?.() || '',false],life:['Us today',window.LifeView?.homeHtml?.() || '',false],overview:['Roster overview',overviewHtml(),true]};
-    const bentoOrder=['shift','bills',...new Set([...bentoPrefs().order,...BENTO_DEFAULT])].filter((id,i,a)=>a.indexOf(id)===i&&bentoCards[id]&&bentoCards[id][1]); // v244 hero first, Bills second
+    const bentoOrder=[...new Set([...bentoPrefs().order,...BENTO_DEFAULT])].filter((id,i,a)=>a.indexOf(id)===i&&bentoCards[id]&&bentoCards[id][1]); // v248 user order wins (default hero first)
     if (!window.UI.setHTML(root, `<div class="home-page${bentoEdit?' bento-edit':''}"><div class="bento-tools"><button type="button" data-bento-edit aria-pressed="${bentoEdit}">${bentoEdit?'Done':'Arrange'}</button></div><div class="bento-grid">${bentoOrder.map(id=>bentoWrap(id,...bentoCards[id])).join('')}</div></div>`)) return;
     // v247: delegate once on the persistent root. The Arrange/Done button
     // is moved into the preserved toggle row and replaced by morph, so a
     // per-render listener landed on a stale duplicate and Done was dead.
+    // v248: delegate edit/move/hide ONCE on persistent root. Morph
+    // preserves button nodes, so per-render listeners stacked and one
+    // arrow tap swapped forth+back (net zero = not responding).
     if(!root.dataset.bentoEditBound){root.dataset.bentoEditBound='1';
-      root.addEventListener('click',e=>{if(e.target.closest('[data-bento-edit]')){bentoEdit=!bentoEdit;render()}})}
-    root.querySelectorAll('[data-bento-move]').forEach(b=>b.addEventListener('click',()=>{const[id,d]=b.dataset.bentoMove.split(':');const pr=bentoPrefs();const order=[...pr.order,...BENTO_DEFAULT.filter(x=>!pr.order.includes(x))];const i=order.indexOf(id),j=i+Number(d);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];try{localStorage.setItem(BENTO_KEY,JSON.stringify({...pr,order}))}catch(_){}render()}));
-    root.querySelectorAll('[data-bento-hide]').forEach(b=>b.addEventListener('click',()=>{const pr=bentoPrefs(),id=b.dataset.bentoHide;pr.hidden[id]=!pr.hidden[id];try{localStorage.setItem(BENTO_KEY,JSON.stringify(pr))}catch(_){}
-      // Collapse in place first so space goes now, even before morph/render.
-      const card=b.closest('[data-bento]');if(card&&pr.hidden[id]){card.classList.add('bento-card--hidden');card.dataset.bentoHidden='1';[...card.children].forEach(c=>{if(!c.classList.contains('bento-head'))c.remove()});b.textContent='Show'}
-      render()}));
+      root.addEventListener('click',e=>{
+        if(e.target.closest('[data-bento-edit]')){bentoEdit=!bentoEdit;render();return}
+        const mv=e.target.closest('[data-bento-move]');
+        if(mv){const[id,d]=mv.dataset.bentoMove.split(':');const card=mv.closest('[data-bento]');
+          let target=Number(d)<0?card?.previousElementSibling:card?.nextElementSibling;
+          while(target&&!target.dataset?.bento)target=Number(d)<0?target.previousElementSibling:target.nextElementSibling;
+          if(!card||!target||target===card)return;
+          // Move in DOM now, persist DOM order, then render to confirm.
+          if(Number(d)<0)card.parentElement.insertBefore(card,target);else card.parentElement.insertBefore(target,card);
+          const pr=bentoPrefs();const dom=[...card.parentElement.querySelectorAll(':scope > [data-bento]')].map(c=>c.dataset.bento);
+          pr.order=[...dom,...BENTO_DEFAULT.filter(x=>!dom.includes(x))];
+          try{localStorage.setItem(BENTO_KEY,JSON.stringify(pr))}catch(_){}
+          render();return}
+        const hd=e.target.closest('[data-bento-hide]');
+        if(hd){const pr=bentoPrefs(),id=hd.dataset.bentoHide;pr.hidden[id]=!pr.hidden[id];try{localStorage.setItem(BENTO_KEY,JSON.stringify(pr))}catch(_){}
+          const card=hd.closest('[data-bento]');if(card&&pr.hidden[id]){card.classList.add('bento-card--hidden');card.dataset.bentoHidden='1';[...card.children].forEach(c=>{if(!c.classList.contains('bento-head'))c.remove()});hd.textContent='Show'}
+          render()}
+      })}
     window.Weather?.load?.().then(w=>{const chip=root.querySelector('[data-wx-chip]');const day=w?.days?.[today];if(!chip||!day)return;chip.hidden=false;chip.textContent=`${day.icon||''} ${Math.round(day.temp??0)}° · ${day.description||'Weather'}`;root.querySelector('.hm-hero')?.setAttribute('data-weather-mood',window.Weather.condition?.(day.code,day.temp)||'');}).catch(()=>{});
     // Cache Today (scoped, wiped on sign-out) so reopening paints instantly.
     try { localStorage.setItem(`couple_pwa_${window.DB.currentUser?.id || 'guest'}_${window.DB.currentHouseholdId || 'unassigned'}_today_cache`,

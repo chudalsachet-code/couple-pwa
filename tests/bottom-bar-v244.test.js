@@ -15,9 +15,9 @@ test('v247 Ask AI compact with reserved space',()=>{
  assert.match(css,/height:40px!important;min-height:40px!important/);
 });
 test('v247 Glance hero first, premium below hero, Arrange in toggle',()=>{
- assert.match(read('js/home.js'),/bentoOrder=\['shift','bills'/);
+ assert.match(read('js/home.js'),/user order wins/);
  assert.match(read('js/premium.js'),/hero\.after\(slot\)/);
  assert.match(read('js/phase1.js'),/Arrange lives in the toggle row/);
- assert.match(read('sw.js'),/couple-pwa-v247/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v247'/);
+ assert.match(read('sw.js'),/couple-pwa-v248/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v248'/);
 });

@@ -21,6 +21,6 @@ test('v247 reference pill: slide-pill square gone, dot only, raised circle',()=>
 test('v247 Ask AI above nav, version pins',()=>{
  const css=read('phase1.css');
  assert.match(css,/ai-widget-launcher\{bottom:calc\(var\(--p1-nav-h\) \+ 10px\)!important/);
- assert.match(read('sw.js'),/couple-pwa-v247/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v247'/);
+ assert.match(read('sw.js'),/couple-pwa-v248/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v248'/);
 });
