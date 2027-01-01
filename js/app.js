@@ -699,16 +699,6 @@
     await flushOfflineWrites();
     if (safeToAutoRefresh()) refreshCurrent({ silent: true });
   });
-  // Suspended while the app is open: check on return and on reconnect,
-  // then drop to the sign-in screen.
-  async function leaveIfSignInRevoked() {
-    if (document.hidden || !window.DB?.currentUser) return;
-    if (await window.DB.sessionStillAllowed?.() !== false) return;
-    await window.DB.signOut();
-    window.location.reload();
-  }
-  document.addEventListener('visibilitychange', leaveIfSignInRevoked);
-  window.addEventListener('online', leaveIfSignInRevoked);
   window.addEventListener('offline', () => { showSyncState(); window.RosterView?.showConnection?.(); });
   window.addEventListener('online', () => window.RosterView?.showConnection?.());
 

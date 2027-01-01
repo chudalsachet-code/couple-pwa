@@ -178,7 +178,7 @@
       return;
     }
     if (deleteUser) {
-      const typed = window.prompt('This permanently deletes the sign-in account for ' + name + '. Their household ownership must be transferred first. Every bill, reminder and shift they added is deleted too, including shared bills. Type their exact email address to continue: ' + email);
+      const typed = window.prompt('This permanently deletes the sign-in account for ' + name + '. Their household ownership must be transferred first. Type their exact email address to continue: ' + email);
       if (typed === null) return;
       if (typed.trim().toLowerCase() !== String(email || '').trim().toLowerCase()) { window.UI.notify('Email confirmation did not match.'); return; }
       const password = await askPassword('Enter your password to confirm deleting ' + name + "'s account.");

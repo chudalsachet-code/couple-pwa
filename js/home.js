@@ -124,7 +124,7 @@
     const UPCOMING = 3;
     const shown = state.moreUpcoming ? items : items.slice(0, UPCOMING);
     const away = date => { const n = Math.round((at(date) - at(today)) / 86400000); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days'; };
-    return `<section class="hm-card">
+    return `<section class="hm-card hm-coming-card">
       <div class="hm-card-head"><h2>Coming up</h2><button type="button" class="hm-add" data-go="reminders" data-add="reminder">+ Reminder</button></div>
       ${items.length ? shown.map(x => `<div class="hm-event is-${x.kind}" role="button" tabindex="0" data-go="${x.go}" ${x.go === 'roster' ? `data-date="${esc(x.date)}"` : ''} ${x.kind === 'event' && x.own ? `data-event-id="${esc(x.id)}" data-event-date="${esc(x.rawDate)}" aria-label="${esc(x.name)}. Tap to edit, swipe left to delete."` : ''}>
           <span class="hm-date-badge"><b>${at(x.date).getDate()}</b><small>${at(x.date).toLocaleDateString('en-AU', { month: 'short' })}</small></span>
@@ -188,7 +188,7 @@
     const typeOrder = ['Shift', 'Event', 'Appointment', 'Plan', 'Personal', 'Travel', 'Birthday', 'Other'];
     const types = [...new Set(state.rows.map(s => s.entry_type || 'Shift'))].sort((a,b) => (typeOrder.indexOf(a) + 1 || 99) - (typeOrder.indexOf(b) + 1 || 99) || a.localeCompare(b));
     const multiMember = Number(window.DB?.currentHouseholdMemberCount || 1) > 1;
-    return `<section class="hm-card">
+    return `<section class="hm-card hm-overview-card">
       <button type="button" class="hm-toggle" data-overview aria-expanded="${state.open}"><span><h2>${multiMember ? 'Household roster overview' : 'My roster overview'}</h2><small>${multiMember ? "Everyone's entries, filters and export" : 'Your entries and export'}</small></span><b>${state.open ? 'Hide' : 'Show'}</b></button>
       ${state.open ? `<div class="hm-filters">
           <label>From<span class="hm-date${state.from ? '' : ' is-empty'}"><input type="date" data-filter="from" placeholder="Any date" aria-label="From date" value="${esc(state.from)}"><i aria-hidden="true">Any date</i></span></label>

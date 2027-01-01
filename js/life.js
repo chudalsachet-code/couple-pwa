@@ -12,7 +12,7 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, removed: {}, pendingSync: false, syncAt: 0 });
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, pendingSync: false, syncAt: 0 });
   // v228 perf: parsed life blob cached in memory (was JSON.parse of the
   // whole blob per section per render, ~7x on Bills). Key-scoped so a
   // user/household switch never serves the previous scope.
@@ -21,17 +21,7 @@
     if (loadCache && loadCacheKey === k) return loadCache;
     try { loadCache = { ...blank(), ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch (_) { loadCache = blank(); }
     loadCacheKey = k; return loadCache; }
-  // Stamp edited items so the newer version wins when two phones are merged.
-  const EDITABLE = ['goals','borrowed','chores','pantry','docs','meals','gifts'];
-  function stampEdits(d) {
-    let prev; try { prev = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (_) { return; }
-    const plain = x => JSON.stringify({ ...x, at: 0 });
-    EDITABLE.forEach(k => (d[k] || []).forEach(x => {
-      const old = (prev[k] || []).find(o => o.id === x.id);
-      if (old && plain(old) !== plain(x)) x.at = Date.now();
-    }));
-  }
-  function save(d) { stampEdits(d); d.syncAt = Date.now(); loadCache = d; loadCacheKey = key();
+  function save(d) { d.syncAt = Date.now(); loadCache = d; loadCacheKey = key();
     try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {} queueSync(); }
   // ---- sync: optional life_state table, silent local fallback ----
   let syncTimer = null, pulled = false;
@@ -43,37 +33,22 @@
     try { const d = load(); const { error } = await c.from('life_state').upsert({ household_id: hid, user_id: uid2, data: d, updated_at: new Date().toISOString() }, { onConflict: 'household_id,user_id' });
       if (error) throw error;
       const d2 = load(); d2.pendingSync = false; loadCache = d2; localStorage.setItem(key(), JSON.stringify(d2)); return true;
-    } catch (err) {
-      // No table yet means nothing is waiting to upload: don't show "Sync pending".
-      if (/PGRST205|42P01/.test(err?.code || '') || /life_state.*(does not exist|schema cache)/i.test(err?.message || '')) {
-        const d3 = load(); if (d3.pendingSync) { d3.pendingSync = false; try { localStorage.setItem(key(), JSON.stringify(d3)); } catch (_) {} refreshAll(); }
-      }
-      return false;
-    }
-  }
-  // Deletions are remembered as { "kind:id": { at, gone } } so a stale copy
-  // (yours or your partner's) cannot bring an item back. Newest entry wins.
-  const goneKey = (kind, id) => `${kind}:${kind === 'budgets' ? String(id).trim().toLowerCase() : id}`;
-  const markGone = (d, kind, id, gone) => { d.removed = { ...(d.removed || {}), [goneKey(kind, id)]: { at: Date.now(), gone } }; };
-  function mergeRemoved(a, b) {
-    const out = { ...(a || {}) };
-    Object.entries(b || {}).forEach(([k, v]) => { if (!out[k] || v.at > out[k].at) out[k] = v; });
-    return out;
+    } catch (_) { return false; } // table not created yet: stay local
   }
   function mergeLife(local, remote) {
     const out = { ...blank(), ...local };
     for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) {
       const seen = new Map((out[k] || []).map(x => [x.id, x]));
-      (remote?.[k] || []).forEach(x => { if (x?.id && (!seen.has(x.id) || (x.at || 0) > (seen.get(x.id).at || 0))) seen.set(x.id, x); });
+      (remote?.[k] || []).forEach(x => { if (x?.id && !seen.has(x.id)) seen.set(x.id, x); });
       out[k] = [...seen.values()];
     }
-    out.removed = mergeRemoved(local.removed, remote?.removed);
-    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
     out.budgets = { ...(remote?.budgets || {}), ...(local.budgets || {}) };
-    Object.keys(out.budgets).forEach(c => { if (out.removed[goneKey('budgets', c)]?.gone) delete out.budgets[c]; });
     out.free = { ...(remote?.free || {}), ...(local.free || {}) };
     out.dates = [...new Set([...(local.dates || []), ...(remote?.dates || [])])];
     out.duel = mergeDuel(local.duel, remote?.duel);
+    const yg=new Map(((local.year2027?.goals)||[]).map(x=>[x.id,x]));
+    ((remote?.year2027?.goals)||[]).forEach(x=>{if(x?.id&&!yg.has(x.id))yg.set(x.id,x)});
+    out.year2027={goals:[...yg.values()],checkins:{...(remote?.year2027?.checkins||{}),...(local.year2027?.checkins||{})}};
     return out;
   }
   let lastPullAt = 0, pullInFlight = null;
@@ -89,14 +64,13 @@
     return pullInFlight;
   }
   async function pullSyncInner() {
-    if (load().pendingSync) await syncNow();
     const c = window.supabaseClient, hid = window.DB?.currentHouseholdId, uid2 = window.DB?.currentUser?.id;
     if (!c || !hid || !uid2) return;
     try { const { data, error } = await c.from('life_state').select('user_id,data,updated_at').eq('household_id', hid);
       if (error || !data?.length) return;
       let d = load();
       data.forEach(r => { if (r.user_id === uid2 && new Date(r.updated_at).getTime() > (d.syncAt || 0)) d = mergeLife({ ...blank(), ...r.data }, d);
-        else d = mergeLife(d, r.data); }); // older own row and partner rows fill the gaps
+        else if (r.user_id !== uid2) d = mergeLife(d, r.data); }); // partner rows visible, merged
       loadCache = d; loadCacheKey = key(); localStorage.setItem(key(), JSON.stringify(d)); refreshAll(); duelBanner(); if (duelEl && duelUi.stage === 'reveal') renderDuel();
     } catch (_) {}
   }
@@ -178,6 +152,12 @@
     const total = (fuel || []).filter(f => f.date >= from && f.date <= now).reduce((a, f) => a + (Number(f.amount) || 0), 0);
     return Math.round(total / 4 * 100) / 100; };
   const smartSort = (lines, taps) => [...lines].sort((a, b) => (taps?.[b[3]] || 0) - (taps?.[a[3]] || 0));
+  const weekKey=(now=today())=>{const d=new Date(now+'T00:00:00');const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return iso(d)};
+  function yearStreak(checkins,names,now=today()){
+    const need=(names||[]).filter(Boolean);let streak=0,wk=weekKey(now);
+    const done=k=>need.length&&need.every(n=>(checkins?.[k]||[]).includes(n));
+    if(!done(wk))wk=addDays(wk,-7);
+    while(done(wk)){streak++;wk=addDays(wk,-7)}return streak;}
   const DATE_IDEAS = [
     ['Picnic at sunset', 'Free', 'Relax'], ['Cook a new recipe together', 'Under $30', 'Food'],
     ['Beach walk + fish and chips', 'Under $30', 'Out'], ['Movie night at home', 'Free', 'Relax'],
@@ -343,6 +323,8 @@
     const duelMine = (duelDaily?.answers?.[duelMe] || []).length === 3;
     const duelPartner = duelDaily?.players.find(n => n !== duelMe);
     const duelTheirs = (duelDaily?.answers?.[duelPartner] || []).length === 3;
+    const yNames=memberNames(),yDone=yNames.length&&yNames.every(n=>(d.year2027?.checkins?.[weekKey()]||[]).includes(n));
+    if(!yDone)lines.push(['💛','Our 2027 · weekly check-in','home','year2027']);
     lines.push(['⚔️', !duelDaily ? 'Daily Duel · play today' : duelDone(duelDaily)
       ? `Daily Duel done · 🔥 ${duelSt.streak} streak` : duelTheirs && !duelMine
       ? `⚔️ ${duelPartner} played · your turn!` : duelMine ? `Daily Duel · waiting for ${duelPartner}` : 'Daily Duel · play your part', 'home', 'duel']);
@@ -602,6 +584,48 @@
   }
   function renderDates() { if (sheetEl) sheetEl.querySelector('[data-life-date-body]').innerHTML = dateBody(); }
 
+
+  // ---- Our 2027: shared goals, weekly check-in, date shuffle ----
+  let yearEl=null,yearCtl=null,yearIdea=null;
+  function yearBody(){
+    const d=load(),y=d.year2027||{goals:[],checkins:{}},names=memberNames(),wk=weekKey();
+    const checked=y.checkins?.[wk]||[],streak=yearStreak(y.checkins,names);
+    return `<p class="mini-empty">Together, one week at a time. 🔥 ${streak} week streak</p>
+    <h3>Shared goals</h3>
+    ${y.goals.map(g=>row(`${g.done?'✓ ':''}${esc(g.name)}`,'',`<button type="button" class="btn-ghost" data-year-tick="${g.id}">${g.done?'Undo':'Done'}</button><button type="button" class="btn-ghost life-del" data-year-del="${g.id}" aria-label="Delete ${esc(g.name)}">Delete</button>`)).join('')||'<p class="mini-empty">No goals yet. Add one together.</p>'}
+    <form class="life-form" data-year-form><input name="name" required maxlength="60" placeholder="e.g. Weekend away" aria-label="2027 goal"><button class="btn-primary" type="submit">Add goal</button></form>
+    <h3>Weekly check-in</h3>
+    <div class="life-chips">${names.map(n=>`<button type="button" class="life-chip ${checked.includes(n)?'is-on':''}" data-year-check="${esc(n)}" aria-pressed="${checked.includes(n)}">${checked.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')||'<p class="mini-empty">Sign in to check in.</p>'}</div>
+    <h3>Date night</h3>
+    ${yearIdea?row(esc(yearIdea[0]),`${yearIdea[1]} · ${yearIdea[2]}`,`<button type="button" class="btn-ghost" data-year-save-date="${esc(yearIdea[0])}">${d.dates.includes(yearIdea[0])?'★ Saved':'☆ Save'}</button>`):'<p class="mini-empty">Shuffle for an idea.</p>'}
+    <button type="button" class="btn-primary" data-year-shuffle>🎲 Shuffle date idea</button>`;
+  }
+  function renderYear(){if(yearEl)yearEl.querySelector('[data-year-body]').innerHTML=yearBody()}
+  function openYear(){
+    if(!yearEl){
+      yearEl=document.createElement('section');yearEl.className='card life-sheet';
+      yearEl.innerHTML='<div data-year-body></div>';document.body.appendChild(yearEl);
+      yearCtl=window.UI.sheet(yearEl,{id:'year2027',title:'Our 2027 💛',button:'Our 2027'});
+      yearEl.addEventListener('submit',e=>{const f=e.target.closest('[data-year-form]');if(!f)return;e.preventDefault();
+        const name=new FormData(f).get('name')?.toString().trim();if(!name)return;
+        mutate(d=>{d.year2027=d.year2027||{goals:[],checkins:{}};d.year2027.goals.push({id:uid(),name,done:false})});renderYear();refreshAll();});
+      yearEl.addEventListener('click',async e=>{
+        const tick=e.target.closest('[data-year-tick]');
+        if(tick){mutate(d=>{const g=d.year2027.goals.find(x=>x.id===tick.dataset.yearTick);if(g)g.done=!g.done});renderYear();return}
+        const del=e.target.closest('[data-year-del]');
+        if(del){if(!await window.UI.confirm('Delete this goal?'))return;
+          mutate(d=>{d.year2027.goals=d.year2027.goals.filter(x=>x.id!==del.dataset.yearDel)});renderYear();refreshAll();return}
+        const chk=e.target.closest('[data-year-check]');
+        if(chk){mutate(d=>{d.year2027=d.year2027||{goals:[],checkins:{}};const wk=weekKey(),cur=d.year2027.checkins[wk]||[];
+          d.year2027.checkins[wk]=cur.includes(chk.dataset.yearCheck)?cur.filter(n=>n!==chk.dataset.yearCheck):[...cur,chk.dataset.yearCheck]});renderYear();refreshAll();return}
+        if(e.target.closest('[data-year-shuffle]')){let next;do{next=DATE_IDEAS[Math.floor(Math.random()*DATE_IDEAS.length)]}while(DATE_IDEAS.length>1&&yearIdea&&next[0]===yearIdea[0]);yearIdea=next;renderYear();return}
+        const save=e.target.closest('[data-year-save-date]');
+        if(save){mutate(d=>{const t=save.dataset.yearSaveDate;d.dates=d.dates.includes(t)?d.dates.filter(x=>x!==t):[...d.dates,t]});renderYear()}
+      });
+    }
+    renderYear();yearCtl.open();
+  }
+
   // ---- Receipt scan: photo deleted after, never stored ----
   async function scanReceipt(file, root) {
     const status = root.querySelector('[data-life-status]');
@@ -740,7 +764,7 @@
             if (kind === 'payslip') { const expected = Number(v('expected')) || (Number(v('hours')) * Number(v('rate')));
               d.payslip = { expected, paid: Number(v('paid')), ...payslipCheck(expected, Number(v('paid'))) }; }
             if (kind === 'goal') d.goals.push({ id: uid(), name: v('name'), target: Number(v('target')), saved: Number(v('saved')) || 0, date: v('date') });
-            if (kind === 'budget') { Object.keys(d.budgets).forEach(k => { if (k.trim().toLowerCase() === v('cat').toLowerCase()) delete d.budgets[k]; }); d.budgets[v('cat')] = Number(v('limit')); markGone(d, 'budgets', v('cat'), false); }
+            if (kind === 'budget') { Object.keys(d.budgets).forEach(k => { if (k.trim().toLowerCase() === v('cat').toLowerCase()) delete d.budgets[k]; }); d.budgets[v('cat')] = Number(v('limit')); }
             if (kind === 'borrowed') d.borrowed.push({ id: uid(), who: v('who'), amount: Number(v('amount')), repaid: 0 });
             if (kind === 'chore') d.chores.push({ id: uid(), name: v('name'), who: v('who') || memberNames()[0] || 'Me', turn: !v('who'), streak: 0, doneOn: '' });
             if (kind === 'pantry') d.pantry.push({ id: uid(), name: v('name'), expiry: v('expiry') });
@@ -753,7 +777,7 @@
   }
   document.addEventListener('click', async e => {
     const go = e.target.closest?.('[data-life-go]');
-    if (go) { const [tab, sec] = go.dataset.lifeGo.split(':'); mutate(d => { d.taps[sec] = (d.taps[sec] || 0) + 1; }); if (sec === 'duel') openDuel(); else if (tab !== 'home') openSection(tab, sec); return; }
+    if (go) { const [tab, sec] = go.dataset.lifeGo.split(':'); mutate(d => { d.taps[sec] = (d.taps[sec] || 0) + 1; }); if (sec === 'duel') openDuel(); else if (sec === 'year2027') openYear(); else if (tab !== 'home') openSection(tab, sec); return; }
     const openBtn = e.target.closest?.('[data-life-open]');
     if (openBtn) {
       const menu = openBtn.closest('.header-more-menu'); if (menu) menu.open = false;
@@ -762,6 +786,7 @@
         docs: ['reminders', 'docs'], weekly: ['reminders', 'weekly'], free: ['roster', 'free'], voice: ['expenses', 'voice'], prices: ['expenses', 'prices'], meals: ['shopping', 'meals'], gifts: ['reminders', 'gifts'], car: ['reminders', 'car'], payslip: ['pay', 'payslip'], rosterphoto: ['roster', 'rosterphoto'] };
       if (openBtn.dataset.lifeOpen === 'dates') return openDates();
       if (openBtn.dataset.lifeOpen === 'duel') return openDuel();
+      if (openBtn.dataset.lifeOpen === 'year2027') return openYear();
       const [tab, sec] = map[openBtn.dataset.lifeOpen] || ['home', ''];
       openSection(tab, sec); return;
     }
@@ -774,9 +799,8 @@
     if (delBtn) {
       const [kind, id] = delBtn.dataset.lifeDel.split(/:(.+)/);
       if (!await window.UI.confirm('Delete this?')) return;
-      const before = JSON.parse(JSON.stringify(load())); // a copy: the cached object is edited in place
-      mutate(d => { markGone(d, kind, kind === 'budgets' ? decodeURIComponent(id) : id, true);
-        if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
+      const before = load();
+      mutate(d => { if (kind === 'budgets') delete d.budgets[decodeURIComponent(id)]; else d[kind] = d[kind].filter(x => x.id !== id); });
       refreshAll();
       window.Premium?.undo?.('Deleted', () => restore(before));
       return;
@@ -855,16 +879,9 @@
     } catch (_) { el.innerHTML = '<p class="mini-empty">Summary unavailable.</p>'; }
   }
   function restore(data) { if (!data || typeof data !== 'object') return;
-    const d = { ...blank(), ...data };
-    // Undo: anything brought back is marked as kept, newer than its deletion.
-    Object.entries(load().removed || {}).forEach(([k, v]) => {
-      if (!v.gone) return; const [kind, id] = k.split(/:(.+)/);
-      const back = kind === 'budgets' ? Object.keys(d.budgets).some(c => c.trim().toLowerCase() === id) : (d[kind] || []).some(x => x.id === id);
-      if (back) markGone(d, kind, id, false);
-    });
-    save(d); refreshAll(); }
+    const d = { ...blank(), ...data }; save(d); refreshAll(); }
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(true); duelBanner(); } }
 
-  window.LifeView = { openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
+  window.LifeView = { openYear, yearStreak, weekKey, openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
     load, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
 })();

@@ -1322,14 +1322,10 @@
     : [...el.attributes].find(a => a.name.startsWith('data-') && a.value)?.name + '=' + [...el.attributes].find(a => a.name.startsWith('data-') && a.value)?.value;
   // v230 no-blink morph: reconcile in place, reuse existing nodes.
   // Only changed text/attrs/rows update; scroll/focus/inputs untouched.
-  const holdsListeners=n=>/^(BUTTON|INPUT|SELECT|TEXTAREA|FORM|A|SUMMARY|DETAILS|LABEL)$/.test(n.nodeName)||[...n.attributes].some(a=>a.name==='id'||a.name.startsWith('data-'));
-  function morphNode(oldNode,newNode){ if(oldNode.nodeType===1&&oldNode.classList?.contains('amt'))return oldNode;
+  function morphNode(oldNode,newNode){ if(oldNode.nodeType===1&&oldNode.classList?.contains('swipe-shell')&&!newNode.classList?.contains('swipe-shell')){const row=[...oldNode.children].find(c=>!c.classList.contains('swipe-action'));if(row)morphNode(row,newNode);return oldNode;} if(oldNode.nodeType===1&&oldNode.classList?.contains('amt'))return oldNode;
     if(oldNode.nodeType!==newNode.nodeType||oldNode.nodeName!==newNode.nodeName){oldNode.replaceWith(newNode);return newNode;}
     if(oldNode.nodeType===3||oldNode.nodeType===8){if(oldNode.nodeValue!==newNode.nodeValue)oldNode.nodeValue=newNode.nodeValue;return oldNode;}
     if(oldNode.nodeType!==1)return oldNode;
-    // Views attach their listeners again after every change, so anything that can
-    // hold one gets a fresh element; otherwise one tap would run several times.
-    if(holdsListeners(oldNode)){oldNode.replaceWith(newNode);return newNode;}
     const focused=document.activeElement===oldNode;
     for(const a of [...oldNode.attributes])if(!newNode.hasAttribute(a.name)&&!['open','hidden','style'].includes(a.name)&&!/^data-.*bound$/.test(a.name)&&!a.name.startsWith('data-real-'))oldNode.removeAttribute(a.name);
     for(const a of [...newNode.attributes])if(oldNode.getAttribute(a.name)!==a.value)oldNode.setAttribute(a.name,a.value);
@@ -1339,9 +1335,6 @@
   }
   const nodeKey=n=>n.nodeType===1?(n.id?'#'+n.id:[...n.attributes].find(a=>a.name.startsWith('data-')&&a.value)?[...n.attributes].find(a=>a.name.startsWith('data-')&&a.value).name+'='+[...n.attributes].find(a=>a.name.startsWith('data-')&&a.value).value:''):'';
   function morphChildren(oldParent,newParent){ if(oldParent.dataset?.morphKeep!==undefined&&oldParent!==document.body&&oldParent.classList?.contains('rd-home-slot'))return;
-    // Swipe wrappers are added after rendering. Drop them so deleted rows can't linger;
-    // the swipe observer wraps the fresh rows again.
-    [...oldParent.children].forEach(c=>{if(c.classList.contains('swipe-shell'))c.remove();});
     const oldKids=[...oldParent.childNodes],newKids=[...newParent.childNodes];
     const keyed=new Map();oldKids.forEach(n=>{const k=nodeKey(n);if(k&&!keyed.has(k))keyed.set(k,n);});
     let cursor=oldParent.firstChild;
@@ -1350,30 +1343,18 @@
       if(match&&match.parentNode!==oldParent)match=null;
       while(cursor&&cursor.nodeType===1&&cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill'))cursor=cursor.nextSibling;
       if(!match&&cursor&&cursor.nodeType===nn.nodeType&&cursor.nodeName===nn.nodeName&&!nodeKey(cursor))match=cursor;
-      if(match){if(match!==cursor)oldParent.insertBefore(match,cursor);cursor=morphNode(match,nn).nextSibling;}
+      if(match){if(match!==cursor)oldParent.insertBefore(match,cursor);morphNode(match,nn);cursor=match.nextSibling;}
       else{const fresh=nn.cloneNode(true);oldParent.insertBefore(fresh,cursor);}
     }
-    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
+    while(cursor){const next=cursor.nextSibling;if(!(cursor.nodeType===1&&(cursor.matches?.('[data-rd-home],.rd-hint,.slide-pill,.swipe-shell')||cursor.querySelector?.('[data-rd-home]'))))cursor.remove();cursor=next;}
   }
   function setHTML(el, html) {
     if (!el||el.__html===html) return false;
     const y=window.scrollY;
-    const focused = el.contains(document.activeElement) ? document.activeElement : null;
-    const focusKey = focused && stateKey(focused);
-    const sel = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
-    const open = new Set(), values = new Map(), scrollers = new Map();
-    el.querySelectorAll('details[open], [aria-expanded="true"], .is-open').forEach(n => { const k = stateKey(n); if (k) open.add(k); });
-    el.querySelectorAll('input, textarea, select').forEach(n => { const k = stateKey(n); const initial = n.tagName === 'SELECT' ? [...n.options].find(o => o.defaultSelected)?.value ?? n.options[0]?.value : n.defaultValue; if (k && n.type !== 'file' && n.value !== initial) values.set(k, n.value); });
-    el.querySelectorAll('*').forEach(n => { if (n.scrollTop || n.scrollLeft) { const k = stateKey(n); if (k) scrollers.set(k, [n.scrollTop, n.scrollLeft]); } });
     const tpl=document.createElement('template');tpl.innerHTML=html;
     morphChildren(el,tpl.content);
     el.__html=html;
-    const find = (k) => k?.startsWith('#') ? el.querySelector(k) : el.querySelector(`[${k.split('=')[0]}="${CSS.escape(k.slice(k.indexOf('=') + 1))}"]`);
-    open.forEach(k => { const n = find(k); if (n?.tagName === 'DETAILS') n.open = true; else n?.classList.add('is-open'); });
-    values.forEach((v, k) => { const n = find(k); if (n && document.activeElement !== n) n.value = v; });
-    scrollers.forEach(([t, l], k) => { const n = find(k); if (n) { n.scrollTop = t; n.scrollLeft = l; } });
     if(Math.abs(window.scrollY-y)>1)window.scrollTo({ top: y, left: 0, behavior: 'instant' });
-    if (focusKey) { const n = find(focusKey); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
     return true;
   }
   // Home Screen icon badge: bills due within 3 days (incl. overdue).

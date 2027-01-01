@@ -5,7 +5,7 @@ const FEATURES=[
  ['Today','home','See today at a glance'],['Roster','roster','Shifts and calendar'],['Pay','pay','Hours and estimated pay'],
  ['Bills','expenses','Bills, goals and budgets'],['Shop','shopping','List, chores and pantry'],['Alerts','reminders','Reminders and documents'],
  ['Savings goals','expenses','goals'],['Budget limits','expenses','budgets'],['Receipt scan','expenses','receipt'],['Voice add','expenses','voice'],
- ['Food & calories','home','food'],['Holiday ideas','home','holiday'],['Date ideas','home','dates'],['Chores','shopping','chores'],
+ ['Our 2027','home','year2027'],['Food & calories','home','food'],['Holiday ideas','home','holiday'],['Date ideas','home','dates'],['Chores','shopping','chores'],
  ['Pantry','shopping','pantry'],['Meal planner','shopping','meals'],['Documents','reminders','docs'],['Car','reminders','car'],
  ['Payslip check','pay','payslip'],['Free days','roster','free'],['Roster photo','roster','rosterphoto']];
 const HINTS={
@@ -167,7 +167,45 @@ function scrollChrome(){
  document.addEventListener('focusin',()=>{if(chromeBlocked())show()});
  mq.addEventListener?mq.addEventListener('change',()=>{if(!mq.matches)show()}):mq.addListener(()=>{if(!mq.matches)show()});
 }
+
+/* v233 desktop shell: injected only >=900px, phone DOM untouched.
+   Shortcuts click the existing More items — no duplicate logic. */
+function deskShell(){
+ const mq=matchMedia('(min-width:900px)');
+ const build=()=>{
+  document.querySelectorAll('[data-desk-shell]').forEach(e=>e.remove());
+  if(!mq.matches)return;
+  const nav=document.querySelector('.bottom-nav');if(!nav)return;
+  const el=(tag,cls,html)=>{const e=document.createElement(tag);e.className=cls;e.dataset.deskShell='1';e.innerHTML=html;return e};
+  const who=window.DB?.currentPersonName||'Our household';
+  nav.prepend(el('div','desk-brand',`<strong>Our Roster</strong><small>${who}</small>`));
+  const actions=el('div','desk-actions','');
+  const mkBtn=(label,fn,primary)=>{const b=document.createElement('button');b.type='button';b.className='desk-btn'+(primary?' desk-btn--primary':'');b.innerHTML=label;b.onclick=fn;return b};
+  actions.append(mkBtn('＋ <span>Quick add</span>',quickAdd,true),mkBtn('⌕ <span>Search</span>',search));
+  nav.append(actions);
+  const clickMore=sel=>()=>document.querySelector('.header-more-popover '+sel)?.click();
+  const groups=[['Money',[['Savings goals','[data-life-open="goals"]'],['Budget limits','[data-life-open="budgets"]'],['Receipt scan','[data-life-open="receipt"]']]],
+   ['Home',[['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Meal planner','[data-life-open="meals"]'],['Documents','[data-life-open="docs"]']]],
+   ['Fun',[['Our 2027 💛','[data-life-open="year2027"]'],['Daily Duel ⚔️','[data-life-open="duel"]'],['Date ideas','[data-life-open="dates"]'],['Holiday ideas','[data-open-holiday]']]],
+   ['Settings',[['Profile','[data-open-profile]'],['Theme','[data-open-themes]'],['Export','[data-open-export]']]]];
+  groups.forEach(([name,items])=>{
+   nav.append(el('div','desk-group',name));
+   items.forEach(([label,sel])=>{const b=el('button','desk-link',`<span>${label}</span>`);b.type='button';b.title=label;b.onclick=clickMore(sel);nav.append(b)});
+  });
+  const foot=el('div','desk-foot','');
+  const out=document.createElement('button');out.type='button';out.className='desk-link';out.innerHTML='<span>Log out</span>';out.onclick=()=>document.getElementById('logout-btn')?.click();
+  const ver=document.createElement('div');ver.className='desk-version';ver.textContent='Version '+(window.APP_VERSION||'');
+  foot.append(out,ver);nav.append(foot);
+  const head=document.querySelector('.header-actions');
+  if(head){const sb=el('button','desk-head-btn','⌕ Search');sb.type='button';sb.onclick=search;
+   const qb=el('button','desk-head-btn desk-head-btn--primary','＋ Quick add');qb.type='button';qb.onclick=quickAdd;
+   head.prepend(sb,qb);}
+ };
+ build();mq.addEventListener?mq.addEventListener('change',build):mq.addListener(build);
+ document.addEventListener('keydown',e=>{if(mq.matches&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}});
+}
 function init(){
+ deskShell();
  scrollChrome();
  if(document.querySelector('.rd-fab'))return;
  const fab=document.createElement('button');fab.className='rd-fab';fab.textContent='+';

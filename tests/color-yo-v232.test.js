@@ -46,13 +46,13 @@ test('Opal typed by hand is existing; no default pill/suggestion/placeholder', (
   assert.match(r, /#company-suggestions'\), pillCompanies\.map/);
   assert.doesNotMatch(r, /e\.g\. Rose Lodge, Opal/);
 });
-test('all conflict paths use decision; listShifts syncs Shift colours only; v234', () => {
+test('all conflict paths use decision; listShifts syncs Shift colours only; v233', () => {
   const r = read('js/roster.js'), db = read('js/db.js');
   assert.match(r, /companyColorDecision\?\.\(currentCompany, color\.hex, state\.shifts\)/);
   assert.match(r, /const blocked = Boolean\(currentCompany\.trim\(\) && !existingCompany/);
   assert.match(r, /if \(!decision\?\.block\) return null;/);
   assert.doesNotMatch(r, /companyColorConflict\?\.\(color\.hex, currentCompany/);
   assert.match(db, /if \(\(s\.entry_type \|\| 'Shift'\) !== 'Shift'\) return;\s+const k = \(s\.company/);
-  assert.match(read('sw.js'), /couple-pwa-v234/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v234'/);
+  assert.match(read('sw.js'), /couple-pwa-v233/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v233'/);
 });

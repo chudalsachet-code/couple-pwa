@@ -71,7 +71,6 @@
       try { await Promise.race([window.DB.toggleShopping(cb.dataset.id, cb.checked), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Update timed out')),8000))]); }
       catch (error) { cb.checked=!cb.checked; cb.closest('.shop-row')?.classList.toggle('done',cb.checked); if (status) status.textContent = error?.message || 'Could not update item.'; }
       finally { cb.disabled=false; }
-      await render(); // keeps the ticked state and "Remove ticked items" up to date
       // optimistic in place, silent background sync, no rerender blink
     }));
     container.querySelectorAll('[data-delete-id]').forEach(btn => btn.addEventListener('click', async () => {
@@ -85,8 +84,8 @@
         await render();
         if (window.HistoryView) await window.HistoryView.render();
       } catch (error) {
-        container.__html = ''; await render(); // put the row back
-        window.UI.notify(error?.message || 'Could not delete item.');
+        if (status) status.textContent = error?.message || 'Could not delete item.';
+        btn.disabled = false;
       }
     }));
   }

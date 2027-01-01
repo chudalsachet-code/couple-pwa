@@ -1,0 +1,62 @@
+/* v233 desktop shell. Loaded after redesign.css, media-gated >=700px
+   at the link; every rule below is >=900px so iPhone is untouched. */
+@media (min-width:900px){
+ :root{--desk-side:248px;--desk-head:68px}
+ html:root .app-shell{margin-left:var(--desk-side)}
+ /* leak fixes: beat redesign.css phone padding/controls */
+ html:root .tab-view,html:root #view-reminders.tab-view{padding:16px var(--desk-pad) 40px}
+ html:root .app-header{height:var(--desk-head);min-height:var(--desk-head);padding:0 var(--desk-pad);position:sticky;top:0}
+ html:root .app-header .header-left{display:flex;align-items:baseline;gap:12px;min-width:0}
+ html:root .app-header .header-date{order:2;font-size:13px;color:var(--sun-ink-2);white-space:nowrap}
+ html:root .app-header .header-title-row{order:1;min-height:0}
+ html:root #header-title{font-size:26px;line-height:1.1;margin:0}
+ html:root .btn-primary,html:root button[type="submit"],html:root input,html:root select,html:root textarea{min-height:48px}
+ html:root .mini-row{min-height:56px}
+ html:root .hm-event,html:root .hm-recent-row,html:root .reminder-row{min-height:56px}
+ html:root .hm-due-row{min-height:56px}
+ html:root .shop-row{min-height:52px}
+ html:root .tab-view,html:root .tab-view *{-webkit-user-select:text;user-select:text}
+ html:root .rd-sheet p,html:root .rd-safe-main small,html:root .rd-usual small,html:root .rd-set-row small{opacity:1;color:var(--sun-ink-2)}
+ html:root .rd-fab{display:none!important}
+ html:root .rd-undo{left:50%;right:auto;transform:translateX(-50%);bottom:24px;width:min(420px,92vw)}
+ /* sidebar shell */
+ html:root .app-shell nav.bottom-nav.bottom-nav-6{width:var(--desk-side);max-width:var(--desk-side);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+ html:root .app-shell nav.bottom-nav.bottom-nav-6::before{display:none}
+ .desk-brand{padding:2px 12px 14px;display:grid;gap:2px}
+ .desk-brand strong{font-size:21px;letter-spacing:-.02em;color:var(--sun-ink)}
+ .desk-brand small{font-size:13px;color:var(--sun-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .desk-actions{display:grid;gap:8px;margin:10px 0 4px}
+ .desk-btn,.desk-link{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--sun-line);border-radius:14px;background:var(--sun-card);color:var(--sun-ink);font:inherit;font-weight:650;text-align:left;cursor:pointer;box-sizing:border-box}
+ .desk-btn:hover,.desk-link:hover{background:color-mix(in srgb,var(--sun-terra) 10%,var(--sun-card))}
+ .desk-btn--primary{background:var(--sun-accent,var(--sun-terra));color:#fff;border-color:transparent;justify-content:center}
+ .desk-group{margin:14px 12px 4px;font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--sun-ink-2)}
+ .desk-link{border-color:transparent;background:transparent;min-height:40px;font-weight:600}
+ .desk-foot{margin-top:auto;padding-top:16px;display:grid;gap:4px}
+ .desk-version{padding:6px 12px;font-size:12px;color:var(--sun-ink-2)}
+ .desk-head-btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--sun-line);background:var(--sun-card);color:var(--sun-ink);font:inherit;font-weight:650;cursor:pointer;white-space:nowrap}
+ .desk-head-btn--primary{background:var(--sun-accent,var(--sun-terra));color:#fff;border-color:transparent}
+ /* home named placement, no nth-last-child */
+ html:root #view-home .home-page>.hm-card:nth-last-child(2),html:root #view-home .home-page>.hm-card:last-child{grid-column:auto}
+ html:root #view-home .hm-hero,html:root #view-home .home-stats,html:root #view-home .life-home{grid-column:1/-1}
+ html:root #view-home .hm-next7-card,html:root #view-home .hm-dues-card,html:root #view-home .hm-coming-card{grid-column:1}
+ html:root #view-home .hm-actions,html:root #view-home .hm-recent-expenses,html:root #view-home .hm-overview-card{grid-column:2}
+ /* shop full width, life sections same width */
+ html:root #view-shopping .shopping-card{max-width:none;margin:0}
+ html:root #view-shopping .life-sec{width:100%;box-sizing:border-box}
+ /* roster day panel */
+ html:root #view-roster .roster-calendar-layout{grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr)}
+ html:root #view-roster .roster-day-panel{top:calc(var(--desk-head) + 16px);max-height:calc(100dvh - var(--desk-head) - 32px)}
+}
+@media (min-width:900px) and (max-width:1100px){
+ :root{--desk-side:76px}
+ html:root .app-shell nav.bottom-nav.bottom-nav-6{padding:18px 10px 16px;align-items:center}
+ html:root .app-shell nav.bottom-nav.bottom-nav-6>button.nav-item{justify-content:center;padding:7px 0}
+ html:root .bottom-nav .nav-item>span:last-child,.desk-brand small,.desk-brand strong,.desk-group,.desk-link span,.desk-btn span,.desk-version{display:none}
+ .desk-brand{padding:0 0 10px}.desk-brand::before{content:"⌂";font-size:22px;color:var(--sun-ink)}
+ .desk-btn,.desk-link{justify-content:center;padding:8px 0}
+ .desk-head-btn{padding:0 12px}
+}
+@media (min-width:1280px){
+ :root{--desk-side:256px}
+ html:root #view-shopping .shopping-items{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
