@@ -36,6 +36,6 @@ test('v254 travel form, life sync, quick add, overlay no cell growth',()=>{
  assert.match(block,/\.travel-line\.is-start\{left:50%\}/);
  assert.match(block,/\.travel-line\.is-end\{right:50%\}/);
  assert.doesNotMatch(block,/min-height|height:\d+px.*cal-day|padding/);
- assert.match(read('sw.js'),/couple-pwa-v258/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v258'/);
+ assert.match(read('sw.js'),/couple-pwa-v259/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v259'/);
 });

@@ -37,6 +37,6 @@ test('sidebar guard unconditional across palettes, SW v142', () => {
   assert.match(desk, /html:root \.app-shell nav\.bottom-nav\.bottom-nav-6,/);
   assert.match(desk, /justify-content: flex-start; align-content: flex-start/);
   assert.match(desk, /flex: 0 0 48px; height: 48px/);
-  assert.match(read('sw.js'), /couple-pwa-v258/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v258'/);
+  assert.match(read('sw.js'), /couple-pwa-v259/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v259'/);
 });

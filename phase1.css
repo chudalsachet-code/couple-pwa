@@ -738,3 +738,52 @@ html{background:var(--sun-paper)}
 #view-roster .p2-layer:active input[type="checkbox"][role="switch"]::after{width:24px}
 #view-roster .p2-layer:active input[type="checkbox"][role="switch"]:checked::after{transform:translateX(12px)}
 @media(max-width:380px){#view-roster .p2-layers{width:calc(100% - 112px)}}
+
+/* v259 3-box alignment + weather Now.
+   Root cause both: js/ui.js prepends a .slide-pill <span> into pill
+   groups (.summary-strip, .pay-person-strip, .wx-days), shifting
+   :nth-child by one — Sachet centred, Sandhya right, Everyone left.
+   nth-of-type counts only the real boxes, pill or no pill. */
+.summary-strip:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(1),
+.pay-person-strip:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(1),
+.pay-hero-stats:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(1),
+.account-tiles:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(1),
+.ap-totals:has(>span:nth-of-type(3):last-of-type)>span:nth-of-type(1),
+.life-3box:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(1),
+.home-stats:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(1),
+.hm-stats:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(1),
+.dash-stats>.dash-tile:nth-child(3n+1){text-align:left!important;justify-items:start!important;align-items:flex-start!important}
+.summary-strip:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(2),
+.pay-person-strip:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(2),
+.pay-hero-stats:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(2),
+.account-tiles:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(2),
+.ap-totals:has(>span:nth-of-type(3):last-of-type)>span:nth-of-type(2),
+.life-3box:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(2),
+.home-stats:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(2),
+.hm-stats:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(2),
+.dash-stats>.dash-tile:nth-child(3n+2){text-align:center!important;justify-items:center!important;align-items:center!important}
+.summary-strip:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(3),
+.pay-person-strip:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(3),
+.pay-hero-stats:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(3),
+.account-tiles:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(3),
+.ap-totals:has(>span:nth-of-type(3):last-of-type)>span:nth-of-type(3),
+.life-3box:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(3),
+.home-stats:has(>button:nth-of-type(3):last-of-type)>button:nth-of-type(3),
+.hm-stats:has(>div:nth-of-type(3):last-of-type)>div:nth-of-type(3),
+.dash-stats>.dash-tile:nth-child(3n){text-align:right!important;justify-items:end!important;align-items:flex-end!important}
+.summary-strip .stat-label,.summary-strip .stat-value,
+.pay-person-strip .label,.pay-person-strip .val{width:100%;text-align:inherit}
+.pay-person-strip>button:nth-of-type(1) .label{justify-content:flex-start}
+.pay-person-strip>button:nth-of-type(2) .label{justify-content:center}
+.pay-person-strip>button:nth-of-type(3) .label{justify-content:flex-end}
+/* Weather Now: inverse ink/paper pair = contrast in every colour/mode;
+   travelling pill hidden here so it can never paint over the cell. */
+#view-roster .wx-days>.slide-pill{display:none!important}
+#view-roster .wx[data-weather] .wx-days>button.is-on{
+ background:var(--sun-ink)!important;color:var(--sun-paper)!important;
+ opacity:1!important;visibility:visible!important}
+#view-roster .wx[data-weather] .wx-days>button.is-on small,
+#view-roster .wx[data-weather] .wx-days>button.is-on b,
+#view-roster .wx[data-weather] .wx-days>button.is-on em,
+#view-roster .wx[data-weather] .wx-days>button.is-on i{
+ display:block;color:var(--sun-paper)!important;opacity:1!important;visibility:visible!important}
