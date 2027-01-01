@@ -18,7 +18,7 @@
 
   const dot = (name) => `<i class="member-dot" style="background:${window.DB.memberColor(name)}"></i>`;
 
-  const APP_VERSION = 'v234'; // keep in step with CACHE_NAME in sw.js
+  const APP_VERSION = 'v235'; // keep in step with CACHE_NAME in sw.js
   window.APP_VERSION = APP_VERSION;
   const rpc = (name, args) => window.DB.ownerCall(name, args);
   const flash = (message) => { try { sessionStorage.setItem('roster_flash', message); } catch (_) {} };
@@ -86,7 +86,7 @@
       <h4>Password</h4>
       <form class="account-card" data-password novalidate>
         ${field('current', 'Current password', '', 'type="password" autocomplete="current-password" enterkeyhint="next" required')}
-        ${field('next', 'New password (8 or more characters)', '', 'type="password" autocomplete="new-password" minlength="8" enterkeyhint="done" required')}
+        ${field('next', 'New password (12 or more characters)', '', 'type="password" autocomplete="new-password" minlength="12" enterkeyhint="done" required')}
         <p class="account-error" role="alert"></p>
         <button type="submit" class="account-btn">Change password</button>
       </form>
@@ -178,7 +178,7 @@
     });
 
     onSubmit('[data-password]', async (v, form) => {
-      if (String(v.next).length < 8) throw new Error('The new password needs 8 or more characters.');
+      if (String(v.next).length < 12) throw new Error('The new password needs 12 or more characters.');
       const check = await window.supabaseClient.auth.signInWithPassword({ email: db.currentUser.email, password: v.current });
       if (check.error) throw new Error('The current password is not correct.');
       const { error } = await window.supabaseClient.auth.updateUser({ password: v.next });

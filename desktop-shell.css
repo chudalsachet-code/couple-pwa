@@ -125,6 +125,7 @@
  html:root #view-home .home-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--desk-gap)}
  html:root #view-home .home-stat{background:var(--desk-card);border:1px solid var(--desk-line);border-radius:18px;
   padding:18px 20px;min-height:92px;text-align:left}
+ html:root #view-home .hm-focus-card{grid-column:1/-1}
  html:root #view-home .hm-dues-card,html:root #view-home .life-home,
  html:root #view-home .rd-usuals,html:root #view-home .rd-activity{grid-column:1/-1}
  html:root #view-home .hm-overview-card{grid-column:1/-1}

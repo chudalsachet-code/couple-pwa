@@ -151,7 +151,7 @@ test('audit: form attributes across screens (keyboard, autofill, labels)', () =>
   // Account: tel keyboard, password rules, delete confirmation
   const account = read('js/account.js');
   assert.match(account, /inputmode="tel"[^']*autocomplete="tel"/);
-  assert.match(account, /autocomplete="new-password" minlength="8" enterkeyhint="done" required/);
+  assert.match(account, /autocomplete="new-password" minlength="12" enterkeyhint="done" required/);
   assert.match(account, /id="delete-confirm"[^>]*autocapitalize="characters"[^>]*enterkeyhint="done" required/);
 });
 

@@ -180,3 +180,20 @@ button:active,summary:active,.cal-day:active{opacity:.72}
 .type-chips button[aria-checked="true"]{background:color-mix(in srgb,var(--sun-terra) 18%,var(--sun-card))!important;color:var(--sun-ink)!important;border-color:var(--sun-terra)!important}
 .type-chips button i,.type-chips button span{position:relative;z-index:2;opacity:1!important;visibility:visible!important;color:inherit}
 body:has(.form-sheet.is-open,.rd-sheet,.time-modal,.ui-confirm,.theme-sheet) .rd-fab{visibility:hidden!important;pointer-events:none!important}
+
+/* v228: the fixed header, bottom menu and + button painted over the open
+   assistant (hiding its close button and message box), so they step aside */
+@media(max-width:699px){
+ html.ai-page-locked .app-shell>header.app-header,body.ai-page-locked .app-shell>header.app-header{visibility:hidden;pointer-events:none}
+}
+/* Phones and small tablets: the message box sits where the menu is */
+@media(max-width:899px){
+ html.ai-page-locked #app-screen .bottom-nav,body.ai-page-locked #app-screen .bottom-nav,
+ html.ai-page-locked .rd-fab,body.ai-page-locked .rd-fab{visibility:hidden!important;pointer-events:none}
+}
+
+.hm-focus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hm-focus-cell{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:12px;border:1px solid var(--sun-line);border-radius:14px;background:var(--sun-card);color:var(--sun-ink);font:inherit;text-align:left}
+.hm-focus-cell span{font-size:12px;color:var(--sun-ink-2)}
+.hm-focus-cell strong{font-size:22px}
+@media(max-width:520px){.hm-focus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

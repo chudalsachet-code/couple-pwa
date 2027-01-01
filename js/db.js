@@ -89,6 +89,7 @@
   }
 
   // Dates follow the device's calendar day, not UTC (which is "yesterday" on Australian mornings).
+  const DUPLICATE_BILL = 'A bill with this name and date is already saved. Edit that one, or use a different name.';
   function uuid() { return globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); }); }
 
   function localToday() {
@@ -525,6 +526,24 @@
       }
     },
 
+    // Asks the server whether this sign-in is still good. Only a clear "no"
+    // counts: offline, slow or server errors leave the person signed in.
+    async sessionStillAllowed() {
+      const client = window.supabaseClient;
+      if (!client?.auth?.getUser || navigator.onLine === false) return true;
+      let timer;
+      try {
+        const { data, error } = await Promise.race([
+          client.auth.getUser(),
+          new Promise((resolve) => { timer = setTimeout(() => resolve({ data: null, error: null }), 4000); })
+        ]);
+        if (error) return !(error.name === 'AuthSessionMissingError' || [401, 403].includes(error.status) || /banned/i.test(error.message || ''));
+        return !(Date.parse(data?.user?.banned_until || '') > Date.now());
+      } catch (_) {
+        return true;
+      } finally { clearTimeout(timer); }
+    },
+
     async getSession() {
       const client = window.supabaseClient;
       if (!client) return null;
@@ -533,6 +552,12 @@
       this.currentUser = session?.user || null;
       this.currentPersonName = resolvePersonName(this.currentUser);
       this.currentHouseholdId = null;
+      // A saved sign-in is not enough: a suspended or deleted account must not
+      // get back into the app.
+      if (this.currentUser && !(await this.sessionStillAllowed())) {
+        await this.signOut();
+        throw new Error('You have been signed out. Please sign in again.');
+      }
       if (this.currentUser) { await this.assertAccountApproved(); try { await this.loadHousehold(); } catch (err) { if (/not linked to a household/i.test(err.message)) await this.createPrivateHousehold(this.currentUser?.user_metadata?.household_name || 'My household'); else throw err; } }
       return session;
     },
@@ -551,6 +576,11 @@
 
     async signOut() {
       try { await this.offlineQueue()?.clear(); } catch (_) {}
+      // Upload life features first; the phone copy is removed only if that worked.
+      let lifeSaved = false;
+      try { lifeSaved = (await window.LifeView?.syncNow?.()) === true; } catch (_) {}
+      const lifeKey = `life_v1_${this.currentHouseholdId || 'home'}_${this.currentUser?.id}`;
+      if (lifeSaved) { try { localStorage.removeItem(lifeKey); } catch (_) {} }
       const client = window.supabaseClient;
       if (client) {
         try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
@@ -1396,6 +1426,7 @@
           }
           return result;
         });
+        if (error?.code === '23505') throw new Error(DUPLICATE_BILL);
         if (error) throw new Error(`Could not save the regular bill: ${error.message}`);
       });
       await this.rememberExpenseCategory(record.category);
@@ -1518,6 +1549,7 @@
       });
       if (error) {
         if (['42P01', 'PGRST205', '42501'].includes(error.code)) throw new Error('Regular bills are not set up in the database yet.');
+        if (error.code === '23505') throw new Error(DUPLICATE_BILL);
         throw new Error(`Could not update the regular bill: ${error.message}`);
       }
       if (!data?.length) throw new Error('That regular bill was not updated. Refresh and try again.');
@@ -1704,6 +1736,9 @@
 
     async remindDue(item, date) {
       try {
+        const title = `${item.description} is due`, at = new Date(`${date}T09:00:00`).getTime();
+        const existing = await this.listReminders().catch(() => []);
+        if ((existing || []).some(r => r.title === title && new Date(r.remind_at).getTime() === at)) return;
         await this.saveReminder({ title: `${item.description} is due`, description: window.Region.money(item.amount), remind_at: `${date}T09:00:00`, person: 'both' });
       } catch (error) { console.warn('Could not create the due-date reminder:', error); }
     },
@@ -1865,7 +1900,7 @@
         return promise;
       };
     }
-    const WRITE = /^(add|save|delete|update|toggle|mark|set|record|import|rename|create|review|send|sync|flush|remember|sign|load)/;
+    const WRITE = /^(add|save|delete|update|toggle|mark|set|record|import|rename|create|review|send|sync|flush|remember|sign|load|ownerCall|remind)/;
     for (const name of Object.keys(window.DB)) {
       if (LISTS.includes(name) || !WRITE.test(name) || typeof window.DB[name] !== 'function') continue;
       const orig = window.DB[name].bind(window.DB);

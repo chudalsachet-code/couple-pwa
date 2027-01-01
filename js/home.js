@@ -202,11 +202,22 @@
     </section>`;
   }
 
+  function focusHtml(today) {
+    const life = window.LifeView?.load?.() || {};
+    const chores = (life.chores || []).filter(c => c.doneOn !== today).length;
+    const watch = [...(life.pantry || []), ...(life.docs || [])].filter(x => x.expiry && x.expiry <= plusDays(today, 14)).length;
+    const bills = (state.recurring || []).filter(x => x.next_due && x.next_due <= plusDays(today, 7)).length;
+    const rems = (state.reminders || []).filter(r => !r.done && String(r.remind_at || '').slice(0, 10) <= plusDays(today, 7)).length;
+    const cell = (label, n, go) => `<button type="button" class="hm-focus-cell" data-go="${go}"><span>${label}</span><strong>${n}</strong></button>`;
+    return `<section class="hm-card hm-focus-card"><div class="hm-card-head"><h2>Today's home focus</h2></div>
+      <div class="hm-focus-grid">${cell('Cleaning', chores, 'shopping')}${cell('Monitoring', watch, 'shopping')}${cell('Bills due', bills, 'expenses')}${cell('Reminders', rems, 'reminders')}</div></section>`;
+  }
+
   function render() {
     const root = $('view-home'); if (!root) return;
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
-    if (!window.UI.setHTML(root, `<div class="home-page">${heroHtml(mine, today, now)}${weekHtml(mine, today)}${actionsHtml()}${window.FoodView?.homeCardHtml?.() || ''}${window.HolidayView?.homeCardHtml?.() || ''}${window.LifeView?.homeHtml?.() || ''}${duesHtml(today)}${recentExpensesHtml()}${upcomingHtml(today, now)}${overviewHtml()}</div>`)) return;
+    if (!window.UI.setHTML(root, `<div class="home-page">${heroHtml(mine, today, now)}${focusHtml(today)}${duesHtml(today)}${upcomingHtml(today, now)}${weekHtml(mine, today)}${actionsHtml()}${window.FoodView?.homeCardHtml?.() || ''}${window.HolidayView?.homeCardHtml?.() || ''}${window.LifeView?.homeHtml?.() || ''}${recentExpensesHtml()}${overviewHtml()}</div>`)) return;
     // Cache Today (scoped, wiped on sign-out) so reopening paints instantly.
     try { localStorage.setItem(`couple_pwa_${window.DB.currentUser?.id || 'guest'}_${window.DB.currentHouseholdId || 'unassigned'}_today_cache`,
       JSON.stringify({ at: Date.now(), html: root.innerHTML.slice(0, 200000) })); } catch (_) {}

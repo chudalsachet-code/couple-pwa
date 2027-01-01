@@ -35,7 +35,7 @@ test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v209', () =>
   assert.match(read('index.html'), /js\/holiday\.js/);
   assert.match(read('js/home.js'), /HolidayView\?\.homeCardHtml/);
   const js = read('js/holiday.js');
-  assert.match(js, /dynamic-processor/);
+  assert.match(js, /AIClient\.callJson/);
   assert.match(js, /Region\?\.holidays/);
   assert.match(js, /listShifts/);
   assert.match(js, /saveReminder/);
@@ -44,7 +44,7 @@ test('wiring: More menu, Home card, AI proxy, save/remind/event, SW v209', () =>
   assert.match(js, /Not Muse personally/);
   for (const v of ['Beach', 'City', 'Nature', 'Relax', 'Food']) assert.match(js, new RegExp(v));
   assert.match(read('sw.js'), /holiday\.js/);
-  assert.match(read('sw.js'), /couple-pwa-v234/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v234'/);
+  assert.match(read('sw.js'), /couple-pwa-v235/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v235'/);
   assert.match(read('themes.css'), /v176: Holiday ideas/);
 });

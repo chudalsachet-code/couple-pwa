@@ -92,28 +92,10 @@
   }
 
   async function ideasAI() {
-    if (!window.APP_CONFIG?.AI_PROXY_ENABLED) throw new Error('AI off');
-    const session = await window.supabaseClient?.auth?.getSession?.();
-    const token = session?.data?.session?.access_token;
-    if (!token) throw new Error('Sign in again');
     const hol = state.holidays.map(h => `${h.name} ${h.date}`).join('; ') || 'none known';
     const free = state.free.map(f => `${f.start} to ${f.end} (${f.days} days)`).join('; ') || 'unknown';
     const prompt = `Suggest exactly 3 holiday ideas for a couple living in Victoria, Australia (Nepal trips welcome for longer breaks). Vibe: ${state.vibe}. Budget for two: ${state.budget} AUD. Upcoming public holidays: ${hol}. Their free days from roster: ${free}. Reply ONLY JSON array: [{"title":"place","why":"one short sentence","when":"best timing using the dates above","cost":"approx AUD for two"}]. No booking links, no invented prices as exact.`;
-    const res = await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/dynamic-processor`, {
-      method: 'POST',
-      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: window.APP_CONFIG.SUPABASE_ANON_KEY },
-      body: JSON.stringify({
-        model: 'gemini-3.5-flash-lite',
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        systemInstruction: { parts: [{ text: 'You suggest holiday ideas. Reply JSON only.' }] },
-        generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
-      }),
-    });
-    if (!res.ok) throw new Error('AI failed');
-    const data = await res.json().catch(() => ({}));
-    const raw = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    const arr = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1));
+    const arr = await window.AIClient.callJson({ parts: [{ text: prompt }], system: 'You suggest holiday ideas. Reply JSON only.', temperature: 0.7, maxOutputTokens: 600 });
     const ideas = (Array.isArray(arr) ? arr : []).slice(0, 3)
       .map(i => ({ title: String(i.title || '').slice(0, 80), why: String(i.why || '').slice(0, 180), when: String(i.when || '').slice(0, 120), cost: String(i.cost || '').slice(0, 60) }))
       .filter(i => i.title);
