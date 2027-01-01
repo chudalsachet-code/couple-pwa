@@ -283,7 +283,7 @@
       if (grid) grid.after(slot); else page.prepend(slot); }
     slot.innerHTML = html;
     slot.querySelectorAll('[data-rd-go]').forEach(b => b.onclick = () =>
-      document.querySelector(`.nav-item[data-tab="${b.dataset.rdGo}"]`)?.click());
+      (window.AppNav?.go?window.AppNav.go(b.dataset.rdGo):document.querySelector(`.nav-item[data-tab="${b.dataset.rdGo}"]`)?.click()));
     const ok = slot.querySelector('[data-rd-activity-ok]');
     if (ok) ok.onclick = () => { const pp = prefs();
       const latest = partnerActivity(data.history, window.DB?.currentPersonName, 1)[0];

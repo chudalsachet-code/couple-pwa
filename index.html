@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="./redesign.css" />
   <link rel="stylesheet" href="./material-themes.css" />
   <link rel="stylesheet" href="./desktop-shell.css" media="(min-width: 700px)" />
+  <link rel="stylesheet" href="./phase1.css" />
   <script src="./js/ui.js"></script>
 </head>
 
@@ -97,7 +98,7 @@
           aria-label="Refresh"><span class="refresh-ico" data-icon="refresh"></span><span
             class="refresh-text">Refresh</span></button>
         <details class="header-more-menu">
-          <summary aria-label="More options" title="More options"><span data-icon="more"></span></summary>
+          <summary class="more-avatar" aria-label="More and profile" title="More"><span data-more-initial>S</span></summary>
           <div class="header-more-popover">
             <div class="more-group">Money</div>
             <button type="button" class="header-menu-item" data-life-open="receipt"><span data-icon="sparkle"></span><span>Receipt scan</span></button>
@@ -127,7 +128,7 @@
             <button type="button" class="header-menu-item" data-open-history><span data-icon="history"></span><span>History</span></button>
             <button type="button" class="header-menu-item" data-open-labels><span data-icon="tag"></span><span>Edit labels</span></button>
             <button type="button" class="header-menu-item" data-create-household-invite><span data-icon="users"></span><span>Invite to this household</span></button>
-            <button type="button" class="header-menu-item theme-row" data-open-themes><span>Theme</span><span class="theme-current" data-theme-name>Patro Crimson</span><span class="theme-chev" aria-hidden="true">›</span></button>
+            <button type="button" class="header-menu-item theme-row" data-open-themes><span>Appearance</span><span class="theme-current" data-theme-name>Teal · Liquid Glass</span><span class="theme-chev" aria-hidden="true">›</span></button>
             <label class="theme-switch"><span>Dark mode</span><input type="checkbox" role="switch" data-theme-toggle aria-label="Dark mode" /></label>
             <label class="theme-switch"><span>Show BS dates</span><input type="checkbox" role="switch" data-bs-toggle aria-label="Show BS dates" /></label>
             <button type="button" class="header-menu-item" data-open-profile><span data-icon="users"></span><span>Profile</span></button>
@@ -168,19 +169,12 @@
     <section id="view-reminders" aria-label="Reminders" class="tab-view hidden"></section>
     <section id="view-admin" aria-label="Admin" class="tab-view hidden"></section>
 
-    <nav class="bottom-nav bottom-nav-6" aria-label="Main navigation">
-      <button class="nav-item active" data-tab="home" type="button" aria-current="page"><span class="nav-ico" data-icon="home"
-          aria-hidden="true"></span><span>Today</span></button>
-      <button class="nav-item" data-tab="roster" type="button"><span class="nav-ico" data-icon="calendar"
-          aria-hidden="true"></span><span>Roster</span></button>
-      <button class="nav-item" data-tab="pay" type="button"><span class="nav-ico" data-icon="pay"
-          aria-hidden="true"></span><span>Pay</span></button>
-      <button class="nav-item" data-tab="shopping" type="button"><span class="nav-ico" data-icon="cart"
-          aria-hidden="true"></span><span>Shop</span></button>
-      <button class="nav-item" data-tab="expenses" type="button"><span class="nav-ico" data-icon="wallet"
-          aria-hidden="true"></span><span>Bills</span></button>
-      <button class="nav-item" data-tab="reminders" type="button"><span class="nav-ico" data-icon="bell"
-          aria-hidden="true"></span><span>Alerts</span></button>
+    <nav class="bottom-nav bottom-nav-6 phase1-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="home" data-shell="today" type="button" aria-current="page"><span class="nav-ico" data-icon="home" aria-hidden="true"></span><span>Today</span></button>
+      <button class="nav-item" data-tab="roster" data-shell="roster" type="button"><span class="nav-ico" data-icon="calendar" aria-hidden="true"></span><span>Roster</span></button>
+      <button class="nav-item nav-quick" data-quick-add type="button" aria-label="Quick add"><span class="nav-quick-plus" aria-hidden="true">+</span><span>Add</span></button>
+      <button class="nav-item" data-tab="expenses" data-shell="money" type="button"><span class="nav-ico" data-icon="wallet" aria-hidden="true"></span><span>Money</span></button>
+      <button class="nav-item" data-tab="shopping" data-shell="life" type="button"><span class="nav-ico" data-icon="cart" aria-hidden="true"></span><span>Life</span></button>
     </nav>
     <div id="ai-widget-root" class="ai-widget-root" aria-live="off">
       <button id="ai-widget-launcher" class="ai-widget-launcher" type="button" aria-label="Open AI assistant"
@@ -238,6 +232,7 @@
   <script src="./js/app.js"></script>
   <script src="./js/redesign.js"></script>
   <script src="./js/premium.js"></script>
+  <script src="./js/phase1.js"></script>
 </body>
 
 </html>

@@ -73,67 +73,94 @@
     { id: 'claymorphism', name: 'Claymorphism', note: 'Material · puffy playful', sw: ['#FFF0E6', '#E85D3D', '#FFFFFF'], bg: ['#FFF0E6', '#261612'] },
     { id: 'ios', name: 'iOS Native Glass', sw: ['#F2F2F7', '#0066D6', '#30D158'], bg: ['#F2F2F7', '#000000'] }
   ];
-  // One-time: Patro Crimson becomes the default (user can switch back in the picker).
-  try {
-    if (localStorage.getItem('couple_pwa_palette_v2') !== 'patro-default') {
-      localStorage.setItem(PALETTE_KEY, 'patro');
-      localStorage.setItem('couple_pwa_palette_v2', 'patro-default');
+  /* v240 Phase 1: Colour x Design x Mode, independent.
+     Colour = palette, Design = morphism depth, Mode = light/dark/system
+     (data-theme stays the resolved light/dark every legacy sheet keys on;
+     design rides data-design + data-palette for the material layer). */
+  const COLORS=[
+    {id:'crimson',name:'Crimson',sw:'#B3123F',bg:['#FBF0EE','#170A10']},
+    {id:'teal',name:'Teal',sw:'#0F766E',bg:['#E6F4F1','#071816']},
+    {id:'indigo',name:'Indigo',sw:'#4338CA',bg:['#EEF0FF','#0D0D24']},
+    {id:'amber',name:'Amber',sw:'#B45309',bg:['#FFF6E5','#1E1305']},
+    {id:'rose',name:'Rose',sw:'#BE185D',bg:['#FFF0F5','#1E0A14']}];
+  const DESIGNS=[
+    {id:'claymorphism',name:'Clay',note:'Puffy, playful'},
+    {id:'liquid-glass',name:'Liquid Glass',note:'Glossy, fluid'},
+    {id:'glassmorphism',name:'Glass',note:'Frosted, calm'},
+    {id:'neumorphism',name:'Neumorphism',note:'Soft pressed'},
+    {id:'skeuomorphism',name:'Skeuomorphism',note:'Physical depth'},
+    {id:'spatial-ui',name:'Spatial',note:'Floating planes'}];
+  const LEGACY_MAP={patro:['crimson','claymorphism'],sunlit:['amber','claymorphism'],terracotta:['amber','claymorphism'],kyoto:['crimson','skeuomorphism'],scrapbook:['amber','claymorphism'],contrast:['crimson','spatial-ui'],glass:['teal','glassmorphism'],coastal:['teal','glassmorphism'],botanical:['teal','claymorphism'],porch:['indigo','spatial-ui'],alpine:['indigo','spatial-ui'],ios:['indigo','liquid-glass'],midnight:['indigo','spatial-ui'],neumorphism:['indigo','neumorphism'],glassmorphism:['teal','glassmorphism'],skeuomorphism:['amber','skeuomorphism'],'liquid-glass':['teal','liquid-glass'],'spatial-ui':['indigo','spatial-ui'],claymorphism:['crimson','claymorphism']};
+  const COLOR_KEY='couple_pwa_color',DESIGN_KEY='couple_pwa_design';
+  try{
+    if(!localStorage.getItem(COLOR_KEY)||!localStorage.getItem(DESIGN_KEY)){
+      const legacy=localStorage.getItem(PALETTE_KEY);
+      const mapped=legacy&&LEGACY_MAP[legacy];
+      // Existing users keep a sensible mapping; brand-new = Teal + Liquid.
+      localStorage.setItem(COLOR_KEY,mapped?mapped[0]:'teal');
+      localStorage.setItem(DESIGN_KEY,mapped?mapped[1]:'liquid-glass');
     }
-  } catch (_) {}
-  const palette = () => {
-    try { const v = localStorage.getItem(PALETTE_KEY); return PALETTES.find(t => t.id === v) || PALETTES[0]; }
-    catch (_) { return PALETTES[0]; }
-  };
-  function applyPalette() {
-    const t = palette();
-    root.dataset.palette = t.id;
-    const dark = root.dataset.theme === 'dark' || t.id === 'midnight';
-    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? t.bg[1] : t.bg[0]));
-    document.querySelectorAll('[data-theme-name]').forEach(el => { el.textContent = t.name; });
-    return t;
+  }catch(_){}
+  const pick=(key,list,fallback)=>{try{const v=localStorage.getItem(key);return list.find(x=>x.id===v)||list.find(x=>x.id===fallback)}catch(_){return list.find(x=>x.id===fallback)}};
+  const colorChoice=()=>pick(COLOR_KEY,COLORS,'teal');
+  const designChoice=()=>pick(DESIGN_KEY,DESIGNS,'liquid-glass');
+  const palette=()=>PALETTES.find(t=>t.id===designChoice().id)||PALETTES[0];
+  function applyPalette(){
+    const c=colorChoice(),d=designChoice();
+    root.dataset.color=c.id;root.dataset.design=d.id;root.dataset.palette=d.id;
+    const dark=root.dataset.theme==='dark';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',dark?c.bg[1]:c.bg[0]));
+    document.querySelectorAll('[data-theme-name]').forEach(el=>{el.textContent=`${c.name} · ${d.name}`});
+    return palette();
   }
-  function setPalette(id) {
-    if (!PALETTES.some(t => t.id === id)) return palette();
-    try { localStorage.setItem(PALETTE_KEY, id); } catch (_) {}
+  function setPalette(id){ // legacy callers: a design id sets design only
+    if(DESIGNS.some(d=>d.id===id)){try{localStorage.setItem(DESIGN_KEY,id)}catch(_){}}
     return applyPalette();
   }
-  // Cross-fade a colour change. View Transitions where Safari has them (18+),
-  // a short CSS colour transition on iOS 16/17, nothing with reduced motion.
-  let fadeTimer = null;
-  function crossFade(change) { return change(); }
-  // Theme picker: bottom sheet of swatch cards, applies instantly.
-  function openThemeSheet() {
+  function setAppearance(patch){
+    try{
+      if(patch.color&&COLORS.some(c=>c.id===patch.color))localStorage.setItem(COLOR_KEY,patch.color);
+      if(patch.design&&DESIGNS.some(d=>d.id===patch.design))localStorage.setItem(DESIGN_KEY,patch.design);
+      if(patch.mode&&['light','dark','system'].includes(patch.mode))localStorage.setItem(THEME_KEY,patch.mode);
+    }catch(_){}
+    applyTheme();
+    return {color:colorChoice().id,design:designChoice().id,mode:modeChoice()};
+  }
+  let fadeTimer=null;
+  function crossFade(change){return change()}
+  function openThemeSheet(){
     document.querySelector('.theme-sheet-backdrop')?.remove();
-    const back = document.createElement('div');
-    back.className = 'theme-sheet-backdrop';
-    const current = palette().id;
-    back.innerHTML = '<div class="theme-sheet" role="dialog" aria-modal="true" aria-label="Choose theme">' +
-      '<h3>Theme</h3><p class="theme-sub">Tap to apply. Dark mode still works with every theme.</p>' +
-      '<div class="theme-grid" role="radiogroup" aria-label="Theme">' +
-      PALETTES.map(t => `<button type="button" class="theme-card" role="radio" aria-checked="${t.id === current}" data-palette-pick="${t.id}">` +
-        `<span class="theme-swatches">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>` +
-        `<strong>${t.name}</strong>${t.note ? `<small>${t.note}</small>` : ''}<span class="theme-check" aria-hidden="true">✓</span></button>`).join('') +
-      '</div></div>';
-    const done = () => { document.removeEventListener('keydown', key, true); spatialClose(back, () => back.remove()); };
-    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
-    back.addEventListener('click', (e) => {
-      const pick = e.target.closest('[data-palette-pick]');
-      if (pick) {
-        crossFade(() => setPalette(pick.dataset.palettePick));
-        back.querySelectorAll('[data-palette-pick]').forEach(c => c.setAttribute('aria-checked', String(c === pick)));
-        setTimeout(done, 350);
-      } else if (e.target === back) done();
+    const back=document.createElement('div');back.className='theme-sheet-backdrop';
+    const section=(title,items,attr,current,render)=>`<h4 class="appearance-h">${title}</h4><div class="theme-grid appearance-grid" role="radiogroup" aria-label="${title}">`+
+      items.map(t=>`<button type="button" class="theme-card" role="radio" aria-checked="${t.id===current}" ${attr}="${t.id}">${render(t)}<strong>${t.name}</strong>${t.note?`<small>${t.note}</small>`:''}<span class="theme-check" aria-hidden="true">✓</span></button>`).join('')+'</div>';
+    const render=()=>{
+      back.innerHTML='<div class="theme-sheet appearance-sheet" role="dialog" aria-modal="true" aria-label="Appearance"><h3>Appearance</h3>'+
+      '<p class="theme-sub">Colour, design and mode mix freely.</p>'+
+      `<p class="appearance-preview">${colorChoice().name} · ${designChoice().name} · ${modeChoice()[0].toUpperCase()+modeChoice().slice(1)}</p>`+
+      section('Colour',COLORS,'data-color-pick',colorChoice().id,t=>`<span class="theme-swatches"><i style="background:${t.sw}"></i></span>`)+
+      section('Design',DESIGNS,'data-design-pick',designChoice().id,t=>`<span class="design-tile design-tile--${t.id}" aria-hidden="true"></span>`)+
+      section('Mode',[{id:'light',name:'Light'},{id:'dark',name:'Dark'},{id:'system',name:'System'}],'data-mode-pick',modeChoice(),()=>'<span class="design-tile" aria-hidden="true"></span>')+
+      '</div>';
+    };
+    render();
+    const done=()=>{document.removeEventListener('keydown',key,true);spatialClose(back,()=>back.remove())};
+    const key=e=>{if(e.key==='Escape'){e.stopPropagation();done()}};
+    back.addEventListener('click',e=>{
+      const c=e.target.closest('[data-color-pick]'),d=e.target.closest('[data-design-pick]'),m=e.target.closest('[data-mode-pick]');
+      if(c||d||m){setAppearance({color:c?.dataset.colorPick,design:d?.dataset.designPick,mode:m?.dataset.modePick});render()}
+      else if(e.target===back)done();
     });
-    document.addEventListener('keydown', key, true);
+    document.addEventListener('keydown',key,true);
     document.body.appendChild(back);
-    back.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+    back.querySelector('[aria-checked="true"]')?.focus({preventScroll:true});
   }
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-open-themes]')) openThemeSheet();
   });
   const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
-  const stored = () => { try { const v = localStorage.getItem(THEME_KEY); return v === 'dark' || v === 'light' ? v : null; } catch (_) { return null; } };
+  const modeChoice = () => { try { const v = localStorage.getItem(THEME_KEY); return ['dark','light','system'].includes(v) ? v : 'system'; } catch (_) { return 'system'; } };
+  const stored = () => { const v = modeChoice(); return v === 'system' ? null : v; };
 
   function applyTheme() {
     const theme = stored() || (system.matches ? 'dark' : 'light');
@@ -1395,5 +1422,6 @@
       else if (n === 0 && 'clearAppBadge' in navigator) navigator.clearAppBadge()?.catch?.(() => {});
     } catch {}
   }
+  window.Appearance = { COLORS, DESIGNS, set: setAppearance, get: () => ({ color: colorChoice().id, design: designChoice().id, mode: modeChoice() }), open: openThemeSheet };
   window.UI = { expenseSymbol, updateAppBadge, setHTML, toggleAmounts, setAmountsHidden, amountsHidden: () => amountsHidden,  refreshSlidePills, pillAnimating: () => performance.now() < navPillMovingUntil, applyTheme, applyPalette, setPalette, openThemeSheet, palettes: PALETTES, onColor, companyVars, confirm: confirmSheet, notify, sheet, setOpen, isOpen, closeAllSheets, syncLock, popFrom, spatialClose, shakeField, shakeFields, swipeDelete: { OPEN_X: SWIPE_OPEN_X, swipeOffset, swipeRelease, closeAll: closeSwipe, refresh: enhanceSwipeRows } };
 })();

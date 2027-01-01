@@ -15,7 +15,7 @@ const HINTS={
  expenses:['Tap Add transaction for bills and spending.','Got it'],
  shopping:['Add items here. Chores and pantry are below.','Got it'],
  reminders:['Reminders, documents and car dates live here.','Got it']};
-function go(tab){document.querySelector(`[data-tab="${tab}"]`)?.click()}
+function go(tab){if(window.AppNav?.go)window.AppNav.go(tab);else document.querySelector(`[data-tab="${tab}"]`)?.click()}
 function close(){const d=document.querySelector('.rd-sheet'),s=document.querySelector('.rd-scrim');if(!d){s?.remove();return}if(window.UI?.spatialClose)window.UI.spatialClose(d,()=>{d.remove();s?.remove()});else{d.remove();s?.remove()}}
 function sheet(title,sub,body){
  close();const s=document.createElement('div');s.className='rd-scrim';s.onclick=close;
@@ -199,7 +199,7 @@ function deskShell(){
   }catch(e){}})();
   const clickMore=sel=>()=>document.querySelector('.header-more-popover '+sel)?.click();
   const groups=[['Money',[['Savings goals','[data-life-open="goals"]'],['Budget limits','[data-life-open="budgets"]'],['Receipt scan','[data-life-open="receipt"]'],['Voice add','[data-life-open="voice"]'],['Payslip check','[data-life-open="payslip"]'],['Price watch','[data-life-open="prices"]'],['Money borrowed','[data-life-open="borrowed"]']]],
-   ['Home',[['Food & calories','[data-open-food]'],['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Documents','[data-life-open="docs"]'],['Meal planner','[data-life-open="meals"]'],['Car','[data-life-open="car"]'],['Roster photo','[data-life-open="rosterphoto"]'],['Free days','[data-life-open="free"]']]],
+   ['Life',[['Food & calories','[data-open-food]'],['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Documents','[data-life-open="docs"]'],['Meal planner','[data-life-open="meals"]'],['Car','[data-life-open="car"]'],['Roster photo','[data-life-open="rosterphoto"]'],['Free days','[data-life-open="free"]']]],
    ['Fun',[['Our 2027 💛','[data-life-open="year2027"]'],['Daily Duel ⚔️','[data-life-open="duel"]'],['Date ideas','[data-life-open="dates"]'],['Holiday ideas','[data-open-holiday]'],['Anniversary & gifts','[data-life-open="gifts"]']]],
    ['Settings',[['AI assistant','[data-open-ai]'],['History','[data-open-history]'],['Edit labels','[data-open-labels]'],['Invite','[data-create-household-invite]'],['Theme','[data-open-themes]'],['Profile','[data-open-profile]'],['Admin','[data-open-owner]'],['Export','[data-open-export]'],['Log out','#logout-btn']]]];
   const wrap=el('div','desk-groups','');
@@ -254,7 +254,7 @@ function init(){
   mk('Help / tour',help,'rdHelp');mk('Search',search,'rdSearch');
  }
  // Clearer first-use labels, ids/data-tab untouched.
- const labels={home:'Today',pay:'Pay',expenses:'Bills'};
+ const labels={home:'Today',expenses:'Money',shopping:'Life'};
  Object.entries(labels).forEach(([tab,label])=>{const el=document.querySelector(`[data-tab="${tab}"] span:last-child`);if(el)el.textContent=label});
  hints();
  // v228 perf: was hints() on EVERY DOM mutation batch (6 view queries +

@@ -17,9 +17,8 @@ test('header titles are one short word and header never wraps', () => {
   assert.match(css, /\.app-header h2 \{[^}]*white-space: nowrap/);
   assert.match(css, /\.app-header h2 \{[^}]*text-overflow: ellipsis/);
   const html = read('index.html');
-  assert.match(html, /<span>Shop<\/span>/);
-  assert.match(html, /<span>Alerts<\/span>/);
-  assert.match(html, /<span>Bills<\/span>/);
+  assert.match(html, /<span>Money<\/span>/);
+  assert.match(html, /<span>Life<\/span>/);
 });
 
 test('bills cards are minimal rows with actions on tap', () => {
@@ -60,7 +59,7 @@ test('Robot peeks behind bottom menu, smiles, blinks every 5s', () => {
 });
 
 test('mobile layer precached, cache bumped', () => {
-  assert.match(read('sw.js'), /couple-pwa-v239/);
+  assert.match(read('sw.js'), /couple-pwa-v240/);
   assert.match(read('sw.js'), /\.\/mobile\.css/);
   assert.ok(read('index.html').indexOf('mobile.css') > read('index.html').indexOf('ios.css'));
 });

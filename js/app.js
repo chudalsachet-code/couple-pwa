@@ -249,6 +249,7 @@
     $('app-screen')?.classList.toggle('hidden', !loggedIn);
   }
 
+  window.AppNav = { go: (tab) => switchTab(tab), get current() { return currentTab; } };
   async function switchTab(tab) {
     try { await switchTabInner(tab); } catch (err) {
       console.error('Could not open tab:', err);

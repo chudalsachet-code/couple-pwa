@@ -28,4 +28,4 @@ test('db layer queue + UI wiring, nav stays 6',()=>{
  for(const x of [/fetchTodayDashboard/,/saveChore/,/saveMonitor/,/saveDateSpot/,/snoozeReminder/,/idempotencyKey/])assert.match(db,x);
  for(const x of [/Bills & dues/,/Essential reminders/,/Cleaning & chores/,/Monitoring/,/Pick for me/,/Next up/,/Mark visited/,/Weather fit/])assert.match(life,x);
  assert.match(home,/todaySectionsHtml/);assert.match(idx,/today-spots\.js/);
- assert.equal((idx.match(/class="nav-item/g)||[]).length,6);});
+ assert.equal((idx.match(/class="nav-item/g)||[]).length,5);});

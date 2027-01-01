@@ -17,11 +17,11 @@ test('bento home reorder hide pulse weather',()=>{
  for(const s of ['bento-grid','data-bento-move','data-bento-hide','Shared pulse','sync-dot','data-wx-chip','BENTO_KEY'])assert.ok(home.includes(s)||css.includes(s),s);
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/bento-in/);
 });
-test('AI dock chips, nav stays 6, Patro default, v239',()=>{
+test('AI dock chips, nav stays 6, Patro default, v240',()=>{
  const ai=read('js/ai.js'),css=read('ai.css'),idx=read('index.html');
  for(const q of ["What's due today?",'Add a chore','Pick a date spot',"Who's working tomorrow?"])assert.ok(ai.includes(q),q);
  assert.match(css,/ai-breathe/);assert.doesNotMatch(css,/backdrop-filter/);
- assert.equal((idx.match(/class="nav-item/g)||[]).length>=6,true);
+ assert.equal((idx.match(/class="nav-item/g)||[]).length,5);
  assert.match(read('js/ui.js'),/id: 'patro', name: 'Patro Crimson'/);
- assert.match(read('sw.js'),/couple-pwa-v239/);
+ assert.match(read('sw.js'),/couple-pwa-v240/);
 });

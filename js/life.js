@@ -992,7 +992,7 @@
   });
   function openSection(tab, sec) {
     if (sec) mutate(d => { d.open[sec] = true; });
-    document.querySelector(`.nav-item[data-tab="${tab}"]`)?.click();
+    if(window.AppNav?.go)window.AppNav.go(tab);else document.querySelector(`.nav-item[data-tab="${tab}"]`)?.click();
     setTimeout(() => { document.querySelector(`[data-life-sec="${sec}"]`)?.scrollIntoView({ block: 'start' }); }, 350); // v228: tab render already drew it; was a duplicate refresh
   }
   async function fillWeekly(root) {

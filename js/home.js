@@ -249,7 +249,7 @@
       else if (button.dataset.eventId) window.RosterView?.openEdit?.(button.dataset.eventDate || date, button.dataset.eventId);
       else if (date) window.RosterView?.goTo?.(date);
       // No auto-focus: the keyboard opens only when they tap into a field.
-      document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();
+      if(window.AppNav?.go)window.AppNav.go(go);else document.querySelector(`.nav-item[data-tab="${go}"]`)?.click();
     }));
     root.querySelectorAll('[data-pay-due]').forEach(button=>button.addEventListener('click',async()=>{
       const item=state.recurring?.find(x=>x.id===button.dataset.payDue); if(!item || button.disabled)return;

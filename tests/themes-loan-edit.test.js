@@ -17,22 +17,22 @@ test('themes: 12 choices, Patro first/default, row above Dark mode, picker sheet
   // Theme row sits just above the Dark mode switch in the More menu
   assert.ok(html.indexOf('data-open-themes') > -1);
   assert.ok(html.indexOf('data-open-themes') < html.indexOf('data-theme-toggle'));
-  assert.match(html, /data-theme-name>Patro Crimson/);
-  assert.match(ui, /couple_pwa_palette_v2/);
+  assert.match(html, /data-theme-name>/);
+  assert.match(ui, /LEGACY_MAP/);
   assert.ok(ui.indexOf("'patro'") < ui.indexOf("'sunlit'"), 'patro first in picker');
   // themes.css loads after sunlit.css; in SW shell; current cache
   assert.ok(html.indexOf('themes.css') > html.indexOf('sunlit.css'));
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v239/);
+  assert.match(sw, /couple-pwa-v240/);
   assert.match(sw, /'\.\/themes\.css'/);
   // persistence + instant apply + sheet dismiss
   assert.match(ui, /couple_pwa_palette/);
-  assert.match(ui, /localStorage\.setItem\(PALETTE_KEY, id\)/);
-  assert.match(ui, /root\.dataset\.palette = t\.id/);
+  assert.match(ui, /localStorage\.setItem\(DESIGN_KEY,id\)/);
+  assert.match(ui, /root\.dataset\.palette=d\.id/);
   assert.match(ui, /theme-sheet-backdrop/);
-  assert.match(ui, /data-palette-pick/);
+  assert.match(ui, /data-color-pick/);assert.match(ui, /data-design-pick/);
   assert.match(ui, /e\.key === 'Escape'/);
-  assert.match(ui, /setTimeout\(done, 350\)/);
+  assert.match(ui, /appearance-sheet/);
   // Midnight is dark in both modes; iOS glass frosts bars; scrapbook stickers tilt
   assert.match(css, /data-palette="midnight"\], :root\[data-palette="midnight"\]\[data-theme="dark"\]/);
   assert.match(css, /--sun-paper:#000000/);

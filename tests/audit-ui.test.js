@@ -18,7 +18,9 @@ test('audit: cascade order preserved, Patro default, robot picker one row at end
   const order = CSS.map(f => html.indexOf(`./${f}`));
   assert.ok(order.every(i => i > -1), 'every stylesheet linked');
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'themes.css loads last');
-  assert.match(html, /data-theme-name>Patro Crimson/, 'Patro stays the default theme');
+  assert.ok(/data-theme-name>Teal · Liquid Glass/.test(html)
+    && /patro:\['crimson','claymorphism'\]/.test(read('js/ui.js')),
+  'Phase 1 defaults to Teal + Liquid Glass; legacy Patro maps to Crimson + Clay');
   // One systematic row of 4 robots (sunlit.css, after mobile.css) ...
   assert.match(read('sunlit.css'), /\.bot-picker \{\s*display: grid;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   // ... at the very end of the More menu, after Log out.

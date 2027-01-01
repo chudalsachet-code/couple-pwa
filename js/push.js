@@ -14,7 +14,7 @@
         const tab = new URL(detail.url || '', location.href).searchParams.get('tab');
         const map = { reminders: 'alerts', home: 'home' };
         const target = map[tab] || tab;
-        if (target && target !== 'household') document.querySelector(`[data-tab="${target}"]`)?.click();
+        if (target && target !== 'household') if(window.AppNav?.go)window.AppNav.go(target);else document.querySelector(`[data-tab="${target}"]`)?.click();
       } catch (_) {}
     });
   }

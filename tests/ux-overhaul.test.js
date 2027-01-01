@@ -10,7 +10,7 @@ test('mobile theme is loaded last and precached with a bumped cache', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('mobile.css') > html.indexOf('ios.css'), 'mobile.css must load after ios.css (incl. merged luxe layer)');
   const sw = read('sw.js');
-  assert.match(sw, /couple-pwa-v239/);
+  assert.match(sw, /couple-pwa-v240/);
   assert.match(sw, /\.\/mobile\.css/);
   assert.ok(fs.existsSync(path.join(root, 'mobile.css')));
 });
@@ -20,7 +20,7 @@ test('bills terminology: Regular bills vs Everyday spending, Money lent', () => 
   for (const term of ['Regular bills', 'Everyday', 'Fixed', 'Varies', 'Money lent', 'Repeats'])
     assert.ok(js.includes(term), `missing term: ${term}`);
   assert.doesNotMatch(js, />Cadence</);
-  assert.match(read('index.html'), /<span>Bills<\/span>/);
+  assert.match(read('index.html'), /<span>Money<\/span>/);
 });
 
 test('loan section toggle flips both ways with aria-expanded', () => {
