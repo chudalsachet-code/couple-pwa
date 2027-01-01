@@ -205,12 +205,13 @@
   function focusHtml(today) {
     const life = window.LifeView?.load?.() || {};
     const chores = (life.chores || []).filter(c => c.doneOn !== today).length;
-    const watch = [...(life.pantry || []), ...(life.docs || [])].filter(x => x.expiry && x.expiry <= plusDays(today, 14)).length;
+    const watch = [...(life.monitors || []).filter(m => (m.nextCheckDate || today) <= today || (m.lastStatus || 'ok') !== 'ok'), ...(life.pantry || []), ...(life.docs || [])].filter(x => x.expiry && x.expiry <= plusDays(today, 14)).length;
     const bills = (state.recurring || []).filter(x => x.next_due && x.next_due <= plusDays(today, 7)).length;
     const rems = (state.reminders || []).filter(r => !r.done && String(r.remind_at || '').slice(0, 10) <= plusDays(today, 7)).length;
     const cell = (label, n, go) => `<button type="button" class="hm-focus-cell" data-go="${go}"><span>${label}</span><strong>${n}</strong></button>`;
     return `<section class="hm-card hm-focus-card"><div class="hm-card-head"><h2>Today's home focus</h2></div>
-      <div class="hm-focus-grid">${cell('Cleaning', chores, 'shopping')}${cell('Monitoring', watch, 'shopping')}${cell('Bills due', bills, 'expenses')}${cell('Reminders', rems, 'reminders')}</div></section>`;
+      <div class="hm-focus-grid">${cell('Cleaning', chores, 'shopping')}${cell('Monitoring', watch, 'shopping')}${cell('Bills due', bills, 'expenses')}${cell('Reminders', rems, 'reminders')}</div>
+      ${window.LifeView?.todaySectionsHtml?.({ bills: state.recurring || [], reminders: state.reminders || [] }) || ''}</section>`;
   }
 
   function render() {

@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
-test('v235 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v235/);assert.match(read('js/account.js'),/APP_VERSION = 'v235'/);});
+test('v236 version pins',()=>{assert.match(read('sw.js'),/couple-pwa-v236/);assert.match(read('js/account.js'),/APP_VERSION = 'v236'/);});
 test('PR107-109 fixes restored',()=>{
  assert.match(read('js/db.js'),/sessionStillAllowed/);
  assert.match(read('js/db.js'),/DUPLICATE_BILL/);
@@ -38,7 +38,7 @@ test('Today focus first, Date Spots, migration hardened',()=>{
  assert.ok(render.indexOf('focusHtml(today)')<render.indexOf('weekHtml(mine, today)'));
  assert.ok(render.indexOf('duesHtml(today)')<render.indexOf('weekHtml(mine, today)'));
  const life=read('js/life.js');
- for(const x of [/Our date spots/,/Want to go/,/data-spot-status/,/data-spot-del/,/Both free/,/https/])assert.match(life,x);
+ for(const x of [/Our date spots/,/idea/,/data-spot-status/,/data-spot-del/,/Both free/,/https/])assert.match(life,x);
  const sql=read('supabase/migrations/20270101120000_date_spots_and_household_tasks.sql');
  for(const x of [/date_spots/,/household_tasks/,/account_active_guard/,/revoke all .* from public, anon/,/map_url ~\* '\^https:/])assert.match(sql,x);
  assert.match(read('supabase/rollback/20270101120000_date_spots_and_household_tasks.down.sql'),/drop table if exists public\.date_spots/);

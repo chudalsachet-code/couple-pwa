@@ -676,7 +676,7 @@
     async sendQueued({ kind, op, id, data }) {
       // Fail closed on corrupt/future queue entries: an unknown kind/op must
       // never fall through to a delete on the wrong table.
-      const ALLOWED = { expenses: ['add', 'update'], categories: ['remember'], recurring: ['add', 'cover', 'pay'], shopping: ['add', 'toggle', 'delete'], reminders: ['add', 'toggle', 'delete'] };
+      const ALLOWED = { expenses: ['add', 'update'], categories: ['remember'], recurring: ['add', 'cover', 'pay'], shopping: ['add', 'toggle', 'delete'], reminders: ['add', 'toggle', 'delete'], chores: ['add','update','delete'], monitors: ['add','update','delete'], dateSpots: ['add','update','delete'] };
       if (!ALLOWED[kind]?.includes(op)) throw new Error(`Unsupported queued write: ${kind}/${op}`);
       if (kind === 'expenses') {
         // Queued writes replay as the signed-in user only: a new expense is
@@ -748,6 +748,14 @@
         }
         return;
       }
+      if (['chores','monitors','dateSpots'].includes(kind)) {
+        const t = { chores:'household_chores', monitors:'household_monitors', dateSpots:'household_date_spots' }[kind];
+        const rows2 = window.supabaseClient.from(t);
+        const q = op === 'add' ? rows2.upsert({ ...data, household_id: this.currentHouseholdId, created_by: this.currentUser.id })
+          : op === 'update' ? rows2.update({ ...data, updated_at: new Date().toISOString() }).eq('id', id).eq('household_id', this.currentHouseholdId)
+          : rows2.delete().eq('id', id).eq('household_id', this.currentHouseholdId);
+        const { error } = await q; if (error && error.code !== '23505') throw new Error(error.message); return;
+      }
       const table = kind === 'shopping' ? 'shopping_items' : 'reminders';
       const rows = window.supabaseClient.from(table);
       if (op === 'add') {
@@ -790,6 +798,46 @@
       try { return queue ? await queue.overlay(this.queueOwner(), kind, rows) : rows; } catch (_) { return rows; }
     },
 
+
+    // Today/Date Spots tables (optional migration; local-first fallback in life blob)
+    async _todayTable(kind, op, id, data) {
+      const t = { chores:'household_chores', monitors:'household_monitors', dateSpots:'household_date_spots' }[kind];
+      const client = window.supabaseClient; if (!client) return { local: true };
+      const household_id = await this.requireHousehold();
+      try {
+        const queued = await this.sendOrQueue({ kind, op, id, data, idempotencyKey: `${kind}:${op}:${id}` }, async () => {
+          const rows = client.from(t);
+          const q = op === 'add' ? rows.upsert({ ...data, id, household_id, created_by: this.currentUser.id })
+            : op === 'update' ? rows.update({ ...data, updated_at: new Date().toISOString() }).eq('id', id).eq('household_id', household_id)
+            : rows.delete().eq('id', id).eq('household_id', household_id);
+          const { error } = await q; if (error) throw error;
+        });
+        return { queued };
+      } catch (e) { if (/PGRST205|42P01/.test(e?.code||'') || /does not exist|schema cache/i.test(e?.message||'')) return { local: true }; throw e; }
+    },
+    async listTodayRows(kind) {
+      const t = { chores:'household_chores', monitors:'household_monitors', dateSpots:'household_date_spots' }[kind];
+      try { const { data, error } = await window.supabaseClient.from(t).select('*').eq('household_id', await this.requireHousehold());
+        if (error) throw error; return data || []; } catch (_) { return null; }
+    },
+    async saveChore(c) { return this._todayTable('chores', c._new ? 'add' : 'update', c.id, c); },
+    async deleteChore(id) { return this._todayTable('chores', 'delete', id, {}); },
+    async completeChoreRow(c, names, today) { const done = window.TodaySpots.completeChore(c, names, today);
+      await this._todayTable('chores', 'update', c.id, { last_done_at: new Date().toISOString(), next_due_date: done.nextDueDate }); return done; },
+    async saveMonitor(m) { return this._todayTable('monitors', m._new ? 'add' : 'update', m.id, m); },
+    async deleteMonitor(id) { return this._todayTable('monitors', 'delete', id, {}); },
+    async saveDateSpot(x) { return this._todayTable('dateSpots', x._new ? 'add' : 'update', x.id, x); },
+    async deleteDateSpot(id) { return this._todayTable('dateSpots', 'delete', id, {}); },
+    async fetchTodayDashboard(date) {
+      try { const { data, error } = await window.supabaseClient.rpc('get_today_dashboard',
+        { p_household_id: await this.requireHousehold(), p_date: date });
+        if (error) throw error; return data; } catch (_) { return null; }
+    },
+    async snoozeReminder(id, untilIso) {
+      const { error } = await window.supabaseClient.from('reminders')
+        .update({ remind_at: untilIso }).eq('id', id).eq('household_id', await this.requireHousehold());
+      if (error) throw new Error(error.message);
+    },
     async listHouseholdChatMessages() {
       const client = window.supabaseClient;
       if (!client) throw new Error('Supabase is not connected. Please sign in again.');

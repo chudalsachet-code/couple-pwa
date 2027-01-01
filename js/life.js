@@ -12,7 +12,7 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, dateSpots: [], removed: {}, pendingSync: false, syncAt: 0 });
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, dateSpots: [], monitors: [], todayFilters: { assignee: 'all', showCompletedToday: false }, removed: {}, pendingSync: false, syncAt: 0 });
   // v228 perf: parsed life blob cached in memory (was JSON.parse of the
   // whole blob per section per render, ~7x on Bills). Key-scoped so a
   // user/household switch never serves the previous scope.
@@ -78,6 +78,7 @@
     ((remote?.year2027?.goals)||[]).forEach(x=>{if(x?.id&&!yg.has(x.id))yg.set(x.id,x)});
     out.year2027={goals:[...yg.values()].filter(x=>!out.removed[goneKey('year2027',x.id)]?.gone),checkins:{...(remote?.year2027?.checkins||{}),...(local.year2027?.checkins||{})}};
     const ds=new Map(((local.dateSpots)||[]).map(x=>[x.id,x]));((remote?.dateSpots)||[]).forEach(x=>{if(x?.id&&(!ds.has(x.id)||(x.at||0)>(ds.get(x.id).at||0)))ds.set(x.id,x)});out.dateSpots=[...ds.values()].filter(x=>!out.removed[goneKey('dateSpots',x.id)]?.gone);
+    const ms=new Map(((local.monitors)||[]).map(x=>[x.id,x]));((remote?.monitors)||[]).forEach(x=>{if(x?.id&&(!ms.has(x.id)||(x.at||0)>(ms.get(x.id).at||0)))ms.set(x.id,x)});out.monitors=[...ms.values()].filter(x=>!out.removed[goneKey('monitors',x.id)]?.gone);
     return out;
   }
   let lastPullAt = 0, pullInFlight = null;
@@ -255,6 +256,41 @@
     return goals + budgets + borrowed + receipt + prices + voice;
   }
 
+
+  // ---- Today: 4 sections (bills/reminders/chores/monitors) ----
+  function todaySectionsHtml({ bills = [], reminders = [] } = {}) {
+    const d = load(), t = today(), f = { ...(d.todayFilters || {}), me: window.DB?.currentPersonName || '' };
+    const agg = window.TodaySpots ? window.TodaySpots.aggregateToday({ bills, reminders, chores: d.chores, monitors: d.monitors || [] }, t, f)
+      : { bills: [], reminders: [], cleaning: [], monitors: [] };
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const sec = (title, rows, empty) => `<div class="hm-today-sec"><h3>${title}</h3>${rows || `<p class="mini-empty">${empty}</p>`}</div>`;
+    const billRows = agg.bills.slice(0,5).map(b => row(`${b.isOverdue ? '⚠ ' : ''}${esc(b.title)}`, `${label(b.dueDate)} · ${money(b.amount)}`,
+      `<button type="button" class="btn-ghost" data-pay-due="${esc(b.id)}">Mark paid</button>`)).join('');
+    const remRows = agg.reminders.slice(0,5).map(r => row(esc(r.title), esc(String(r.dueAt).slice(0,16).replace('T',' ')),
+      `<button type="button" class="btn-ghost" data-today-snooze="${esc(r.id)}">Snooze</button>`)).join('');
+    const choreRows = agg.cleaning.slice(0,6).map(c => row(`${c.doneOn === t ? '✓ ' : ''}${esc(c.name || c.title)}`,
+      `${esc(c.area || 'Home')} · ${esc(c.who || c.assignee || 'Either')}${c.nextDueDate ? ' · due ' + label(c.nextDueDate) : ''}`,
+      `<button type="button" class="btn-ghost" data-life-chore="${c.id}">${c.doneOn === t ? 'Undo' : 'Done'}</button>`)).join('')
+      + `<form class="life-form" data-today-chore-form><input name="name" required maxlength="60" placeholder="New chore e.g. Bathroom" aria-label="Chore name">
+         <select name="area" aria-label="Area">${['kitchen','bathroom','laundry','floors','outdoor','other'].map(a=>`<option>${a}</option>`).join('')}</select>
+         <select name="cadence" aria-label="How often">${['daily','weekly','biweekly','monthly','once'].map(a=>`<option ${a==='weekly'?'selected':''}>${a}</option>`).join('')}</select>
+         <button class="btn-primary" type="submit">Add chore</button></form>`;
+    const monRows = agg.monitors.slice(0,6).map(m => row(esc(m.title),
+      `${esc(m.category || 'home')} · ${esc(m.lastStatus || m.status || 'ok')}${m.nextCheckDate ? ' · check ' + label(m.nextCheckDate) : ''}`,
+      `<button type="button" class="btn-ghost" data-today-monitor-ok="${m.id}">Checked OK</button>
+       <button type="button" class="btn-ghost" data-today-monitor-action="${m.id}">Needs attention</button>
+       <button type="button" class="btn-ghost life-del" data-today-monitor-del="${m.id}">Delete</button>`)).join('')
+      + `<form class="life-form" data-today-monitor-form><input name="title" required maxlength="60" placeholder="Watch e.g. Car rego" aria-label="Monitor name">
+         <select name="category" aria-label="Category">${['home','vehicle','comms','admin','subscription'].map(a=>`<option>${a}</option>`).join('')}</select>
+         <input name="days" type="number" min="1" max="365" value="7" aria-label="Check every days">
+         <button class="btn-primary" type="submit">Add watch</button></form>`;
+    return `${offline ? '<p class="life-note">Offline — saved on this phone, syncs later.</p>' : ''}
+      <div class="life-chips" role="group" aria-label="Today filters">
+        ${['all','me'].map(a => `<button type="button" class="life-chip ${(f.assignee||'all')===a?'is-on':''}" data-today-filter="${a}">${a==='all'?'Everyone':'Mine'}</button>`).join('')}
+        <button type="button" class="life-chip ${f.showCompletedToday?'is-on':''}" data-today-completed aria-pressed="${!!f.showCompletedToday}">Done today</button></div>
+      ${sec('Bills & dues', billRows, 'Nothing due in 7 days.')}${sec('Essential reminders', remRows, 'Nothing due today.')}
+      ${sec('Cleaning & chores', choreRows, '')}${sec('Monitoring', monRows, '')}`;
+  }
   // ---- Shop: chores + pantry ----
   function shopHtml() {
     const d = load(), t = today();
@@ -578,23 +614,42 @@
   }
 
   // ---- Date ideas sheet ----
-  let sheetEl = null, sheetCtl = null, dateFilter = 'All', dateFree = [];
-  const SPOT_STATUS = ['Want to go', 'Planned', 'Visited'];
+  let sheetEl = null, sheetCtl = null, dateFilter = 'All', dateFree = [], spotFilters = { status:'active', setting:'all', costTier:'all', area:'', search:'', weatherAware:false }, spotPick = null, spotWeather = '';
+  const SPOT_STATUS = ['idea', 'shortlist', 'visited', 'archived'];
   function dateBody() {
     const d = load();
     const ideas = dateIdeasFor(dateFilter);
-    const spots = (d.dateSpots || []).map(x => row(esc(x.title),
-      [x.suburb, x.budget, x.vibe].filter(Boolean).map(esc).join(' · '),
-      `${x.mapUrl ? `<a class="btn-ghost" href="${esc(x.mapUrl)}" target="_blank" rel="noopener noreferrer">Map</a>` : ''}
-       <button type="button" class="btn-ghost" data-spot-status="${x.id}">${esc(x.status || SPOT_STATUS[0])}</button>
-       <button type="button" class="btn-ghost life-del" data-spot-del="${x.id}">Delete</button>`)).join('');
+    const all = (d.dateSpots || []).map(x => window.TodaySpots ? window.TodaySpots.normSpot(x) : x);
+    const spots = window.TodaySpots ? window.TodaySpots.filterSpots(all, spotFilters, spotWeather) : all;
+    const nextUp = all.find(x => x.isNextUp) || spots.find(x => x.status === 'shortlist');
+    const chip = (group, val, label2) => `<button type="button" class="life-chip ${spotFilters[group]===val?'is-on':''}" data-spot-filter="${group}:${val}">${label2}</button>`;
+    const spotRow = x => row(`${x.isNextUp ? '⭐ ' : ''}${esc(x.title)}${x.rating ? ' · ' + '★'.repeat(x.rating) : ''}`,
+      [x.area, x.category, x.costTier, x.setting, x.weatherFit !== 'any' ? x.weatherFit : '', x.notes].filter(Boolean).map(esc).join(' · '),
+      `${x.url || x.mapUrl ? `<a class="btn-ghost" href="${esc(x.url || x.mapUrl)}" target="_blank" rel="noopener noreferrer">Map</a>` : ''}
+       <button type="button" class="btn-ghost" data-spot-next="${x.id}">${x.isNextUp ? 'Next up ✓' : 'Next up'}</button>
+       <button type="button" class="btn-ghost" data-spot-status="${x.id}">${esc(x.status)}</button>
+       ${x.status !== 'visited' ? `<button type="button" class="btn-ghost" data-spot-visited="${x.id}">Mark visited</button>` : ''}
+       <button type="button" class="btn-ghost life-del" data-spot-del="${x.id}">Delete</button>`);
     return `${dateFree.length ? `<p class="life-note">💛 Both free: ${dateFree.slice(0, 4).map(label).join(' · ')}</p>` : ''}
-      <h3>Our date spots</h3>${spots || '<p class="mini-empty">No spots yet. Add a place you both want to try.</p>'}
+      ${nextUp ? `<h3>⭐ Next up</h3>${spotRow(nextUp)}` : ''}
+      <h3>Our date spots</h3>
+      <div class="life-chips">${chip('status','active','Active')}${chip('status','shortlist','Shortlist')}${chip('status','visited','Visited')}${chip('status','all','All')}
+      ${chip('setting','all','Any setting')}${chip('setting','indoor','Indoor')}${chip('setting','outdoor','Outdoor')}
+      ${chip('costTier','all','Any cost')}${chip('costTier','free','Free')}${chip('costTier','$','$')}${chip('costTier','$$','$$')}
+      <button type="button" class="life-chip ${spotFilters.weatherAware?'is-on':''}" data-spot-weather aria-pressed="${spotFilters.weatherAware}">Weather fit${spotWeather ? ' · ' + esc(spotWeather) : ''}</button>
+      <button type="button" class="life-chip" data-spot-pick>🎲 Pick for me</button></div>
+      <form class="life-form" data-spot-search><input name="search" value="${esc(spotFilters.search)}" placeholder="Search spots or suburb" aria-label="Search spots"><button class="btn-ghost" type="submit">Search</button></form>
+      ${spotPick ? `<p class="life-note">🎲 Pick: <strong>${esc(spotPick.title)}</strong>${spotPick.area ? ' · ' + esc(spotPick.area) : ''}</p>` : ''}
+      ${spots.map(spotRow).join('') || '<p class="mini-empty">No spots match. Add a place you both want to try.</p>'}
       <form class="life-form" data-spot-form>
         <input name="title" required maxlength="80" placeholder="Place name" aria-label="Place name">
-        <input name="suburb" maxlength="60" placeholder="Suburb" aria-label="Suburb">
-        <input name="budget" maxlength="30" placeholder="Budget e.g. $50" aria-label="Budget">
-        <input name="vibe" maxlength="30" placeholder="Vibe e.g. Cosy" aria-label="Vibe">
+        <input name="area" maxlength="60" placeholder="Suburb / area" aria-label="Area">
+        <select name="category" aria-label="Category">${['cafe','beach','trail','market','culture','staycation','home_date'].map(c=>`<option>${c}</option>`).join('')}</select>
+        <select name="costTier" aria-label="Cost">${['free','$','$$','$$$'].map(c=>`<option ${c==='$'?'selected':''}>${c}</option>`).join('')}</select>
+        <select name="setting" aria-label="Setting">${['indoor','outdoor','hybrid'].map(c=>`<option ${c==='hybrid'?'selected':''}>${c}</option>`).join('')}</select>
+        <select name="weatherFit" aria-label="Weather">${['any','sunny','rainy_ok','cool'].map(c=>`<option>${c}</option>`).join('')}</select>
+        <select name="rating" aria-label="Rating"><option value="">Rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select>
+        <input name="notes" maxlength="200" placeholder="Notes" aria-label="Notes">
         <input name="mapUrl" type="url" maxlength="300" placeholder="Map link https://…" aria-label="Map link">
         <button class="btn-primary" type="submit">Add spot</button></form>
       <h3>Date ideas</h3>
@@ -613,13 +668,30 @@
       document.body.appendChild(sheetEl);
       sheetCtl = window.UI.sheet(sheetEl, { id: 'dates', title: 'Date ideas', button: 'Date ideas' });
       sheetEl.previousElementSibling?.classList?.add('life-sheet-trigger');
-      sheetEl.addEventListener('submit', e => { const f = e.target.closest('[data-spot-form]'); if (!f) return; e.preventDefault();
+      sheetEl.addEventListener('submit', e => { const sf = e.target.closest('[data-spot-search]');
+        if (sf) { e.preventDefault(); spotFilters.search = new FormData(sf).get('search')?.toString().trim() || ''; spotFilters.area = spotFilters.search; renderDates(); return; }
+        const f = e.target.closest('[data-spot-form]'); if (!f) return; e.preventDefault();
         const v = n => new FormData(f).get(n)?.toString().trim() || '';
         const mapUrl = v('mapUrl');
         if (mapUrl && !/^https:\/\//i.test(mapUrl)) { window.UI.notify('Map link must start with https://'); return; }
-        mutate(d => { d.dateSpots = [...(d.dateSpots || []), { id: uid(), title: v('title'), suburb: v('suburb'), budget: v('budget'), vibe: v('vibe'), mapUrl, status: SPOT_STATUS[0], at: Date.now() }]; });
+        mutate(d => { d.dateSpots = [...(d.dateSpots || []), { id: uid(), title: v('title'), area: v('area'), suburb: v('area'), category: v('category'), costTier: v('costTier'), setting: v('setting'), weatherFit: v('weatherFit'), rating: Number(v('rating')) || null, notes: v('notes'), url: mapUrl, mapUrl, status: 'idea', isNextUp: false, at: Date.now() }]; });
         renderDates(); });
       sheetEl.addEventListener('click', async e => {
+        const flt = e.target.closest('[data-spot-filter]');
+        if (flt) { const [g, val] = flt.dataset.spotFilter.split(':'); spotFilters[g] = val; renderDates(); return; }
+        if (e.target.closest('[data-spot-weather]')) { spotFilters.weatherAware = !spotFilters.weatherAware;
+          if (spotFilters.weatherAware && !spotWeather) { try { const w = await window.Weather?.load?.(); spotWeather = w?.days?.[today()]?.kind || w?.days?.[today()]?.description || ''; } catch (_) {} }
+          renderDates(); return; }
+        if (e.target.closest('[data-spot-pick]')) { const pool = window.TodaySpots.filterSpots(load().dateSpots || [], spotFilters, spotWeather);
+          spotPick = window.TodaySpots.pickSpot(pool); if (!spotPick) window.UI.notify('No spots match those filters.'); renderDates(); return; }
+        const nxt = e.target.closest('[data-spot-next]');
+        if (nxt) { mutate(d => (d.dateSpots || []).forEach(x => { x.isNextUp = x.id === nxt.dataset.spotNext ? !x.isNextUp : false; x.at = Date.now(); })); renderDates(); return; }
+        const vis = e.target.closest('[data-spot-visited]');
+        if (vis) { const spot = (load().dateSpots || []).find(x => x.id === vis.dataset.spotVisited);
+          mutate(d => { const x = (d.dateSpots || []).find(y => y.id === vis.dataset.spotVisited); if (x) { x.status = 'visited'; x.visitedAt = today(); x.isNextUp = false; x.at = Date.now(); } });
+          if (spot && await window.UI.confirm(`Visited ${spot.title}. Log what you spent?`, 'Log expense')) {
+            document.querySelector('.nav-item[data-tab="expenses"]')?.click(); window.ExpensesView?.openAdd?.(); }
+          renderDates(); return; }
         const st = e.target.closest('[data-spot-status]');
         if (st) { mutate(d => { const x = (d.dateSpots || []).find(y => y.id === st.dataset.spotStatus); if (x) { x.status = SPOT_STATUS[(SPOT_STATUS.indexOf(x.status) + 1) % SPOT_STATUS.length]; x.at = Date.now(); } }); renderDates(); return; }
         const sd = e.target.closest('[data-spot-del]');
@@ -844,6 +916,7 @@
       mutate(d => { const c = d.chores.find(x => x.id === chore.dataset.lifeChore); if (!c) return;
         if (c.doneOn === today()) { c.doneOn = ''; c.streak = Math.max(0, (c.streak || 1) - 1);
           if ((c.turn || c.who === 'Take turns') && c.lastWho) c.who = c.lastWho; }
+        else if (window.TodaySpots) { Object.assign(c, window.TodaySpots.completeChore(c, memberNames(), today())); c.turn = true; }
         else { c.streak = c.doneOn === addDays(today(), -1) ? (c.streak || 0) + 1 : 1; c.doneOn = today();
           if (c.turn || c.who === 'Take turns') { c.turn = true;
             const current = c.who === 'Take turns' ? (window.DB?.currentPersonName || memberNames()[0] || 'Me') : c.who;
@@ -883,8 +956,33 @@
       for (const cb of box.querySelectorAll('[data-life-roster-row]:checked')) { const x = shifts[Number(cb.dataset.lifeRosterRow)];
         try { await window.DB.addShift({ shift_date: x.date, company: x.company || 'Shift', start_time: x.start || '09:00', end_time: x.end || '17:00', entry_type: 'Shift' }); added++; } catch (_) {} }
       window.UI.notify(added + ' shifts added.'); refreshAll(); return; }
+
+    const tf = e.target.closest?.('[data-today-filter]');
+    if (tf) { mutate(d => { d.todayFilters = { ...(d.todayFilters||{}), assignee: tf.dataset.todayFilter }; }); refreshAll(); return; }
+    if (e.target.closest?.('[data-today-completed]')) { mutate(d => { d.todayFilters = { ...(d.todayFilters||{}), showCompletedToday: !d.todayFilters?.showCompletedToday }; }); refreshAll(); return; }
+    const snz = e.target.closest?.('[data-today-snooze]');
+    if (snz) { snz.disabled = true; try { await window.DB.snoozeReminder(snz.dataset.todaySnooze, new Date(Date.now() + 86400000).toISOString()); window.UI.notify('Snoozed to tomorrow.'); } catch (err) { window.UI.notify(err.message); } refreshAll(); return; }
+    const mok = e.target.closest?.('[data-today-monitor-ok]'), mact = e.target.closest?.('[data-today-monitor-action]');
+    if (mok || mact) { const id = (mok || mact).dataset.todayMonitorOk || (mok || mact).dataset.todayMonitorAction;
+      mutate(d => { const m = (d.monitors||[]).find(x => x.id === id); if (m) Object.assign(m, window.TodaySpots.checkMonitor(m, mok ? 'ok' : 'action', today()), { at: Date.now() }); });
+      window.DB?.saveMonitor?.({ id }).catch(() => {}); refreshAll(); return; }
+    const mdel = e.target.closest?.('[data-today-monitor-del]');
+    if (mdel) { if (!await window.UI.confirm('Delete this watch item?')) return;
+      const before = JSON.parse(JSON.stringify(load()));
+      mutate(d => { markGone(d, 'monitors', mdel.dataset.todayMonitorDel, true); d.monitors = (d.monitors||[]).filter(x => x.id !== mdel.dataset.todayMonitorDel); });
+      window.Premium?.undo?.('Deleted', () => restore(before)); refreshAll(); return; }
     const weekly = e.target.closest?.('[data-life-weekly]');
     if (weekly) { mutate(d => { d.weekly.on = !d.weekly.on; }); refreshAll(); }
+  });
+  document.addEventListener('submit', e => {
+    const cf = e.target.closest?.('[data-today-chore-form]'), mf = e.target.closest?.('[data-today-monitor-form]');
+    if (!cf && !mf) return; e.preventDefault();
+    const v = n => new FormData(cf || mf).get(n)?.toString().trim() || '';
+    if (cf) mutate(d => d.chores.push({ id: uid(), name: v('name'), title: v('name'), area: v('area'), cadence: v('cadence'),
+      who: memberNames()[0] || 'Me', turn: true, streak: 0, doneOn: '', nextDueDate: today() }));
+    else mutate(d => { d.monitors = [...(d.monitors || []), { id: uid(), title: v('title'), category: v('category'),
+      checkCadenceDays: Math.min(365, Math.max(1, Number(v('days')) || 7)), lastStatus: 'ok', nextCheckDate: today(), at: Date.now() }]; });
+    refreshAll();
   });
   document.addEventListener('change', e => {
     const inp = e.target.closest?.('[data-life-receipt]');
@@ -918,6 +1016,6 @@
     save(d); refreshAll(); }
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(true); duelBanner(); } }
 
-  window.LifeView = { openYear, yearStreak, weekKey, openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
+  window.LifeView = { todaySectionsHtml, openYear, yearStreak, weekKey, openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
     load, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
 })();
