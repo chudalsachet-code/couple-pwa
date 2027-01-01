@@ -32,11 +32,69 @@ function openFeature(f){
   else if(f[2])document.querySelector(`[data-life-open="${f[2]}"]`)?.click();
  },350);
 }
+/* v250 Quick Add: every item opens its form sheet in place.
+   No tab navigation first — the person stays where they are,
+   save/cancel returns them to the same screen. */
+async function openHostSheet(viewId,render,openFlag,sheetId){
+ const view=document.getElementById(viewId);if(!view)return;
+ await render?.();
+ view.classList.add('qa-host');
+ openFlag?.();
+ await render?.();
+ const watch=setInterval(()=>{
+  if(!window.UI?.isOpen?.(sheetId)&&!view.querySelector('.form-sheet.is-open')){
+   clearInterval(watch);view.classList.remove('qa-host');
+  }
+ },250);
+ setTimeout(()=>{clearInterval(watch);view.classList.remove('qa-host')},600000);
+}
+function qaForm(title,sub,fields,onSave){
+ const f=document.createElement('form');f.className='qa-form';f.innerHTML=fields+
+  '<p class="qa-feedback" role="status"></p><div class="qa-btns">'+
+  '<button type="button" class="btn-ghost" data-qa-cancel>Cancel</button>'+
+  '<button type="submit" class="btn-primary">Save</button></div>';
+ f.querySelector('[data-qa-cancel]').onclick=close;
+ f.onsubmit=async e=>{e.preventDefault();
+  const btn=f.querySelector('[type="submit"]');btn.disabled=true;
+  try{await onSave(new FormData(f));close()}
+  catch(err){f.querySelector('.qa-feedback').textContent=err?.message||'Could not save.';btn.disabled=false}};
+ sheet(title,sub,f);
+}
+const qaEsc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function quickAdd(){
  const g=document.createElement('div');g.className='rd-grid';
- [['＋ Shift','roster'],['＋ Pay received','pay','actualpay'],['＋ Bill','expenses'],['＋ Shop item','shopping'],['＋ Reminder','reminders'],['🎙 Voice add','expenses','voice'],['🍽 Food','home','food']]
- .forEach(([label,tab,act])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>openFeature([label,tab,act]);g.append(b)});
- sheet('Quick add','Pick one. We take you to the right place.',g);
+ const items=[
+  ['＋ Shift',()=>openHostSheet('view-roster',()=>window.RosterView?.render?.(),()=>window.RosterView?.openAdd?.(),'shift')],
+  ['＋ Bill',()=>openHostSheet('view-expenses',()=>window.ExpensesView?.render?.(),()=>window.ExpensesView?.openRecurring?.(),'expense')],
+  ['＋ Shop item',()=>qaForm('Shop item','Add to the shared list.',
+    '<label>Item<input name="name" required maxlength="80" autocomplete="off" placeholder="e.g. Milk"></label>',
+    async fd=>{await window.DB.addShopping(String(fd.get('name')).trim());
+     window.UI?.notify?.('Added to Shop.');window.ShoppingView?.render?.()})],
+  ['＋ Reminder',()=>openHostSheet('view-reminders',()=>window.RemindersView?.render?.(),()=>window.RemindersView?.openAdd?.(),'reminder')],
+  ['＋ Chore',()=>{const names=[...new Set([window.DB?.currentPersonName,...(window.DB?.members||[]).map(m=>m.display_name||m.name)].filter(Boolean))];
+    qaForm('Chore','Add a household chore.',
+    '<label>Chore<input name="name" required maxlength="60" autocomplete="off" placeholder="e.g. Bathroom"></label>'+
+    '<label>Who<select name="who"><option value="">Take turns</option>'+names.map(n=>`<option>${qaEsc(n)}</option>`).join('')+'</select></label>'+
+    '<label>Area<input name="area" maxlength="40" autocomplete="off" placeholder="e.g. kitchen"></label>'+
+    '<label>How often<select name="cadence"><option>daily</option><option selected>weekly</option><option>fortnightly</option><option>monthly</option></select></label>',
+    async fd=>{const v=n=>String(fd.get(n)||'').trim();
+     window.LifeView.mutate(d=>d.chores.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+      name:v('name'),title:v('name'),area:v('area'),cadence:v('cadence'),
+      who:v('who')||names[0]||'Me',turn:!v('who'),streak:0,doneOn:''}));
+     window.UI?.notify?.('Chore added.')})}],
+  ['🍽 Food',()=>window.FoodView?.open?.()],
+  ['💛 Date spot',()=>{window.LifeView?.openDates?.();
+    setTimeout(()=>document.querySelector('[data-spot-form]')?.scrollIntoView({block:'center'}),80)}],
+  ['＋ Pay received',()=>{const wrap=document.createElement('div');
+    wrap.innerHTML=window.ActualPay?.formHtml?.()||'';
+    const done=()=>{window.removeEventListener('actualpay:changed',done);close()};
+    window.addEventListener('actualpay:changed',done);
+    wrap.addEventListener('click',e=>{if(e.target.closest('[data-ap-cancel]'))done()});
+    sheet('Pay received','Record pay you actually received.',wrap)}]
+ ];
+ items.forEach(([label,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=()=>{close();fn()};g.append(b)});
+ sheet('Quick add','Pick one — the form opens right here.',g);
 }
 function search(){
  const wrap=document.createElement('div');

@@ -367,3 +367,9 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 .ap-row small{display:block;opacity:.75}.ap-btns{display:flex;gap:8px;flex-wrap:wrap}
 .ap-form{display:grid;gap:10px;margin:12px 0}.ap-form label{display:grid;gap:5px}.ap-form input{min-height:48px;font-size:16px}
 .ap-sub,.ap-var{opacity:.85}
+
+/* v250 Quick Add in place: hidden host view shows only its open form sheet */
+.tab-view.hidden.qa-host{display:block!important;visibility:hidden;position:fixed;inset:0;pointer-events:none;z-index:59}
+.tab-view.hidden.qa-host .form-sheet.is-open,.tab-view.hidden.qa-host .sheet-scrim{visibility:visible;pointer-events:auto}
+.qa-form{display:grid;gap:12px}.qa-form label{display:grid;gap:5px}.qa-form input,.qa-form select{min-height:48px;font-size:16px}
+.qa-btns{display:flex;gap:8px;justify-content:flex-end}.qa-feedback{min-height:1em}

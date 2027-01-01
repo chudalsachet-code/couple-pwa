@@ -23,5 +23,5 @@ test('AI dock chips, nav stays 6, Patro default, v247',()=>{
  assert.match(css,/ai-breathe/);assert.doesNotMatch(css,/backdrop-filter/);
  assert.equal((idx.match(/class="nav-item/g)||[]).length,5);
  assert.match(read('js/ui.js'),/id: 'patro', name: 'Patro Crimson'/);
- assert.match(read('sw.js'),/couple-pwa-v249/);
+ assert.match(read('sw.js'),/couple-pwa-v250/);
 });

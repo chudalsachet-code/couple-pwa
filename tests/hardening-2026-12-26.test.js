@@ -39,7 +39,7 @@ test('service worker precache is best-effort, core-verified and cache-scoped', (
   assert.match(sw, /key\.startsWith\('couple-pwa-'\) && key !== CACHE_NAME/);
   assert.match(sw, /const network = fetch\(request\); \/\/ cache copy must survive slow navigations/);
   assert.match(sw, /RUNTIME_CACHE_LIMIT/);
-  assert.match(sw, /couple-pwa-v249/);
+  assert.match(sw, /couple-pwa-v250/);
 });
 
 const guardSandbox = { window: {} };
