@@ -787,3 +787,16 @@ html{background:var(--sun-paper)}
 #view-roster .wx[data-weather] .wx-days>button.is-on em,
 #view-roster .wx[data-weather] .wx-days>button.is-on i{
  display:block;color:var(--sun-paper)!important;opacity:1!important;visibility:visible!important}
+/* v260 3-box alignment: ALL centre (supersedes v259 left/centre/right). */
+.summary-strip:has(>button:nth-of-type(3):last-of-type)>button,
+.pay-person-strip:has(>button:nth-of-type(3):last-of-type)>button,
+.pay-hero-stats:has(>div:nth-of-type(3):last-of-type)>div,
+.account-tiles:has(>div:nth-of-type(3):last-of-type)>div,
+.ap-totals:has(>span:nth-of-type(3):last-of-type)>span,
+.life-3box:has(>div:nth-of-type(3):last-of-type)>div,
+.home-stats:has(>button:nth-of-type(3):last-of-type)>button,
+.hm-stats:has(>div:nth-of-type(3):last-of-type)>div,
+.dash-stats>.dash-tile{text-align:center!important;justify-items:center!important;align-items:center!important}
+.pay-person-strip>button .label{justify-content:center!important}
+.summary-strip .stat-label,.summary-strip .stat-value,
+.pay-person-strip .label,.pay-person-strip .val{text-align:center!important}

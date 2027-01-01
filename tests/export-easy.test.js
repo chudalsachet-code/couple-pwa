@@ -58,6 +58,6 @@ test('v222 counts + sheet wiring: More Export, checkboxes, share/download', () =
   assert.match(src, /rd-sheet rd-export/); // object-expand panel
   assert.match(src, /data-ex-all/); assert.match(src, /navigator\.share/);
   assert.match(src, /Excel \(CSV\)/); assert.match(src, /Backup \(JSON\)/);
-  assert.match(read('sw.js'), /couple-pwa-v259/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v259'/);
+  assert.match(read('sw.js'), /couple-pwa-v260/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v260'/);
 });

@@ -10,7 +10,7 @@ test('v250 actual first in money safe dashboard quickadd life sync',()=>{
  assert.match(read('js/money.js'),/actualPays/);assert.match(read('js/money.js'),/incomeSource/);
  assert.match(read('js/premium.js'),/Actual pay/);assert.match(read('js/phase1.js'),/Money in · Actual/);
  assert.match(read('js/redesign.js'),/Pay received/);assert.match(read('js/life.js'),/actualPay: \[\]/);
- assert.match(read('index.html'),/actual-pay\.js/);assert.match(read('sw.js'),/couple-pwa-v259/);
+ assert.match(read('index.html'),/actual-pay\.js/);assert.match(read('sw.js'),/couple-pwa-v260/);
 });
 test('v250 Ask AI one tap full sheet close input',()=>{
  assert.match(read('js/app.js'),/closest\('#ai-widget-launcher'\)[\s\S]*AIWidget\?\.open/);

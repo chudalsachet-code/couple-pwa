@@ -8,5 +8,5 @@ test('v241 glance tidy',()=>{
  assert.doesNotMatch(life,/sec\('Bills & dues'/);
  assert.match(css,/v241 Glance tidy/);
  assert.match(css,/#view-home \.bento-head\{display:none\}/);
- assert.match(read('sw.js'),/couple-pwa-v259/);
+ assert.match(read('sw.js'),/couple-pwa-v260/);
 });
