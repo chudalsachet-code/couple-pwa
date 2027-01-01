@@ -648,3 +648,45 @@ html body .sheet-bar:active,html body .rd-sheet>h2:active{cursor:grabbing}
  .phase1-nav .nav-item.active::after,
  .phase1-nav .nav-item[aria-current="page"]::after{display:none!important;content:none!important}
 }
+
+/* v256 rubber overscroll: content bounces, chrome never moves.
+   Root: document was the scroller, so iOS rubber-band displaced the
+   fixed header/nav and exposed black page background (screenshot:
+   header gone, huge dark gap). Phone shell is now fixed to the
+   viewport and each tab view scrolls internally BELOW the opaque
+   header and ABOVE the fixed bottom pill; overscroll rubber-bands
+   inside that scroller only, over the colour-family background.
+   Document never scrolls while the app is open. Desktop untouched. */
+html{background:var(--sun-paper)}
+@media(max-width:699px){
+ html:has(>body>#app-screen:not(.hidden)),body:has(>#app-screen:not(.hidden)){
+  height:100dvh;overflow:hidden;overscroll-behavior:none;
+  background:var(--sun-paper)}
+ #app-screen.app-shell:not(.hidden){
+  position:fixed;inset:0;height:100dvh;box-sizing:border-box;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding-top:var(--rd-header-h,calc(env(safe-area-inset-top,0px) + 84px));
+  padding-bottom:0;
+  background:radial-gradient(120% 60% at 85% -10%,color-mix(in srgb,var(--p1-accent) 26%,transparent),transparent 60%),
+   radial-gradient(100% 50% at 0% 110%,color-mix(in srgb,var(--p1-accent) 20%,transparent),transparent 55%),var(--sun-paper)}
+ /* Header: fixed, opaque family surface, above bouncing content. */
+ #app-screen.app-shell>header.app-header{
+  position:fixed;top:0;left:0;right:0;z-index:45;opacity:1;
+  background:linear-gradient(180deg,var(--sun-card),var(--sun-paper))!important;
+  border-bottom:1px solid var(--sun-line)}
+ #app-announcement{flex:0 0 auto}
+ /* The scroller: rubber-band lives here, below header, above nav.
+    Bottom padding reserves nav + Ask AI so content end is never
+    covered; overscroll gap shows shell family background, no black. */
+ #app-screen .tab-view:not(.hidden){
+  flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior-y:auto;overscroll-behavior-x:none;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(var(--p1-nav-h,64px) + var(--p1-ai-h,40px) + 24px)}
+ /* Bottom pill: fixed above rubber content, never displaced. */
+ #app-screen nav.bottom-nav.phase1-nav{
+  position:fixed;z-index:60;transform:none;transition:none;opacity:1}
+ /* Sticky toggle now sticks inside the scroller, under the header. */
+ .p1-today-toggle{top:8px}
+}

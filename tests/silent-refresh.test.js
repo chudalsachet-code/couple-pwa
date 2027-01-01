@@ -8,7 +8,7 @@ test('setHTML skips identical markup and restores state when changed', () => {
   assert.match(ui, /function setHTML\(el, html\)/);
   assert.match(ui, /el\.__html===html/);
   assert.match(ui, /morphChildren/);
-  assert.match(ui, /window\.scrollTo\(\{ top: y, left: 0, behavior: 'instant' \}\)/);
+  assert.match(ui, /el\.scrollTop=y; else window\.PageScroll\.to\(y\)/);
   assert.match(ui, /focused/);
   assert.match(ui, /setHTML, toggleAmounts/);
 });
@@ -36,7 +36,7 @@ test('auto-refresh skips fresh data; visibility needs 60s away', () => {
 
 test('refresh preserves scroll and suppresses entrance animation', () => {
   const app = read('js/app.js'), css = read('themes.css');
-  assert.match(app, /const keepY = window\.scrollY;/);
+  assert.match(app, /const keepY = window\.PageScroll\.y\(\);/);
   assert.match(app, /renderTab\(active, \{ refresh: true \}\)/);
   assert.match(app, /renderTab\(currentTab, \{ refresh: true \}\)/);
   assert.match(css, /html\[data-refreshing\] \.tab-view:not\(\.hidden\)[^{]*\{[^}]*animation: none !important;/s);
@@ -49,6 +49,6 @@ test('tapping the current tab does nothing; realtime coalesces', () => {
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v255/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v255'/);
+  assert.match(read('sw.js'), /couple-pwa-v256/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v256'/);
 });

@@ -7,7 +7,7 @@ test('no smooth page scroll: restores are instant, page stays put', () => {
   assert.match(read('themes.css'), /html \{ scroll-behavior: auto !important; \}/);
   for (const f of ['js/ui.js','js/app.js']) {
     assert.doesNotMatch(read(f), /window\.scrollTo\(0,/);
-    assert.match(read(f), /behavior: 'instant'/);
+    assert.match(read(f), /behavior = 'instant'|PageScroll\.to\(/);
   }
 });
 test('unlock blurs keyboard first and pins exact pre-open scroll', () => {
@@ -17,6 +17,6 @@ test('unlock blurs keyboard first and pins exact pre-open scroll', () => {
   assert.match(ui, /addEventListener\('touchstart', cancel/);
 });
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v255/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v255'/);
+  assert.match(read('sw.js'), /couple-pwa-v256/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v256'/);
 });

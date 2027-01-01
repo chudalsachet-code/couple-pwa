@@ -11,9 +11,8 @@
   function setAIPageLock(locked) {
     if (locked === document.body.classList.contains('ai-page-locked')) return;
     if (locked) {
-      aiScrollY = window.scrollY || 0;
-      document.body.style.position = 'fixed';
-      document.body.style.top = `-${aiScrollY}px`;
+      aiScrollY = window.PageScroll.y();
+      if (!window.PageScroll.scroller()) { document.body.style.position = 'fixed'; document.body.style.top = `-${aiScrollY}px`; }
       document.body.style.width = '100%';
       document.body.classList.add('ai-page-locked');
     } else {
@@ -21,7 +20,7 @@
       document.body.style.position = '';
       document.body.style.top = '';
       document.body.style.width = '';
-      window.scrollTo({ top: aiScrollY, left: 0, behavior: 'instant' });
+      window.PageScroll.to(aiScrollY);
     }
   }
 
@@ -176,7 +175,7 @@
     if (refreshing) return;
     if (silent && dataFresh()) return; // nothing to gain: page stays exactly as-is
     refreshing = true;
-    const keepY = window.scrollY;
+    const keepY = window.PageScroll.y();
     const btn = $('refresh-btn');
     if (!silent) {
       btn?.classList.add('is-spinning');
@@ -194,7 +193,7 @@
         await renderTab(active, { refresh: true });
       }
       lastDataAt = Date.now();
-      if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo({ top: keepY, left: 0, behavior: 'instant' });
+      if (Math.abs(window.PageScroll.y() - keepY) > 1) window.PageScroll.to(keepY);
       showSyncState();
     } catch (err) {
       console.error('Refresh failed:', err);
@@ -264,7 +263,7 @@
     // v242: tapping any tab (incl. re-tapping the active one) goes to top.
     if (bootedTab && safeTab === currentTab && !$('view-' + safeTab)?.classList.contains('hidden')) {
       window.UI?.closeAllSheets?.(); window.AIWidget?.close?.();
-      window.scrollTo({ top: 0, left: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      window.PageScroll.to(0, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
       return;
     }
     const seq = ++switchSeq;
@@ -274,7 +273,7 @@
     window.AIWidget?.close?.();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     currentTab = safeTab;
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); // v242 top, no ghost
+    window.PageScroll.to(0); // v242 top, no ghost
     setHeaderDate();
     try { localStorage.setItem('couple_pwa_active_tab', safeTab); } catch (_) {}
 
@@ -306,7 +305,7 @@
       await renderTab(safeTab);
     }
     if(seq!==switchSeq) return; TABS.forEach(n=>$(`view-${n}`)?.classList.toggle('hidden',n!==safeTab)); bootedTab = true;
-    if (window.scrollY > 1) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const tv=$('view-'+safeTab); if(tv)tv.scrollTop=0; if (window.PageScroll.y() > 1) window.PageScroll.to(0);
     window.UI?.syncLock();
   }
 
@@ -519,7 +518,7 @@
       pendingTables.clear();
       try {
         if (tables.includes('settings')) await Promise.race([window.DB.pullSettings(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('Sync timed out')),8000))]);
-        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) { const y = window.scrollY; await renderTab(currentTab, { refresh: true }); if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+        if (tables.some((t) => (TAB_TABLES[currentTab] || []).includes(t))) { const y = window.PageScroll.y(); await renderTab(currentTab, { refresh: true }); if (Math.abs(window.PageScroll.y() - y) > 1) window.PageScroll.to(y); }
       } catch (err) {
         console.warn('Live update failed:', err);
       }

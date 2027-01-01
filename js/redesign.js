@@ -174,10 +174,7 @@ function makeDraggable(fab){
    to its measured height, safe-area counted once inside the header.
    At/near the page bottom the header always shows (rubber-band too). */
 const HEADER_IDLE_MS=2000,CHROME_DOWN_PX=28,CHROME_UP_PX=12,CHROME_TOP_PX=24,CHROME_BOTTOM_PX=96;
-function chromeMaxY(){
- const de=document.documentElement,body=document.body;
- return Math.max(de?de.scrollHeight:0,body?body.scrollHeight:0)-(innerHeight||0);
-}
+function chromeMaxY(){return window.PageScroll?window.PageScroll.maxY():0}
 function chromeNearBottom(y,maxY){return maxY<=CHROME_TOP_PX||y>=maxY-CHROME_BOTTOM_PX}
 function chromeBlocked(){
  const a=document.activeElement;
@@ -196,9 +193,9 @@ function scrollChrome(){
  measureHeader();
  if(window.ResizeObserver)new ResizeObserver(measureHeader).observe(header);
  addEventListener('resize',measureHeader);
- let lastY=scrollY||0,acc=0,headerTimer=0,ticking=false;
+ let lastY=window.PageScroll?window.PageScroll.y():0,acc=0,headerTimer=0,ticking=false;
  const show=()=>document.documentElement.classList.remove('rd-header-hidden');
- const atBottom=()=>chromeNearBottom(Math.max(0,scrollY||0),chromeMaxY());
+ const atBottom=()=>chromeNearBottom(Math.max(0,window.PageScroll?window.PageScroll.y():0),chromeMaxY());
  const hide=()=>{if(mq.matches&&!chromeBlocked()&&!atBottom())document.documentElement.classList.add('rd-header-hidden')};
  /* Idle timer is (re)armed synchronously on every scroll event,
     not inside rAF, so dropped/coalesced frames can never lose a show.
@@ -208,7 +205,7 @@ function scrollChrome(){
  const onScroll=()=>{
   armStop(); // v228: atBottom() scrollHeight read moved into rAF below
   if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;
-   const raw=scrollY||0,y=Math.max(0,raw),d=raw-lastY;lastY=raw;
+   const raw=window.PageScroll?window.PageScroll.y():0,y=Math.max(0,raw),d=raw-lastY;lastY=raw;
    if(!mq.matches||y<=CHROME_TOP_PX||chromeNearBottom(y,chromeMaxY())||chromeBlocked()){acc=0;show();return}
    if(!d)return;
    /* Accumulate every delta, even 1px/frame slow drags — discarding
@@ -218,7 +215,7 @@ function scrollChrome(){
    else if(acc<=-CHROME_UP_PX){show();acc=0}
   });
  };
- addEventListener('scroll',onScroll,{passive:true});
+ document.addEventListener('scroll',onScroll,{passive:true,capture:true});
  /* Momentum can end after the last scroll event: re-arm on scrollend so
     the header returns 2s after scrolling truly stops. */
  addEventListener('scrollend',armStop,{passive:true});

@@ -1,5 +1,22 @@
 // Shared iOS-style helpers: theme, confirmation sheet and add-form bottom sheets.
 (() => {
+  // v256 page scroll: on phones the tab view is the scroller (below the
+  // fixed header, above the fixed nav) so rubber-band overscroll moves
+  // content only — document/header/nav never displace. Wider screens
+  // keep document scroll. All page-position code goes through here.
+  window.PageScroll = (() => {
+    const mq = () => matchMedia('(max-width:699px)').matches;
+    const scroller = () => (mq() && !document.getElementById('app-screen')?.classList.contains('hidden'))
+      ? document.querySelector('#app-screen .tab-view:not(.hidden)') : null;
+    return {
+      scroller,
+      y: () => scroller()?.scrollTop ?? (window.scrollY || 0),
+      maxY: () => { const el = scroller(); return el ? Math.max(0, el.scrollHeight - el.clientHeight)
+        : Math.max(0, Math.max(document.documentElement?.scrollHeight || 0, document.body?.scrollHeight || 0) - (innerHeight || 0)); },
+      to: (top, behavior = 'instant') => { const el = scroller();
+        if (el) el.scrollTo({ top, left: 0, behavior }); else window.scrollTo({ top, left: 0, behavior }); },
+    };
+  })();
   // No pinch zoom anywhere in the app.
   ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
   const THEME_KEY = 'couple_pwa_theme';
@@ -547,16 +564,16 @@
     const cancel = () => { pinUntil = 0; cleanup(); };
     const fix = () => {
       if (Date.now() > pinUntil) { cleanup(); return; }
-      if (Math.abs(window.scrollY - pinY) > 0.5) window.scrollTo({ top: pinY, left: 0, behavior: 'instant' });
+      if (Math.abs(window.PageScroll.y() - pinY) > 0.5) window.PageScroll.to(pinY);
     };
     const cleanup = () => {
-      window.removeEventListener('scroll', fix);
+      document.removeEventListener('scroll', fix, true);
       window.visualViewport?.removeEventListener('resize', fix);
       document.removeEventListener('pointerdown', cancel, true);
       document.removeEventListener('touchstart', cancel, true);
       document.removeEventListener('wheel', cancel, true);
     };
-    window.addEventListener('scroll', fix, { passive: true });
+    document.addEventListener('scroll', fix, { passive: true, capture: true });
     window.visualViewport?.addEventListener('resize', fix, { passive: true });
     document.addEventListener('pointerdown', cancel, true);
     document.addEventListener('touchstart', cancel, true);
@@ -566,9 +583,10 @@
   const syncLock = (force) => {
     const shouldLock = force === true || Boolean(document.querySelector('.tab-view:not(.hidden) .form-sheet.is-open, .tab-view:not(.hidden) .edit-shift-form, ' + OVERLAYS));
     if (shouldLock && !scrollIsLocked) {
-      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      lockedScrollY = window.PageScroll.y();
       scrollIsLocked = true;
-      document.body.style.top = '-' + lockedScrollY + 'px';
+      // Phone scroller is internal: body offset would displace the shell.
+      document.body.style.top = window.PageScroll.scroller() ? '' : '-' + lockedScrollY + 'px';
     } else if (!shouldLock && scrollIsLocked) {
       scrollIsLocked = false;
       // Blur first: keyboard closes before unlock, so its viewport resize
@@ -576,7 +594,7 @@
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       document.body.style.top = '';
       document.body.classList.remove('has-sheet');
-      window.scrollTo({ top: lockedScrollY, left: 0, behavior: 'instant' });
+      window.PageScroll.to(lockedScrollY);
       pinScroll(lockedScrollY);
     }
     document.body.classList.toggle('has-sheet', shouldLock);
@@ -1533,7 +1551,7 @@
   }
   function setHTML(el, html) {
     if (!el||el.__html===html) return false;
-    const y=window.scrollY;
+    const y=el.scrollTop||window.PageScroll.y();
     const focused = el.contains(document.activeElement) ? document.activeElement : null;
     const focusKey = focused && stateKey(focused);
     const sel = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
@@ -1548,7 +1566,7 @@
     open.forEach(k => { const n = find(k); if (n?.tagName === 'DETAILS') n.open = true; else n?.classList.add('is-open'); });
     values.forEach((v, k) => { const n = find(k); if (n && document.activeElement !== n) n.value = v; });
     scrollers.forEach(([t, l], k) => { const n = find(k); if (n) { n.scrollTop = t; n.scrollLeft = l; } });
-    if(Math.abs(window.scrollY-y)>1)window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+    if(Math.abs((el.scrollTop||window.PageScroll.y())-y)>1){ if(el.classList?.contains('tab-view'))el.scrollTop=y; else window.PageScroll.to(y); }
     if (focusKey) { const n = find(focusKey); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (_) {} } }
     return true;
   }

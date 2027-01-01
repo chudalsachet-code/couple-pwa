@@ -22,5 +22,5 @@ test('shift form Save footer sticks and sheet opens at top', () => {
   assert.match(layer, /#shift-form \{\s*display: flex; flex-wrap: wrap;/);
   assert.match(layer, /#shift-form > \.full:last-child \{[^}]*position: sticky;[^}]*env\(safe-area-inset-bottom/s);
   assert.match(read('js/ui.js'), /if \(on && !wasOpen\) card\.scrollTop = 0;/);
-  assert.match(read('sw.js'), /couple-pwa-v255/);
+  assert.match(read('sw.js'), /couple-pwa-v256/);
 });

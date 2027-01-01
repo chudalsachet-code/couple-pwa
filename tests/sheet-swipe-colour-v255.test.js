@@ -68,6 +68,6 @@ test('v255 every colour surface family coherent light+dark, no stray blue/green'
 test('v255 active bottom icon disc/glyph only, no dot; version pins',()=>{
   const css=read('phase1.css');
   assert.match(css,/\.phase1-nav \.nav-item\.active::after,\s*\.phase1-nav \.nav-item\[aria-current="page"\]::after\{display:none!important;content:none!important\}/);
-  assert.match(read('sw.js'),/couple-pwa-v255/);
-  assert.match(read('js/account.js'),/APP_VERSION = 'v255'/);
+  assert.match(read('sw.js'),/couple-pwa-v256/);
+  assert.match(read('js/account.js'),/APP_VERSION = 'v256'/);
 });

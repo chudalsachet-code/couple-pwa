@@ -4,4 +4,4 @@ test('v234 no blink morph optimistic silent',()=>{
  assert.match(ui,/no-blink morph/);assert.match(ui,/morphChildren\(el,tpl\.content\)/);assert.doesNotMatch(ui,/el\.innerHTML = html/);
  assert.doesNotMatch(shop,/Updating shopping|Adding to the shared|Removing shopping/);assert.match(shop,/optimistic in place/);
  assert.doesNotMatch(app,/Syncing…/);assert.doesNotMatch(life,/is-busy/);
- assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v255/);});
+ assert.match(fs.readFileSync('sw.js','utf8'),/couple-pwa-v256/);});
