@@ -170,6 +170,7 @@
     }).sort((a,b)=>a.next.localeCompare(b.next));
 
     const totalPay = monthShifts.reduce((sum, s) => sum + s._displayPay, 0);
+    try{localStorage.setItem('couple_pwa_est_pay_month',String(totalPay))}catch(_){}
     const combinedTotalPay = combinedMonthShifts.reduce((sum,s)=>sum+s._displayPay,0);
     const totalHours = monthShifts.reduce((sum, s) => sum + s._hours, 0);
     const personPay = Object.fromEntries(people.map(person=>[person,monthShiftsAll.filter(s=>s.person===person).reduce((sum,s)=>sum+s._displayPay,0)]));

@@ -26,14 +26,15 @@ function sheet(title,sub,body){
 function openFeature(f){
  go(f[1]);close();
  setTimeout(()=>{
-  if(f[2]==='food')document.querySelector('[data-open-food]')?.click();
+  if(f[2]==='actualpay')setTimeout(()=>window.ActualPay?.open?.(),50);
+  else if(f[2]==='food')document.querySelector('[data-open-food]')?.click();
   else if(f[2]==='holiday')document.querySelector('[data-open-holiday]')?.click();
   else if(f[2])document.querySelector(`[data-life-open="${f[2]}"]`)?.click();
  },350);
 }
 function quickAdd(){
  const g=document.createElement('div');g.className='rd-grid';
- [['＋ Shift','roster'],['＋ Bill','expenses'],['＋ Shop item','shopping'],['＋ Reminder','reminders'],['🎙 Voice add','expenses','voice'],['🍽 Food','home','food']]
+ [['＋ Shift','roster'],['＋ Pay received','pay','actualpay'],['＋ Bill','expenses'],['＋ Shop item','shopping'],['＋ Reminder','reminders'],['🎙 Voice add','expenses','voice'],['🍽 Food','home','food']]
  .forEach(([label,tab,act])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>openFeature([label,tab,act]);g.append(b)});
  sheet('Quick add','Pick one. We take you to the right place.',g);
 }

@@ -58,7 +58,7 @@
   // rows: paid expenses (settlements/payslip notes already filtered out).
   // incomes: [{ user_id, amount (per fortnight), anchor_date }]
   // kindOf(row): 'regular' | 'everyday' | 'installment'
-  function summarize({ rows = [], members = [], incomes = [], period = 'fortnight', today, anchor, kindOf }) {
+  function summarize({ rows = [], members = [], incomes = [], actualPays = [], period = 'fortnight', today, anchor, kindOf }) {
     const range = periodRange(period, today, anchor);
     if (!range) return null;
     const inRange = (r, a, b) => isRealDate(r.spent_on) && r.spent_on >= a && r.spent_on <= b && r.spent_on <= today && centsOf(r.amount) > 0;
@@ -68,6 +68,13 @@
 
     const incomeByUser = new Map(incomes.filter(i => i && i.user_id)
       .map(i => [i.user_id, incomeCents(centsOf(i.amount), period)]));
+    // v249 actual pay in period replaces estimate per person.
+    const actualByUser=new Map();
+    (actualPays||[]).filter(x=>x&&x.date>=range.start&&x.date<=range.end&&x.date<=today&&centsOf(x.amount)>0)
+      .forEach(x=>{const id=x.user_id||members.find(m=>String(m.display_name||'').toLowerCase()===String(x.person||'').toLowerCase())?.user_id;
+        if(id)actualByUser.set(id,(actualByUser.get(id)||0)+centsOf(x.amount))});
+    actualByUser.forEach((c,id)=>incomeByUser.set(id,c));
+    const incomeSource=actualByUser.size?'Actual':'Estimate';
     const income = [...incomeByUser.values()].reduce((n, c) => n + c, 0);
     const spent = spentOf(current);
     const prevSpent = spentOf(previous);
@@ -106,7 +113,7 @@
       rate: income ? Math.round(saved / income * 100) : null,
       spentPct: income ? Math.min(100, Math.round(spent / income * 100)) : 0,
       prevSpentCents: prevSpent, spentDeltaCents: spent - prevSpent,
-      prevSavedCents: income - prevSpent, categories: top, byKind, people,
+      incomeSource, actualIncomeCents:[...actualByUser.values()].reduce((n,c)=>n+c,0), prevSavedCents: income - prevSpent, categories: top, byKind, people,
       totalDays, daysElapsed, hasIncome: income > 0 };
   }
 

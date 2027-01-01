@@ -243,9 +243,11 @@
       .reduce((a, e) => a + (Number(e.amount) || 0), 0);
     const billsDue = data.recurring.filter(b => b.is_active !== false && b.next_due >= today() && b.next_due <= payday)
       .reduce((a, b) => a + Math.max(0, (Number(b.amount) || 0) - (Number(b.covered_amount) || 0)), 0);
-    const s = safeToSpend({ income: Number(mine.amount), spentSince, billsDue, payday });
+    const actual=(window.LifeView?.load?.().actualPay||[]).filter(x=>x.date>=periodStart&&x.date<=today()).reduce((a,x)=>a+(Number(x.amount)||0),0);
+    const incomeUsed=actual>0?actual:Number(mine.amount);
+    const s = safeToSpend({ income: incomeUsed, spentSince, billsDue, payday });
     return `<section class="card rd-safe${s.ok ? '' : ' is-over'}"><div class="rd-safe-main"><span>Safe to spend</span>
-      <strong>${money(s.safe)}</strong><small>${money(s.perDay)}/day · payday ${esc(payday.slice(8))}/${esc(payday.slice(5, 7))} · bills ${money(billsDue)}</small></div>
+      <strong>${money(s.safe)}</strong><small>${actual>0?'Actual pay':'Estimate'} · ${money(s.perDay)}/day · payday ${esc(payday.slice(8))}/${esc(payday.slice(5, 7))} · bills ${money(billsDue)}</small></div>
       <button type="button" class="btn-ghost" data-rd-go="expenses">Bills</button></section>`;
   }
   function usualsCard(data) {

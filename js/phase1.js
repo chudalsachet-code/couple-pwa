@@ -89,7 +89,8 @@ function series(id){
       .reduce((a,e)=>a+Number(e.amount||0),0);
     const due=recurring.filter(r=>r.next_due&&r.next_due<=iso(new Date(Date.now()+7*864e5)))
       .reduce((a,r)=>a+Number(r.amount||0),0);
-    return[{label:'Spent 7d',value:out,money:1},{label:'Due 7d',value:due,money:1}];
+    const pays=(window.LifeView?.load?.().actualPay||[]).filter(p=>p.date>=weekAgo&&p.date<=today&&inFilter(p));const actual=pays.reduce((a,p)=>a+Number(p.amount||0),0);
+    return[{label:actual>0?'Money in · Actual':'Money in · Estimate',value:actual,money:1},{label:'Spent 7d',value:out,money:1},{label:'Due 7d',value:due,money:1}];
   }
   if(id==='bills'){
     const due=recurring.filter(r=>r.next_due&&r.next_due<=iso(new Date(Date.now()+7*864e5))).length;
@@ -121,7 +122,8 @@ function vizHtml(widget,viz){
   if(widget.id==='pay'){
     if(filter!=='everyone'&&filter.toLowerCase()!==mineName().toLowerCase())
       return '<p class="p1-lock" aria-label="Private">🔒</p><p class="p1-sub">Private — only they can see their income.</p>';
-    return '<p class="p1-sub">Your pay estimate and income live in Roster → Pay.</p><div class="p1-edit-row"><button type="button" data-p1-go="pay">Open Pay</button></div>';
+    const pays=(window.LifeView?.load?.().actualPay||[]);const t=window.ActualPay?.totals(pays)||{month:0};
+    return `<p class="p1-sub">Actual pay this month ${money(t.month)} · estimate in Roster → Pay.</p><div class="p1-edit-row"><button type="button" data-p1-go="pay">Open Pay</button></div>`;
   }
   const rows=series(widget.id),total=rows.reduce((a,r)=>a+r.value,0),max=Math.max(1,...rows.map(r=>r.value));
   if(!rows.length||total===0)return '<p class="p1-sub">Nothing yet.</p>';

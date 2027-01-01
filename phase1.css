@@ -359,3 +359,11 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 #view-roster .calendar-filter-tools{flex:0 0 auto;overflow:visible}
 #view-roster .cal-menu-btn{flex:0 0 44px;width:44px;height:44px;overflow:visible;line-height:1.4;padding-bottom:.1em}
 #view-roster{padding-bottom:calc(var(--p1-nav-h,76px) + var(--p1-ai-h,40px) + 32px);scroll-padding-bottom:calc(var(--p1-nav-h,76px) + var(--p1-ai-h,40px) + 32px)}
+
+/* v249 Actual Pay */
+.ap-card{margin:12px 0;padding:16px}.ap-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ap-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.ap-totals span{display:grid;gap:4px}
+.ap-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--sun-line,#ddd)}
+.ap-row small{display:block;opacity:.75}.ap-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ap-form{display:grid;gap:10px;margin:12px 0}.ap-form label{display:grid;gap:5px}.ap-form input{min-height:48px;font-size:16px}
+.ap-sub,.ap-var{opacity:.85}

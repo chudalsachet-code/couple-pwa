@@ -346,3 +346,11 @@
 .ai-widget-body .ai-chip{min-height:40px;border-radius:999px}
 @media(max-width:899px){.ai-widget-panel{height:min(92dvh,calc(100dvh - env(safe-area-inset-top,0px) - 24px));max-height:92dvh}}
 @media(prefers-reduced-motion:reduce){.ai-widget-launcher{animation:none}}
+
+/* v249 Ask AI one tap: above nav/sheets, full sheet phone */
+#ai-widget-root{z-index:90!important;pointer-events:none}
+#ai-widget-launcher,#ai-widget-panel{pointer-events:auto}
+@media(max-width:899px){
+ #ai-widget-panel{position:fixed!important;inset:env(safe-area-inset-top,0px) 0 0 0!important;width:100%!important;height:auto!important;max-height:none!important;border-radius:22px 22px 0 0!important;z-index:91!important}
+ #ai-widget-panel[hidden]{display:none!important}
+}

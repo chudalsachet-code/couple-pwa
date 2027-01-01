@@ -12,7 +12,7 @@
   const label = s => { const d = new Date(s + 'T00:00:00'); return Number.isNaN(d) ? s : d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const key = () => `life_v1_${window.DB?.currentHouseholdId || 'home'}_${window.DB?.currentUser?.id || window.DB?.currentPersonName || 'guest'}`;
-  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, dateSpots: [], monitors: [], todayFilters: { assignee: 'all', showCompletedToday: false }, removed: {}, pendingSync: false, syncAt: 0 });
+  const blank = () => ({ goals: [], budgets: {}, borrowed: [], chores: [], pantry: [], docs: [], free: {}, weekly: { on: true }, dates: [], open: {}, meals: [], gifts: [], car: { rego: '', service: '', fuel: [] }, taps: {}, payslip: null, duel: { games: [], family: [] }, year2027: { goals: [], checkins: {} }, dateSpots: [], monitors: [], actualPay: [], todayFilters: { assignee: 'all', showCompletedToday: false }, removed: {}, pendingSync: false, syncAt: 0 });
   // v228 perf: parsed life blob cached in memory (was JSON.parse of the
   // whole blob per section per render, ~7x on Bills). Key-scoped so a
   // user/household switch never serves the previous scope.
@@ -22,7 +22,7 @@
     try { loadCache = { ...blank(), ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch (_) { loadCache = blank(); }
     loadCacheKey = k; return loadCache; }
   // Stamp edited items so the newer version wins when two phones are merged.
-  const EDITABLE = ['goals','borrowed','chores','pantry','docs','meals','gifts'];
+  const EDITABLE = ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay'];
   function stampEdits(d) {
     let prev; try { prev = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (_) { return; }
     const plain = x => JSON.stringify({ ...x, at: 0 });
@@ -62,13 +62,13 @@
   }
   function mergeLife(local, remote) {
     const out = { ...blank(), ...local };
-    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) {
+    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay']) {
       const seen = new Map((out[k] || []).map(x => [x.id, x]));
       (remote?.[k] || []).forEach(x => { if (x?.id && (!seen.has(x.id) || (x.at || 0) > (seen.get(x.id).at || 0))) seen.set(x.id, x); });
       out[k] = [...seen.values()];
     }
     out.removed = mergeRemoved(local.removed, remote?.removed);
-    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
+    for (const k of ['goals','borrowed','chores','pantry','docs','meals','gifts','actualPay']) out[k] = out[k].filter(x => !out.removed[goneKey(k, x.id)]?.gone);
     out.budgets = { ...(remote?.budgets || {}), ...(local.budgets || {}) };
     Object.keys(out.budgets).forEach(c => { if (out.removed[goneKey('budgets', c)]?.gone) delete out.budgets[c]; });
     out.free = { ...(remote?.free || {}), ...(local.free || {}) };
@@ -151,7 +151,8 @@
     const spent = (expenses || []).filter(e => e.spent_on >= from && e.spent_on <= now).reduce((a, e) => a + (Number(e.amount) || 0), 0);
     const next = (recurring || []).filter(b => b.is_active !== false && b.next_due >= now).sort((a, b) => a.next_due < b.next_due ? -1 : 1)[0];
     const saved = (goals || []).reduce((a, g) => a + (Number(g.saved) || 0), 0);
-    return { spent, saved, next: next ? { name: next.description, date: next.next_due, amount: Number(next.amount) || 0 } : null };
+    const actualPay=(load().actualPay||[]).filter(x=>x.date>=from&&x.date<=now).reduce((a,x)=>a+(Number(x.amount)||0),0);
+    return { spent, saved, actualPay, moneyIn: actualPay, moneyInSource: actualPay>0?'Actual':'Estimate', next: next ? { name: next.description, date: next.next_due, amount: Number(next.amount) || 0 } : null };
   }
   function parseVoice(text, now = today()) {
     const t = String(text || '').trim(), low = t.toLowerCase();
@@ -1017,5 +1018,5 @@
   function bind(root) { if (root) { bindForms(root); fillWeekly(root); pullSync(true); duelBanner(); } }
 
   window.LifeView = { todaySectionsHtml, openYear, yearStreak, weekKey, openDuel, duelTurn, duelBanner, nudgePartner, duelQuestions, duelScore, duelStats, duelDone, mergeDuel, DUEL_QS, billsHtml, shopHtml, alertsHtml, rosterHtml, homeHtml, payHtml, bind, openDates, openSection, parseVoice, payslipCheck, priceWatch, missingIngredients, fuelPerWeek, smartSort, mergeLife, syncNow,
-    load, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
+    load, mutate, markGone, restore, pullSync, goalPct, budgetState, expiryState, freeOverlap, bothFreeDays, dateIdeasFor, spentForCategory, nextTurn, weeklySummary, DATE_IDEAS };
 })();

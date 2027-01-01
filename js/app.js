@@ -660,8 +660,11 @@
       await refreshCurrent();
       return;
     }
-    // The launcher handles its own clicks (see widget.js).
-    if (e.target.closest('#ai-widget-launcher') || e.target.closest('#robot-peek-2')) return;
+    if (e.target.closest('#ai-widget-launcher') || e.target.closest('#robot-peek-2')) {
+      e.preventDefault(); window.AIWidget?.open?.();
+      setTimeout(()=>document.querySelector('#ai-widget-panel:not([hidden]) #ai-prompt-input,#ai-widget-panel:not([hidden]) input')?.focus({preventScroll:true}),80);
+      return;
+    }
     if (e.target.closest('#ai-widget-minimize')) {
       e.preventDefault();
       window.AIWidget?.minimize?.();

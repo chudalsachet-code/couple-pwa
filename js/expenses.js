@@ -67,7 +67,7 @@
     const summarizeCached = period => {
       if (!window.Money) return null;
       if (!moneyCache.has(period)) moneyCache.set(period, window.Money.summarize({
-        rows: spending, members, incomes, period, today,
+        rows: spending, members, incomes, actualPays: window.LifeView?.load?.().actualPay||[], period, today,
         anchor: myIncome?.anchor_date || today,
         kindOf: r => r.recurring_id ? (billKind.get(r.recurring_id) || 'regular') : 'everyday'
       }));
@@ -110,7 +110,7 @@
             <small>${moneyDash.spentDeltaCents === 0 ? 'Same spending as last period' : `${money(Math.abs(moneyDash.spentDeltaCents) / 100)} ${moneyDash.spentDeltaCents > 0 ? 'more' : 'less'} spent than last period`}</small></span>
         </div>
         <div class="mini-stats dash-stats money-stats">
-          <div class="dash-tile"><span>Income</span><strong>${money(moneyDash.incomeCents / 100)}</strong><small>${periodLabel}</small></div>
+          <div class="dash-tile"><span>Income · ${esc(moneyDash.incomeSource||'Estimate')}</span><strong>${money(moneyDash.incomeCents / 100)}</strong><small>${periodLabel}</small></div>
           <div class="dash-tile"><span>Spent</span><strong>${money(moneyDash.spentCents / 100)}</strong><small>${moneyDash.spentPct}% of income</small></div>
           <div class="dash-tile"><span>Regular bills</span><strong>${money(moneyDash.byKind.regular / 100)}</strong><small>paid ${periodLabel}</small></div>
           <div class="dash-tile"><span>Everyday</span><strong>${money(moneyDash.byKind.everyday / 100)}</strong><small>one-time ${periodLabel}</small></div>
