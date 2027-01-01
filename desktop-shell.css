@@ -1,60 +1,192 @@
-/* v233 desktop shell. Loaded after redesign.css, media-gated >=700px
-   at the link; every rule below is >=900px so iPhone is untouched. */
+/* v234 desktop remake — matches approved Desktop Shell Prototype.
+   Loaded after redesign.css, media-gated >=700px at link; every rule
+   >=900px so phone (<900) is untouched. Prototype hexes apply only
+   to default Patro light; other themes/dark map through --sun-*. */
 @media (min-width:900px){
- :root{--desk-side:248px;--desk-head:68px}
- html:root .app-shell{margin-left:var(--desk-side)}
- /* leak fixes: beat redesign.css phone padding/controls */
- html:root .tab-view,html:root #view-reminders.tab-view{padding:16px var(--desk-pad) 40px}
- html:root .app-header{height:var(--desk-head);min-height:var(--desk-head);padding:0 var(--desk-pad);position:sticky;top:0}
- html:root .app-header .header-left{display:flex;align-items:baseline;gap:12px;min-width:0}
- html:root .app-header .header-date{order:2;font-size:13px;color:var(--sun-ink-2);white-space:nowrap}
- html:root .app-header .header-title-row{order:1;min-height:0}
- html:root #header-title{font-size:26px;line-height:1.1;margin:0}
- html:root .btn-primary,html:root button[type="submit"],html:root input,html:root select,html:root textarea{min-height:48px}
- html:root .mini-row{min-height:56px}
- html:root .hm-event,html:root .hm-recent-row,html:root .reminder-row{min-height:56px}
- html:root .hm-due-row{min-height:56px}
- html:root .shop-row{min-height:52px}
+ :root{
+  --desk-side:256px;--desk-head:64px;--desk-max:1180px;--desk-pad:24px;
+  --desk-bg:var(--sun-paper);--desk-card:var(--sun-card);
+  --desk-side-bg:color-mix(in srgb,var(--sun-recess) 72%,var(--sun-card));
+  --desk-line:var(--sun-line);--desk-accent:var(--sun-terra-fill);
+  --desk-accent-ink:var(--sun-terra-text);--desk-radius:18px;
+  --desk-gap:18px;--desk-card-pad:20px;--desk-row:56px;
+  --desk-display:"Fraunces",Georgia,serif;
+  --desk-sans:"Public Sans","Inter",-apple-system,"Segoe UI",sans-serif;
+ }
+ :root[data-palette="patro"]:not([data-theme="dark"]){
+  --desk-bg:#f7f1e7;--desk-card:#fffdf8;--desk-side-bg:#efe5d5;
+  --desk-line:#e6d9c8;--desk-accent:#b3123f;--desk-accent-ink:#b3123f;
+  --sun-paper:#f7f1e7;--sun-card:#fffdf8;--sun-recess:#efe5d5;
+  --sun-line:#e6d9c8;--sun-terra-fill:#b3123f;--sun-terra-text:#b3123f;
+ }
+ :root[data-desk-density="compact"]{--desk-row:48px;--desk-card-pad:16px;--desk-gap:14px}
+ html:root body{background:var(--desk-bg);font-family:var(--desk-sans);font-size:15px}
+ html:root .app-shell{margin-left:var(--desk-side);padding-bottom:40px;background:var(--desk-bg)}
+ html:root .app-header,html:root .tab-view,html:root #app-announcement{
+  max-width:var(--desk-max);margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}
+ /* header exactly 64px */
+ html:root .app-header{height:64px;min-height:64px;max-height:64px;padding:0 24px;
+  position:sticky;top:0;z-index:25;display:flex;align-items:center;gap:16px;
+  background:color-mix(in srgb,var(--desk-bg) 94%,transparent);
+  border-bottom:1px solid var(--desk-line);backdrop-filter:none}
+ html:root .app-header .header-left{display:flex;align-items:baseline;gap:12px;min-width:0;flex:0 1 auto}
+ html:root .app-header .header-date{order:2;font-size:13px;color:var(--sun-ink-2);white-space:nowrap;font-family:var(--desk-sans)}
+ html:root .app-header .header-title-row{order:1;min-height:0;display:flex;align-items:center;gap:10px}
+ html:root #header-title{font-size:21px;line-height:1.1;margin:0;font-family:var(--desk-display);font-weight:650;color:var(--sun-ink)}
+ html:root .header-actions{display:flex;align-items:center;gap:10px;margin-left:auto;flex:1;justify-content:flex-end;min-width:0}
+ html:root .desk-search{flex:1;max-width:520px;min-width:180px;height:42px;display:flex;align-items:center;gap:10px;
+  padding:0 14px;border:1px solid var(--desk-line);border-radius:12px;background:var(--desk-card);
+  color:var(--sun-ink-2);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+ html:root .desk-search span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html:root .desk-search kbd{font:inherit;font-size:12px;padding:2px 7px;border:1px solid var(--desk-line);
+  border-radius:6px;background:var(--sun-recess);color:var(--sun-ink-2)}
+ html:root .desk-head-btn{min-height:42px;padding:0 18px;border-radius:12px;border:1px solid var(--desk-line);
+  background:var(--desk-card);color:var(--sun-ink);font:inherit;font-weight:650;cursor:pointer;white-space:nowrap}
+ html:root .desk-head-btn--primary{background:var(--desk-accent);color:#fff;border-color:transparent}
+ html:root .app-header .refresh-text{display:none}
+ html:root .tab-view,html:root #view-reminders.tab-view{padding:24px}
+ html:root .btn-primary,html:root button[type="submit"],html:root input,html:root select,html:root textarea{min-height:46px}
+ html:root .btn-primary{background:var(--desk-accent);color:#fff;border-color:transparent;border-radius:12px}
+ html:root .mini-row,html:root .hm-event,html:root .hm-recent-row,
+ html:root .reminder-row,html:root .hm-due-row{min-height:var(--desk-row)}
+ html:root .shop-row{min-height:48px}
  html:root .tab-view,html:root .tab-view *{-webkit-user-select:text;user-select:text}
- html:root .rd-sheet p,html:root .rd-safe-main small,html:root .rd-usual small,html:root .rd-set-row small{opacity:1;color:var(--sun-ink-2)}
+ html:root .rd-sheet p,html:root .rd-safe-main small,html:root .rd-usual small,
+ html:root .rd-set-row small{opacity:1;color:var(--sun-ink-2)}
  html:root .rd-fab{display:none!important}
  html:root .rd-undo{left:50%;right:auto;transform:translateX(-50%);bottom:24px;width:min(420px,92vw)}
- /* sidebar shell */
- html:root .app-shell nav.bottom-nav.bottom-nav-6{width:var(--desk-side);max-width:var(--desk-side);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+ /* cards: prototype surface everywhere desktop */
+ html:root .tab-view .card,html:root .tab-view .hm-card,html:root .tab-view .mini-section{
+  background:var(--desk-card);border:1px solid var(--desk-line);border-radius:18px;
+  padding:var(--desk-card-pad);box-shadow:0 1px 2px rgba(60,40,20,.05);box-sizing:border-box}
+ html:root .tab-view h2,html:root .tab-view h3{font-family:var(--desk-display);letter-spacing:-.01em}
+ /* sidebar 256 warm beige */
+ html:root .app-shell nav.bottom-nav.bottom-nav-6{
+  position:fixed;left:0;top:0;bottom:0;width:var(--desk-side);max-width:var(--desk-side);
+  padding:20px 14px 16px;display:flex;flex-direction:column;gap:4px;align-items:stretch;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;background:var(--desk-side-bg);
+  border:0;border-right:1px solid var(--desk-line);border-radius:0;box-shadow:none;z-index:30}
  html:root .app-shell nav.bottom-nav.bottom-nav-6::before{display:none}
- .desk-brand{padding:2px 12px 14px;display:grid;gap:2px}
- .desk-brand strong{font-size:21px;letter-spacing:-.02em;color:var(--sun-ink)}
- .desk-brand small{font-size:13px;color:var(--sun-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .desk-actions{display:grid;gap:8px;margin:10px 0 4px}
- .desk-btn,.desk-link{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--sun-line);border-radius:14px;background:var(--sun-card);color:var(--sun-ink);font:inherit;font-weight:650;text-align:left;cursor:pointer;box-sizing:border-box}
- .desk-btn:hover,.desk-link:hover{background:color-mix(in srgb,var(--sun-terra) 10%,var(--sun-card))}
- .desk-btn--primary{background:var(--sun-accent,var(--sun-terra));color:#fff;border-color:transparent;justify-content:center}
- .desk-group{margin:14px 12px 4px;font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--sun-ink-2)}
- .desk-link{border-color:transparent;background:transparent;min-height:40px;font-weight:600}
- .desk-foot{margin-top:auto;padding-top:16px;display:grid;gap:4px}
- .desk-version{padding:6px 12px;font-size:12px;color:var(--sun-ink-2)}
- .desk-head-btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--sun-line);background:var(--sun-card);color:var(--sun-ink);font:inherit;font-weight:650;cursor:pointer;white-space:nowrap}
- .desk-head-btn--primary{background:var(--sun-accent,var(--sun-terra));color:#fff;border-color:transparent}
- /* home named placement, no nth-last-child */
- html:root #view-home .home-page>.hm-card:nth-last-child(2),html:root #view-home .home-page>.hm-card:last-child{grid-column:auto}
- html:root #view-home .hm-hero,html:root #view-home .home-stats,html:root #view-home .life-home{grid-column:1/-1}
- html:root #view-home .hm-next7-card,html:root #view-home .hm-dues-card,html:root #view-home .hm-coming-card{grid-column:1}
- html:root #view-home .hm-actions,html:root #view-home .hm-recent-expenses,html:root #view-home .hm-overview-card{grid-column:2}
- /* shop full width, life sections same width */
+ .desk-brand{display:flex;align-items:center;gap:11px;padding:2px 8px 16px}
+ .desk-brand img{width:38px;height:38px;border-radius:11px;flex:0 0 auto}
+ .desk-brand strong{display:block;font-family:var(--desk-display);font-size:19px;line-height:1.1;color:var(--sun-ink)}
+ .desk-brand small{display:block;font-size:12.5px;color:var(--sun-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+ .desk-household{margin:2px 10px 8px;font-size:11px;font-weight:750;letter-spacing:.14em;color:var(--sun-ink-2)}
+ html:root .bottom-nav .nav-item{position:relative;flex:0 0 46px;min-height:46px;height:46px;width:100%;
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:11px;
+  padding:0 12px;margin:0;border-radius:12px;text-align:left;color:var(--sun-ink);
+  font-family:var(--desk-sans);font-size:14.5px;font-weight:600;background:transparent;border:0;cursor:pointer}
+ html:root .bottom-nav .nav-item>.nav-ico{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;background:transparent;border-radius:0}
+ html:root .bottom-nav .nav-item>span:nth-child(2){flex:1;font-size:14.5px;font-weight:600}
+ html:root .bottom-nav .nav-item:hover{background:color-mix(in srgb,var(--desk-card) 65%,transparent)}
+ html:root .bottom-nav .nav-item.active,html:root .bottom-nav .nav-item[aria-current="page"]{
+  background:var(--desk-card);color:var(--desk-accent-ink);box-shadow:0 1px 4px rgba(60,40,20,.10)}
+ html:root .bottom-nav .nav-item.active::before,html:root .bottom-nav .nav-item[aria-current="page"]::before{
+  content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:var(--desk-accent)}
+ .desk-badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;
+  background:var(--desk-accent);color:#fff;font-size:12px;font-weight:750;box-sizing:border-box}
+ .desk-badge[hidden]{display:none}
+ .desk-groups{margin-top:14px;display:grid;gap:2px}
+ .desk-group{border-top:1px solid color-mix(in srgb,var(--desk-line) 75%,transparent)}
+ .desk-group summary{min-height:42px;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:pointer;
+  font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--sun-ink-2);list-style:none}
+ .desk-group summary::-webkit-details-marker{display:none}
+ .desk-group summary::after{content:"›";margin-left:auto;font-size:16px;letter-spacing:0;transition:transform .15s}
+ .desk-group[open] summary::after{transform:rotate(90deg)}
+ .desk-link{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:6px 10px 6px 18px;
+  border:0;border-radius:10px;background:transparent;color:var(--sun-ink);font:inherit;font-size:14px;
+  font-weight:550;text-align:left;cursor:pointer;box-sizing:border-box}
+ .desk-link:hover{background:color-mix(in srgb,var(--desk-card) 70%,transparent)}
+ .desk-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--desk-line);display:grid;gap:10px}
+ .desk-user{display:flex;align-items:center;gap:10px;padding:2px 8px;min-width:0}
+ .desk-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;
+  background:var(--desk-accent);color:#fff;font-weight:750;font-size:15px}
+ .desk-user strong{display:block;font-size:14px;color:var(--sun-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+ .desk-user small{display:block;font-size:12px;color:var(--sun-ink-2)}
+ .desk-robot{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px;color:var(--sun-ink-2)}
+ .desk-controls{display:flex;gap:8px;padding:0 2px}
+ .desk-chip{flex:1;min-height:38px;border:1px solid var(--desk-line);border-radius:999px;background:var(--desk-card);
+  color:var(--sun-ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+ .desk-chip[aria-pressed="true"]{background:var(--desk-accent);color:#fff;border-color:transparent}
+ .desk-version{padding:0 8px;font-size:12px;color:var(--sun-ink-2)}
+ /* Today 1.5fr/1fr prototype composition */
+ html:root #view-home .home-page{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  gap:var(--desk-gap);align-items:start;grid-auto-flow:row dense}
+ html:root #view-home .home-page>[data-rd-home]{display:contents}
+ html:root #view-home .hm-hero{grid-column:1;background:linear-gradient(135deg,var(--desk-accent),color-mix(in srgb,var(--desk-accent) 72%,#000));
+  color:#fff;border-radius:18px;padding:22px;border:0}
+ html:root #view-home .hm-hero h1{font-family:var(--desk-display);font-size:30px;margin:0 0 14px;color:#fff}
+ html:root #view-home .hm-hero .hm-next{background:rgba(255,255,255,.14);color:#fff;border-radius:14px}
+ html:root #view-home .rd-safe{grid-column:2}
+ html:root #view-home .hm-next7-card{grid-column:1}
+ html:root #view-home .hm-coming-card{grid-column:2}
+ html:root #view-home .hm-recent-expenses{grid-column:1}
+ html:root #view-home .hm-actions{grid-column:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ html:root #view-home .home-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--desk-gap)}
+ html:root #view-home .home-stat{background:var(--desk-card);border:1px solid var(--desk-line);border-radius:18px;
+  padding:18px 20px;min-height:92px;text-align:left}
+ html:root #view-home .hm-dues-card,html:root #view-home .life-home,
+ html:root #view-home .rd-usuals,html:root #view-home .rd-activity{grid-column:1/-1}
+ html:root #view-home .hm-overview-card{grid-column:1/-1}
+ html:root #view-home .hm-card{margin:0;height:auto}
+ /* Roster */
+ html:root #view-roster .roster-calendar-layout{display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr);gap:var(--desk-gap);align-items:start}
+ html:root #view-roster .roster-day-panel{position:sticky;top:88px;max-height:calc(100dvh - 112px);overflow-y:auto}
+ html:root #view-roster .cal-grid{grid-auto-rows:78px}
+ html:root #view-roster .roster-calendar-main .cal-day{height:78px;min-height:78px;border-radius:12px}
+ html:root #view-roster .cal-grid:has(.bs-shadow){grid-auto-rows:86px}
+ html:root #view-roster .cal-grid:has(.bs-shadow) .cal-day{height:86px;min-height:86px}
+ /* Pay: segmented + table */
+ html:root #view-pay:not(.hidden){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--desk-gap);align-items:start}
+ html:root #view-pay .pay-hero-card,html:root #view-pay .pay-person-strip,
+ html:root #view-pay .pay-shift-details,html:root #view-pay .pay-rates-card,
+ html:root #view-pay .pd-card,html:root #view-pay .pay-export-actions{grid-column:1/-1;margin:0}
+ html:root #view-pay .pay-person-strip{display:flex;gap:6px;padding:6px;background:var(--sun-recess);
+  border:1px solid var(--desk-line);border-radius:999px;width:fit-content;max-width:100%}
+ html:root #view-pay .pay-person-card{border-radius:999px;padding:10px 20px;border:0;background:transparent}
+ html:root #view-pay .pay-person-card.is-active{background:var(--desk-card);box-shadow:0 1px 4px rgba(60,40,20,.12);color:var(--desk-accent-ink)}
+ html:root #view-pay .pay-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+ html:root #view-pay .pay-hero-amount{font-family:var(--desk-display);font-size:38px;text-align:left}
+ html:root #view-pay .pay-month-nav{display:flex;gap:6px;padding:5px;border:1px solid var(--desk-line);border-radius:999px;background:var(--sun-recess)}
+ html:root #view-pay .pay-nav-btn{width:38px;height:38px;border-radius:50%;border:0;background:var(--desk-card);cursor:pointer}
+ html:root #view-pay .pay-shift-list{display:block}
+ html:root #view-pay .pay-shift-details::before{content:"Shift            Company            Hours            Pay";
+  display:block;padding:10px 14px;font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--sun-ink-2);border-bottom:1px solid var(--desk-line);white-space:pre}
+ html:root #view-pay .pay-shift-item{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;
+  align-items:center;gap:16px;min-height:var(--desk-row);padding:10px 14px;border-bottom:1px solid var(--desk-line);border-radius:0}
+ html:root #view-pay .pay-shift-right{text-align:right;font-variant-numeric:tabular-nums}
+ /* Bills main + summary rail */
+ html:root #view-expenses:not(.hidden){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr);
+  gap:var(--desk-gap);align-items:start;grid-auto-flow:row dense}
+ html:root #view-expenses .expense-hero,html:root #view-expenses .expense-form-card,
+ html:root #view-expenses>.sheet-open{grid-column:1/-1;margin:0}
+ html:root #view-expenses .money-dash{grid-column:2;grid-row:span 3;position:sticky;top:88px}
+ html:root #view-expenses .mini-section:not(.money-dash){grid-column:1;margin:0}
+ html:root #view-expenses .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* Alerts reminders + right rail (duel/life) */
+ html:root #view-reminders:not(.hidden){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  gap:var(--desk-gap);align-items:start;grid-auto-flow:row dense}
+ html:root #view-reminders .reminder-card,html:root #view-reminders .reminder-upcoming{grid-column:1;margin:0}
+ html:root #view-reminders .life-sec{grid-column:2;margin:0}
+ /* Shop add bar + columns */
  html:root #view-shopping .shopping-card{max-width:none;margin:0}
- html:root #view-shopping .life-sec{width:100%;box-sizing:border-box}
- /* roster day panel */
- html:root #view-roster .roster-calendar-layout{grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr)}
- html:root #view-roster .roster-day-panel{top:calc(var(--desk-head) + 16px);max-height:calc(100dvh - var(--desk-head) - 32px)}
+ html:root #view-shopping .shopping-add-form{display:flex;gap:10px}
+ html:root #view-shopping .shopping-add-form input{flex:1;border-radius:12px}
+ html:root #view-shopping .shopping-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+ html:root #view-shopping .life-sec{width:100%;box-sizing:border-box;margin-top:var(--desk-gap)}
 }
 @media (min-width:900px) and (max-width:1100px){
  :root{--desk-side:76px}
- html:root .app-shell nav.bottom-nav.bottom-nav-6{padding:18px 10px 16px;align-items:center}
- html:root .app-shell nav.bottom-nav.bottom-nav-6>button.nav-item{justify-content:center;padding:7px 0}
- html:root .bottom-nav .nav-item>span:last-child,.desk-brand small,.desk-brand strong,.desk-group,.desk-link span,.desk-btn span,.desk-version{display:none}
- .desk-brand{padding:0 0 10px}.desk-brand::before{content:"⌂";font-size:22px;color:var(--sun-ink)}
- .desk-btn,.desk-link{justify-content:center;padding:8px 0}
- .desk-head-btn{padding:0 12px}
+ html:root .app-shell nav.bottom-nav.bottom-nav-6{padding:18px 10px 14px;align-items:center}
+ html:root .bottom-nav .nav-item{justify-content:center;padding:0}
+ html:root .bottom-nav .nav-item>span:nth-child(2),.desk-brand div,.desk-household,
+ .desk-groups,.desk-user div,.desk-robot span,.desk-controls,.desk-version{display:none}
+ .desk-brand{padding:0 0 14px;justify-content:center}
+ .desk-badge{position:absolute;top:4px;right:4px;min-width:18px;height:18px;font-size:11px}
+ .desk-user{justify-content:center;padding:0}
+ html:root .desk-search{max-width:320px}
 }
 @media (min-width:1280px){
  :root{--desk-side:256px}

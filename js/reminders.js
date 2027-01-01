@@ -37,7 +37,7 @@
             <p id="reminder-form-message" role="status" aria-live="polite"></p>
           </form>
         </div>
-        <div class="card"><h3>Upcoming reminders</h3>
+        <div class="card reminder-upcoming"><h3>Upcoming reminders</h3>
           ${pending.length ? pending.map(r=>{const amt=reminderAmount(r);const desc=amt?String(r.description||'').replace(amt,'').trim():String(r.description||'').trim();
             return `<article class="reminder-row"><div class="reminder-main"><div class="reminder-top"><strong>${esc(r.title)}</strong>${amt?`<b class="reminder-amt">${esc(amt)}</b>`:''}</div>${desc?`<p>${esc(desc)}</p>`:''}<small>${formatDateTimeAU(r.remind_at)} · ${esc(['both', 'all'].includes(r.for_person || r.person || 'both') ? 'Everyone' : (r.for_person || r.person))}</small></div>${!r.created_by || String(r.created_by) === String(window.DB.currentUser?.id) ? `<button type="button" class="btn-ghost reminder-delete" data-id="${esc(r.id)}">Delete</button>` : ''}</article>`;}).join('') : '<p>No pending reminders yet.</p>'}
         </div>`;

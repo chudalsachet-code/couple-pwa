@@ -1,18 +1,18 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs');
 const read=f=>fs.readFileSync(f,'utf8');
-test('v233 shell sheet loads after redesign, gated, precached',()=>{
+test('v234 shell sheet loads after redesign, gated, precached',()=>{
  const idx=read('index.html');
  assert.ok(idx.indexOf('desktop-shell.css')>idx.indexOf('redesign.css'));
  assert.match(idx,/desktop-shell\.css" media="\(min-width: 700px\)"/);
  assert.match(read('sw.js'),/desktop-shell\.css/);
- assert.match(read('sw.js'),/couple-pwa-v233/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v233'/);
+ assert.match(read('sw.js'),/couple-pwa-v234/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v234'/);
  const css=read('desktop-shell.css');
  assert.doesNotMatch(css,/@media \(max-width/);
  assert.match(css,/@media \(min-width:900px\) and \(max-width:1100px\)/);
  assert.match(css,/--desk-side:76px/);
  assert.match(css,/\.rd-fab\{display:none!important\}/);
- assert.match(css,/padding:16px var\(--desk-pad\) 40px/);
+ assert.match(css,/padding:24px/);
  assert.match(css,/user-select:text/);
  assert.match(css,/minmax\(340px/);
  assert.match(css,/grid-template-columns:repeat\(3/);

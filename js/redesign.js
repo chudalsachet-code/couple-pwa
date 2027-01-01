@@ -168,40 +168,74 @@ function scrollChrome(){
  mq.addEventListener?mq.addEventListener('change',()=>{if(!mq.matches)show()}):mq.addListener(()=>{if(!mq.matches)show()});
 }
 
-/* v233 desktop shell: injected only >=900px, phone DOM untouched.
-   Shortcuts click the existing More items — no duplicate logic. */
+/* v234 desktop shell — matches approved prototype, injected only
+   >=900px, phone DOM untouched. Shortcuts click existing More items. */
 function deskShell(){
  const mq=matchMedia('(min-width:900px)');
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const build=()=>{
   document.querySelectorAll('[data-desk-shell]').forEach(e=>e.remove());
   if(!mq.matches)return;
   const nav=document.querySelector('.bottom-nav');if(!nav)return;
   const el=(tag,cls,html)=>{const e=document.createElement(tag);e.className=cls;e.dataset.deskShell='1';e.innerHTML=html;return e};
   const who=window.DB?.currentPersonName||'Our household';
-  nav.prepend(el('div','desk-brand',`<strong>Our Roster</strong><small>${who}</small>`));
-  const actions=el('div','desk-actions','');
-  const mkBtn=(label,fn,primary)=>{const b=document.createElement('button');b.type='button';b.className='desk-btn'+(primary?' desk-btn--primary':'');b.innerHTML=label;b.onclick=fn;return b};
-  actions.append(mkBtn('＋ <span>Quick add</span>',quickAdd,true),mkBtn('⌕ <span>Search</span>',search));
-  nav.append(actions);
+  const me=(window.DB?.members||[]).find(m=>String(m.display_name||'').toLowerCase()===String(who).toLowerCase());
+  const role=me?.role?String(me.role).replace(/^./,c=>c.toUpperCase()):'Household';
+  const robots={classic:'Pearl',violet:'Bubbles',mint:'Nova',sunny:'Onyx'};
+  let robot='Pearl';try{robot=robots[localStorage.getItem(`couple_pwa_ai_widget_style_v3_${window.DB?.currentUser?.id||'guest'}`)]||'Pearl'}catch(e){}
+  nav.prepend(el('div','desk-brand',`<img src="./icon.svg" alt=""><div><strong>Our Roster</strong><small>${esc(who)} household</small></div>`));
+  const house=el('div','desk-household','HOUSEHOLD');
+  nav.querySelector('[data-tab="home"]')?.before(house);
+  // real count badges: bills due <=7d, pending reminders
+  const badge=(tab)=>{const b=el('span','desk-badge','');b.hidden=true;
+    nav.querySelector(`[data-tab="${tab}"]`)?.append(b);return b};
+  const billBadge=badge('expenses'),alertBadge=badge('reminders');
+  const setBadge=(b,n)=>{if(n>0){b.textContent=n>99?'99+':String(n);b.hidden=false}else b.hidden=true};
+  (async()=>{try{
+    const [rec,rem]=await Promise.all([window.DB?.listRecurring?.().catch(()=>[]),window.DB?.listReminders?.().catch(()=>[])]);
+    const soon=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+    setBadge(billBadge,(rec||[]).filter(r=>r.is_active!==false&&r.next_due&&r.next_due<=soon).length);
+    setBadge(alertBadge,(rem||[]).filter(r=>r.status==='pending').length);
+  }catch(e){}})();
   const clickMore=sel=>()=>document.querySelector('.header-more-popover '+sel)?.click();
-  const groups=[['Money',[['Savings goals','[data-life-open="goals"]'],['Budget limits','[data-life-open="budgets"]'],['Receipt scan','[data-life-open="receipt"]']]],
-   ['Home',[['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Meal planner','[data-life-open="meals"]'],['Documents','[data-life-open="docs"]']]],
-   ['Fun',[['Our 2027 💛','[data-life-open="year2027"]'],['Daily Duel ⚔️','[data-life-open="duel"]'],['Date ideas','[data-life-open="dates"]'],['Holiday ideas','[data-open-holiday]']]],
-   ['Settings',[['Profile','[data-open-profile]'],['Theme','[data-open-themes]'],['Export','[data-open-export]']]]];
-  groups.forEach(([name,items])=>{
-   nav.append(el('div','desk-group',name));
-   items.forEach(([label,sel])=>{const b=el('button','desk-link',`<span>${label}</span>`);b.type='button';b.title=label;b.onclick=clickMore(sel);nav.append(b)});
+  const groups=[['Money',[['Savings goals','[data-life-open="goals"]'],['Budget limits','[data-life-open="budgets"]'],['Receipt scan','[data-life-open="receipt"]'],['Voice add','[data-life-open="voice"]'],['Payslip check','[data-life-open="payslip"]'],['Price watch','[data-life-open="prices"]'],['Money borrowed','[data-life-open="borrowed"]']]],
+   ['Home',[['Food & calories','[data-open-food]'],['Chores','[data-life-open="chores"]'],['Pantry','[data-life-open="pantry"]'],['Documents','[data-life-open="docs"]'],['Meal planner','[data-life-open="meals"]'],['Car','[data-life-open="car"]'],['Roster photo','[data-life-open="rosterphoto"]'],['Free days','[data-life-open="free"]']]],
+   ['Fun',[['Our 2027 💛','[data-life-open="year2027"]'],['Daily Duel ⚔️','[data-life-open="duel"]'],['Date ideas','[data-life-open="dates"]'],['Holiday ideas','[data-open-holiday]'],['Anniversary & gifts','[data-life-open="gifts"]']]],
+   ['Settings',[['AI assistant','[data-open-ai]'],['History','[data-open-history]'],['Edit labels','[data-open-labels]'],['Invite','[data-create-household-invite]'],['Theme','[data-open-themes]'],['Profile','[data-open-profile]'],['Admin','[data-open-owner]'],['Export','[data-open-export]'],['Log out','#logout-btn']]]];
+  const wrap=el('div','desk-groups','');
+  groups.forEach(([name,items],i)=>{
+   const d=document.createElement('details');d.className='desk-group';if(i===0)d.open=true;
+   const sum=document.createElement('summary');sum.textContent=name;d.append(sum);
+   items.forEach(([label,sel])=>{const b=document.createElement('button');b.type='button';b.className='desk-link';
+    b.innerHTML=`<span>${esc(label)}</span>`;b.title=label;
+    b.onclick=sel.startsWith('#')?()=>document.querySelector(sel)?.click():clickMore(sel);d.append(b)});
+   wrap.append(d);
   });
-  const foot=el('div','desk-foot','');
-  const out=document.createElement('button');out.type='button';out.className='desk-link';out.innerHTML='<span>Log out</span>';out.onclick=()=>document.getElementById('logout-btn')?.click();
+  nav.append(wrap);
+  const foot=el('div','desk-foot',
+   `<div class="desk-user"><span class="desk-avatar">${esc(who.trim().charAt(0).toUpperCase()||'H')}</span><div><strong>${esc(who)}</strong><small>${esc(role)}</small></div></div>
+    <div class="desk-robot" aria-label="Selected robot">🤖<span>${esc(robot)} · AI robot</span></div>`);
+  const controls=document.createElement('div');controls.className='desk-controls';
+  const compact=document.createElement('button');compact.type='button';compact.className='desk-chip';compact.textContent='Compact';
+  const applyDensity=()=>{let v='';try{v=localStorage.getItem('desk_density')||''}catch(e){}
+    document.documentElement.dataset.deskDensity=v==='compact'?'compact':'';
+    compact.setAttribute('aria-pressed',String(v==='compact'))};
+  compact.onclick=()=>{try{localStorage.setItem('desk_density',document.documentElement.dataset.deskDensity==='compact'?'':'compact')}catch(e){}applyDensity()};
+  applyDensity();
+  const dark=document.createElement('button');dark.type='button';dark.className='desk-chip';dark.textContent='Dark';
+  const syncDark=()=>dark.setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'));
+  dark.onclick=()=>{const t=document.querySelector('[data-theme-toggle]');if(t){t.checked=document.documentElement.dataset.theme!=='dark';t.dispatchEvent(new Event('change',{bubbles:true}))}setTimeout(syncDark,50)};
+  syncDark();controls.append(compact,dark);foot.append(controls);
   const ver=document.createElement('div');ver.className='desk-version';ver.textContent='Version '+(window.APP_VERSION||'');
-  foot.append(out,ver);nav.append(foot);
+  foot.append(ver);nav.append(foot);
   const head=document.querySelector('.header-actions');
-  if(head){const sb=el('button','desk-head-btn','⌕ Search');sb.type='button';sb.onclick=search;
+  if(head){const sb=el('button','desk-search','⌕<span>Search everything</span><kbd>⌘K</kbd>');sb.type='button';sb.onclick=search;
    const qb=el('button','desk-head-btn desk-head-btn--primary','＋ Quick add');qb.type='button';qb.onclick=quickAdd;
    head.prepend(sb,qb);}
  };
  build();mq.addEventListener?mq.addEventListener('change',build):mq.addListener(build);
+ // Rebuild once identity resolves (name/role/badges), desktop only.
+ let tries=0;const iv=setInterval(()=>{if(!mq.matches||++tries>10||window.DB?.currentPersonName){clearInterval(iv);if(mq.matches&&window.DB?.currentPersonName)build()}},1000);
  document.addEventListener('keydown',e=>{if(mq.matches&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}});
 }
 function init(){
