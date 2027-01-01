@@ -686,6 +686,38 @@
     trigger.addEventListener('click', () => show(true));
     scrim.addEventListener('click', close);
     bar.querySelector('.sheet-close').addEventListener('click', close);
+    // v253 drag-down dismiss: pull the sheet head/handle down past the
+    // threshold (or flick) to close; a small pull snaps back. Phone only
+    // (desktop sheets are centred with translateY(-50%)). Buttons in the
+    // bar (close, person lock) keep their taps.
+    let dragY = null, dragT = 0, dragId = null;
+    const dragReset = (snap) => {
+      if (snap) card.style.setProperty('transition', 'transform .22s ease', 'important');
+      card.style.removeProperty('transform');
+      if (snap) setTimeout(() => card.style.removeProperty('transition'), 240);
+      dragY = null; dragId = null;
+    };
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button,input,select,textarea,a')) return;
+      if (window.matchMedia('(min-width: 760px)').matches) return;
+      dragY = e.clientY; dragT = Date.now(); dragId = e.pointerId;
+      card.style.setProperty('transition', 'none', 'important');
+      try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (dragY === null || e.pointerId !== dragId) return;
+      const dy = Math.max(0, e.clientY - dragY);
+      card.style.setProperty('transform', `translateY(${dy}px)`, 'important');
+    });
+    const dragEnd = (e) => {
+      if (dragY === null || e.pointerId !== dragId) return;
+      const dy = e.clientY - dragY;
+      const flick = dy > 32 && Date.now() - dragT < 220;
+      if (dy > 90 || flick) { dragReset(false); close(); }
+      else dragReset(true);
+    };
+    bar.addEventListener('pointerup', dragEnd);
+    bar.addEventListener('pointercancel', () => dragReset(true));
     show(openSheets.has(id), { focus: false }); // restored across a redraw: don't steal focus
     return { open: () => show(true), close };
   }

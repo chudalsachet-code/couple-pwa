@@ -14,7 +14,7 @@ test('v250 one tap moves immediately and persists DOM order, user order wins',()
  assert.doesNotMatch(home,/bentoOrder=\['shift','bills'/);
  assert.doesNotMatch(phase,/grid\.prepend\(hero\)/);
  assert.match(phase,/insertBefore\(card,sib\)/);
- assert.match(read('sw.js'),/couple-pwa-v252/);
+ assert.match(read('sw.js'),/couple-pwa-v253/);
 });
 test('v250 Roster stats/weather/Today/menu/AI',()=>{
  const css=read('phase1.css');

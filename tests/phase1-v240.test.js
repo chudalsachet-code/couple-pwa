@@ -6,7 +6,7 @@ test('v247 shell 4 tabs centre quick add',()=>{
  for(const label of ['Today','Roster','Money','Life'])assert.match(html,new RegExp('>'+label+'<'));
  assert.match(html,/data-quick-add/);assert.match(html,/more-avatar/);
  assert.doesNotMatch(html,/data-tab="pay"[^>]*>.*?<span>Pay<\/span>/s);
- assert.match(read('sw.js'),/couple-pwa-v252/);assert.match(read('sw.js'),/phase1\.js/);assert.match(read('sw.js'),/phase1\.css/);
+ assert.match(read('sw.js'),/couple-pwa-v253/);assert.match(read('sw.js'),/phase1\.js/);assert.match(read('sw.js'),/phase1\.css/);
 });
 test('colour x design x mode independent, teal liquid default',()=>{
  const ui=read('js/ui.js'),css=read('phase1.css');
@@ -14,7 +14,7 @@ test('colour x design x mode independent, teal liquid default',()=>{
  for(const d of ['claymorphism','liquid-glass','glassmorphism','neumorphism','skeuomorphism','spatial-ui'])assert.match(ui,new RegExp(d));
  assert.match(ui,/LEGACY_MAP/);assert.match(ui,/'teal'/);assert.match(ui,/'liquid-glass'/);
  assert.match(ui,/data-color-pick/);assert.match(ui,/data-design-pick/);assert.match(ui,/data-mode-pick/);
- assert.doesNotMatch(css,/backdrop-filter/);
+ assert.doesNotMatch(css,/backdrop-filter:(?!none)/);
 });
 test('dashboard widgets visuals filter privacy edit',()=>{
  const js=read('js/phase1.js');

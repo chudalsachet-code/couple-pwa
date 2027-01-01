@@ -19,6 +19,6 @@ test('v247 toggle row fits phone, version pins',()=>{
  assert.match(css,/\.p1-today-toggle\{max-width:100%;box-sizing:border-box;overflow:hidden/);
  assert.match(css,/\.p1-today-toggle>\[data-p1-mode\]\{flex:1 1 0;min-width:0/);
  assert.match(css,/\.p1-today-toggle \.bento-tools\{flex:0 0 auto/);
- assert.match(read('sw.js'),/couple-pwa-v252/);
- assert.match(read('js/account.js'),/APP_VERSION = 'v252'/);
+ assert.match(read('sw.js'),/couple-pwa-v253/);
+ assert.match(read('js/account.js'),/APP_VERSION = 'v253'/);
 });

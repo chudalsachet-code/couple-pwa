@@ -485,3 +485,65 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
 /* Quick Add host stacking context must sit above header/nav/AI as well */
 .tab-view.hidden.qa-host{z-index:119}
 html:has(.form-sheet.is-open,.edit-shift-form,.ui-sheet-backdrop,.time-modal-backdrop,.theme-sheet-backdrop){overflow:hidden}
+
+/* v253 sheet ghost, root-hardened. v252 rules were right but plain:
+   .tab-view.hidden.qa-host z-index had no !important, sheet background
+   was split longhands any later shorthand could reset, blur scrims kept
+   page text readable, and nav/header/AI stayed in the paint order.
+   Now: selectors outrank ios.css (.form-sheet.is-open = 0,2,0) and
+   themes.css (:root[data-palette] .form-sheet = 0,3,0); background is
+   one shorthand whose final layer is --sun-paper (a solid hex in every
+   palette, alpha 1) under the card tint; no blur/filter/opacity ghost;
+   qa-host ancestor cannot trap or fade the sheet; phone nav steps
+   aside entirely while a sheet is open. */
+html body .tab-view.hidden.qa-host{
+ display:block!important;visibility:hidden!important;position:fixed!important;inset:0!important;
+ z-index:119!important;opacity:1!important;transform:none!important;animation:none!important;
+ filter:none!important;pointer-events:none!important}
+html body .tab-view.hidden.qa-host .form-sheet.is-open,
+html body .tab-view.hidden.qa-host .sheet-scrim{
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+html body .tab-view.hidden.qa-host .form-sheet.is-open,
+html body .tab-view .form-sheet.is-open,
+html body .tab-view .edit-shift-form,
+html body .ui-confirm,html body .time-modal,html body .theme-sheet,
+html body .patro-picker,html body .roster-date-popover,html body .roster-toast,
+html body .rd-sheet,html body .label-sheet,html body .cal-picker,
+html body .header-more-popover,html body .appearance-sheet,
+html body .ai-widget-panel,html body .bot-picker,html body .food-confirm{
+ background:linear-gradient(var(--sun-card),var(--sun-card)),var(--sun-paper)!important;
+ opacity:1!important;visibility:visible!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+ isolation:isolate;animation:none!important}
+html body .tab-view .form-sheet.is-open,
+html body .tab-view .edit-shift-form,
+html body .roster-date-popover,html body .rd-sheet{z-index:121!important}
+html body .sheet-scrim,html body .ui-sheet-backdrop,html body .time-modal-backdrop,
+html body .roster-toast-backdrop,html body .theme-sheet-backdrop,
+html body .patro-picker-backdrop,html body .cal-picker-backdrop,
+html body .rd-scrim,html body .bot-scrim{
+ background:rgba(8,12,16,.82)!important;opacity:1!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+ z-index:120!important;animation:none!important;transition:none!important;
+ overscroll-behavior:contain}
+html body .sheet-bar,html body .time-sheet .time-modal-head,
+html body .form-sheet.is-open .expense-form-actions,
+html body .form-sheet.is-open .form-actions,
+html body .edit-shift-form .form-actions,
+html body .form-sheet.is-open #shift-form>.full:last-child,
+html body .edit-shift-form>div:has(>.edit-save-btn),
+html body .patro-picker-foot,html body .ai-widget-body .ai-input-bar,
+html body .cal-picker-top,html body .cal-picker-foot,
+html body .roster-date-popover-head,html body .roster-date-popover-foot{
+ background:linear-gradient(var(--sun-card),var(--sun-card)),var(--sun-paper)!important;
+ opacity:1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Drag-down dismiss: head/handle owns the gesture, body scrolls. */
+html body .sheet-bar{touch-action:none;cursor:grab}
+html body .sheet-bar:active{cursor:grabbing}
+html body .rd-sheet>h2{touch-action:none;cursor:grab;padding-top:10px}
+@media(max-width:899px){
+ body:has(.form-sheet.is-open,.edit-shift-form,.rd-sheet,.theme-sheet,.ui-sheet-backdrop,.time-modal,.ui-confirm) nav.bottom-nav.phase1-nav{
+  visibility:hidden!important;pointer-events:none!important}
+ body:has(.form-sheet.is-open,.edit-shift-form,.rd-sheet,.theme-sheet,.ui-sheet-backdrop,.time-modal,.ui-confirm) .app-header{
+  z-index:30!important}
+}
