@@ -30,6 +30,6 @@ test('home: one surface, left-aligned stats, transparent header, no stray border
 });
 
 test('SW v142', () => {
-  assert.match(read('sw.js'), /couple-pwa-v243/);
-  assert.match(read('js/account.js'), /APP_VERSION = 'v243'/);
+  assert.match(read('sw.js'), /couple-pwa-v244/);
+  assert.match(read('js/account.js'), /APP_VERSION = 'v244'/);
 });

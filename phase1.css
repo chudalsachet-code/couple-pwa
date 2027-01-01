@@ -242,3 +242,46 @@ body:has(.form-sheet.is-open,.rd-sheet,.theme-sheet,.ui-sheet-backdrop) #ai-widg
  :root[data-theme="dark"] .phase1-nav .nav-quick-plus{border-color:#071816}
  .phase1-nav .nav-quick:active .nav-quick-plus{transform:translateY(-16px) scale(.94)}
 }
+
+/* v244 slim reference pill: 56px bar, perfect 52px raised circle, dot-only
+   active, compact Ask AI with reserved space. Final phone layer. */
+@media(max-width:899px){
+ :root{--p1-nav-h:calc(66px + env(safe-area-inset-bottom,0px));--p1-ai-h:40px}
+ .app-shell{padding-bottom:calc(var(--p1-nav-h) + var(--p1-ai-h) + 24px)}
+ #view-home .home-page{padding-bottom:calc(var(--p1-ai-h) + 20px)}
+ .app-shell nav.bottom-nav.phase1-nav{
+  left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  height:56px;min-height:56px;padding:0 10px;align-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px minmax(0,1fr) minmax(0,1fr);
+  border-radius:999px;overflow:visible;
+  background:linear-gradient(180deg,#ffffff,#f2fbf8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 28px rgba(6,35,31,.16)}
+ :root[data-theme="dark"] .app-shell nav.bottom-nav.phase1-nav{
+  background:linear-gradient(180deg,#17423f,#0f3331);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 28px rgba(0,0,0,.38)}
+ .phase1-nav .nav-item{height:56px;min-height:56px;max-height:56px;padding:0;gap:0;
+  background:transparent!important;box-shadow:none!important;border-radius:0}
+ .phase1-nav .nav-item .nav-ico{width:22px;height:22px;flex:0 0 22px;background:transparent!important;box-shadow:none!important}
+ .phase1-nav .nav-item .nav-ico svg{width:22px;height:22px}
+ .phase1-nav .nav-item.active,.phase1-nav .nav-item[aria-current="page"]{background:transparent!important}
+ .phase1-nav .nav-item.active::after,.phase1-nav .nav-item[aria-current="page"]::after{bottom:7px;width:5px;height:5px}
+ .phase1-nav .nav-quick{width:64px;height:56px;min-height:56px;justify-self:center}
+ .phase1-nav .nav-quick-plus{width:52px;height:52px;min-width:52px;min-height:52px;flex:0 0 52px;
+  aspect-ratio:1;border-radius:50%;border-width:3px;font-size:28px;transform:translateY(-14px)}
+ .phase1-nav .nav-quick:active .nav-quick-plus{transform:translateY(-14px) scale(.94)}
+ #ai-widget-root .ai-widget-launcher,
+ #ai-widget-root.is-robot1-pearl .ai-widget-launcher,
+ #ai-widget-root.is-robot3-nova .ai-widget-launcher,
+ #ai-widget-root.is-robot4-onyx .ai-widget-launcher{
+  bottom:calc(var(--p1-nav-h) + 8px)!important;height:40px!important;min-height:40px!important;
+  padding:0 12px 0 6px!important;gap:5px!important}
+ #ai-widget-launcher::after{font-size:12px}
+ #ai-widget-launcher .ai-widget-launcher-icon{width:26px;height:26px}
+ #ai-widget-launcher svg{width:26px;height:26px}
+}
+/* v244 Glance order helpers: premium slot sits in grid below hero */
+#view-home .bento-grid>[data-rd-home]{grid-column:1/-1;display:grid;gap:12px;min-width:0;width:100%}
+#view-home .bento-grid>[data-rd-home]>section{margin:0;min-width:0}
+.p1-today-toggle .bento-tools{margin:0;display:flex}
+.p1-today-toggle .bento-tools button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--sun-ink);font:inherit;font-weight:700}
+#view-home .bento-tools:empty{display:none}

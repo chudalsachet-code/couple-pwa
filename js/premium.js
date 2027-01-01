@@ -276,11 +276,20 @@
       p.hidden.activity ? '' : activityCard(data)].join('');
     const sig = html.length + ':' + data.expenses.length + ':' + data.history.length + ':' + JSON.stringify(p.hidden);
     let slot = page.querySelector('[data-rd-home]');
+    // v244: morph preserves slot wherever cached DOM left it; always
+    // dedupe + reposition below hero BEFORE the sig early-return.
+    [...document.querySelectorAll('#view-home [data-rd-home]')].slice(1).forEach(n=>n.remove());
+    if (slot) { const hero=page.querySelector('[data-bento="shift"]');
+      if (hero && slot.previousElementSibling!==hero) hero.after(slot); }
     if (slot && homeSig === sig) return;
     homeSig = sig;
     if (!slot) { slot = document.createElement('div'); slot.dataset.rdHome = '1'; }
-    if (slot.parentElement !== page) { const grid = page.querySelector('.bento-grid');
-      if (grid) grid.after(slot); else page.prepend(slot); }
+    { const grid = page.querySelector('.bento-grid');
+      const hero = grid?.querySelector('[data-bento="shift"]');
+      // v244: Usuals/Partner below hero, never above it (cached DOM included).
+      if (hero && slot.previousElementSibling !== hero) hero.after(slot);
+      else if (!hero && grid && slot.parentElement !== grid) grid.prepend(slot);
+      else if (!grid && slot.parentElement !== page) page.append(slot); }
     slot.innerHTML = html;
     slot.querySelectorAll('[data-rd-go]').forEach(b => b.onclick = () =>
       (window.AppNav?.go?window.AppNav.go(b.dataset.rdGo):document.querySelector(`.nav-item[data-tab="${b.dataset.rdGo}"]`)?.click()));

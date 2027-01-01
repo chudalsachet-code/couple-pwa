@@ -119,7 +119,7 @@
     const holidays = Object.entries(window.Region?.holidays() || {}).filter(([d]) => d >= today).sort().slice(0, 2)
       .map(([date, name]) => ({ date, name, kind: 'holiday', go: 'roster', meta: 'Public holiday' }));
     const paydays = (window.PayView?.upcomingPaydays?.() || []).map(p => ({ date: p.date, name: 'Payday: ' + p.company, kind: 'payday', go: 'pay', meta: 'Pay cycle' }));
-    const sorted = [...events, ...holidays, ...paydays] // v243 reminders once: Essential reminders.sort((a, b) => a.date.localeCompare(b.date));
+    const sorted = [...events, ...holidays, ...paydays] // v244 reminders once: Essential reminders.sort((a, b) => a.date.localeCompare(b.date));
     const items = sorted;
     const UPCOMING = 3;
     const shown = state.moreUpcoming ? items : items.slice(0, UPCOMING);
@@ -216,7 +216,7 @@
 
 
   const BENTO_KEY='couple_pwa_bento_v1';
-  const BENTO_DEFAULT=['shift','bills','focus','coming','week','pulse','recent','food','holiday','life','overview']; // v243 exactly once each; Quick actions = centre +
+  const BENTO_DEFAULT=['shift','bills','focus','coming','week','pulse','recent','food','holiday','life','overview']; // v244 exactly once each; Quick actions = centre +
   function bentoPrefs(){try{const v=JSON.parse(localStorage.getItem(BENTO_KEY)||'{}');return{order:Array.isArray(v.order)?[...new Set(v.order.filter(id=>BENTO_DEFAULT.includes(id)))]:BENTO_DEFAULT,hidden:v.hidden||{},edit:false}}catch(_){return{order:BENTO_DEFAULT,hidden:{},edit:false}}}
   let bentoEdit=false;
   function bentoWrap(id,label,html,wide){const pr=bentoPrefs();if(pr.hidden[id]&&!bentoEdit)return'';const i=pr.order.indexOf(id);
@@ -227,7 +227,7 @@
     const now = new Date(), today = iso(now);
     const mine = state.rows.filter(isMine);
     const bentoCards={shift:['Next shift',heroHtml(mine,today,now),true],bills:['Bills & dues',duesHtml(today),false],focus:['Cleaning · Monitoring · Reminders',focusHtml(today),true],coming:['Coming up',upcomingHtml(today,now),false],week:['My next 7 days',weekHtml(mine,today),true],pulse:['Shared pulse',pulseHtml(),false],recent:['Recent spending',recentExpensesHtml(),false],food:['Food today',window.FoodView?.homeCardHtml?.() || '',false],holiday:['Holiday ideas',window.HolidayView?.homeCardHtml?.() || '',false],life:['Us today',window.LifeView?.homeHtml?.() || '',false],overview:['Roster overview',overviewHtml(),true]};
-    const bentoOrder=[...new Set([...bentoPrefs().order,...BENTO_DEFAULT])].filter(id=>bentoCards[id]&&bentoCards[id][1]);
+    const bentoOrder=['shift','bills',...new Set([...bentoPrefs().order,...BENTO_DEFAULT])].filter((id,i,a)=>a.indexOf(id)===i&&bentoCards[id]&&bentoCards[id][1]); // v244 hero first, Bills second
     if (!window.UI.setHTML(root, `<div class="home-page${bentoEdit?' bento-edit':''}"><div class="bento-tools"><button type="button" data-bento-edit aria-pressed="${bentoEdit}">${bentoEdit?'Done':'Arrange'}</button></div><div class="bento-grid">${bentoOrder.map(id=>bentoWrap(id,...bentoCards[id])).join('')}</div></div>`)) return;
     root.querySelector('[data-bento-edit]')?.addEventListener('click',()=>{bentoEdit=!bentoEdit;render()});
     root.querySelectorAll('[data-bento-move]').forEach(b=>b.addEventListener('click',()=>{const[id,d]=b.dataset.bentoMove.split(':');const pr=bentoPrefs();const order=[...pr.order,...BENTO_DEFAULT.filter(x=>!pr.order.includes(x))];const i=order.indexOf(id),j=i+Number(d);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];try{localStorage.setItem(BENTO_KEY,JSON.stringify({...pr,order}))}catch(_){}render()}));
@@ -235,7 +235,7 @@
     window.Weather?.load?.().then(w=>{const chip=root.querySelector('[data-wx-chip]');const day=w?.days?.[today];if(!chip||!day)return;chip.hidden=false;chip.textContent=`${day.icon||''} ${Math.round(day.temp??0)}° · ${day.description||'Weather'}`;root.querySelector('.hm-hero')?.setAttribute('data-weather-mood',window.Weather.condition?.(day.code,day.temp)||'');}).catch(()=>{});
     // Cache Today (scoped, wiped on sign-out) so reopening paints instantly.
     try { localStorage.setItem(`couple_pwa_${window.DB.currentUser?.id || 'guest'}_${window.DB.currentHouseholdId || 'unassigned'}_today_cache`,
-      JSON.stringify({ at: Date.now(), html: root.innerHTML.slice(0, 200000) })); } catch (_) {}
+      JSON.stringify({ at: Date.now(), html: (()=>{const c=root.querySelector('.home-page')?.cloneNode(true);if(!c)return '';c.querySelectorAll('[data-rd-home],.bento-tools').forEach(n=>n.remove());return c.outerHTML.slice(0,200000)})() })); } catch (_) {}
 
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', (e) => { if (e.target.closest('[data-home-delete-upcoming], .swipe-action')) return;
       const { go, add, date } = button.dataset;

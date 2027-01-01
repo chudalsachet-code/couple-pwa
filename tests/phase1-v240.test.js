@@ -1,12 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const read=f=>fs.readFileSync(f,'utf8');
-test('v243 shell 4 tabs centre quick add',()=>{
+test('v244 shell 4 tabs centre quick add',()=>{
  const html=read('index.html');
  assert.match(html,/phase1-nav/);
  for(const label of ['Today','Roster','Money','Life'])assert.match(html,new RegExp('>'+label+'<'));
  assert.match(html,/data-quick-add/);assert.match(html,/more-avatar/);
  assert.doesNotMatch(html,/data-tab="pay"[^>]*>.*?<span>Pay<\/span>/s);
- assert.match(read('sw.js'),/couple-pwa-v243/);assert.match(read('sw.js'),/phase1\.js/);assert.match(read('sw.js'),/phase1\.css/);
+ assert.match(read('sw.js'),/couple-pwa-v244/);assert.match(read('sw.js'),/phase1\.js/);assert.match(read('sw.js'),/phase1\.css/);
 });
 test('colour x design x mode independent, teal liquid default',()=>{
  const ui=read('js/ui.js'),css=read('phase1.css');

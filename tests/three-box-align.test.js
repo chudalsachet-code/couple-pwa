@@ -17,5 +17,5 @@ test('v209 payday date box fits day and JAN',()=>{
  assert.match(read('themes.css'),/#view-pay \.pd-item \{ grid-template-columns: 56px/);
  assert.match(read('themes.css'),/#view-pay \.pd-date \{ width: 56px;[^}]*border-radius: 16px; \}/);
  assert.match(read('theme.css'),/\.pd-date \{ flex:0 0 56px; width:56px;/);
- assert.match(read('sw.js'),/couple-pwa-v243/);
+ assert.match(read('sw.js'),/couple-pwa-v244/);
 });

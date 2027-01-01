@@ -207,8 +207,31 @@ document.addEventListener('click',e=>{
   const vz=e.target.closest('[data-p1-viz]');
   if(vz){const w=WIDGETS.find(x=>x.id===vz.dataset.p1Viz);if(w)vizPicker(w)}
 });
+
+/* v244 Glance exactly once: morph/cache/premium can preserve stale nodes
+   (slot above Arrange, second home-page/bento list). Keep first of each
+   section id/class, hero first, premium slot directly below hero. */
+const GLANCE_SECTIONS=['.hm-hero','.hm-dues-card','.hm-focus-card','.hm-coming-card','.hm-next7-card','.hm-recent-expenses','.hm-overview-card','.rd-safe','.rd-usuals','.rd-activity','.bento-pulse'];
+function dedupeGlance(view){
+  if(!view)return;
+  const keepFirst=(sel,root=view)=>{const all=[...root.querySelectorAll(sel)];all.slice(1).forEach(n=>n.remove());return all[0]};
+  keepFirst(':scope > .p1-today-toggle');keepFirst(':scope > .p1-dashboard');
+  const page=keepFirst('.home-page');if(!page)return;
+  const grid=keepFirst('.bento-grid',page);if(!grid)return;
+  const seen=new Set();
+  [...grid.querySelectorAll('[data-bento]')].forEach(n=>{const id=n.dataset.bento;if(seen.has(id))n.remove();else seen.add(id)});
+  GLANCE_SECTIONS.forEach(sel=>keepFirst(sel,view));
+  const hero=grid.querySelector('[data-bento="shift"]');
+  if(hero&&grid.firstElementChild!==hero)grid.prepend(hero);
+  const bills=grid.querySelector('[data-bento="bills"]');
+  const slot=keepFirst('[data-rd-home]',view);
+  if(slot&&hero)grid.insertBefore(slot,hero.nextSibling);
+  if(bills&&slot)grid.insertBefore(bills,slot.nextSibling);
+  else if(bills&&hero)grid.insertBefore(bills,hero.nextSibling);
+}
 function injectToday(force){
   const view=document.getElementById('view-home');if(!view)return;
+  dedupeGlance(view);
   let toggle=view.querySelector(':scope > .p1-today-toggle');
   if(!toggle){
     toggle=document.createElement('div');toggle.className='p1-today-toggle';
@@ -216,6 +239,10 @@ function injectToday(force){
     view.prepend(toggle);
   }
   toggle.querySelectorAll('[data-p1-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p1Mode===mode)));
+  // v244: Arrange lives in the toggle row, never floating mid-page.
+  const tools=view.querySelector('.home-page .bento-tools');
+  if(tools&&tools.parentElement!==toggle)toggle.append(tools);
+  if(tools)tools.hidden=mode!=='glance';
   let dash=view.querySelector(':scope > .p1-dashboard');
   if(mode==='dashboard'){
     if(!dash){dash=document.createElement('div');dash.className='p1-dashboard';toggle.after(dash);renderDash()}
@@ -267,5 +294,5 @@ function refresh(){
 window.addEventListener('db:write',()=>{if(mode==='dashboard'){data=null;loadData()}});
 new MutationObserver(refresh).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 document.addEventListener('DOMContentLoaded',refresh);refresh();
-window.Phase1={go,WIDGETS,_test:{series:()=>series,SHELL}};
+window.Phase1={go,WIDGETS,_test:{series:()=>series,SHELL,dedupeGlance,GLANCE_SECTIONS}};
 })();
